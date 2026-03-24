@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HSK 3.0 · Program Intensif Mandarin</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0a0d'/><text y='.9em' font-size='72' x='50%' dominant-baseline='auto' text-anchor='middle' font-family='Noto Sans SC,sans-serif' fill='%23e8c96d'>汉</text></svg>"
+    />
+
+    <!-- CSS Modules -->
+    <link rel="stylesheet" href="CSS/base.css" />
+    <link rel="stylesheet" href="CSS/dashboard.css" />
+    <link rel="stylesheet" href="CSS/layers.css" />
+    <link rel="stylesheet" href="CSS/quiz.css" />
+    <link rel="stylesheet" href="CSS/hanzi.css" />
+    <link rel="stylesheet" href="CSS/kalimat.css" />
+    <link rel="stylesheet" href="CSS/flashcard.css" />
+    <link rel="stylesheet" href="CSS/auth.css" />
+  </head>
+  <body>
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="screen active login-screen-wrap">
+      <div class="login-center">
+        <div class="login-logo">汉</div>
+        <div class="login-title">HSK 3.0</div>
+        <div class="login-sub">汉语水平考试</div>
+        <div class="login-desc">
+          Program intensif belajar Mandarin.<br />
+          Login untuk menyimpan &amp; sinkronisasi progress kamu.
+        </div>
+        <div id="login-msg" class="login-msg"></div>
+        <button
+          id="btn-login"
+          class="btn-google"
+          onclick="doGoogleLoginScreen()"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+              fill="#4285F4"
+            />
+            <path
+              d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+              fill="#34A853"
+            />
+            <path
+              d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+              fill="#FBBC05"
+            />
+            <path
+              d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"
+              fill="#EA4335"
+            />
+          </svg>
+          Masuk dengan Google
+        </button>
+        <div class="login-legal">
+          Dengan masuk, kamu menyetujui penyimpanan<br />data progress di akun
+          kamu.
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dash" class="screen">
+      <div class="dash-header">
+        <div>
+          <div class="brand-tag">Program Intensif</div>
+          <div class="brand-title">HSK 3.0</div>
+          <div class="brand-sub">汉语水平考试</div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-top:2px;">
+          <button
+            class="theme-toggle-btn"
+            id="theme-toggle-btn"
+            onclick="toggleTheme()"
+            title="Ganti tema"
+          >🌙</button>
+          <div
+            class="auth-fab"
+            id="auth-fab"
+            onclick="openAuthModal()"
+            title="Akun"
+          >
+            🔒
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="sc-n" id="stat-total">0</div>
+          <div class="sc-l">Quiz Selesai</div>
+          <div class="sc-sub">memuat...</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-n" id="stat-best">—</div>
+          <div class="sc-l">Skor Terbaik</div>
+          <div class="sc-sub">quiz tertinggi</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-n" id="stat-days">0</div>
+          <div class="sc-l">Day Selesai</div>
+          <div class="sc-sub">memuat...</div>
+        </div>
+      </div>
+
+      <div class="menu-sec">
+        <div class="menu-sec-title">Menu Latihan</div>
+        <div class="menu-grid">
+          <div class="menu-card mc-quiz" onclick="openLayer('layer-quiz')">
+            <div class="mc-icon">📝</div>
+            <div class="mc-title">Quiz Harian</div>
+            <div class="mc-sub">100 soal per day · 4 bagian · diacak</div>
+            <div class="mc-count" id="mc-quiz-count">memuat...</div>
+            <div class="mc-prog-wrap">
+              <div class="mc-prog-top">
+                <span>Selesai</span
+                ><span class="mc-prog-val" id="mc-quiz-val">0 / —</span>
+              </div>
+              <div class="mc-prog-bar">
+                <div
+                  class="mc-prog-fill"
+                  id="mc-quiz-fill"
+                  style="background: var(--t1)"
+                ></div>
+              </div>
+            </div>
+            <div class="mc-arrow">→</div>
+          </div>
+
+          <div
+            class="menu-card mc-kalimat"
+            onclick="openLayer('layer-kalimat')"
+          >
+            <div class="mc-icon">💬</div>
+            <div class="mc-title">Latihan Kalimat</div>
+            <div class="mc-sub">Gabungan kalimat utuh · kumulatif Day</div>
+            <div class="mc-count" id="mc-kal-count">memuat...</div>
+            <div class="mc-prog-wrap">
+              <div class="mc-prog-top">
+                <span>Selesai</span
+                ><span class="mc-prog-val" id="mc-kal-val">0 / —</span>
+              </div>
+              <div class="mc-prog-bar">
+                <div
+                  class="mc-prog-fill"
+                  id="mc-kal-fill"
+                  style="background: var(--t4)"
+                ></div>
+              </div>
+            </div>
+            <div class="mc-arrow">→</div>
+          </div>
+
+          <div
+            class="menu-card mc-vok"
+            onclick="
+              openLayer('layer-kos');
+              renderKosDeckGrid();
+            "
+          >
+            <div class="mc-icon">🃏</div>
+            <div class="mc-title">Daftar Kata</div>
+            <div class="mc-sub">
+              Semua kosakata per day · Search · Flashcard
+            </div>
+            <div class="mc-count" id="mc-kos-count">25 Deck tersedia</div>
+            <div class="mc-arrow">→</div>
+          </div>
+
+          <div class="menu-card mc-hanzi" onclick="openLayer('layer-hanzi')">
+            <div class="mc-icon">👁️</div>
+            <div class="mc-title">Baca Kalimat Hanzi</div>
+            <div class="mc-sub">
+              Kalimat kumulatif · Ketuk reveal Pinyin &amp; Arti · Bisa diulang
+            </div>
+            <div class="mc-count" id="mc-hanzi-count">16 Set tersedia</div>
+            <div class="mc-arrow">→</div>
+          </div>
+        </div>
+
+        <div class="recent">
+          <div class="recent-title" id="recent-title">Progress</div>
+          <div class="prog-toggle">
+            <div
+              class="prog-tab active"
+              id="prog-tab-belum"
+              onclick="switchProgTab('belum')"
+            >
+              Belum
+            </div>
+            <div
+              class="prog-tab"
+              id="prog-tab-selesai"
+              onclick="switchProgTab('selesai')"
+            >
+              Selesai
+            </div>
+          </div>
+          <div class="act-list" id="act-list-belum"></div>
+          <div
+            class="act-list"
+            id="act-list-selesai"
+            style="display: none"
+          ></div>
+        </div>
+      </div>
+
+      <!-- LAYER: QUIZ LIST -->
+      <div class="layer" id="layer-quiz">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeLayer('layer-quiz')">←</div>
+          <div>
+            <div class="layer-title">📝 Quiz Harian</div>
+            <div class="layer-sub" id="layer-quiz-sub">
+              100 soal per day · 4 bagian
+            </div>
+          </div>
+        </div>
+        <div class="hsk-filter-wrap" id="hsk-filter-quiz">
+          <span class="hsk-pill active" onclick="filterHSK('quiz', 'all', this)"
+            >Semua</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('quiz', 'hsk1', this)"
+            >HSK 1</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('quiz', 'hsk2', this)"
+            >HSK 2</span
+          >
+          <span class="hsk-pill disabled">HSK 3</span>
+          <span class="hsk-pill disabled">HSK 4</span>
+        </div>
+        <div class="layer-body">
+          <div class="layer-sec">
+            <div class="content-grid" id="quiz-list-grid">
+              <div
+                style="
+                  text-align: center;
+                  padding: 40px;
+                  color: var(--dim);
+                  font-size: 13px;
+                "
+              >
+                <span class="spinner"></span>Memuat...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER: FLASHCARD KOSAKATA -->
+      <div class="layer" id="layer-fc">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeLayer('layer-fc')">←</div>
+          <div style="flex: 1">
+            <div class="layer-title">🃏 Flashcard Kosakata</div>
+            <div class="layer-sub">20 kata bawaan + kosakata personal kamu</div>
+          </div>
+        </div>
+        <div class="layer-body">
+          <div class="layer-sec">
+            <div class="layer-sec-title">Flashcard Harian</div>
+            <div class="content-grid" id="fc-grid">
+              <div
+                style="
+                  text-align: center;
+                  padding: 40px;
+                  color: var(--dim);
+                  font-size: 13px;
+                "
+                id="fc-grid-loading"
+              >
+                <span class="spinner"></span>Memuat...
+              </div>
+            </div>
+          </div>
+          <div class="layer-sec" id="fc-personal-sec">
+            <div class="layer-sec-title">
+              Kosakata Personal
+              <span
+                id="fc-personal-count"
+                style="
+                  background: var(--gold);
+                  color: #000;
+                  font-size: 9px;
+                  padding: 1px 7px;
+                  border-radius: 10px;
+                  font-weight: 700;
+                  margin-left: 4px;
+                "
+                >0</span
+              >
+            </div>
+            <div id="fc-personal-list">
+              <div
+                style="
+                  text-align: center;
+                  padding: 24px;
+                  color: var(--dim);
+                  font-size: 12px;
+                "
+                id="fc-personal-empty"
+              >
+                <div style="font-size: 28px; margin-bottom: 8px">✨</div>
+                <div id="fc-personal-empty-txt">
+                  Login untuk tambah kosakata personal
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER: DAFTAR KATA — GRID DECK -->
+      <div class="layer" id="layer-kos">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeLayer('layer-kos')">←</div>
+          <div style="flex: 1">
+            <div class="layer-title">🃏 Daftar Kata</div>
+            <div class="layer-sub">Pilih deck untuk lihat kosakata</div>
+          </div>
+          <button
+            class="btn-add-vok"
+            onclick="openAddDeckModal()"
+            id="btn-add-deck"
+          >
+            + Deck Baru
+          </button>
+        </div>
+        <div class="hsk-filter-wrap" id="hsk-filter-kos">
+          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)"
+            >Semua</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)"
+            >HSK 1</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)"
+            >HSK 2</span
+          >
+          <span class="hsk-pill disabled">HSK 3</span>
+          <span class="hsk-pill disabled">HSK 4</span>
+        </div>
+        <div class="layer-body">
+          <div class="layer-sec">
+            <div class="content-grid" id="kos-deck-grid">
+              <div
+                style="
+                  text-align: center;
+                  padding: 40px;
+                  color: var(--dim);
+                  font-size: 13px;
+                "
+              >
+                <span class="spinner"></span>Memuat...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER: DAFTAR KATA — ISI DECK -->
+      <div class="layer" id="layer-kos-deck">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeKosDeck()">←</div>
+          <div style="flex: 1">
+            <div class="layer-title" id="kos-deck-title">Daftar Kata</div>
+            <div class="layer-sub" id="kos-deck-sub"></div>
+          </div>
+        </div>
+        <div class="kos-toolbar">
+          <input
+            class="kos-search"
+            id="kos-search"
+            type="text"
+            placeholder="🔍  Cari Hanzi, Pinyin, atau Arti..."
+            oninput="filterKos()"
+            autocomplete="off"
+          />
+        </div>
+        <div class="kos-list" id="kos-list">
+          <div class="kos-empty">
+            <div style="font-size: 32px; margin-bottom: 10px">📖</div>
+            <div>Memuat...</div>
+          </div>
+        </div>
+        <div class="kos-bottom-bar">
+          <button
+            class="btn-kos-fc"
+            onclick="openKosFlashcard()"
+            id="btn-kos-fc"
+          >
+            Flashcard
+          </button>
+          <button class="btn-kos-add" onclick="openVokFormKos()">
+            + Tambah
+          </button>
+        </div>
+      </div>
+
+      <!-- LAYER: DAFTAR KATA — DETAIL KATA -->
+      <div class="layer" id="layer-kos-word">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeKosWord()">←</div>
+          <div style="flex: 1">
+            <div class="layer-title">Contoh Kalimat</div>
+            <div class="layer-sub" id="kos-word-sub"></div>
+          </div>
+          <button class="btn-add-vok" onclick="openKosContohForm()">
+            + Tambah
+          </button>
+        </div>
+        <div class="kos-word-body" id="kos-word-body">
+          <div
+            style="
+              text-align: center;
+              padding: 60px 20px;
+              color: var(--dim);
+              font-size: 13px;
+            "
+          >
+            <span class="spinner"></span>Memuat...
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER: BACA HANZI LIST -->
+      <div class="layer" id="layer-hanzi">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeLayer('layer-hanzi')">←</div>
+          <div>
+            <div class="layer-title">👁️ Baca Kalimat Hanzi</div>
+            <div class="layer-sub">
+              Kalimat kumulatif · Ketuk reveal Pinyin &amp; arti
+            </div>
+          </div>
+        </div>
+        <div class="hsk-filter-wrap" id="hsk-filter-hanzi">
+          <span
+            class="hsk-pill active"
+            onclick="filterHSK('hanzi', 'all', this)"
+            >Semua</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('hanzi', 'hsk1', this)"
+            >HSK 1</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('hanzi', 'hsk2', this)"
+            >HSK 2</span
+          >
+          <span class="hsk-pill disabled">HSK 3</span>
+          <span class="hsk-pill disabled">HSK 4</span>
+        </div>
+        <div class="layer-body">
+          <div class="layer-sec">
+            <div class="content-grid" id="hanzi-list-grid">
+              <div
+                style="
+                  text-align: center;
+                  padding: 40px;
+                  color: var(--dim);
+                  font-size: 13px;
+                "
+              >
+                <span class="spinner"></span>Memuat...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- /#dash -->
+
+    <!-- LAYER: KALIMAT LIST (outside #dash, same z-level) -->
+    <div class="layer" id="layer-kalimat">
+      <div class="layer-hd">
+        <div class="btn-back" onclick="closeLayer('layer-kalimat')">←</div>
+        <div>
+          <div class="layer-title">💬 Latihan Kalimat</div>
+          <div class="layer-sub" id="layer-kal-sub">
+            Kalimat kumulatif · Semakin panjang seiring level naik
+          </div>
+        </div>
+      </div>
+      <div class="hsk-filter-wrap" id="hsk-filter-kalimat">
+        <span
+          class="hsk-pill active"
+          onclick="filterHSK('kalimat', 'all', this)"
+          >Semua</span
+        >
+        <span class="hsk-pill" onclick="filterHSK('kalimat', 'hsk1', this)"
+          >HSK 1</span
+        >
+        <span class="hsk-pill" onclick="filterHSK('kalimat', 'hsk2', this)"
+          >HSK 2</span
+        >
+        <span class="hsk-pill disabled">HSK 3</span>
+        <span class="hsk-pill disabled">HSK 4</span>
+      </div>
+      <div class="layer-body">
+        <div class="layer-sec">
+          <div class="content-grid" id="kal-list-grid">
+            <div
+              style="
+                text-align: center;
+                padding: 40px;
+                color: var(--dim);
+                font-size: 13px;
+              "
+            >
+              <span class="spinner"></span>Memuat...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz-screen" class="screen">
+      <div class="quiz-hd">
+        <div class="quiz-hd-left">
+          <h1 id="quiz-title">Quiz</h1>
+          <p id="quiz-sub"></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="score-badge">
+            <div class="score-num" id="live-score">0</div>
+            <div class="score-lbl">dari <span id="ans-count">0</span></div>
+          </div>
+          <div class="btn-back" onclick="closeQuiz()">←</div>
+        </div>
+        <div
+          class="prog-bar"
+          style="position: absolute; bottom: 0; left: 0; right: 0"
+        >
+          <div class="prog-fill" id="prog"></div>
+        </div>
+      </div>
+      <div id="quiz-scroll" style="flex: 1; overflow-y: auto">
+        <div class="quiz-wrap">
+          <div
+            id="quiz-tab-bar"
+            style="
+              display: flex;
+              gap: 8px;
+              flex-wrap: wrap;
+              justify-content: center;
+              margin-bottom: 20px;
+            "
+          >
+            <button
+              class="quiz-tab active"
+              onclick="filterQuizTab('all', true)"
+              id="qtab-all"
+            >
+              Semua (100)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterQuizTab(0, true)"
+              id="qtab-0"
+            >
+              Tipe 1 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterQuizTab(1, true)"
+              id="qtab-1"
+            >
+              Tipe 2 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterQuizTab(2, true)"
+              id="qtab-2"
+            >
+              Tipe 3 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterQuizTab(3, true)"
+              id="qtab-3"
+            >
+              Tipe 4 (25)
+            </button>
+          </div>
+          <div id="quiz-main"></div>
+          <div class="submit-wrap">
+            <div class="warn" id="warn-box"></div>
+            <button class="btn-submit" onclick="submitQuiz()">
+              📊 Lihat Hasil
+            </button>
+          </div>
+          <div class="result-panel" id="result-panel">
+            <h2 id="r-title">Hasil Quiz</h2>
+            <div class="result-big" id="r-score"></div>
+            <div class="result-grade" id="r-grade"></div>
+            <div class="result-grid">
+              <div class="rc rc-ok">
+                <div class="rn" id="r-correct">0</div>
+                <div class="rl">✓ Benar</div>
+              </div>
+              <div class="rc rc-bad">
+                <div class="rn" id="r-wrong">0</div>
+                <div class="rl">✗ Salah</div>
+              </div>
+              <div class="rc rc-sk">
+                <div class="rn" id="r-skip">0</div>
+                <div class="rl">— Lewati</div>
+              </div>
+              <div class="rc">
+                <div class="rn" id="r-pct" style="color: var(--gold)">0%</div>
+                <div class="rl">Persentase</div>
+              </div>
+            </div>
+            <div class="result-msg" id="r-msg"></div>
+            <button class="btn-retry" onclick="confirmRetryQuiz()">
+              🔀 Acak Ulang &amp; Coba Lagi
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="sticky-pill">
+        <div id="sticky" class="sticky-inner">
+          <div class="sticky-dot"></div>
+          <span id="sticky-txt">0 / 100 dijawab</span>
+        </div>
+        <button
+          class="sticky-scroll-btn"
+          onclick="window.scrollTo({ top: 999999, behavior: 'smooth' })"
+          title="Ke tombol Lihat Hasil"
+        >
+          ↓
+        </button>
+      </div>
+    </div>
+
+    <!-- FLASHCARD SCREEN -->
+    <div id="fc-screen" class="screen">
+      <div class="fc-hd">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+          "
+        >
+          <div style="min-width: 0">
+            <h1 id="fc-title">Flashcard Kosakata</h1>
+            <p id="fc-sub"></p>
+          </div>
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            flex-shrink: 0;
+          "
+        >
+          <div class="kal-score">
+            <div class="n" id="fc-cur">1</div>
+            <div class="l">dari <span id="fc-total">20</span></div>
+          </div>
+          <div class="btn-back" onclick="closeFC()">←</div>
+        </div>
+      </div>
+      <div class="fc-prog"><div class="fc-prog-fill" id="fc-prog"></div></div>
+      <div style="flex: 1; overflow-y: auto">
+        <div class="fc-wrap">
+          <div class="fc-counter" id="fc-counter">Kartu 1 dari 20</div>
+          <div class="fc-card-wrap" id="fc-card-wrap">
+            <div class="fc-swipe-overlay ov-right" id="fc-ov-right">
+              HAFAL ✓
+            </div>
+            <div class="fc-swipe-overlay ov-left" id="fc-ov-left">SKIP ✗</div>
+            <div class="fc-card" id="fc-card">
+              <div class="fc-front">
+                <div class="fc-hanzi" id="fc-hanzi">字</div>
+                <div class="fc-hint">Ketuk untuk lihat Pinyin</div>
+              </div>
+              <div class="fc-back1" style="display: none">
+                <div class="fc-hz-small" id="fc-hanzi2">字</div>
+                <div class="fc-pinyin-big" id="fc-pinyin"></div>
+              </div>
+              <div class="fc-back2" style="display: none">
+                <div class="fc-hz-small" id="fc-hanzi3">字</div>
+                <div
+                  style="
+                    font-size: 13px;
+                    color: var(--dim2);
+                    text-align: center;
+                  "
+                  id="fc-pinyin2"
+                ></div>
+                <div class="fc-arti" id="fc-arti"></div>
+              </div>
+            </div>
+            <p class="fc-swipe-hint" id="fc-swipe-hint">
+              ← geser · ketuk kartu untuk flip · geser →
+            </p>
+          </div>
+          <div id="fc-done-wrap" class="fc-done-wrap" style="display: none">
+            <div class="fc-done-big">🎉</div>
+            <div class="fc-done-big" style="font-size: 28px">Selesai!</div>
+            <div class="fc-done-sub">
+              Semua kosakata sudah dipelajari hari ini.
+            </div>
+            <div
+              style="
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+                flex-wrap: wrap;
+              "
+            >
+              <button class="btn-retry" onclick="restartFC()">🔄 Ulangi</button>
+              <button class="btn-retry" onclick="closeFC()">← Kembali</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACA HANZI SCREEN -->
+    <div id="hanzi-screen" class="screen">
+      <div class="hanzi-hd">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+          "
+        >
+          <div style="min-width: 0">
+            <h1 id="hanzi-title">Baca Hanzi</h1>
+            <p id="hanzi-sub"></p>
+          </div>
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            flex-shrink: 0;
+          "
+        >
+          <div class="kal-score">
+            <div class="n" id="h-done">0</div>
+            <div class="l">dari <span id="h-left">100</span></div>
+          </div>
+          <div class="btn-back" onclick="closeHanzi()">←</div>
+        </div>
+        <div
+          class="hanzi-prog"
+          style="position: absolute; bottom: 0; left: 0; right: 0"
+        >
+          <div class="hanzi-prog-fill" id="h-prog"></div>
+        </div>
+      </div>
+      <div style="flex: 1; overflow-y: auto">
+        <div class="hanzi-wrap">
+          <div class="hanzi-instr">
+            <strong>Cara pakai:</strong> Lihat Hanzi → coba baca dalam hati →
+            <strong>Ketuk sekali</strong> → Pinyin berwarna →
+            <strong>Ketuk lagi</strong> → Arti Indonesia.
+          </div>
+          <div class="h-legend">
+            <div class="h-legend-item">
+              <div class="hld" style="background: #2e2e28"></div>
+              Belum
+            </div>
+            <div class="h-legend-item">
+              <div class="hld" style="background: var(--t3)"></div>
+              Pinyin terlihat
+            </div>
+            <div class="h-legend-item">
+              <div class="hld" style="background: #4ade80"></div>
+              Arti terlihat
+            </div>
+          </div>
+          <div id="hanzi-main"></div>
+          <button class="btn-reset-h" onclick="resetHanzi()">
+            🔄 Reset Semua
+          </button>
+          <div class="h-prog-txt" id="h-prog-txt">0 dari 100 selesai</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LATIHAN KALIMAT SCREEN -->
+    <div id="kalimat-screen" class="screen">
+      <div class="kal-hd">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div>
+            <h1 id="kal-title">Latihan Kalimat</h1>
+            <p id="kal-sub"></p>
+          </div>
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+          "
+        >
+          <div class="kal-score">
+            <div class="n" id="kal-live">0</div>
+            <div class="l">dari <span id="kal-ans">0</span></div>
+          </div>
+          <div class="btn-back" onclick="closeKalimat()">←</div>
+        </div>
+        <div
+          class="kal-prog"
+          style="position: absolute; bottom: 0; left: 0; right: 0"
+        >
+          <div class="kal-prog-fill" id="kal-prog"></div>
+        </div>
+      </div>
+      <div class="tabs" id="kal-tabs"></div>
+      <div style="flex: 1; overflow-y: auto">
+        <div class="kal-wrap">
+          <div
+            id="kal-tab-bar"
+            style="
+              display: flex;
+              gap: 8px;
+              flex-wrap: wrap;
+              justify-content: center;
+              margin-bottom: 20px;
+            "
+          >
+            <button
+              class="quiz-tab active"
+              onclick="filterKalTab('all', true)"
+              id="ktab-all"
+            >
+              Semua (100)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterKalTab(0, true)"
+              id="ktab-0"
+            >
+              Tipe 1 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterKalTab(1, true)"
+              id="ktab-1"
+            >
+              Tipe 2 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterKalTab(2, true)"
+              id="ktab-2"
+            >
+              Tipe 3 (25)
+            </button>
+            <button
+              class="quiz-tab"
+              onclick="filterKalTab(3, true)"
+              id="ktab-3"
+            >
+              Tipe 4 (25)
+            </button>
+          </div>
+          <div id="kal-main"></div>
+          <div class="submit-wrap">
+            <div class="warn" id="kal-warn" style="display: none"></div>
+            <button class="btn-submit" onclick="submitKalimat()">
+              📊 Lihat Hasil
+            </button>
+          </div>
+          <div class="kal-res" id="kal-res">
+            <h2>Hasil Latihan Kalimat</h2>
+            <div class="kal-res-big" id="kr-score"></div>
+            <div class="kal-res-grade" id="kr-grade"></div>
+            <div class="kal-res-grid">
+              <div class="krc krc-ok">
+                <div class="krn" id="kr-correct">0</div>
+                <div class="krl">✓ Benar</div>
+              </div>
+              <div class="krc krc-bad">
+                <div class="krn" id="kr-wrong">0</div>
+                <div class="krl">✗ Salah</div>
+              </div>
+              <div class="krc krc-sk">
+                <div class="krn" id="kr-skip">0</div>
+                <div class="krl">— Lewati</div>
+              </div>
+              <div class="krc">
+                <div class="krn" id="kr-pct" style="color: #f0c040">0%</div>
+                <div class="krl">Persentase</div>
+              </div>
+            </div>
+            <div class="kal-res-msg" id="kr-msg"></div>
+            <button class="btn-retry2" onclick="confirmRetryKalimat()">
+              🔀 Acak Ulang &amp; Coba Lagi
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="sticky-pill">
+        <div
+          id="kal-sticky"
+          class="sticky-inner"
+          style="border-color: #f0c040; color: #f0c040; background: #18181f"
+        >
+          <div class="kal-sdot"></div>
+          <span id="kal-sticky-txt">0 / 100 dijawab</span>
+        </div>
+        <button
+          class="sticky-scroll-btn"
+          onclick="window.scrollTo({ top: 999999, behavior: 'smooth' })"
+          title="Ke tombol Lihat Hasil"
+          style="border-color: #f0c040; color: #f0c040; background: #18181f"
+        >
+          ↓
+        </button>
+      </div>
+    </div>
+
+    <!-- MODALS -->
+    <div
+      class="modal-overlay"
+      id="auth-modal"
+      onclick="if (event.target === this) closeAuthModal();"
+    >
+      <div class="modal">
+        <div class="modal-close" onclick="closeAuthModal()">✕</div>
+        <div id="auth-content"></div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="vok-form-modal"
+      onclick="if (event.target === this) closeVokForm();"
+    >
+      <div class="modal" style="max-width: 460px">
+        <div class="modal-close" onclick="closeVokForm()">✕</div>
+        <div id="vok-form-content"></div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="deck-form-modal"
+      onclick="if (event.target === this) closeDeckModal();"
+    >
+      <div class="modal-wrap" style="position: relative">
+        <div class="modal-close" onclick="closeDeckModal()">✕</div>
+        <div id="deck-form-content"></div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="deck-del-modal"
+      onclick="if (event.target === this) closeDeckDelModal();"
+    >
+      <div class="modal-wrap" style="position: relative; max-width: 360px">
+        <div class="modal-close" onclick="closeDeckDelModal()">✕</div>
+        <div class="modal-title" style="color: #f87171">Hapus Deck?</div>
+        <div
+          class="modal-sub"
+          id="deck-del-desc"
+          style="margin-bottom: 20px"
+        ></div>
+        <div
+          style="
+            background: rgba(192, 57, 43, 0.1);
+            border: 1px solid rgba(192, 57, 43, 0.3);
+            border-radius: 9px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: #f87171;
+            margin-bottom: 20px;
+          "
+        >
+          ⚠️ Semua kartu dalam deck ini juga akan dihapus. Tindakan ini tidak
+          bisa dibatalkan.
+        </div>
+        <div style="display: flex; gap: 10px">
+          <button
+            class="btn-submit"
+            onclick="closeDeckDelModal()"
+            style="
+              flex: 1;
+              background: var(--sur2);
+              color: var(--txt);
+              border: 1px solid var(--bdr);
+            "
+          >
+            Batal
+          </button>
+          <button
+            class="btn-submit"
+            id="deck-del-confirm"
+            style="
+              flex: 1;
+              background: rgba(192, 57, 43, 0.9);
+              color: #fff;
+              border: none;
+            "
+          >
+            Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: TAMBAH/EDIT CONTOH KALIMAT -->
+    <div
+      class="modal-overlay"
+      id="contoh-form-modal"
+      onclick="if (event.target === this) closeContohForm();"
+    >
+      <div class="modal-wrap" style="position: relative">
+        <div class="modal-close" onclick="closeContohForm()">✕</div>
+        <div id="contoh-form-content"></div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="kos-del-modal"
+      onclick="if (event.target === this) closeKosDelModal();"
+    >
+      <div class="modal-wrap" style="position: relative; max-width: 360px">
+        <div class="modal-close" onclick="closeKosDelModal()">✕</div>
+        <div class="modal-title" style="color: #f87171">Hapus Kata?</div>
+        <div
+          class="modal-sub"
+          id="kos-del-desc"
+          style="margin-bottom: 20px"
+        ></div>
+        <div style="display: flex; gap: 10px">
+          <button
+            class="btn-submit"
+            onclick="closeKosDelModal()"
+            style="
+              flex: 1;
+              background: var(--sur2);
+              color: var(--txt);
+              border: 1px solid var(--bdr);
+            "
+          >
+            Batal
+          </button>
+          <button
+            class="btn-submit"
+            id="kos-del-confirm"
+            style="
+              flex: 1;
+              background: rgba(192, 57, 43, 0.9);
+              color: #fff;
+              border: none;
+            "
+          >
+            Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal-overlay"
+      id="retry-confirm-modal"
+      onclick="if (event.target === this) closeRetryConfirm();"
+    >
+      <div class="modal-wrap" style="position: relative; max-width: 360px">
+        <div class="modal-close" onclick="closeRetryConfirm()">✕</div>
+        <div class="modal-title">Acak Ulang &amp; Coba Lagi?</div>
+        <div
+          class="modal-sub"
+          style="margin-bottom: 20px"
+          id="retry-confirm-desc"
+        ></div>
+        <div
+          style="
+            background: rgba(232, 201, 109, 0.08);
+            border: 1px solid rgba(232, 201, 109, 0.25);
+            border-radius: 9px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: var(--gold);
+            margin-bottom: 20px;
+          "
+        >
+          ⚠️ Skor sesi ini akan dihapus dan soal diacak ulang.
+        </div>
+        <div style="display: flex; gap: 10px">
+          <button
+            class="btn-submit"
+            onclick="closeRetryConfirm()"
+            style="
+              flex: 1;
+              background: var(--sur2);
+              color: var(--txt);
+              border: 1px solid var(--bdr);
+            "
+          >
+            Batal
+          </button>
+          <button
+            class="btn-submit"
+            id="retry-confirm-btn"
+            style="
+              flex: 1;
+              background: var(--gold);
+              color: #000;
+              border: none;
+              font-weight: 600;
+            "
+          >
+            Ya
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="JS/config.js"></script>
+    <script src="JS/utils.js"></script>
+    <script src="JS/navigation.js"></script>
+    <script src="JS/dashboard.js"></script>
+    <script src="JS/quiz.js"></script>
+    <script src="JS/kalimat.js"></script>
+    <script src="JS/hanzi.js"></script>
+    <script src="JS/flashcard.js"></script>
+    <script src="JS/kosakata.js"></script>
+    <script src="JS/auth.js"></script>
+    <script>
+      /* ── Theme Toggle ── */
+      (function () {
+        const saved = localStorage.getItem("hsk_theme");
+        if (saved === "light") {
+          document.body.classList.add("light");
+          const btn = document.getElementById("theme-toggle-btn");
+          if (btn) btn.textContent = "☀️";
+        }
+      })();
+
+      function toggleTheme() {
+        const isLight = document.body.classList.toggle("light");
+        const btn = document.getElementById("theme-toggle-btn");
+        if (btn) btn.textContent = isLight ? "☀️" : "🌙";
+        localStorage.setItem("hsk_theme", isLight ? "light" : "dark");
+      }
+
+      initAuth();
+    </script>
+  </body>
+</html>

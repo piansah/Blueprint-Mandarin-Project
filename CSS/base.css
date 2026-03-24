@@ -1,0 +1,253 @@
+/* ============================================================
+   BASE.CSS — Fonts, CSS Variables, Reset, Screens
+   HSK 3.0 · Program Intensif Mandarin
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap");
+
+/* ── CSS Custom Properties ── */
+:root {
+  /* Tone colors */
+  --t1: #e05555;
+  --t2: #4ade80;
+  --t3: #60a5fa;
+  --t4: #e8c96d;
+  --t0: #7f8c8d;
+
+  /* Surface colors */
+  --bg: #0a0a0d;
+  --sur: #13131a;
+  --sur2: #1a1a24;
+  --sur3: #20202e;
+  --bdr: #2a2a3e;
+
+  /* Text colors */
+  --txt: #e8e8f4;
+  --dim: #6666aa;
+  --dim2: #9999bb;
+
+  /* Accent colors */
+  --gold: #e8c96d;
+  --red: #e05555;
+  --green: #4ade80;
+  --blue: #60a5fa;
+  --ok: #1a7a4a;
+  --bad: #c0392b;
+}
+
+/* ── Light Mode ── */
+body.light {
+  --bg: #f4f4f8;
+  --sur: #ffffff;
+  --sur2: #eeeef5;
+  --sur3: #e4e4ee;
+  --bdr: #d0d0e0;
+  --txt: #1a1a2e;
+  --dim: #8888aa;
+  --dim2: #666680;
+  --gold: #b8960a;
+  --ok: #15693e;
+  --bad: #b03020;
+}
+body.light .t1 {
+  color: #cc3333;
+}
+body.light .t2 {
+  color: #1a9a50;
+}
+body.light .t3 {
+  color: #2277cc;
+}
+body.light .t4 {
+  color: #a07800;
+}
+body.light .t0 {
+  color: #666688;
+}
+
+/* ── Reset ── */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: "Poppins", sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Screen System ── */
+.screen {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+}
+.screen.active {
+  display: flex;
+}
+
+/* ── Pinyin Tone Colors ── */
+.hz {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 20px;
+}
+.py {
+  font-style: italic;
+}
+.t1 {
+  color: var(--t1);
+}
+.t2 {
+  color: var(--t2);
+}
+.t3 {
+  color: var(--t3);
+}
+.t4 {
+  color: var(--t4);
+}
+.t0 {
+  color: var(--t0);
+}
+
+/* ── Spinner ── */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bdr);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bdr);
+  border-radius: 2px;
+}
+
+/* ── Login Screen ── */
+.login-screen-wrap {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+.login-center {
+  text-align: center;
+  padding: 40px 24px;
+  max-width: 360px;
+  width: 100%;
+}
+.login-logo {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.login-title {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.login-sub {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  color: var(--dim2);
+  letter-spacing: 3px;
+  margin-bottom: 40px;
+}
+.login-desc {
+  font-size: 14px;
+  color: var(--dim2);
+  margin-bottom: 28px;
+  line-height: 1.7;
+}
+.login-msg {
+  font-size: 12px;
+  color: #f87171;
+  margin-bottom: 12px;
+  min-height: 18px;
+}
+.login-legal {
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 20px;
+  line-height: 1.7;
+}
+
+body.light {
+  background: var(--bg);
+}
+.sticky-pill {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sticky-inner {
+  background: var(--sur);
+  border: 1px solid var(--gold);
+  border-radius: 50px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sticky-scroll-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sur);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* ── Screen headers need position:relative for progress bars ── */
+.quiz-hd,
+.kal-hd,
+.hanzi-hd {
+  position: relative;
+}

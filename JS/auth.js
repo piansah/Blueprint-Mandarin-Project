@@ -1,0 +1,172 @@
+/* ============================================================
+   AUTH.JS — Auth State, Login, Logout, Auth Modal
+   ============================================================ */
+
+let currentUser = null;
+
+/* ── Auth State Listener ── */
+supa.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  updateAuthUI();
+
+  if (event === "SIGNED_IN") {
+    const loginActive = document
+      .getElementById("login-screen")
+      ?.classList.contains("active");
+    if (loginActive) showScreen("dash");
+    loadKosvok();
+    loadScores();
+    loadDashboardCounts();
+  } else if (event === "SIGNED_OUT") {
+    showScreen("login-screen");
+    Object.keys(quizScores).forEach((k) => delete quizScores[k]);
+    Object.keys(kalScores).forEach((k) => delete kalScores[k]);
+    void renderActList();
+    updateDailyProgress();
+    renderStats();
+  } else if (
+    ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
+  ) {
+    if (currentUser) {
+      loadKosvok();
+      loadScores();
+      loadDashboardCounts();
+    }
+  }
+});
+
+/* ── Init Auth ── */
+async function initAuth() {
+  const {
+    data: { session },
+  } = await supa.auth.getSession();
+  currentUser = session?.user || null;
+  if (currentUser) {
+    showScreen("dash");
+    updateAuthUI();
+    loadKosvok();
+    loadScores();
+    loadDashboardCounts();
+  } else {
+    showScreen("login-screen");
+    loadDashboardCounts();
+  }
+}
+
+/* ── Update Auth UI ── */
+function updateAuthUI() {
+  const fab = document.getElementById("auth-fab");
+  if (!fab) return;
+  if (currentUser) {
+    const avatar = currentUser.user_metadata?.avatar_url;
+    if (avatar) {
+      fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
+    } else {
+      fab.textContent = "👤";
+    }
+    fab.classList.add("logged-in");
+    renderFCPersonalList();
+  } else {
+    fab.textContent = "🔒";
+    fab.classList.remove("logged-in");
+    renderFCPersonalList();
+  }
+}
+
+/* ── Auth Modal ── */
+function openAuthModal() {
+  const overlay = document.getElementById("auth-modal");
+  overlay.classList.add("active");
+  if (currentUser) showUserPanel();
+  else showGoogleLogin();
+}
+
+function closeAuthModal() {
+  document.getElementById("auth-modal").classList.remove("active");
+}
+
+function showGoogleLogin() {
+  document.getElementById("auth-content").innerHTML = `
+    <div style="text-align:center;">
+      <div style="font-size:36px;margin-bottom:12px;">汉</div>
+      <div class="modal-title">HSK 1 Mandarin</div>
+      <div class="modal-sub" style="margin-bottom:28px;">Login untuk menyimpan & sinkronisasi kosakata personal kamu</div>
+      <div class="auth-msg" id="auth-msg"></div>
+      <button class="btn-google" id="btn-google-login" onclick="doGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+        Masuk dengan Google
+      </button>
+      <div style="font-size:11px;color:var(--dim);margin-top:16px;line-height:1.6;">Dengan masuk, kamu menyetujui penyimpanan<br>data kosakata di akun kamu.</div>
+    </div>`;
+}
+
+function showUserPanel() {
+  const email = currentUser.email;
+  const name =
+    currentUser.user_metadata?.full_name ||
+    currentUser.user_metadata?.name ||
+    email.split("@")[0];
+  const avatar = currentUser.user_metadata?.avatar_url;
+  const initials = name.substring(0, 2).toUpperCase();
+  document.getElementById("auth-content").innerHTML = `
+    <div class="user-panel">
+      ${
+        avatar
+          ? `<img src="${avatar}" style="width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:block;border:2px solid var(--gold);">`
+          : `<div class="user-avatar">${initials}</div>`
+      }
+      <div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px;">${name}</div>
+      <div class="user-email" style="margin-bottom:24px;">${email}</div>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>`;
+}
+
+/* ── Google Login (from login screen) ── */
+async function doGoogleLoginScreen() {
+  const btn = document.getElementById("btn-login");
+  const msg = document.getElementById("login-msg");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
+  const { error } = await supa.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: "https://mandarin-course.netlify.app/" },
+  });
+  if (error) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
+    if (msg) msg.textContent = "Gagal: " + error.message;
+  }
+}
+
+/* ── Google Login (from auth modal) ── */
+async function doGoogleLogin() {
+  const btn = document.getElementById("btn-google-login");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
+  const { error } = await supa.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: "https://mandarin-course.netlify.app/" },
+  });
+  if (error) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
+    const msg = document.getElementById("auth-msg");
+    if (msg) {
+      msg.className = "auth-msg err";
+      msg.textContent = "Gagal: " + error.message;
+    }
+  }
+}
+
+/* ── Logout ── */
+async function doLogout() {
+  await supa.auth.signOut();
+  kosvokData = [];
+  kosInitialized = false;
+  kosSetsCache = null;
+  _quizSetsCache = null;
+  _kalSetsCache = null;
+  _hanziSetsCache = null;
+  closeAuthModal();
+  showScreen("login-screen");
+}
