@@ -96,10 +96,10 @@ function buildQuiz() {
   allQ = [];
   let gi = 0;
   const secs = [
-    { label:"1", title:"Pinyin → Arti Indonesia",    sub:"Pinyin berwarna → pilih arti",          raw:currentQuizData.A },
-    { label:"2", title:"Hanzi → Pilih Pinyin",       sub:"Hanzi → pilih Pinyin yang tepat",       raw:currentQuizData.B },
-    { label:"3", title:"Hanzi → Pilih Arti",         sub:"Hanzi → pilih arti Indonesia",           raw:currentQuizData.C },
-    { label:"4", title:"Lengkapi Kalimat",            sub:"Pilih Hanzi untuk melengkapi kalimat",  raw:currentQuizData.D },
+    { label:"1", title:"Pinyin → Arti Indonesia", sub:"Pinyin berwarna → pilih arti", raw:currentQuizData.A },
+    { label:"2", title:"Hanzi → Pilih Arti", sub:"Hanzi → pilih arti Indonesia", raw:currentQuizData.B },
+    { label:"3", title:"Arti → Hanzi", sub:"Arti → Pilih Hanzi", raw:currentQuizData.C },
+    { label:"4", title:"Hanzi → Pilih Pinyin", sub:"Hanzi → pilih Pinyin yang tepat", raw:currentQuizData.D },
   ];
   secs.forEach((sec, si) => {
     shuffle(sec.raw).forEach((q) => {
