@@ -143,7 +143,7 @@ function renderKalimatTabs() {
   const tabs = document.getElementById("kal-tabs");
   if (tabs) tabs.style.display = "none";
   activeKalTab = "all";
-  ["all", 0, 1, 2, 3].forEach((t) => {
+  ["all", 1, 2, 3, 4].forEach((t) => {
     const el = document.getElementById("ktab-" + t);
     if (el) el.classList.toggle("active", t === "all");
   });
@@ -152,7 +152,7 @@ function renderKalimatTabs() {
 /* ── Filter Kalimat Tab ── */
 function filterKalTab(tab, doScroll) {
   activeKalTab = tab;
-  ["all", 0, 1, 2, 3].forEach((t) => {
+  ["all", 1, 2, 3, 4].forEach((t) => {
     const el = document.getElementById("ktab-" + t);
     if (el) el.classList.toggle("active", t === tab);
   });
