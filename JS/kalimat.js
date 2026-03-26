@@ -98,12 +98,30 @@ async function startKalimat(key) {
     "100 Soal · kalimat kumulatif";
 
   const saved = lsGet(LS_KAL_STATE);
-  if (saved[key] && saved[key].kalQ && saved[key].kalQ.length === 100) {
-    kalQ = saved[key].kalQ;
-    kalAnswered = saved[key].kalAnswered || {};
+  const VALID_FILTERS = new Set([
+    "hz-id-arti",
+    "pinyin-id",
+    "id-hz",
+    "hz-pinyin",
+  ]);
+  const savedState = saved[key];
+  const isValidSave =
+    savedState &&
+    savedState.kalQ &&
+    savedState.kalQ.length === 100 &&
+    savedState.kalQ.every((q) => VALID_FILTERS.has(q.filter));
+
+  if (isValidSave) {
+    kalQ = savedState.kalQ;
+    kalAnswered = savedState.kalAnswered || {};
     kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
     kalAnsweredN = Object.keys(kalAnswered).length;
   } else {
+    // Hapus state lama yang tidak valid (filter value sudah berubah)
+    if (savedState) {
+      delete saved[key];
+      lsSet(LS_KAL_STATE, saved);
+    }
     buildKalimat();
   }
 
@@ -143,7 +161,7 @@ function renderKalimatTabs() {
   const tabs = document.getElementById("kal-tabs");
   if (tabs) tabs.style.display = "none";
   activeKalTab = "all";
-  ["all", 1, 2, 3, 4].forEach((t) => {
+  ["all", 0, 1, 2, 3].forEach((t) => {
     const el = document.getElementById("ktab-" + t);
     if (el) el.classList.toggle("active", t === "all");
   });
@@ -151,16 +169,17 @@ function renderKalimatTabs() {
 
 /* ── Filter Kalimat Tab ── */
 function filterKalTab(tab, doScroll) {
+  // HTML pakai 0-based: filterKalTab(0) = Tipe 1, ..., filterKalTab(3) = Tipe 4
   activeKalTab = tab;
-  ["all", 1, 2, 3, 4].forEach((t) => {
+  ["all", 0, 1, 2, 3].forEach((t) => {
     const el = document.getElementById("ktab-" + t);
     if (el) el.classList.toggle("active", t === tab);
   });
   const filterMap = {
-    1: "hz-id-arti",
-    2: "pinyin-id",
-    3: "id-hz",
-    4: "hz-pinyin",
+    0: "hz-id-arti",
+    1: "pinyin-id",
+    2: "id-hz",
+    3: "hz-pinyin",
   };
   const f = tab === "all" ? "all" : (filterMap[tab] ?? "all");
   activeFilter = f;
