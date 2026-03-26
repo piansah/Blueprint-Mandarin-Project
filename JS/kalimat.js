@@ -47,29 +47,38 @@ async function loadKalimatFromDB(key) {
       "Gagal load kalimat soal " + key + ": " + questRes.error.message,
     );
 
-  const sectionsMap = {};
-  for (const sec of secRes.data) {
-    sectionsMap[sec.section_index] = {
+  // Urutkan section berdasarkan section_index (1-4) → array 0-based index
+  const sections = secRes.data
+    .sort((a, b) => a.section_index - b.section_index)
+    .map((sec) => ({
       badge: sec.badge,
       title: sec.title,
       filter: sec.filter,
       count: 25,
       items: [],
-      _idx: sec.section_index,
-    };
-  }
+      _sectionIndex: sec.section_index, // simpan section_index asli dari DB
+    }));
+
+  // Map section_index (1-based) → array index (0-based)
+  const secIdxMap = {};
+  sections.forEach((sec, arrayIdx) => {
+    secIdxMap[sec._sectionIndex] = arrayIdx;
+  });
+
   for (const row of questRes.data) {
-    const si = row.section_index;
-    if (!sectionsMap[si]) continue;
+    const arrayIdx = secIdxMap[row.section_index];
+    if (arrayIdx === undefined) continue;
     const q =
       row.question_type === "hanzi"
         ? `<span class="hz">${row.question}</span>`
         : row.question;
-    sectionsMap[si].items.push({ q, opts: row.options, ans: row.answer_index });
+    sections[arrayIdx].items.push({
+      q,
+      opts: row.options,
+      ans: row.answer_index,
+    });
   }
 
-  // Urutkan section berdasarkan section_index (1-4) → array 0-based index
-  const sections = Object.values(sectionsMap).sort((a, b) => a._idx - b._idx);
   const result = { title: metaRes.data.title, sub: metaRes.data.sub, sections };
   _kalCache[key] = result;
   return result;
@@ -77,6 +86,9 @@ async function loadKalimatFromDB(key) {
 
 /* ── Start Kalimat ── */
 async function startKalimat(key) {
+  // Selalu clear cache untuk key ini agar data DB terbaru selalu dipakai
+  delete _kalCache[key];
+
   currentKalKey = key;
   closeLayer("layer-kalimat", true);
   showScreen("kalimat-screen");
@@ -117,7 +129,7 @@ async function startKalimat(key) {
     kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
     kalAnsweredN = Object.keys(kalAnswered).length;
   } else {
-    // Hapus state lama yang tidak valid (filter value sudah berubah)
+    // Hapus state lama yang tidak valid
     if (savedState) {
       delete saved[key];
       lsSet(LS_KAL_STATE, saved);
