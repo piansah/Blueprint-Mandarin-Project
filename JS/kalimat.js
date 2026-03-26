@@ -157,12 +157,12 @@ function filterKalTab(tab, doScroll) {
     if (el) el.classList.toggle("active", t === tab);
   });
   const filterMap = {
-    0: "hz-id-arti",
-    1: "pinyin-id",
-    2: "id-hz",
-    3: "hz-pinyin",
+    1: "hz-id-arti",
+    2: "pinyin-id",
+    3: "id-hz",
+    4: "hz-pinyin",
   };
-  const f = tab === "all" ? "all" : filterMap[tab];
+  const f = tab === "all" ? "all" : (filterMap[tab] ?? "all");
   activeFilter = f;
   renderKalimat(f);
   if (doScroll) window.scrollTo({ top: 0, behavior: "smooth" });
