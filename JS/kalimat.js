@@ -157,8 +157,8 @@ function filterKalTab(tab, doScroll) {
     if (el) el.classList.toggle("active", t === tab);
   });
   const filterMap = {
-    0: "pinyin-id",
-    1: "hz-id-arti",
+    0: "hz-id-arti",
+    1: "pinyin-id",
     2: "id-hz",
     3: "hz-pinyin",
   };
