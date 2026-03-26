@@ -499,16 +499,14 @@ async function submitAddDeck() {
     btn.disabled = true;
     btn.textContent = "Menyimpan...";
   }
-  const { error } = await supa
-    .from("flashcard_sets")
-    .insert({
-      title,
-      description: desc || null,
-      hsk_level: hskInp,
-      badge: badgeMap[hskInp] || hskInp.toUpperCase(),
-      is_default: false,
-      created_by: currentUser.id,
-    });
+  const { error } = await supa.from("flashcard_sets").insert({
+    title,
+    description: desc || null,
+    hsk_level: hskInp,
+    badge: badgeMap[hskInp] || hskInp.toUpperCase(),
+    is_default: false,
+    created_by: currentUser.id,
+  });
   if (error) {
     msg.className = "auth-msg err";
     msg.textContent = "Gagal: " + error.message;
@@ -611,7 +609,7 @@ async function _loadKosWordExamples(hanzi) {
     // Fetch user-contributed contoh
     const { data: uData } = await supa
       .from("word_examples")
-      .select("id, hanzi, pinyin, arti")
+      .select("id, hanzi, pinyin, arti, added_by")
       .eq("word_hanzi", hanzi)
       .order("id", { ascending: true });
 
@@ -634,15 +632,20 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
   });
 
   userExamples.forEach((u) => {
+    const isOwner = currentUser && u.added_by === currentUser.id;
+    const actions = isOwner
+      ? `
+      <div class="kwd-ex-actions">
+        <button class="kwd-ex-btn" onclick="openContohEdit(${u.id},'${(u.hanzi || "").replace(/'/g, "\\'")}','${(u.pinyin || "").replace(/'/g, "\\'")}','${(u.arti || "").replace(/'/g, "\\'")}')">✏️ Edit</button>
+        <button class="kwd-ex-btn del" onclick="deleteContoh(${u.id})">✕</button>
+      </div>`
+      : "";
     html += `
     <div class="kwd-example-card">
       ${u.hanzi ? `<div class="kwd-ex-hz">${u.hanzi}</div>` : ""}
       ${u.pinyin ? `<div class="kwd-ex-py">${colorPy(u.pinyin)}</div>` : ""}
       ${u.arti ? `<div class="kwd-ex-id">🇮🇩 ${u.arti}</div>` : ""}
-      <div class="kwd-ex-actions">
-        <button class="kwd-ex-btn" onclick="openContohEdit(${u.id},'${(u.hanzi || "").replace(/'/g, "\'")}','${(u.pinyin || "").replace(/'/g, "\'")}','${(u.arti || "").replace(/'/g, "\'")}')">✏️ Edit</button>
-        <button class="kwd-ex-btn del" onclick="deleteContoh(${u.id})">✕</button>
-      </div>
+      ${actions}
     </div>`;
   });
 
@@ -711,6 +714,12 @@ async function saveContoh() {
     return;
   }
 
+  if (!currentUser) {
+    msg.className = "auth-msg err";
+    msg.textContent = "Login dulu untuk menambah contoh.";
+    return;
+  }
+
   const btn = document.getElementById("contoh-save-btn");
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
@@ -722,11 +731,18 @@ async function saveContoh() {
     ({ error } = await supa
       .from("word_examples")
       .update({ hanzi, pinyin, arti })
-      .eq("id", _editingContohId));
+      .eq("id", _editingContohId)
+      .eq("added_by", currentUser.id)); // hanya bisa edit milik sendiri
   } else {
     ({ error } = await supa
       .from("word_examples")
-      .insert({ word_hanzi: wordHanzi, hanzi, pinyin, arti }));
+      .insert({
+        word_hanzi: wordHanzi,
+        hanzi,
+        pinyin,
+        arti,
+        added_by: currentUser.id,
+      }));
   }
 
   if (error) {
@@ -742,8 +758,13 @@ async function saveContoh() {
 }
 
 async function deleteContoh(id) {
+  if (!currentUser) return;
   if (!confirm("Hapus contoh kalimat ini?")) return;
-  const { error } = await supa.from("word_examples").delete().eq("id", id);
+  const { error } = await supa
+    .from("word_examples")
+    .delete()
+    .eq("id", id)
+    .eq("added_by", currentUser.id); // hanya bisa hapus milik sendiri
   if (error) {
     alert("Gagal hapus: " + error.message);
     return;
