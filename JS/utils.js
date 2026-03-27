@@ -1,15 +1,29 @@
-/* ============================================================
-   UTILS.JS — Pinyin Utilities, Shuffle, LocalStorage, Search
-   ============================================================ */
-
 /* ── Tone Map for colorPy ── */
 const TM = {
-  ā:1, á:2, ǎ:3, à:4,
-  ē:1, é:2, ě:3, è:4,
-  ī:1, í:2, ǐ:3, ì:4,
-  ō:1, ó:2, ǒ:3, ò:4,
-  ū:1, ú:2, ǔ:3, ù:4,
-  ǖ:1, ǘ:2, ǚ:3, ǜ:4,
+  ā: 1,
+  á: 2,
+  ǎ: 3,
+  à: 4,
+  ē: 1,
+  é: 2,
+  ě: 3,
+  è: 4,
+  ī: 1,
+  í: 2,
+  ǐ: 3,
+  ì: 4,
+  ō: 1,
+  ó: 2,
+  ǒ: 3,
+  ò: 4,
+  ū: 1,
+  ú: 2,
+  ǔ: 3,
+  ù: 4,
+  ǖ: 1,
+  ǘ: 2,
+  ǚ: 3,
+  ǜ: 4,
 };
 
 function tone(s) {
@@ -17,19 +31,37 @@ function tone(s) {
   return 0;
 }
 
+/* ── Split pinyin string menjadi suku kata individual ── */
+function splitPinyin(word) {
+  // Regex menangkap 1 suku kata: konsonan awal (opsional) + vokal + akhiran (ng/n/r opsional)
+  const syllables = word.match(
+    /[bpmfdtnlgkhjqxzcsryw]{0,2}[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜaeiouü]+(?:ng?|r)?/gi,
+  );
+  return syllables || [word];
+}
+
 function colorPy(str) {
+  // Split per segmen: spasi/tanda baca vs kata
   return str
     .split(/(\s+|[,\.!?·。，！？、；：\(\)]+)/)
     .map((p) => {
       if (!p) return "";
+      // Segmen spasi/tanda baca: kembalikan apa adanya
       if (/^[\s,\.!?·。，！？、；：\(\)]+$/.test(p)) return p;
-      return `<span class="py t${tone(p)}">${p}</span>`;
+      // Kata: split per suku kata, warnai masing-masing
+      return splitPinyin(p)
+        .map((syl) => `<span class="py t${tone(syl)}">${syl}</span>`)
+        .join("");
     })
     .join("");
 }
 
-function hz(s) { return `<span class="hz">${s}</span>`; }
-function py(s) { return colorPy(s); }
+function hz(s) {
+  return `<span class="hz">${s}</span>`;
+}
+function py(s) {
+  return colorPy(s);
+}
 
 /* ── Shuffle (Fisher-Yates) ── */
 function shuffle(arr) {
@@ -46,33 +78,62 @@ function lsGet(key) {
   try {
     const v = localStorage.getItem(key);
     return v ? JSON.parse(v) : {};
-  } catch (e) { return {}; }
+  } catch (e) {
+    return {};
+  }
 }
 function lsSet(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) {}
 }
 
 /* ── Pinyin Search Engine ── */
 const _TONE_MAP = {
-  ā:"a", á:"a", ǎ:"a", à:"a",
-  ē:"e", é:"e", ě:"e", è:"e",
-  ī:"i", í:"i", ǐ:"i", ì:"i",
-  ō:"o", ó:"o", ǒ:"o", ò:"o",
-  ū:"u", ú:"u", ǔ:"u", ù:"u",
-  ǖ:"u", ǘ:"u", ǚ:"u", ǜ:"u", ü:"u",
+  ā: "a",
+  á: "a",
+  ǎ: "a",
+  à: "a",
+  ē: "e",
+  é: "e",
+  ě: "e",
+  è: "e",
+  ī: "i",
+  í: "i",
+  ǐ: "i",
+  ì: "i",
+  ō: "o",
+  ó: "o",
+  ǒ: "o",
+  ò: "o",
+  ū: "u",
+  ú: "u",
+  ǔ: "u",
+  ù: "u",
+  ǖ: "u",
+  ǘ: "u",
+  ǚ: "u",
+  ǜ: "u",
+  ü: "u",
 };
 
 const _TONED = {
-  a:["ā","á","ǎ","à"], e:["ē","é","ě","è"],
-  i:["ī","í","ǐ","ì"], o:["ō","ó","ǒ","ò"],
-  u:["ū","ú","ǔ","ù"], ü:["ǖ","ǘ","ǚ","ǜ"],
+  a: ["ā", "á", "ǎ", "à"],
+  e: ["ē", "é", "ě", "è"],
+  i: ["ī", "í", "ǐ", "ì"],
+  o: ["ō", "ó", "ǒ", "ò"],
+  u: ["ū", "ú", "ǔ", "ù"],
+  ü: ["ǖ", "ǘ", "ǚ", "ǜ"],
 };
 
 const _VOWELS = new Set("aeiouüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ");
-const _FINAL  = new Set(["n","g","r"]);
+const _FINAL = new Set(["n", "g", "r"]);
 
 function _stripTones(s) {
-  return s.split("").map((c) => _TONE_MAP[c] || c).join("");
+  return s
+    .split("")
+    .map((c) => _TONE_MAP[c] || c)
+    .join("");
 }
 
 function _hasToneNum(tok) {
@@ -83,15 +144,19 @@ function _applyTone(syl, num) {
   const n = parseInt(num) - 1;
   if (n < 0 || n > 3) return syl;
   const s = syl.replace("v", "ü");
-  if (/a/.test(s))  return s.replace("a", _TONED.a[n]);
-  if (/e/.test(s))  return s.replace("e", _TONED.e[n]);
+  if (/a/.test(s)) return s.replace("a", _TONED.a[n]);
+  if (/e/.test(s)) return s.replace("e", _TONED.e[n]);
   if (/ou/.test(s)) return s.replace("o", _TONED.o[n]);
   if (/uo/.test(s)) return s.replace("o", _TONED.o[n]);
   if (/ui/.test(s)) return s.replace("i", _TONED.i[n]);
   if (/iu/.test(s)) return s.replace("u", _TONED.u[n]);
   for (const v of [...s].reverse()) {
     if (_TONED[v])
-      return s.slice(0, s.lastIndexOf(v)) + _TONED[v][n] + s.slice(s.lastIndexOf(v) + 1);
+      return (
+        s.slice(0, s.lastIndexOf(v)) +
+        _TONED[v][n] +
+        s.slice(s.lastIndexOf(v) + 1)
+      );
   }
   return s;
 }
@@ -107,19 +172,24 @@ function _numToTone(str) {
 function _isSylBoundary(after) {
   if (!after) return true;
   if (_VOWELS.has(after)) return false;
-  if (_FINAL.has(after))  return false;
+  if (_FINAL.has(after)) return false;
   return true;
 }
 
 function _tokenizeInput(str) {
   if (str.includes(" ")) return str.trim().split(/\s+/).filter(Boolean);
-  return str.match(/[bpmfdtnlgkhjqxzcsryw]{0,2}[aeiouüv]+(?:ng?|r)?[1-4]?/gi) || [str];
+  return (
+    str.match(/[bpmfdtnlgkhjqxzcsryw]{0,2}[aeiouüv]+(?:ng?|r)?[1-4]?/gi) || [
+      str,
+    ]
+  );
 }
 
 function _buildQueryTokens(input) {
   return _tokenizeInput(input.toLowerCase()).map((tok) => {
-    if (_hasToneNum(tok)) return { toned: _numToTone(tok).toLowerCase(), free: null };
-    else                  return { toned: null, free: _stripTones(tok) };
+    if (_hasToneNum(tok))
+      return { toned: _numToTone(tok).toLowerCase(), free: null };
+    else return { toned: null, free: _stripTones(tok) };
   });
 }
 
@@ -128,13 +198,18 @@ function _matchPinyinTokens(pyDB, queryTokens) {
   const dbStrip = _stripTones(dbClean);
   let pos = 0;
   for (const tok of queryTokens) {
-    const q   = tok.toned ? tok.toned.replace(/\s+/g, "") : tok.free;
+    const q = tok.toned ? tok.toned.replace(/\s+/g, "") : tok.free;
     const src = tok.toned ? dbClean : dbStrip;
-    let found = false, i = pos;
+    let found = false,
+      i = pos;
     while (true) {
       const p = src.indexOf(q, i);
       if (p === -1) break;
-      if (p >= pos && _isSylBoundary(src[p + q.length])) { pos = p + q.length; found = true; break; }
+      if (p >= pos && _isSylBoundary(src[p + q.length])) {
+        pos = p + q.length;
+        found = true;
+        break;
+      }
       i = p + 1;
     }
     if (!found) return false;
