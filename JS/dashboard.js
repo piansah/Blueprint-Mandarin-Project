@@ -126,168 +126,13 @@ async function renderActList() {
     ? _quizSetsCache.map((s) => ({ key: s.key, label: s.title, type: "quiz" }))
     : QUIZ_KEYS.map((key) => ({ key, label: `Quiz ${key}`, type: "quiz" }));
 
-  const _kalFallback = [
-    // HSK 1 Sets
-    {
-      key: "k3",
-      label: "Latihan Kalimat — Level 1",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 1,
-    },
-    {
-      key: "k6",
-      label: "Latihan Kalimat — Level 2",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 2,
-    },
-    {
-      key: "k9",
-      label: "Latihan Kalimat — Level 3",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 3,
-    },
-    {
-      key: "k12",
-      label: "Latihan Kalimat — Level 4",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 4,
-    },
-    {
-      key: "k15",
-      label: "Latihan Kalimat — Level 5",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 5,
-    },
-    {
-      key: "k18",
-      label: "Latihan Kalimat — Level 6",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 6,
-    },
-    {
-      key: "k21",
-      label: "Latihan Kalimat — Level 7",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 7,
-    },
-    {
-      key: "k24",
-      label: "Latihan Kalimat — Level 8",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 8,
-    },
-    {
-      key: "k29",
-      label: "Latihan Kalimat — Level 9",
-      type: "kal",
-      hsk_level: 1,
-      sort_order: 9,
-    },
-
-    // HSK 2 Sets
-    {
-      key: "k32",
-      label: "Latihan Kalimat — Level 1",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 1,
-    },
-    {
-      key: "k35",
-      label: "Latihan Kalimat — Level 2",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 2,
-    },
-    {
-      key: "k38",
-      label: "Latihan Kalimat — Level 3",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 3,
-    },
-    {
-      key: "k41",
-      label: "Latihan Kalimat — Level 4",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 4,
-    },
-    {
-      key: "k44",
-      label: "Latihan Kalimat — Level 5",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 5,
-    },
-    {
-      key: "k47",
-      label: "Latihan Kalimat — Level 6",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 6,
-    },
-    {
-      key: "k50",
-      label: "Latihan Kalimat — Level 7",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 7,
-    },
-    {
-      key: "k53",
-      label: "Latihan Kalimat — Level 8",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 8,
-    },
-    {
-      key: "k56",
-      label: "Latihan Kalimat — Level 9",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 9,
-    },
-    {
-      key: "k59",
-      label: "Latihan Kalimat — Level 10",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 10,
-    },
-    {
-      key: "k62",
-      label: "Latihan Kalimat — Level 11",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 11,
-    },
-    {
-      key: "k65",
-      label: "Latihan Kalimat — Level 12",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 12,
-    },
-    {
-      key: "k68",
-      label: "Latihan Kalimat — Level 13",
-      type: "kal",
-      hsk_level: 2,
-      sort_order: 13,
-    },
-  ];
   const kalMeta = _kalSetsCache
     ? _kalSetsCache.map((s) => ({ key: s.key, label: s.title, type: "kal" }))
-    : _kalFallback;
+    : KALIMAT_KEYS.map((key) => ({
+        key,
+        label: `Latihan Kalimat — ${key}`,
+        type: "kal",
+      }));
 
   const allMeta = [...quizMeta, ...kalMeta];
   const belum = [];
@@ -352,36 +197,10 @@ function switchProgTab(tab) {
 
 /* ── Update Daily Progress ── */
 function updateDailyProgress() {
-  const KAL_KEYS_ALL = [
-    // HSK 1 Keys
-    "k3",
-    "k6",
-    "k9",
-    "k12",
-    "k15",
-    "k18",
-    "k21",
-    "k24",
-    "k29",
-    // HSK 2 Keys
-    "k32",
-    "k35",
-    "k38",
-    "k41",
-    "k44",
-    "k47",
-    "k50",
-    "k53",
-    "k56",
-    "k59",
-    "k62",
-    "k65",
-    "k68",
-  ];
   const quizDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
-  const kalDone = KAL_KEYS_ALL.filter((k) => kalScores[k] !== undefined).length;
+  const kalDone = KALIMAT_KEYS.filter((k) => kalScores[k] !== undefined).length;
   const totalQuiz = QUIZ_KEYS.length;
-  const totalKal = KAL_KEYS_ALL.length;
+  const totalKal = KALIMAT_KEYS.length;
   const daysDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
 
   const qv = document.getElementById("mc-quiz-val");
