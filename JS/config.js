@@ -8,29 +8,138 @@ const SUPA_KEY =
 
 const supa = supabase.createClient(SUPA_URL, SUPA_KEY);
 
-/* ── Quiz Keys (HSK 1 & 2) ── */
-const QUIZ_KEYS = [
-  "q1","q2","q3","q4","q5","q6","q7","q8","q9","q10",
-  "q11","q12","q13","q14","q15","q16","q17","q18","q19","q20",
-  "q21","q22","q23","q24","q25",
-  "q2_1","q2_2","q2_3","q2_4","q2_5","q2_6","q2_7","q2_8","q2_9","q2_10",
-  "q2_11","q2_12","q2_13","q2_14","q2_15","q2_16","q2_17","q2_18","q2_19","q2_20",
-  "q2_21","q2_22","q2_23","q2_24","q2_25","q2_26","q2_27","q2_28","q2_29","q2_30",
-  "q2_31","q2_32","q2_33","q2_34","q2_35","q2_36","q2_37","q2_38","q2_39",
-];
+/* ── Dynamic Keys (diisi oleh initAppKeys) ── */
+let QUIZ_KEYS = [];
+let HANZI_KEYS = [];
+let FC_KEYS = [];
+let KAL_KEYS = [];
 
-/* ── Hanzi Keys ── */
-const HANZI_KEYS = [
-  "h3","h6","h9","h12","h15","h18","h21","h25",
-  "h30","h35","h40","h45","h50","h55","h60","h64",
-];
+/* ── Derived (diupdate setelah initAppKeys) ── */
+let TOTAL_DAYS = 0;
+let isInitialized = false;
 
-/* ── Flashcard Keys ── */
-const FC_KEYS = Array.from({ length: 64 }, (_, i) => `fc${i + 1}`);
-
-/* ── Derived Constants ── */
-const TOTAL_DAYS = QUIZ_KEYS.length;
-
-const LS_HAN       = "hsk_han";
+/* ── LocalStorage Keys ── */
+const LS_HAN = "hsk_han";
 const LS_QUIZ_STATE = "hsk_quiz_state";
-const LS_KAL_STATE  = "hsk_kal_state";
+const LS_KAL_STATE = "hsk_kal_state";
+
+/* ── Init App Keys from DB ── */
+async function initAppKeys() {
+  try {
+    const [quizRes, hanziRes, fcRes, kalRes] = await Promise.all([
+      supa
+        .from("quiz_sets")
+        .select("key")
+        .order("sort_order", { ascending: true }),
+      supa
+        .from("hanzi_sets")
+        .select("key")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true }),
+      supa.from("flashcard_sets").select("id").order("id", { ascending: true }),
+      supa
+        .from("kalimat_sets")
+        .select("key")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true }),
+    ]);
+
+    if (quizRes.data && quizRes.data.length) {
+      QUIZ_KEYS = quizRes.data.map((r) => r.key);
+    } else if (quizRes.error) {
+      console.error("initAppKeys: quiz_sets error", quizRes.error);
+    }
+
+    if (hanziRes.data && hanziRes.data.length) {
+      HANZI_KEYS = hanziRes.data.map((r) => r.key);
+    } else if (hanziRes.error) {
+      console.error("initAppKeys: hanzi_sets error", hanziRes.error);
+    }
+
+    if (fcRes.data && fcRes.data.length) {
+      FC_KEYS = fcRes.data.map((r) => `fc${r.id}`);
+    } else if (fcRes.error) {
+      console.error("initAppKeys: flashcard_sets error", fcRes.error);
+    }
+
+    if (kalRes.data && kalRes.data.length) {
+      KAL_KEYS = kalRes.data.map((r) => r.key);
+    } else if (kalRes.error) {
+      console.error("initAppKeys: kalimat_sets error", kalRes.error);
+    }
+
+    TOTAL_DAYS = QUIZ_KEYS.length;
+    isInitialized = true;
+
+    console.log("✅ App initialized:", {
+      quizKeys: QUIZ_KEYS.length,
+      hanziKeys: HANZI_KEYS.length,
+      fcKeys: FC_KEYS.length,
+      kalKeys: KAL_KEYS.length,
+      totalDays: TOTAL_DAYS,
+    });
+
+    return true;
+  } catch (error) {
+    console.error("initAppKeys: unexpected error", error);
+    return false;
+  }
+}
+
+/* ── Wait for initialization before using keys ── */
+async function waitForInit() {
+  if (!isInitialized) {
+    await initAppKeys();
+  }
+  return isInitialized;
+}
+
+/* ── Helper functions to get keys safely ── */
+function getQuizKeys() {
+  if (!isInitialized) {
+    console.warn("⚠️ App not initialized yet, call initAppKeys() first");
+  }
+  return QUIZ_KEYS;
+}
+
+function getHanziKeys() {
+  if (!isInitialized) {
+    console.warn("⚠️ App not initialized yet, call initAppKeys() first");
+  }
+  return HANZI_KEYS;
+}
+
+function getFcKeys() {
+  if (!isInitialized) {
+    console.warn("⚠️ App not initialized yet, call initAppKeys() first");
+  }
+  return FC_KEYS;
+}
+
+function getKalKeys() {
+  if (!isInitialized) {
+    console.warn("⚠️ App not initialized yet, call initAppKeys() first");
+  }
+  return KAL_KEYS;
+}
+
+/* ── Export untuk digunakan di file lain (jika menggunakan modules) ── */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    supa,
+    initAppKeys,
+    waitForInit,
+    getQuizKeys,
+    getHanziKeys,
+    getFcKeys,
+    getKalKeys,
+    QUIZ_KEYS,
+    HANZI_KEYS,
+    FC_KEYS,
+    KAL_KEYS,
+    TOTAL_DAYS,
+    LS_HAN,
+    LS_QUIZ_STATE,
+    LS_KAL_STATE,
+  };
+}

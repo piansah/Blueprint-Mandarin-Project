@@ -39,18 +39,16 @@ async function loadScores() {
 /* ── Upsert / Delete Score ── */
 async function upsertScore(type, key, score) {
   if (!currentUser) return;
-  await supa
-    .from("user_scores")
-    .upsert(
-      {
-        user_id: currentUser.id,
-        type,
-        key,
-        score,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,type,key" },
-    );
+  await supa.from("user_scores").upsert(
+    {
+      user_id: currentUser.id,
+      type,
+      key,
+      score,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,type,key" },
+  );
 }
 
 async function deleteScore(type, key) {
@@ -129,22 +127,163 @@ async function renderActList() {
     : QUIZ_KEYS.map((key) => ({ key, label: `Quiz ${key}`, type: "quiz" }));
 
   const _kalFallback = [
-    { key: "k3", label: "Kalimat HSK1 K1–3  — Kata 1–60", type: "kal" },
-    { key: "k6", label: "Kalimat HSK1 K1–6  — Kata 1–120", type: "kal" },
-    { key: "k9", label: "Kalimat HSK1 K1–9  — Kata 1–180", type: "kal" },
-    { key: "k12", label: "Kalimat HSK1 K1–12 — Kata 1–240", type: "kal" },
-    { key: "k15", label: "Kalimat HSK1 K1–15 — Kata 1–300", type: "kal" },
-    { key: "k18", label: "Kalimat HSK1 K1–18 — Kata 1–360", type: "kal" },
-    { key: "k21", label: "Kalimat HSK1 K1–21 — Kata 1–420", type: "kal" },
-    { key: "k25", label: "Kalimat HSK1 K1–25 — Grand Final 🏁", type: "kal" },
-    { key: "k2_5", label: "Kalimat HSK2 Level 1 — K1–5", type: "kal" },
-    { key: "k2_10", label: "Kalimat HSK2 Level 2 — K1–10", type: "kal" },
-    { key: "k2_15", label: "Kalimat HSK2 Level 3 — K1–15", type: "kal" },
-    { key: "k2_20", label: "Kalimat HSK2 Level 4 — K1–20", type: "kal" },
-    { key: "k2_25", label: "Kalimat HSK2 Level 5 — K1–25", type: "kal" },
-    { key: "k2_30", label: "Kalimat HSK2 Level 6 — K1–30", type: "kal" },
-    { key: "k2_35", label: "Kalimat HSK2 Level 7 — K1–35", type: "kal" },
-    { key: "k2_39", label: "Kalimat HSK2 Level 8 — K1–39 🏁", type: "kal" },
+    // HSK 1 Sets
+    {
+      key: "k3",
+      label: "Latihan Kalimat — Level 1",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 1,
+    },
+    {
+      key: "k6",
+      label: "Latihan Kalimat — Level 2",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 2,
+    },
+    {
+      key: "k9",
+      label: "Latihan Kalimat — Level 3",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 3,
+    },
+    {
+      key: "k12",
+      label: "Latihan Kalimat — Level 4",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 4,
+    },
+    {
+      key: "k15",
+      label: "Latihan Kalimat — Level 5",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 5,
+    },
+    {
+      key: "k18",
+      label: "Latihan Kalimat — Level 6",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 6,
+    },
+    {
+      key: "k21",
+      label: "Latihan Kalimat — Level 7",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 7,
+    },
+    {
+      key: "k24",
+      label: "Latihan Kalimat — Level 8",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 8,
+    },
+    {
+      key: "k29",
+      label: "Latihan Kalimat — Level 9",
+      type: "kal",
+      hsk_level: 1,
+      sort_order: 9,
+    },
+
+    // HSK 2 Sets
+    {
+      key: "k32",
+      label: "Latihan Kalimat — Level 1",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 1,
+    },
+    {
+      key: "k35",
+      label: "Latihan Kalimat — Level 2",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 2,
+    },
+    {
+      key: "k38",
+      label: "Latihan Kalimat — Level 3",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 3,
+    },
+    {
+      key: "k41",
+      label: "Latihan Kalimat — Level 4",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 4,
+    },
+    {
+      key: "k44",
+      label: "Latihan Kalimat — Level 5",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 5,
+    },
+    {
+      key: "k47",
+      label: "Latihan Kalimat — Level 6",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 6,
+    },
+    {
+      key: "k50",
+      label: "Latihan Kalimat — Level 7",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 7,
+    },
+    {
+      key: "k53",
+      label: "Latihan Kalimat — Level 8",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 8,
+    },
+    {
+      key: "k56",
+      label: "Latihan Kalimat — Level 9",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 9,
+    },
+    {
+      key: "k59",
+      label: "Latihan Kalimat — Level 10",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 10,
+    },
+    {
+      key: "k62",
+      label: "Latihan Kalimat — Level 11",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 11,
+    },
+    {
+      key: "k65",
+      label: "Latihan Kalimat — Level 12",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 12,
+    },
+    {
+      key: "k68",
+      label: "Latihan Kalimat — Level 13",
+      type: "kal",
+      hsk_level: 2,
+      sort_order: 13,
+    },
   ];
   const kalMeta = _kalSetsCache
     ? _kalSetsCache.map((s) => ({ key: s.key, label: s.title, type: "kal" }))
@@ -214,6 +353,7 @@ function switchProgTab(tab) {
 /* ── Update Daily Progress ── */
 function updateDailyProgress() {
   const KAL_KEYS_ALL = [
+    // HSK 1 Keys
     "k3",
     "k6",
     "k9",
@@ -221,15 +361,22 @@ function updateDailyProgress() {
     "k15",
     "k18",
     "k21",
-    "k25",
-    "k2_5",
-    "k2_10",
-    "k2_15",
-    "k2_20",
-    "k2_25",
-    "k2_30",
-    "k2_35",
-    "k2_39",
+    "k24",
+    "k29",
+    // HSK 2 Keys
+    "k32",
+    "k35",
+    "k38",
+    "k41",
+    "k44",
+    "k47",
+    "k50",
+    "k53",
+    "k56",
+    "k59",
+    "k62",
+    "k65",
+    "k68",
   ];
   const quizDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
   const kalDone = KAL_KEYS_ALL.filter((k) => kalScores[k] !== undefined).length;
