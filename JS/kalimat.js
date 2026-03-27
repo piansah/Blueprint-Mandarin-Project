@@ -1,5 +1,10 @@
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
+   Filter / Tipe:
+     hz-id-arti  (Tipe 1): Hanzi → Arti Indonesia       soal=Hanzi plain, opsi=plain
+     pinyin-id   (Tipe 2): Pinyin → Arti Indonesia       soal=colorPy,     opsi=plain
+     hz-pinyin   (Tipe 3): Hanzi → Pilih Pinyin          soal=Hanzi plain, opsi=colorPy
+     kalimat-hz  (Tipe 4): Lengkapi Kalimat Rumpang      soal=rumpang,     opsi=plain
    ============================================================ */
 
 let currentKalData = null;
@@ -12,6 +17,33 @@ let activeFilter = "all";
 let activeKalTab = "all";
 
 const _kalCache = {};
+
+/* ── Render teks soal sesuai filter ── */
+function renderKalQText(q) {
+  switch (q.filter) {
+    case "hz-id-arti": // Hanzi plain
+      return `<div class="qtext q-hanzi">${q.q}</div>`;
+    case "pinyin-id": // Pinyin berwarna
+      return `<div class="qtext q-pinyin">${colorPy(q.q)}</div>`;
+    case "hz-pinyin": // Hanzi plain
+      return `<div class="qtext q-hanzi">${q.q}</div>`;
+    case "kalimat-hz": // Kalimat rumpang
+      return `<div class="qtext q-rumpang">${renderKalRumpang(q.q)}</div>`;
+    default:
+      return `<div class="qtext">${q.q}</div>`;
+  }
+}
+
+/* ── Render opsi sesuai filter ── */
+function renderKalOptLabel(filter, o) {
+  // Tipe 3 (hz-pinyin): opsi adalah Pinyin → colorPy
+  return filter === "hz-pinyin" ? colorPy(o) : o;
+}
+
+/* ── Render kalimat rumpang: ganti ___ jadi blank visual ── */
+function renderKalRumpang(text) {
+  return text.replace(/_{2,}/g, '<span class="blank">＿＿＿</span>');
+}
 
 /* ── Load Kalimat from Supabase ── */
 async function loadKalimatFromDB(key) {
@@ -47,7 +79,6 @@ async function loadKalimatFromDB(key) {
       "Gagal load kalimat soal " + key + ": " + questRes.error.message,
     );
 
-  // Urutkan section berdasarkan section_index (1-4) → array 0-based index
   const sections = secRes.data
     .sort((a, b) => a.section_index - b.section_index)
     .map((sec) => ({
@@ -56,10 +87,9 @@ async function loadKalimatFromDB(key) {
       filter: sec.filter,
       count: 25,
       items: [],
-      _sectionIndex: sec.section_index, // simpan section_index asli dari DB
+      _sectionIndex: sec.section_index,
     }));
 
-  // Map section_index (1-based) → array index (0-based)
   const secIdxMap = {};
   sections.forEach((sec, arrayIdx) => {
     secIdxMap[sec._sectionIndex] = arrayIdx;
@@ -68,6 +98,7 @@ async function loadKalimatFromDB(key) {
   for (const row of questRes.data) {
     const arrayIdx = secIdxMap[row.section_index];
     if (arrayIdx === undefined) continue;
+    // Hanzi dari DB dibungkus <span class="hz"> untuk styling ukuran
     const q =
       row.question_type === "hanzi"
         ? `<span class="hz">${row.question}</span>`
@@ -86,8 +117,7 @@ async function loadKalimatFromDB(key) {
 
 /* ── Start Kalimat ── */
 async function startKalimat(key) {
-  // Selalu clear cache untuk key ini agar data DB terbaru selalu dipakai
-  delete _kalCache[key];
+  delete _kalCache[key]; // selalu fresh dari DB
 
   currentKalKey = key;
   closeLayer("layer-kalimat", true);
@@ -129,7 +159,6 @@ async function startKalimat(key) {
     kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
     kalAnsweredN = Object.keys(kalAnswered).length;
   } else {
-    // Hapus state lama yang tidak valid
     if (savedState) {
       delete saved[key];
       lsSet(LS_KAL_STATE, saved);
@@ -147,7 +176,6 @@ function buildKalimat() {
   kalQ = [];
   let gi = 0;
   currentKalData.sections.forEach((sec, si) => {
-    // si = 0-based array index
     shuffle(sec.items).forEach((q) => {
       const idx = [0, 1, 2, 3].slice(0, q.opts.length);
       const si2 = shuffle(idx);
@@ -181,7 +209,6 @@ function renderKalimatTabs() {
 
 /* ── Filter Kalimat Tab ── */
 function filterKalTab(tab, doScroll) {
-  // HTML pakai 0-based: filterKalTab(0) = Tipe 1, ..., filterKalTab(3) = Tipe 4
   activeKalTab = tab;
   ["all", 0, 1, 2, 3].forEach((t) => {
     const el = document.getElementById("ktab-" + t);
@@ -215,57 +242,61 @@ function renderKalimat(filter) {
   const filtered =
     filter === "all" ? kalQ : kalQ.filter((q) => q.filter === filter);
   let lastSi = -1;
+
   filtered.forEach((q, li) => {
+    // Section header
     if (q.si !== lastSi) {
       lastSi = q.si;
       const sec = currentKalData.sections[q.si];
       main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${sec.count} soal</div></div>`;
     }
+
     const card = document.createElement("div");
     card.className = "qcard";
     card.id = `kc-${q.gi}`;
     if (kalAnswered[q.gi] !== undefined)
       card.classList.add(kalAnswered[q.gi] ? "ok" : "bad");
+
+    const isAnswered = kalAnswered[q.gi] !== undefined;
     const opts = q.opts
       .map((o, i) => {
         const labs = ["A", "B", "C", "D"];
-        const isAnswered = kalAnswered[q.gi] !== undefined;
+        const optLabel = renderKalOptLabel(q.filter, o);
         let cls = "opt2";
         if (isAnswered) {
           if (i === q.ans) cls += " corr";
           else if (i === kalQ[q.gi].selectedIdx && !kalAnswered[q.gi])
             cls += " wrng";
         }
-        return `<button class="${cls}" id="ko-${q.gi}-${i}" onclick="selectKal(${q.gi},${i},${q.ans})" ${isAnswered ? "disabled" : ""}><span class="opt2-lbl">${labs[i]}</span><span>${o}</span></button>`;
+        return `<button class="${cls}" id="ko-${q.gi}-${i}"
+        onclick="selectKal(${q.gi},${i},${q.ans})"
+        ${isAnswered ? "disabled" : ""}>
+        <span class="opt2-lbl">${labs[i]}</span>
+        <span>${optLabel}</span>
+      </button>`;
       })
       .join("");
-    card.innerHTML = `<div class="qtop"><span class="qno">${q.gi + 1}</span><div class="qbody"><div class="qtext">${q.q}</div></div></div><div class="opts2">${opts}</div><div class="fb2" id="kfb-${q.gi}"></div>`;
+
+    card.innerHTML = `
+      <div class="qtop">
+        <span class="qno">${q.gi + 1}</span>
+        <div class="qbody">${renderKalQText(q)}</div>
+      </div>
+      <div class="opts2">${opts}</div>
+      <div class="fb2" id="kfb-${q.gi}"></div>`;
+
+    // Restore feedback jika sudah dijawab
+    if (isAnswered) {
+      const fb = card.querySelector(`#kfb-${q.gi}`);
+      if (fb) {
+        fb.className = "fb2 " + (kalAnswered[q.gi] ? "corr" : "wrng");
+        fb.textContent = kalAnswered[q.gi]
+          ? "✓ Benar!"
+          : `✗ Salah. Jawaban: ${["A", "B", "C", "D"][q.ans]}`;
+      }
+    }
+
     main.appendChild(card);
-  });
-  Object.keys(kalAnswered).forEach((gi) => {
-    const q = kalQ[gi];
-    if (!q) return;
-    const card = document.getElementById("kc-" + gi);
-    if (!card) return;
-    card.classList.add(kalAnswered[gi] ? "ok" : "bad");
-    for (let i = 0; i < q.opts.length; i++) {
-      const b = document.getElementById(`ko-${gi}-${i}`);
-      if (!b) continue;
-      b.disabled = true;
-      if (i === q.ans) b.classList.add("corr");
-      else if (i === q.selectedIdx && !kalAnswered[gi]) b.classList.add("wrng");
-    }
-    const fb = document.getElementById("kfb-" + gi);
-    if (
-      fb &&
-      !fb.className.includes("corr") &&
-      !fb.className.includes("wrng")
-    ) {
-      fb.className = "fb2 " + (kalAnswered[gi] ? "corr" : "wrng");
-      fb.textContent = kalAnswered[gi]
-        ? "✓ Benar!"
-        : `✗ Salah. Jawaban: ${["A", "B", "C", "D"][q.ans]}`;
-    }
   });
 }
 
@@ -276,6 +307,7 @@ function selectKal(gi, sel, cor) {
   kalQ[gi].selectedIdx = sel;
   if (kalAnswered[gi]) kalCorrect++;
   kalAnsweredN++;
+
   for (let i = 0; i < kalQ[gi].opts.length; i++) {
     const b = document.getElementById(`ko-${gi}-${i}`);
     if (b) b.disabled = true;
@@ -295,6 +327,7 @@ function selectKal(gi, sel, cor) {
       ? "✓ Benar!"
       : `✗ Salah. Jawaban: ${["A", "B", "C", "D"][cor]}`;
   }
+
   updateKalLive();
   const saved = lsGet(LS_KAL_STATE);
   saved[currentKalKey] = { kalQ, kalAnswered };
@@ -326,10 +359,12 @@ function submitKalimat() {
   const rs = document.getElementById("kr-score");
   rs.textContent = `${kalCorrect} / ${total}`;
   rs.style.color = pct >= 80 ? "#4ade80" : pct >= 60 ? "#f0c040" : "#f87171";
+
   document.getElementById("kr-correct").textContent = kalCorrect;
   document.getElementById("kr-wrong").textContent = total - kalCorrect - skip;
   document.getElementById("kr-skip").textContent = skip;
   document.getElementById("kr-pct").textContent = pct + "%";
+
   let grade, msg;
   if (pct >= 90) {
     grade = `⭐ Luar Biasa! ${currentKalData.title} dikuasai!`;
@@ -344,12 +379,15 @@ function submitKalimat() {
     grade = "🔄 Review Lebih Banyak Dulu";
     msg = "Kembali ke Quiz dan Baca Hanzi, lalu coba lagi. Pasti bisa!";
   }
+
   document.getElementById("kr-grade").textContent = grade;
   document.getElementById("kr-msg").textContent = msg;
+
   const res = document.getElementById("kal-res");
   res.classList.add("show");
   res.scrollIntoView({ behavior: "smooth", block: "center" });
   document.getElementById("kal-prog").style.width = "100%";
+
   if (currentKalKey) saveKalScore(currentKalKey, kalCorrect);
   const kb = document.getElementById("ks-" + currentKalKey);
   if (kb) {
@@ -375,21 +413,25 @@ function retryKalimat() {
   const w = document.getElementById("kal-warn");
   w.style.display = "none";
   w.classList.remove("show");
+
   const saved = lsGet(LS_KAL_STATE);
   delete saved[currentKalKey];
   lsSet(LS_KAL_STATE, saved);
   delete kalScores[currentKalKey];
   deleteScore("kal", currentKalKey);
+
   const kb = document.getElementById("ks-" + currentKalKey);
   if (kb) {
     kb.textContent = "Belum";
     kb.className = "status new";
   }
+
   buildKalimat();
   renderKalimat(activeFilter);
   updateKalLive();
   setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
 }
+
 function closeKalimat() {
   backToLayer("layer-kalimat");
 }
