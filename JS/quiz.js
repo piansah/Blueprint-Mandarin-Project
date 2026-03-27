@@ -1,5 +1,5 @@
 /* ============================================================
-   QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
+   QUIZ.JS — Versi Update Struktur Tipe Soal
    ============================================================ */
 
 let currentQuizData = null;
@@ -54,77 +54,12 @@ async function loadQuizFromDB(key) {
   return result;
 }
 
-/* ── Start Quiz ── */
-async function startQuiz(key) {
-  currentQuizKey = key;
-  closeLayer("layer-quiz", true);
-  showScreen("quiz-screen");
-
-  document.getElementById("quiz-title").textContent = "Memuat soal...";
-  document.getElementById("quiz-sub").textContent = "";
-  window.scrollTo(0, 0);
-
-  try {
-    currentQuizData = await loadQuizFromDB(key);
-  } catch (err) {
-    alert(
-      "Gagal memuat soal. Periksa koneksi internet kamu.\n\n" + err.message,
-    );
-    backToDash();
-    return;
-  }
-
-  document.getElementById("quiz-title").textContent = currentQuizData.title;
-  document.getElementById("quiz-sub").textContent = currentQuizData.sub;
-  document.getElementById("r-title").textContent =
-    "Hasil " + currentQuizData.title.split("—")[0].trim();
-
-  const saved = lsGet(LS_QUIZ_STATE);
-  if (saved[key] && saved[key].allQ && saved[key].allQ.length === 100) {
-    allQ = saved[key].allQ;
-    answered = saved[key].answered || {};
-    totalCorrect = Object.values(answered).filter((v) => v === true).length;
-    totalAnswered = Object.keys(answered).length;
-    renderQuiz();
-  } else {
-    buildQuiz();
-    renderQuiz();
-  }
-  updateLive();
-}
-
-/* ── Filter Quiz Tab ── */
-function filterQuizTab(tab, doScroll) {
-  activeQuizTab = tab;
-  ["all", 0, 1, 2, 3].forEach((t) => {
-    const el = document.getElementById("qtab-" + t);
-    if (el) el.classList.toggle("active", t === tab);
-  });
-  const sections = document.querySelectorAll("#quiz-main .section");
-  const labels = ["1", "2", "3", "4"];
-  sections.forEach((sec, idx) => {
-    const visible = tab === "all" || tab === idx;
-    sec.style.display = visible ? "" : "none";
-    if (visible) {
-      const secNum = sec.querySelector(".sec-num");
-      if (secNum) secNum.textContent = labels[idx];
-      const secCnt = sec.querySelector(".sec-cnt");
-      if (secCnt)
-        secCnt.textContent =
-          tab === "all" ? `${idx * 25 + 1}–${idx * 25 + 25}` : `1–25`;
-      sec.querySelectorAll(".q-card").forEach((card, ci) => {
-        const qNum = card.querySelector(".q-num");
-        if (qNum) qNum.textContent = tab === "all" ? idx * 25 + ci + 1 : ci + 1;
-      });
-    }
-  });
-  if (doScroll) window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-/* ── Build Quiz ── */
+/* ── Build Quiz (Urutan Baru) ── */
 function buildQuiz() {
   allQ = [];
   let gi = 0;
+
+  // Konfigurasi urutan tipe soal sesuai permintaan Anda
   const secs = [
     {
       label: "1",
@@ -151,6 +86,7 @@ function buildQuiz() {
       raw: currentQuizData.D,
     },
   ];
+
   secs.forEach((sec, si) => {
     shuffle(sec.raw).forEach((q) => {
       const idx = [0, 1, 2, 3].slice(0, q.opts.length);
@@ -167,6 +103,7 @@ function buildQuiz() {
       });
     });
   });
+
   answered = {};
   totalCorrect = 0;
   totalAnswered = 0;
@@ -177,35 +114,65 @@ function buildQuiz() {
 function renderQuiz() {
   const main = document.getElementById("quiz-main");
   main.innerHTML = "";
+
   ["1", "2", "3", "4"].forEach((lbl, si) => {
     const sq = allQ.filter((q) => q.si === si);
     if (!sq.length) return;
+
     const secDiv = document.createElement("div");
     secDiv.className = "section";
     const start = si * 25 + 1,
       end = si * 25 + 25;
-    secDiv.innerHTML = `<div class="sec-hd"><div class="sec-num">${lbl}</div><div><div class="sec-title-txt">${sq[0].title}</div><div class="sec-sub-txt">${sq[0].sub}</div></div><div class="sec-cnt">Soal ${start}–${end}</div></div>`;
+
+    secDiv.innerHTML = `
+      <div class="sec-hd">
+        <div class="sec-num">${lbl}</div>
+        <div>
+          <div class="sec-title-txt">${sq[0].title}</div>
+          <div class="sec-sub-txt">${sq[0].sub}</div>
+        </div>
+        <div class="sec-cnt">Soal ${start}–${end}</div>
+      </div>`;
+
     sq.forEach((q, li) => {
       const card = document.createElement("div");
       card.className = "q-card";
       card.id = `card-${q.gi}`;
+
       const opts = q.opts
         .map((o, i) => {
           const labs = ["A", "B", "C", "D"];
-          return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${o}</span></button>`;
+          return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}">
+                  <span class="opt-lbl">${labs[i]}</span>
+                  <span>${o}</span>
+                </button>`;
         })
         .join("");
-      card.innerHTML = `<div class="q-top"><span class="q-num">${si * 25 + li + 1}</span><div class="q-text">${q.si === 0 ? colorPy(q.q) : q.q}</div></div><div class="options">${opts}</div><div class="fb" id="fb-${q.gi}"></div>`;
+
+      // PERBAIKAN: colorPy hanya untuk Tipe 2 (index si === 1)
+      const displayContent = q.si === 1 ? colorPy(q.q) : q.q;
+
+      card.innerHTML = `
+        <div class="q-top">
+          <span class="q-num">${si * 25 + li + 1}</span>
+          <div class="q-text">${displayContent}</div>
+        </div>
+        <div class="options">${opts}</div>
+        <div class="fb" id="fb-${q.gi}"></div>`;
+
       secDiv.appendChild(card);
     });
     main.appendChild(secDiv);
   });
+
+  // Re-apply state jika ada jawaban tersimpan
   Object.keys(answered).forEach((gi) => {
     gi = parseInt(gi);
     const q = allQ[gi];
     if (!q) return;
     const card = document.getElementById("card-" + gi);
     if (!card) return;
+
     card.classList.add(answered[gi] ? "answered-correct" : "answered-wrong");
     for (let i = 0; i < q.opts.length; i++) {
       const b = document.getElementById(`opt-${gi}-${i}`);
@@ -224,29 +191,35 @@ function renderQuiz() {
         : `✗ Salah. Jawaban: ${["A", "B", "C", "D"][q.ans]}`;
     }
   });
+
   filterQuizTab(activeQuizTab);
 }
 
-/* ── Select Answer ── */
+/* ── Selebihnya fungsi pendukung (selectAns, submit, dll) tetap sama ── */
 function selectAns(gi, sel, cor) {
   if (answered[gi] !== undefined) return;
   answered[gi] = sel === cor;
   allQ[gi].selectedIdx = sel;
   if (answered[gi]) totalCorrect++;
   totalAnswered++;
+
   for (let i = 0; i < allQ[gi].opts.length; i++) {
     const b = document.getElementById(`opt-${gi}-${i}`);
     if (b) b.disabled = true;
   }
+
   const sb = document.getElementById(`opt-${gi}-${sel}`);
   if (sb) sb.classList.add(answered[gi] ? "correct" : "wrong");
+
   if (!answered[gi]) {
     const cb = document.getElementById(`opt-${gi}-${cor}`);
     if (cb) cb.classList.add("show-correct");
   }
+
   const card = document.getElementById(`card-${gi}`);
   if (card)
     card.classList.add(answered[gi] ? "answered-correct" : "answered-wrong");
+
   const fb = document.getElementById(`fb-${gi}`);
   if (fb) {
     fb.className = "fb " + (answered[gi] ? "correct" : "wrong");
@@ -254,13 +227,13 @@ function selectAns(gi, sel, cor) {
       ? "✓ Benar!"
       : `✗ Salah. Jawaban: ${["A", "B", "C", "D"][cor]}`;
   }
+
   updateLive();
   const saved = lsGet(LS_QUIZ_STATE);
   saved[currentQuizKey] = { allQ, answered };
   lsSet(LS_QUIZ_STATE, saved);
 }
 
-/* ── Update Live Score ── */
 function updateLive() {
   document.getElementById("live-score").textContent = totalCorrect;
   document.getElementById("ans-count").textContent = totalAnswered;
@@ -269,6 +242,8 @@ function updateLive() {
   document.getElementById("prog").style.width =
     (totalAnswered / 100) * 100 + "%";
 }
+
+// ... (lanjutkan dengan fungsi submitQuiz, retryQuiz, dll sesuai kode asli Anda)
 
 /* ── Submit Quiz ── */
 function submitQuiz() {
