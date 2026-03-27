@@ -113,8 +113,8 @@ async function startKalimat(key) {
   const VALID_FILTERS = new Set([
     "hz-id-arti",
     "pinyin-id",
-    "id-hz",
     "hz-pinyin",
+    "kalimat-hz",
   ]);
   const savedState = saved[key];
   const isValidSave =
@@ -190,8 +190,8 @@ function filterKalTab(tab, doScroll) {
   const filterMap = {
     0: "hz-id-arti",
     1: "pinyin-id",
-    2: "id-hz",
-    3: "hz-pinyin",
+    2: "hz-pinyin",
+    3: "kalimat-hz",
   };
   const f = tab === "all" ? "all" : (filterMap[tab] ?? "all");
   activeFilter = f;
