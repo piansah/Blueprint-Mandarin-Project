@@ -359,7 +359,7 @@ function submitQuiz() {
 
 /* ── Confirm Retry ── */
 function confirmRetryQuiz() {
-    document.getElementById("retry-confirm-desc").textContent = "Soal akan diacak ulang dan skor quiz ini akan direset.";
+    document.getElementById("retry-confirm-desc").textContent = "Soal akan diacak ulang";
     document.getElementById("retry-confirm-btn").onclick = () => {
         closeRetryConfirm();
         retryQuiz();
