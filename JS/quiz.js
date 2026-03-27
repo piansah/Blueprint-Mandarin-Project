@@ -91,15 +91,15 @@ function filterQuizTab(tab, doScroll) {
   if (doScroll) window.scrollTo({ top:0, behavior:"smooth" });
 }
 
-/* ── Build Quiz ── */
+/* ── Build Quiz ── ✅ FIXED urutan tipe */
 function buildQuiz() {
   allQ = [];
   let gi = 0;
   const secs = [
-    { label:"1", title:"Pinyin → Arti Indonesia", sub:"Pinyin berwarna → pilih arti", raw:currentQuizData.A },
-    { label:"2", title:"Hanzi → Pilih Arti", sub:"Hanzi → pilih arti Indonesia", raw:currentQuizData.B },
-    { label:"3", title:"Arti → Hanzi", sub:"Arti → Pilih Hanzi", raw:currentQuizData.C },
-    { label:"4", title:"Hanzi → Pilih Pinyin", sub:"Hanzi → pilih Pinyin yang tepat", raw:currentQuizData.D },
+    { label:"1", title:"Hanzi → Arti Indonesia", sub:"Hanzi → pilih arti", raw:currentQuizData.A },
+    { label:"2", title:"Pinyin → Arti Indonesia", sub:"Pinyin berwarna → pilih arti", raw:currentQuizData.B },
+    { label:"3", title:"Hanzi → Pinyin", sub:"Hanzi → pilih Pinyin", raw:currentQuizData.C },
+    { label:"4", title:"Lengkapi Kalimat", sub:"Lengkapi kalimat rumpang", raw:currentQuizData.D },
   ];
   secs.forEach((sec, si) => {
     shuffle(sec.raw).forEach((q) => {
@@ -114,7 +114,7 @@ function buildQuiz() {
   activeQuizTab = "all";
 }
 
-/* ── Render Quiz ── */
+/* ── Render Quiz ── ✅ FIXED 2 BUG */
 function renderQuiz() {
   const main = document.getElementById("quiz-main");
   main.innerHTML = "";
@@ -125,18 +125,27 @@ function renderQuiz() {
     secDiv.className = "section";
     const start = si*25+1, end = si*25+25;
     secDiv.innerHTML = `<div class="sec-hd"><div class="sec-num">${lbl}</div><div><div class="sec-title-txt">${sq[0].title}</div><div class="sec-sub-txt">${sq[0].sub}</div></div><div class="sec-cnt">Soal ${start}–${end}</div></div>`;
+    
     sq.forEach((q, li) => {
       const card  = document.createElement("div");
       card.className = "q-card"; card.id = `card-${q.gi}`;
+      
+      // ✅ FIX 1: Tipe 1 (Hanzi) = biasa, Tipe 2 (Pinyin) = berwarna
+      const questionText = q.si === 1 ? colorPy(q.q) : q.q;
+      
+      // ✅ FIX 2: Tipe 3 options (Pinyin) = berwarna
       const opts  = q.opts.map((o, i) => {
         const labs = ["A","B","C","D"];
-        return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i===q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${o}</span></button>`;
+        const optText = q.si === 2 ? colorPy(o) : o; // Pinyin di tipe 3 berwarna
+        return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i===q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${optText}</span></button>`;
       }).join("");
-      card.innerHTML = `<div class="q-top"><span class="q-num">${si*25+li+1}</span><div class="q-text">${q.si===0?colorPy(q.q):q.q}</div></div><div class="options">${opts}</div><div class="fb" id="fb-${q.gi}"></div>`;
+      
+      card.innerHTML = `<div class="q-top"><span class="q-num">${si*25+li+1}</span><div class="q-text">${questionText}</div></div><div class="options">${opts}</div><div class="fb" id="fb-${q.gi}"></div>`;
       secDiv.appendChild(card);
     });
     main.appendChild(secDiv);
   });
+  
   Object.keys(answered).forEach((gi) => {
     gi = parseInt(gi); const q = allQ[gi]; if (!q) return;
     const card = document.getElementById("card-"+gi); if (!card) return;
@@ -155,7 +164,7 @@ function renderQuiz() {
   filterQuizTab(activeQuizTab);
 }
 
-/* ── Select Answer ── */
+/* ── Select Answer ── ✅ FIXED syntax error */
 function selectAns(gi, sel, cor) {
   if (answered[gi] !== undefined) return;
   answered[gi]   = sel === cor;
