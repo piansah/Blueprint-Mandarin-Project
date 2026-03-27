@@ -1,10 +1,10 @@
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
-   Urutan Tipe:
-     Tipe 1 (A): Hanzi → Arti Indonesia    ← hitam/normal
-     Tipe 2 (B): Pinyin → Arti Indonesia   ← colorPy berwarna
-     Tipe 3 (C): Hanzi → Pilih Pinyin      ← hitam/normal  
-     Tipe 4 (D): Lengkapi Kalimat Rumpang
+   WARNA CORRECT ✅:
+     Tipe 1: Hanzi → Arti     → SOAL & JAWABAN: HITAM
+     Tipe 2: Pinyin → Arti    → SOAL: colorPy, JAWABAN: HITAM  
+     Tipe 3: Hanzi → Pinyin   → SOAL: HITAM, JAWABAN: colorPy
+     Tipe 4: Lengkapi Rumpang → SOAL & JAWABAN: HITAM
    ============================================================ */
 
 let currentQuizData = null;
@@ -16,28 +16,27 @@ let totalAnswered = 0;
 let activeQuizTab = "all";
 
 const _quizCache = {};
-const _quizSetsCache = null;
+let _quizSetsCache = null;
 
-/* ── Render teks soal sesuai tipe ── */
+/* ── Render teks SOAL sesuai tipe ── */
 function renderQText(q) {
-  const classes = {
-    0: "q-text hanzi-text", // Tipe 1: Hanzi → Arti (hitam/normal)
-    1: "q-text pinyin-text", // Tipe 2: Pinyin → Arti (colorPy)
-    2: "q-text hanzi-text", // Tipe 3: Hanzi → Pinyin (hitam/normal)
-    3: "q-text rumpang-text", // Tipe 4: Kalimat rumpang
-  };
-
   switch (q.si) {
-    case 0:
-    case 2: // Hanzi (tipe 1 & 3): tampilkan Hanzi besar HITAM
-      return `<div class="${classes[q.si]}">${q.q}</div>`;
-    case 1: // Pinyin (tipe 2): tampilkan Pinyin BERW ARNA
-      return `<div class="${classes[q.si]}">${colorPy(q.q)}</div>`;
-    case 3: // Kalimat rumpang
-      return `<div class="${classes[q.si]}">${renderRumpang(q.q)}</div>`;
+    case 0: // Tipe 1: Hanzi → Arti (SOAL: HITAM)
+    case 2: // Tipe 3: Hanzi → Pinyin (SOAL: HITAM)
+      return `<div class="q-text hanzi-text">${q.q}</div>`;
+    case 1: // Tipe 2: Pinyin → Arti (SOAL: colorPy)
+      return `<div class="q-text pinyin-text">${colorPy(q.q)}</div>`;
+    case 3: // Tipe 4: Kalimat rumpang
+      return `<div class="q-text rumpang-text">${renderRumpang(q.q)}</div>`;
     default:
       return `<div class="q-text">${q.q}</div>`;
   }
+}
+
+/* ── Render teks JAWABAN options ── */
+function renderOptionText(opt, qType) {
+  // Hanya Tipe 3 (Hanzi → Pinyin) yang jawaban berwarna
+  return qType === 2 ? colorPy(opt) : opt;
 }
 
 /* ── Render kalimat rumpang ── */
@@ -59,10 +58,8 @@ async function loadQuizFromDB(key) {
       .order("sort_order"),
   ]);
 
-  if (metaRes.error)
-    throw new Error(`Gagal load quiz meta ${key}: ${metaRes.error.message}`);
-  if (questRes.error)
-    throw new Error(`Gagal load quiz soal ${key}: ${questRes.error.message}`);
+  if (metaRes.error) throw new Error(`Gagal load quiz meta ${key}`);
+  if (questRes.error) throw new Error(`Gagal load quiz soal ${key}`);
 
   const result = {
     title: metaRes.data.title,
@@ -72,14 +69,13 @@ async function loadQuizFromDB(key) {
     C: [],
     D: [],
   };
-
-  questRes.data.forEach((row) => {
+  questRes.data.forEach((row) =>
     result[row.section].push({
       q: row.question,
       opts: row.options,
       ans: row.answer_index,
-    });
-  });
+    }),
+  );
 
   _quizCache[key] = result;
   return result;
@@ -105,7 +101,7 @@ async function startQuiz(key) {
     document.getElementById("r-title").textContent =
       "Hasil " + currentQuizData.title.split("—")[0].trim();
   } catch (err) {
-    alert("Gagal memuat soal. Periksa koneksi internet.\n\n" + err.message);
+    alert("Gagal memuat soal.\n\n" + err.message);
     backToDash();
     return;
   }
@@ -131,13 +127,11 @@ async function startQuiz(key) {
 function filterQuizTab(tab, doScroll = false) {
   activeQuizTab = tab;
 
-  // Update tab buttons
   ["all", 0, 1, 2, 3].forEach((t) => {
     const el = document.getElementById("qtab-" + t);
     if (el) el.classList.toggle("active", t === tab);
   });
 
-  // Update sections
   const sections = document.querySelectorAll("#quiz-main .section");
   const labels = ["1", "2", "3", "4"];
 
@@ -150,12 +144,10 @@ function filterQuizTab(tab, doScroll = false) {
       const secCnt = sec.querySelector(".sec-cnt");
 
       if (secNum) secNum.textContent = labels[idx];
-      if (secCnt) {
+      if (secCnt)
         secCnt.textContent =
           tab === "all" ? `${idx * 25 + 1}–${idx * 25 + 25}` : `1–25`;
-      }
 
-      // Update question numbers
       sec.querySelectorAll(".q-card").forEach((card, ci) => {
         const qNum = card.querySelector(".q-num");
         if (qNum) qNum.textContent = tab === "all" ? idx * 25 + ci + 1 : ci + 1;
@@ -193,7 +185,7 @@ function buildQuiz() {
     {
       label: "4",
       title: "Lengkapi Kalimat Rumpang",
-      sub: "Pilih kata yang tepat untuk melengkapi kalimat",
+      sub: "Pilih kata yang tepat untuk kalimat",
       raw: currentQuizData.D,
     },
   ];
@@ -204,7 +196,7 @@ function buildQuiz() {
       const si2 = shuffle(idx);
 
       allQ.push({
-        si, // section index (0=A,1=B,2=C,3=D)
+        si,
         label: sec.label,
         title: sec.title,
         sub: sec.sub,
@@ -252,7 +244,6 @@ function renderQuiz() {
     main.appendChild(sectionDiv);
   });
 
-  // Restore answered state
   restoreAnsweredState();
   filterQuizTab(activeQuizTab);
 }
@@ -266,8 +257,8 @@ function createQuestionCard(q, displayNum) {
   const optionLabels = ["A", "B", "C", "D"];
   const optionsHTML = q.opts
     .map((opt, i) => {
-      // Tipe 2 (Pinyin): gunakan colorPy, lainnya plain text
-      const optText = q.si === 1 ? colorPy(opt) : opt;
+      // ✅ FIX: JAWABAN Tipe 3 (Hanzi→Pinyin) berwarna, lainnya hitam
+      const optText = renderOptionText(opt, q.si);
       return `
       <button class="opt" id="opt-${q.gi}-${i}" 
               onclick="selectAns(${q.gi}, ${i}, ${q.ans})"
@@ -302,7 +293,6 @@ function restoreAnsweredState() {
     const isCorrect = answered[gi];
     card.classList.add(isCorrect ? "answered-correct" : "answered-wrong");
 
-    // Update option buttons
     for (let i = 0; i < q.opts.length; i++) {
       const btn = document.getElementById(`opt-${gi}-${i}`);
       if (!btn) continue;
@@ -315,7 +305,6 @@ function restoreAnsweredState() {
       }
     }
 
-    // Update feedback
     const fb = document.getElementById(`fb-${gi}`);
     if (fb) {
       fb.className = `fb ${isCorrect ? "correct" : "wrong"}`;
@@ -328,7 +317,7 @@ function restoreAnsweredState() {
 
 /* ── Select Answer ── */
 function selectAns(gi, selectedIdx, correctIdx) {
-  if (answered[gi] !== undefined) return; // Already answered
+  if (answered[gi] !== undefined) return;
 
   answered[gi] = selectedIdx === correctIdx;
   allQ[gi].selectedIdx = selectedIdx;
@@ -349,25 +338,24 @@ function selectAns(gi, selectedIdx, correctIdx) {
 function updateQuestionFeedback(gi, selectedIdx, correctIdx) {
   const q = allQ[gi];
 
-  // Disable all buttons
+  // Disable buttons
   for (let i = 0; i < q.opts.length; i++) {
     const btn = document.getElementById(`opt-${gi}-${i}`);
     if (btn) btn.disabled = true;
   }
 
-  // Style selected answer
+  // Selected answer
   const selectedBtn = document.getElementById(`opt-${gi}-${selectedIdx}`);
-  if (selectedBtn) {
+  if (selectedBtn)
     selectedBtn.classList.add(answered[gi] ? "correct" : "wrong");
-  }
 
-  // Show correct answer if wrong
+  // Show correct if wrong
   if (!answered[gi]) {
     const correctBtn = document.getElementById(`opt-${gi}-${correctIdx}`);
     if (correctBtn) correctBtn.classList.add("show-correct");
   }
 
-  // Update card & feedback
+  // Card & feedback
   const card = document.getElementById(`card-${gi}`);
   if (card)
     card.classList.add(answered[gi] ? "answered-correct" : "answered-wrong");
@@ -402,10 +390,10 @@ function submitQuiz() {
   }
 
   const pct = Math.round((totalCorrect / 100) * 100);
+  const scoreEl = document.getElementById("r-score");
 
-  // Update score display
-  document.getElementById("r-score").textContent = `${totalCorrect} / 100`;
-  document.getElementById("r-score").style.color =
+  scoreEl.textContent = `${totalCorrect} / 100`;
+  scoreEl.style.color =
     pct >= 80 ? "#4ade80" : pct >= 60 ? "var(--gold)" : "#f87171";
 
   document.getElementById("r-correct").textContent = totalCorrect;
@@ -413,46 +401,35 @@ function submitQuiz() {
   document.getElementById("r-skip").textContent = skip;
   document.getElementById("r-pct").textContent = `${pct}%`;
 
-  // Grade & message
   const grades = [
     {
       min: 90,
       grade: `⭐ Luar Biasa! ${currentQuizData.title.split("—")[0].trim()} dikuasai!`,
-      msg: "Penguasaan hari ini sangat baik. Gas lanjut!",
+      msg: "Gas lanjut!",
     },
     {
       min: 80,
       grade: "✅ Bagus! Fondasi kuat.",
-      msg: "Hampir sempurna! Review soal yang salah, lalu lanjut.",
+      msg: "Review yang salah, lalu lanjut.",
     },
-    {
-      min: 70,
-      grade: "📘 Cukup Baik — Perlu Sedikit Review",
-      msg: "Sudah cukup! Review Pleco dulu lalu coba lagi. Target 80%+.",
-    },
+    { min: 70, grade: "📘 Cukup Baik", msg: "Review Pleco, target 80%+." },
     {
       min: 60,
-      grade: "⚠️ Perlu Review Lebih Banyak",
-      msg: "Review modul dan Pleco 15 menit dulu. Coba lagi!",
+      grade: "⚠️ Perlu Review",
+      msg: "Review modul & Pleco 15 menit.",
     },
-    {
-      min: 0,
-      grade: "🔄 Review Dulu Sebelum Lanjut",
-      msg: "Kembali ke modul, review Pleco, lalu coba lagi. Pelan-pelan pasti bisa!",
-    },
+    { min: 0, grade: "🔄 Review Dulu", msg: "Pelan-pelan pasti bisa!" },
   ];
 
   const grade = grades.find((g) => pct >= g.min);
   document.getElementById("r-grade").textContent = grade.grade;
   document.getElementById("r-msg").textContent = grade.msg;
 
-  // Show result panel
   const panel = document.getElementById("result-panel");
   panel.classList.add("show");
   panel.scrollIntoView({ behavior: "smooth", block: "center" });
   document.getElementById("prog").style.width = "100%";
 
-  // Save score
   if (currentQuizKey) {
     saveScore(currentQuizKey, totalCorrect);
     updateQuizBadge(currentQuizKey, totalCorrect);
@@ -471,7 +448,7 @@ function updateQuizBadge(key, score) {
 /* ── Retry Quiz ── */
 function confirmRetryQuiz() {
   document.getElementById("retry-confirm-desc").textContent =
-    "Soal akan diacak ulang dan skor quiz ini akan direset.";
+    "Soal akan diacak ulang dan skor akan direset.";
   document.getElementById("retry-confirm-btn").onclick = () => {
     closeRetryConfirm();
     retryQuiz();
@@ -488,16 +465,13 @@ function retryQuiz() {
   document.getElementById("warn-box").classList.remove("show");
 
   if (currentQuizKey) {
-    // Reset score
     delete quizScores[currentQuizKey];
     deleteScore("quiz", currentQuizKey);
 
-    // Reset saved state
     const savedState = lsGet(LS_QUIZ_STATE);
     delete savedState[currentQuizKey];
     lsSet(LS_QUIZ_STATE, savedState);
 
-    // Update UI
     const badge = document.getElementById(`qs-${currentQuizKey}`);
     if (badge) {
       badge.textContent = "Belum";
@@ -518,14 +492,13 @@ function closeQuiz() {
   backToLayer("layer-quiz");
 }
 
-/* ── Render Quiz List (layer) ── */
+/* ── Render Quiz List ── */
 async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
 
-  // Show loading
   grid.innerHTML = `
-    <div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;">
+    <div style="text-align:center;padding:40px;color:var(--dim);">
       <span class="spinner"></span>Memuat...
     </div>`;
 
@@ -573,7 +546,7 @@ async function renderQuizList() {
       })
       .join("");
 
-    // Apply HSK filter if active
+    // Apply HSK filter
     const activePill = document.querySelector(
       "#hsk-filter-quiz .hsk-pill.active",
     );
@@ -591,4 +564,15 @@ async function renderQuizList() {
         Error: ${error.message}
       </div>`;
   }
+}
+
+/* ── HSK Filter Helper (jika ada) ── */
+function filterHSK(type, level, pill) {
+  const cards = document.querySelectorAll(
+    `#${type === "quiz" ? "quiz-list-grid" : ""} .item-card`,
+  );
+  cards.forEach((card) => {
+    card.style.display =
+      level === "all" || card.dataset.hsk === level ? "" : "none";
+  });
 }
