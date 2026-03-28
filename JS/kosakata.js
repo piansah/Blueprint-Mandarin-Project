@@ -43,14 +43,33 @@ let _globalSearchTimer = null;
 
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
+
+  // Ambil set_ids yang accessible (default + milik user jika login)
+  const userId = currentUser?.id;
+  let setsQ = supa.from("flashcard_sets").select("id");
+  setsQ = userId
+    ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
+    : setsQ.eq("is_default", true);
+  const { data: sets, error: setsErr } = await setsQ;
+  if (setsErr || !sets || sets.length === 0) {
+    console.error("initGlobalSearchCache: gagal ambil set ids", setsErr);
+    return;
+  }
+  const setIds = sets.map((s) => s.id);
+
   const { data, error } = await supa
     .from("flashcard_cards")
     .select(
       "id, hanzi, pinyin, arti, set_id, added_by, contoh_hanzi, contoh_pinyin, contoh_arti",
     )
+    .in("set_id", setIds)
     .order("set_id", { ascending: true })
     .order("id", { ascending: true });
-  if (!error && data) _globalSearchCache = data;
+  if (error) {
+    console.error("initGlobalSearchCache: gagal ambil kartu", error);
+    return;
+  }
+  if (data) _globalSearchCache = data;
 }
 
 async function onKosGlobalSearch() {
@@ -231,7 +250,14 @@ function buildKosDeckGrid(sets) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskLevel = s.hsk_level || "hsk1";
+      const hskRaw = s.hsk_level ?? s.badge ?? "";
+      const hskLevel = typeof hskRaw === "number"
+        ? `hsk${hskRaw}`
+        : typeof hskRaw === "string" && /^\d+$/.test(hskRaw.trim())
+          ? `hsk${hskRaw.trim()}`
+          : typeof hskRaw === "string" && hskRaw.toLowerCase().startsWith("hsk")
+            ? hskRaw.toLowerCase().replace(/\s+/g, "")
+            : "hsk1";
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
       const badge =
         s.badge ||
