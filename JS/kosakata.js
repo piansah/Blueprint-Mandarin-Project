@@ -40,36 +40,44 @@ function _applyKosDeckFilter() {
 ══════════════════════════════════════════════════════════════ */
 let _globalSearchCache = null; // all flashcard_cards from DB
 let _globalSearchTimer = null;
+let _globalSearchInitPromise = null; // prevent parallel fetches
 
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
+  // Reuse in-flight promise jika ada (cegah parallel fetch saat user ketik cepat)
+  if (_globalSearchInitPromise) return _globalSearchInitPromise;
 
-  // Ambil set_ids yang accessible (default + milik user jika login)
-  const userId = currentUser?.id;
-  let setsQ = supa.from("flashcard_sets").select("id");
-  setsQ = userId
-    ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
-    : setsQ.eq("is_default", true);
-  const { data: sets, error: setsErr } = await setsQ;
-  if (setsErr || !sets || sets.length === 0) {
-    console.error("initGlobalSearchCache: gagal ambil set ids", setsErr);
-    return;
-  }
-  const setIds = sets.map((s) => s.id);
+  _globalSearchInitPromise = (async () => {
+    try {
+      // Pastikan kosSetsCache juga terisi (dipakai untuk deck label di hasil search)
+      if (!kosSetsCache) await renderKosDeckGrid();
 
-  const { data, error } = await supa
-    .from("flashcard_cards")
-    .select(
-      "id, hanzi, pinyin, arti, set_id, added_by, contoh_hanzi, contoh_pinyin, contoh_arti",
-    )
-    .in("set_id", setIds)
-    .order("set_id", { ascending: true })
-    .order("id", { ascending: true });
-  if (error) {
-    console.error("initGlobalSearchCache: gagal ambil kartu", error);
-    return;
-  }
-  if (data) _globalSearchCache = data;
+      const userId = currentUser?.id;
+      if (!userId) return; // harus login
+
+      const setIds = (kosSetsCache || []).map((s) => s.id);
+      if (!setIds.length) return;
+
+      const { data, error } = await supa
+        .from("flashcard_cards")
+        .select(
+          "id, hanzi, pinyin, arti, set_id, added_by, contoh_hanzi, contoh_pinyin, contoh_arti",
+        )
+        .in("set_id", setIds)
+        .order("set_id", { ascending: true })
+        .order("id", { ascending: true });
+
+      if (error) {
+        console.error("initGlobalSearchCache: gagal ambil kartu", error);
+        return;
+      }
+      if (data) _globalSearchCache = data;
+    } finally {
+      _globalSearchInitPromise = null;
+    }
+  })();
+
+  return _globalSearchInitPromise;
 }
 
 async function onKosGlobalSearch() {
