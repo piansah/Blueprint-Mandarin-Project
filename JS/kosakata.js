@@ -44,20 +44,33 @@ let _globalSearchInitPromise = null; // prevent parallel fetches
 
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
-  // Reuse in-flight promise jika ada (cegah parallel fetch saat user ketik cepat)
+  // Reuse in-flight promise (cegah parallel fetch saat user ketik cepat)
   if (_globalSearchInitPromise) return _globalSearchInitPromise;
 
   _globalSearchInitPromise = (async () => {
     try {
-      // Pastikan kosSetsCache juga terisi (dipakai untuk deck label di hasil search)
-      if (!kosSetsCache) await renderKosDeckGrid();
-
       const userId = currentUser?.id;
-      if (!userId) return; // harus login
 
-      const setIds = (kosSetsCache || []).map((s) => s.id);
-      if (!setIds.length) return;
+      // Step 1: ambil set_ids yang boleh diakses — independent, tidak bergantung kosSetsCache
+      let setsQ = supa
+        .from("flashcard_sets")
+        .select("id, badge, title, hsk_level");
+      setsQ = userId
+        ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
+        : setsQ.eq("is_default", true);
+      const { data: sets, error: setsErr } = await setsQ;
 
+      if (setsErr || !sets || sets.length === 0) {
+        console.error("initGlobalSearchCache sets error:", setsErr);
+        return;
+      }
+
+      // Isi kosSetsCache sekalian jika belum ada (untuk deck label di hasil)
+      if (!kosSetsCache) kosSetsCache = sets;
+
+      const setIds = sets.map((s) => s.id);
+
+      // Step 2: fetch semua kartu dari set tersebut
       const { data, error } = await supa
         .from("flashcard_cards")
         .select(
@@ -68,7 +81,7 @@ async function initGlobalSearchCache() {
         .order("id", { ascending: true });
 
       if (error) {
-        console.error("initGlobalSearchCache: gagal ambil kartu", error);
+        console.error("initGlobalSearchCache cards error:", error);
         return;
       }
       if (data) _globalSearchCache = data;
