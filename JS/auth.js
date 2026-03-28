@@ -4,6 +4,10 @@
 
 let currentUser = null;
 
+// Flag: apakah initAuth() sudah selesai routing pertama kali
+// Mencegah onAuthStateChange menimpa routing dari initAuth()
+let _authInitDone = false;
+
 /* ── Auth State Listener ── */
 supa.auth.onAuthStateChange(async (event, session) => {
   // Tunggu keys siap sebelum lakukan apapun
@@ -13,14 +17,17 @@ supa.auth.onAuthStateChange(async (event, session) => {
   updateAuthUI();
 
   if (event === "SIGNED_IN") {
-    const loginActive = document
-      .getElementById("login-screen")
-      ?.classList.contains("active");
-    if (loginActive) showScreen("dash");
+    // Kalau initAuth belum selesai, biarkan initAuth yang handle routing awal.
+    // SIGNED_IN saat init bisa datang dari PKCE/OAuth redirect — initAuth
+    // sudah memanggil showScreen("dash"), jadi kita skip di sini.
+    if (_authInitDone) {
+      showScreen("dash");
+    }
     loadKosvok();
     loadScores();
     loadDashboardCounts();
   } else if (event === "SIGNED_OUT") {
+    // SIGNED_OUT boleh langsung handle kapan pun
     showScreen("login-screen");
     Object.keys(quizScores).forEach((k) => delete quizScores[k]);
     Object.keys(kalScores).forEach((k) => delete kalScores[k]);
@@ -30,7 +37,10 @@ supa.auth.onAuthStateChange(async (event, session) => {
   } else if (
     ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
   ) {
-    if (currentUser) {
+    // INITIAL_SESSION: jangan lakukan routing — biarkan initAuth() yang
+    // bertanggung jawab untuk routing pertama. Hanya load data jika user ada
+    // dan init sudah selesai (reload tanpa re-login).
+    if (currentUser && _authInitDone) {
       loadKosvok();
       loadScores();
       loadDashboardCounts();
@@ -44,6 +54,7 @@ async function initAuth() {
     data: { session },
   } = await supa.auth.getSession();
   currentUser = session?.user || null;
+
   if (currentUser) {
     showScreen("dash");
     updateAuthUI();
@@ -54,6 +65,10 @@ async function initAuth() {
     showScreen("login-screen");
     loadDashboardCounts();
   }
+
+  // Tandai bahwa routing awal sudah selesai.
+  // Mulai sekarang onAuthStateChange boleh handle routing.
+  _authInitDone = true;
 }
 
 /* ── Update Auth UI ── */
