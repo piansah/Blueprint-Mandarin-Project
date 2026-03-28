@@ -134,8 +134,6 @@ async function loadKalimatFromDB(key) {
 
 /* ── Start Kalimat ── */
 async function startKalimat(key) {
-  delete _kalCache[key]; // selalu fresh dari DB
-
   currentKalKey = key;
   closeLayer("layer-kalimat", true);
   showScreen("kalimat-screen");
