@@ -610,7 +610,7 @@ async function _loadKosWordExamples(hanzi) {
     const { data: uData } = await supa
       .from("word_examples")
       .select("id, hanzi, pinyin, arti, added_by")
-      .eq("word_hanzi", hanzi)
+      .ilike("hanzi", `%${hanzi}%`)
       .order("id", { ascending: true });
 
     _renderKosWordExamples(listEl, hData || [], uData || []);
