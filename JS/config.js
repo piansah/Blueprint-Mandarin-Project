@@ -20,37 +20,43 @@ const LS_HAN = "hsk_han";
 const LS_QUIZ_STATE = "hsk_quiz_state";
 const LS_KAL_STATE = "hsk_kal_state";
 
-/* ── Fetch All Keys from DB (parallel) ── */
+/* ── Fetch All Keys from DB (parallel, idempoten) ── */
+let _initKeysPromise = null;
+
 async function initKeys() {
-  const [quizRes, hanziRes, kalRes, fcRes] = await Promise.all([
-    supa
-      .from("quiz_sets")
-      .select("key")
-      .order("sort_order", { ascending: true }),
-    supa
-      .from("hanzi_sets")
-      .select("key")
-      .order("sort_order", { ascending: true }),
-    supa
-      .from("kalimat_sets")
-      .select("key")
-      .order("sort_order", { ascending: true }),
-    supa
-      .from("flashcard_sets")
-      .select("id")
-      .order("sort_order", { ascending: true }),
-  ]);
+  if (_initKeysPromise) return _initKeysPromise;
+  _initKeysPromise = (async () => {
+    const [quizRes, hanziRes, kalRes, fcRes] = await Promise.all([
+      supa
+        .from("quiz_sets")
+        .select("key")
+        .order("sort_order", { ascending: true }),
+      supa
+        .from("hanzi_sets")
+        .select("key")
+        .order("sort_order", { ascending: true }),
+      supa
+        .from("kalimat_sets")
+        .select("key")
+        .order("sort_order", { ascending: true }),
+      supa
+        .from("flashcard_sets")
+        .select("id")
+        .order("sort_order", { ascending: true }),
+    ]);
 
-  if (quizRes.error) console.error("initKeys: quiz_sets", quizRes.error);
-  if (hanziRes.error) console.error("initKeys: hanzi_sets", hanziRes.error);
-  if (kalRes.error) console.error("initKeys: kalimat_sets", kalRes.error);
-  if (fcRes.error) console.error("initKeys: flashcard_sets", fcRes.error);
+    if (quizRes.error) console.error("initKeys: quiz_sets", quizRes.error);
+    if (hanziRes.error) console.error("initKeys: hanzi_sets", hanziRes.error);
+    if (kalRes.error) console.error("initKeys: kalimat_sets", kalRes.error);
+    if (fcRes.error) console.error("initKeys: flashcard_sets", fcRes.error);
 
-  QUIZ_KEYS = (quizRes.data || []).map((r) => r.key);
-  HANZI_KEYS = (hanziRes.data || []).map((r) => r.key);
-  KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
-  FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
-  TOTAL_DAYS = QUIZ_KEYS.length;
+    QUIZ_KEYS = (quizRes.data || []).map((r) => r.key);
+    HANZI_KEYS = (hanziRes.data || []).map((r) => r.key);
+    KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
+    FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
+    TOTAL_DAYS = QUIZ_KEYS.length;
+  })();
+  return _initKeysPromise;
 }
 
 /* ── App Entry Point ── */
