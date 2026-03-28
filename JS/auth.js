@@ -21,7 +21,17 @@ async function initAuth() {
       updateAuthUI();
 
       if (event === "SIGNED_IN") {
-        if (_authInitDone) showScreen("dash");
+        // Hanya navigate ke dash saat login sungguhan dari login-screen.
+        // Jangan paksa navigate jika user sedang di layer/screen lain
+        // (misalnya saat token di-refresh waktu ganti tab, Supabase kadang
+        // re-fire SIGNED_IN di beberapa browser).
+        if (!_authInitDone) return; // ditangani oleh getSession() di bawah
+        const onLoginScreen = document
+          .getElementById("login-screen")
+          ?.classList.contains("active");
+        if (onLoginScreen) {
+          showScreen("dash");
+        }
         loadKosvok();
         loadScores();
         loadDashboardCounts();

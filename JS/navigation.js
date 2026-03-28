@@ -10,15 +10,21 @@ let _isRestoringNav = false;
 /* ── Snapshot ── */
 function _getSnapshot() {
   const activeScreen = document.querySelector(".screen.active")?.id || "dash";
-  const activeLayers = [...document.querySelectorAll(".layer.active")].map((l) => l.id);
+  const activeLayers = [...document.querySelectorAll(".layer.active")].map(
+    (l) => l.id,
+  );
   return { activeScreen, activeLayers };
 }
 
 function _restoreSnapshot(snap) {
   _isRestoringNav = true;
 
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-  document.querySelectorAll(".layer").forEach((l)  => l.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
   document.body.style.overflow = "";
 
   const screenEl = document.getElementById(snap.activeScreen);
@@ -26,7 +32,10 @@ function _restoreSnapshot(snap) {
 
   snap.activeLayers.forEach((id) => {
     const el = document.getElementById(id);
-    if (el) { el.classList.add("active"); document.body.style.overflow = "hidden"; }
+    if (el) {
+      el.classList.add("active");
+      document.body.style.overflow = "hidden";
+    }
   });
 
   if (snap.activeLayers.length > 0) {
@@ -38,7 +47,7 @@ function _restoreSnapshot(snap) {
   }
 
   const anyLayer = snap.activeLayers.length > 0;
-  const isDash   = snap.activeScreen === "dash";
+  const isDash = snap.activeScreen === "dash";
   setFabVisible(!anyLayer && isDash);
   _isRestoringNav = false;
 }
@@ -48,7 +57,11 @@ function _pushAppHistory() {
   _appHistory = _appHistory.slice(0, _appHistIdx + 1);
   _appHistory.push(_getSnapshot());
   _appHistIdx = _appHistory.length - 1;
-  history.pushState({ hskApp: true, idx: _appHistIdx }, "", window.location.href);
+  history.pushState(
+    { hskApp: true, idx: _appHistIdx },
+    "",
+    window.location.href,
+  );
 }
 
 /* ── FAB Visibility ── */
@@ -61,10 +74,10 @@ function setFabVisible(visible) {
 function openLayer(id) {
   document.getElementById(id).classList.add("active");
   document.body.style.overflow = "hidden";
-  if (id === "layer-quiz")    renderQuizList();
+  if (id === "layer-quiz") renderQuizList();
   if (id === "layer-kalimat") renderKalList();
-  if (id === "layer-hanzi")   renderHanziList();
-  if (id === "layer-kos")     renderKosDeckGrid();
+  if (id === "layer-hanzi") renderHanziList();
+  if (id === "layer-kos") renderKosDeckGrid();
   _navStack.push({ type: "layer", id });
   _pushAppHistory();
   setFabVisible(false);
@@ -75,31 +88,41 @@ function closeLayer(id, _suppressHistory = false) {
   document.body.style.overflow = "";
   _navStack = _navStack.filter((s) => !(s.type === "layer" && s.id === id));
   const anyLayerOpen = document.querySelectorAll(".layer.active").length > 0;
-  const onDash       = document.getElementById("dash")?.classList.contains("active");
+  const onDash = document.getElementById("dash")?.classList.contains("active");
   setFabVisible(!anyLayerOpen && !!onDash);
   if (!_suppressHistory) _pushAppHistory();
 }
 
 /* ── Screen Navigation ── */
 function showScreen(id) {
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
-  document.querySelectorAll(".layer").forEach((l)  => l.classList.remove("active"));
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
   _navStack = [{ type: "screen", id }];
   _pushAppHistory();
   setFabVisible(id === "dash");
 }
 
 function backToDash() {
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   document.getElementById("dash").classList.add("active");
   _navStack = [{ type: "dash" }];
   _pushAppHistory();
 }
 
 function backToLayer(id) {
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-  document.querySelectorAll(".layer").forEach((l)  => l.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
   document.getElementById("dash").classList.add("active");
   document.getElementById(id).classList.add("active");
   document.body.style.overflow = "hidden";
@@ -108,16 +131,21 @@ function backToLayer(id) {
 }
 
 /* ── Browser Back/Forward ── */
-setTimeout(() => {
-  _appHistory = [_getSnapshot()];
-  _appHistIdx = 0;
-  history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
-}, 500);
+// Inisialisasi history SEKARANG (sinkron), bukan setelah setTimeout.
+// setTimeout 500ms sebelumnya bermasalah: kalau user navigasi dalam 500ms
+// pertama, snapshot awal akan menimpa history yang sudah benar → balik ke dash.
+_appHistory = [_getSnapshot()];
+_appHistIdx = 0;
+history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
 
 window.addEventListener("popstate", function (e) {
   const idx = e.state?.idx;
   if (idx === undefined || idx < 0 || !_appHistory[idx]) {
-    history.pushState({ hskApp: true, idx: _appHistIdx }, "", window.location.href);
+    history.pushState(
+      { hskApp: true, idx: _appHistIdx },
+      "",
+      window.location.href,
+    );
     return;
   }
   if (idx !== _appHistIdx) {
@@ -127,9 +155,18 @@ window.addEventListener("popstate", function (e) {
 });
 
 /* ── Mouse Back/Forward Buttons ── */
-document.addEventListener("mousedown", (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-document.addEventListener("mouseup",   (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-document.addEventListener("click",     (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-document.addEventListener("auxclick",  (e) => {
-  if (e.button === 3 || e.button === 4) { e.preventDefault(); e.stopPropagation(); }
+document.addEventListener("mousedown", (e) => {
+  if (e.button === 3 || e.button === 4) e.preventDefault();
+});
+document.addEventListener("mouseup", (e) => {
+  if (e.button === 3 || e.button === 4) e.preventDefault();
+});
+document.addEventListener("click", (e) => {
+  if (e.button === 3 || e.button === 4) e.preventDefault();
+});
+document.addEventListener("auxclick", (e) => {
+  if (e.button === 3 || e.button === 4) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
 });
