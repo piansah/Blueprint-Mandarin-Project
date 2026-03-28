@@ -40,57 +40,32 @@ function _applyKosDeckFilter() {
 ══════════════════════════════════════════════════════════════ */
 let _globalSearchCache = null; // all flashcard_cards from DB
 let _globalSearchTimer = null;
-let _globalSearchInitPromise = null; // prevent parallel fetches
 
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
-  // Reuse in-flight promise (cegah parallel fetch saat user ketik cepat)
-  if (_globalSearchInitPromise) return _globalSearchInitPromise;
 
-  _globalSearchInitPromise = (async () => {
-    try {
-      const userId = currentUser?.id;
+  // Ambil set_ids yang accessible — sama persis dengan pola renderKosDeckGrid
+  const userId = currentUser?.id;
+  let setsQ = supa.from("flashcard_sets").select("id, badge, title");
+  setsQ = userId
+    ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
+    : setsQ.eq("is_default", true);
+  const { data: sets, error: setsErr } = await setsQ;
+  if (setsErr || !sets || !sets.length) return;
 
-      // Step 1: ambil set_ids yang boleh diakses — independent, tidak bergantung kosSetsCache
-      let setsQ = supa
-        .from("flashcard_sets")
-        .select("id, badge, title, hsk_level");
-      setsQ = userId
-        ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
-        : setsQ.eq("is_default", true);
-      const { data: sets, error: setsErr } = await setsQ;
+  // Isi kosSetsCache sekalian jika belum ada (untuk deck label di hasil)
+  if (!kosSetsCache) kosSetsCache = sets;
 
-      if (setsErr || !sets || sets.length === 0) {
-        console.error("initGlobalSearchCache sets error:", setsErr);
-        return;
-      }
+  const setIds = sets.map((s) => s.id);
 
-      // Isi kosSetsCache sekalian jika belum ada (untuk deck label di hasil)
-      if (!kosSetsCache) kosSetsCache = sets;
-
-      const setIds = sets.map((s) => s.id);
-
-      // Step 2: fetch semua kartu dari set tersebut
-      const { data, error } = await supa
-        .from("flashcard_cards")
-        .select(
-          "id, hanzi, pinyin, arti, set_id, added_by, contoh_hanzi, contoh_pinyin, contoh_arti",
-        )
-        .in("set_id", setIds)
-        .order("set_id", { ascending: true })
-        .order("id", { ascending: true });
-
-      if (error) {
-        console.error("initGlobalSearchCache cards error:", error);
-        return;
-      }
-      if (data) _globalSearchCache = data;
-    } finally {
-      _globalSearchInitPromise = null;
-    }
-  })();
-
-  return _globalSearchInitPromise;
+  // select * — sama persis dengan loadKosDeckData
+  const { data, error } = await supa
+    .from("flashcard_cards")
+    .select("*")
+    .in("set_id", setIds)
+    .order("set_id", { ascending: true })
+    .order("id", { ascending: true });
+  if (!error && data) _globalSearchCache = data;
 }
 
 async function onKosGlobalSearch() {
@@ -271,14 +246,7 @@ function buildKosDeckGrid(sets) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskRaw = s.hsk_level ?? s.badge ?? "";
-      const hskLevel = typeof hskRaw === "number"
-        ? `hsk${hskRaw}`
-        : typeof hskRaw === "string" && /^\d+$/.test(hskRaw.trim())
-          ? `hsk${hskRaw.trim()}`
-          : typeof hskRaw === "string" && hskRaw.toLowerCase().startsWith("hsk")
-            ? hskRaw.toLowerCase().replace(/\s+/g, "")
-            : "hsk1";
+      const hskLevel = s.hsk_level || "hsk1";
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
       const badge =
         s.badge ||
