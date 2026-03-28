@@ -189,6 +189,7 @@ async function doLogout() {
   _quizSetsCache = null;
   _kalSetsCache = null;
   _hanziSetsCache = null;
+  _globalSearchCache = null;
   closeAuthModal();
   showScreen("login-screen");
 }

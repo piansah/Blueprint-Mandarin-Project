@@ -163,8 +163,13 @@
           <div
             class="menu-card mc-vok"
             onclick="
+              _kosActiveHSK = 'all';
+              clearKosGlobalSearch();
+              document.querySelectorAll('#hsk-filter-kos .hsk-pill').forEach(p => p.classList.remove('active'));
+              document.querySelector('#hsk-filter-kos .hsk-pill')?.classList.add('active');
               openLayer('layer-kos');
               renderKosDeckGrid();
+              initGlobalSearchCache();
             "
           >
             <div class="mc-icon">🃏</div>
@@ -325,7 +330,7 @@
           <div class="btn-back" onclick="closeLayer('layer-kos')">←</div>
           <div style="flex: 1">
             <div class="layer-title">🃏 Daftar Kata</div>
-            <div class="layer-sub">Pilih deck untuk lihat kosakata</div>
+            <div class="layer-sub" id="kos-layer-sub">Pilih deck atau cari kata</div>
           </div>
           <button
             class="btn-add-vok"
@@ -335,31 +340,47 @@
             + Deck Baru
           </button>
         </div>
+
+        <!-- Global Word Search Bar -->
+        <div style="padding: 12px 16px 0; flex-shrink: 0;">
+          <div style="position: relative;">
+            <input
+              type="text"
+              id="kos-global-search"
+              class="kosvok-search"
+              placeholder="🔍  Cari kata dari semua deck..."
+              oninput="onKosGlobalSearch()"
+              autocomplete="off"
+              style="width: 100%; padding-right: 36px;"
+            />
+            <span
+              id="kos-global-clear"
+              onclick="clearKosGlobalSearch()"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--dim);font-size:16px;line-height:1;display:none;"
+            >✕</span>
+          </div>
+        </div>
+
+        <!-- HSK Filter Pills (hidden when searching) -->
         <div class="hsk-filter-wrap" id="hsk-filter-kos">
-          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)"
-            >Semua</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)"
-            >HSK 1</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)"
-            >HSK 2</span
-          >
+          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)">Semua</span>
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)">HSK 1</span>
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)">HSK 2</span>
           <span class="hsk-pill disabled">HSK 3</span>
           <span class="hsk-pill disabled">HSK 4</span>
         </div>
-        <div class="layer-body">
-          <div class="layer-sec">
-            <div class="content-grid" id="kos-deck-grid">
-              <div
-                style="
-                  text-align: center;
-                  padding: 40px;
-                  color: var(--dim);
-                  font-size: 13px;
-                "
-              >
-                <span class="spinner"></span>Memuat...
+
+        <!-- Global Search Results (shown when typing) -->
+        <div id="kos-global-results" style="display:none; flex:1; overflow-y:auto;"></div>
+
+        <!-- Deck Grid (hidden when searching) -->
+        <div id="kos-deck-section" style="flex:1; overflow-y:auto;">
+          <div class="layer-body" style="padding-top: 4px;">
+            <div class="layer-sec">
+              <div class="content-grid" id="kos-deck-grid">
+                <div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;">
+                  <span class="spinner"></span>Memuat...
+                </div>
               </div>
             </div>
           </div>

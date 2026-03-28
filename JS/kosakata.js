@@ -11,15 +11,180 @@ let kosInitialized = false;
 let kosCurrentSetId = null;
 let kosCurrentDayNum = null;
 let kosSetsCache = null;
+let _kosActiveHSK = "all";
 
-/* ── HSK Filter for Kos ── */
+/* ── HSK Filter for Kos Deck Grid ── */
 function filterKosHSK(level) {
+  _kosActiveHSK = level;
+  _applyKosDeckFilter();
+}
+
+function _applyKosDeckFilter() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
+  const searchTerm = (document.getElementById("kos-global-search")?.value || "")
+    .toLowerCase()
+    .trim();
+  // If search is active, don't touch deck grid visibility (search results shown instead)
+  if (searchTerm) return;
   grid.querySelectorAll(".item-card[data-hsk]").forEach((card) => {
     card.style.display =
-      level === "all" || card.dataset.hsk === level ? "" : "none";
+      _kosActiveHSK === "all" || card.dataset.hsk === _kosActiveHSK
+        ? ""
+        : "none";
   });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL WORD SEARCH
+══════════════════════════════════════════════════════════════ */
+let _globalSearchCache = null; // all flashcard_cards from DB
+let _globalSearchTimer = null;
+
+async function initGlobalSearchCache() {
+  if (_globalSearchCache) return;
+  const { data, error } = await supa
+    .from("flashcard_cards")
+    .select(
+      "id, hanzi, pinyin, arti, set_id, added_by, contoh_hanzi, contoh_pinyin, contoh_arti",
+    )
+    .order("set_id", { ascending: true })
+    .order("id", { ascending: true });
+  if (!error && data) _globalSearchCache = data;
+}
+
+async function onKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  const clearBtn = document.getElementById("kos-global-clear");
+  if (clearBtn) clearBtn.style.display = input?.value ? "" : "none";
+  clearTimeout(_globalSearchTimer);
+  _globalSearchTimer = setTimeout(() => _runKosGlobalSearch(), 200);
+}
+
+async function _runKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  const resultsEl = document.getElementById("kos-global-results");
+  const deckSection = document.getElementById("kos-deck-section");
+  if (!input || !resultsEl || !deckSection) return;
+
+  const raw = input.value.trim();
+
+  if (!raw) {
+    // Back to deck grid
+    resultsEl.style.display = "none";
+    deckSection.style.display = "";
+    document.getElementById("hsk-filter-kos").style.display = "";
+    return;
+  }
+
+  // Hide deck grid, show results
+  deckSection.style.display = "none";
+  document.getElementById("hsk-filter-kos").style.display = "none";
+  resultsEl.style.display = "";
+  resultsEl.innerHTML =
+    '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Mencari...</div>';
+
+  // Ensure cache
+  if (!_globalSearchCache) {
+    resultsEl.innerHTML =
+      '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat kosakata...</div>';
+    await initGlobalSearchCache();
+  }
+  if (!_globalSearchCache) {
+    resultsEl.innerHTML =
+      '<div style="text-align:center;padding:32px;color:var(--dim);">Gagal memuat data.</div>';
+    return;
+  }
+
+  const q = raw.toLowerCase();
+  const queryTokens = _buildQueryTokens(raw);
+  const hasTone = queryTokens.some((t) => t.toned !== null);
+
+  const results = _globalSearchCache.filter((c) => {
+    const hanzi = (c.hanzi || "").toLowerCase();
+    const arti = (c.arti || "").toLowerCase();
+    const py = c.pinyin || "";
+    if (hasTone)
+      return (
+        hanzi.includes(q) ||
+        arti.includes(q) ||
+        _matchPinyinTokens(py, queryTokens)
+      );
+    const qStrip = _stripTones(q).replace(/\s+/g, "");
+    const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
+    return (
+      hanzi.includes(q) ||
+      arti.includes(q) ||
+      py.toLowerCase().includes(q) ||
+      pyStrip.includes(qStrip)
+    );
+  });
+
+  if (results.length === 0) {
+    resultsEl.innerHTML = `<div style="text-align:center;padding:48px 24px;color:var(--dim);">
+      <div style="font-size:32px;margin-bottom:10px;">🔍</div>
+      <div style="font-size:14px;">Tidak ditemukan untuk "<strong style="color:var(--txt);">${raw}</strong>"</div>
+    </div>`;
+    return;
+  }
+
+  // Build deck title map from cache
+  const deckMap = {};
+  if (kosSetsCache)
+    kosSetsCache.forEach((s) => {
+      deckMap[s.id] = s.badge || s.title;
+    });
+
+  resultsEl.innerHTML = `
+    <div style="font-size:11px;color:var(--dim);padding:12px 20px 8px;">${results.length} kata ditemukan</div>
+    <div id="kos-global-list" style="display:flex;flex-direction:column;gap:6px;padding:0 16px 80px;"></div>`;
+
+  const listEl = document.getElementById("kos-global-list");
+  // Store for click handler
+  window._globalResults = results;
+  listEl.innerHTML = results
+    .map((c, idx) => {
+      const deckLabel = deckMap[c.set_id]
+        ? `<span style="font-size:9px;background:rgba(232,201,109,0.12);color:var(--gold);border:1px solid rgba(232,201,109,0.25);border-radius:5px;padding:1px 6px;">${deckMap[c.set_id]}</span>`
+        : "";
+      return `<div class="kos-item" onclick="openKosWordFromGlobal(${idx})" style="cursor:pointer;">
+      <div class="kos-hz">${c.hanzi || ""}</div>
+      <div class="kos-info">
+        <div class="kos-py">${colorPy(c.pinyin || "")}</div>
+        <div class="kos-arti">${c.arti || ""}</div>
+      </div>
+      <div class="kos-meta">${deckLabel}</div>
+    </div>`;
+    })
+    .join("");
+}
+
+function openKosWordFromGlobal(idx) {
+  const card = window._globalResults?.[idx];
+  if (!card) return;
+  // Set deck title for kos-word-sub context
+  const deckMap = {};
+  if (kosSetsCache)
+    kosSetsCache.forEach((s) => {
+      deckMap[s.id] = s.badge || s.title;
+    });
+  // Temporarily patch kos-deck-title for openKosWord context
+  const titleEl = document.getElementById("kos-deck-title");
+  if (titleEl) titleEl.textContent = deckMap[card.set_id] || "";
+  openKosWord(card);
+}
+
+function clearKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  if (input) input.value = "";
+  const clearBtn = document.getElementById("kos-global-clear");
+  if (clearBtn) clearBtn.style.display = "none";
+  const resultsEl = document.getElementById("kos-global-results");
+  const deckSection = document.getElementById("kos-deck-section");
+  if (resultsEl) resultsEl.style.display = "none";
+  if (deckSection) deckSection.style.display = "";
+  const filterWrap = document.getElementById("hsk-filter-kos");
+  if (filterWrap) filterWrap.style.display = "";
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -87,6 +252,8 @@ function buildKosDeckGrid(sets) {
     </div>`;
     })
     .join("");
+  // Reapply active HSK filter after grid renders
+  _applyKosDeckFilter();
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -734,15 +901,13 @@ async function saveContoh() {
       .eq("id", _editingContohId)
       .eq("added_by", currentUser.id)); // hanya bisa edit milik sendiri
   } else {
-    ({ error } = await supa
-      .from("word_examples")
-      .insert({
-        word_hanzi: wordHanzi,
-        hanzi,
-        pinyin,
-        arti,
-        added_by: currentUser.id,
-      }));
+    ({ error } = await supa.from("word_examples").insert({
+      word_hanzi: wordHanzi,
+      hanzi,
+      pinyin,
+      arti,
+      added_by: currentUser.id,
+    }));
   }
 
   if (error) {
