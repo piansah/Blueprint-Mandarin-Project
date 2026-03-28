@@ -633,7 +633,7 @@
         </div>
         <button
           class="sticky-scroll-btn"
-          onclick="window.scrollTo({ top: 999999, behavior: 'smooth' })"
+          onclick="document.getElementById('quiz-scroll').scrollTo({ top: 999999, behavior: 'smooth' })"
           title="Ke tombol Lihat Hasil"
         >
           ↓
@@ -770,7 +770,7 @@
           <div class="hanzi-prog-fill" id="h-prog"></div>
         </div>
       </div>
-      <div style="flex: 1; overflow-y: auto">
+      <div id="hanzi-scroll" style="flex: 1; overflow-y: auto">
         <div class="hanzi-wrap">
           <div class="hanzi-instr">
             <strong>Cara pakai:</strong> Lihat Hanzi → coba baca dalam hati →
@@ -797,6 +797,20 @@
           </button>
           <div class="h-prog-txt" id="h-prog-txt">0 dari 100 selesai</div>
         </div>
+      </div>
+      <div class="sticky-pill">
+        <div class="sticky-inner" style="border-color: var(--t3); color: var(--t3); background: var(--sur)">
+          <div class="sticky-dot" style="background: var(--t3)"></div>
+          <span id="hanzi-sticky-txt">Ketuk kartu untuk membuka</span>
+        </div>
+        <button
+          class="sticky-scroll-btn"
+          onclick="document.getElementById('hanzi-scroll').scrollTo({ top: 999999, behavior: 'smooth' })"
+          title="Ke bawah"
+          style="border-color: var(--t3); color: var(--t3); background: var(--sur)"
+        >
+          ↓
+        </button>
       </div>
     </div>
 
@@ -831,7 +845,7 @@
         </div>
       </div>
       <div class="tabs" id="kal-tabs"></div>
-      <div style="flex: 1; overflow-y: auto">
+      <div id="kal-scroll" style="flex: 1; overflow-y: auto">
         <div class="kal-wrap">
           <div
             id="kal-tab-bar"
@@ -926,7 +940,7 @@
         </div>
         <button
           class="sticky-scroll-btn"
-          onclick="window.scrollTo({ top: 999999, behavior: 'smooth' })"
+          onclick="document.getElementById('kal-scroll').scrollTo({ top: 999999, behavior: 'smooth' })"
           title="Ke tombol Lihat Hasil"
           style="border-color: #f0c040; color: #f0c040; background: #18181f"
         >

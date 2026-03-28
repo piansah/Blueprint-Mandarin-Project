@@ -140,7 +140,7 @@ async function startKalimat(key) {
 
   document.getElementById("kal-title").textContent = "Memuat soal...";
   document.getElementById("kal-sub").textContent = "";
-  window.scrollTo(0, 0);
+  document.getElementById("kal-scroll").scrollTo(0, 0);
 
   try {
     currentKalData = await loadKalimatFromDB(key);
@@ -238,7 +238,7 @@ function filterKalTab(tab, doScroll) {
   const f = tab === "all" ? "all" : (filterMap[tab] ?? "all");
   activeFilter = f;
   renderKalimat(f);
-  if (doScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (doScroll) document.getElementById("kal-scroll").scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function setFilter(f, el) {
@@ -444,7 +444,7 @@ function retryKalimat() {
   buildKalimat();
   renderKalimat(activeFilter);
   updateKalLive();
-  setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
+  setTimeout(() => document.getElementById("kal-scroll").scrollTo({ top: 0, behavior: "smooth" }), 50);
 }
 
 function closeKalimat() {

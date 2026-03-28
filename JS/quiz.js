@@ -88,7 +88,7 @@ async function startQuiz(key) {
 
   document.getElementById("quiz-title").textContent = "Memuat soal...";
   document.getElementById("quiz-sub").textContent = "";
-  window.scrollTo(0, 0);
+  document.getElementById("quiz-scroll").scrollTo(0, 0);
 
   try {
     currentQuizData = await loadQuizFromDB(key);
@@ -144,7 +144,7 @@ function filterQuizTab(tab, doScroll) {
       });
     }
   });
-  if (doScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (doScroll) document.getElementById("quiz-scroll").scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ── Build Quiz ── */
@@ -412,7 +412,7 @@ function retryQuiz() {
   buildQuiz();
   renderQuiz();
   updateLive();
-  window.scrollTo(0, 0);
+  document.getElementById("quiz-scroll").scrollTo(0, 0);
 }
 
 function closeQuiz() {
