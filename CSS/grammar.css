@@ -1,0 +1,462 @@
+/* ============================================================
+   GRAMMAR.CSS — Pola Kalimat Screen & Layer
+   ============================================================ */
+
+#grammar-screen {
+  background: var(--bg);
+}
+
+/* ── Grammar Header ── */
+.gram-hd {
+  background: var(--sur);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+  position: relative;
+}
+.gram-hd h1 {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.gram-hd p {
+  font-size: 12px;
+  color: var(--dim2);
+  margin-top: 1px;
+}
+
+/* ── Progress Bar ── */
+.gram-prog {
+  height: 3px;
+  background: var(--bdr);
+  flex-shrink: 0;
+}
+.gram-prog-fill {
+  height: 100%;
+  background: var(--gold);
+  width: 0%;
+  transition: width 0.3s;
+}
+
+/* ── Grammar Wrapper ── */
+.gram-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 16px 80px;
+}
+
+/* ── Soal Counter ── */
+.gram-counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.gram-counter-txt {
+  font-size: 11px;
+  color: var(--dim2);
+}
+.gram-counter-num {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 20px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* ── Theory Card ── */
+.gram-theory {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s;
+}
+.gram-theory-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gram-theory-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bdr);
+}
+.gram-theory-title {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 18px;
+  color: var(--gold);
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.gram-theory-body {
+  font-size: 13px;
+  color: var(--dim2);
+  line-height: 1.8;
+}
+.gram-theory-toggle {
+  font-size: 11px;
+  color: var(--t4);
+  cursor: pointer;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+  transition: color 0.15s;
+}
+.gram-theory-toggle:hover {
+  color: var(--gold);
+}
+
+/* ── Theory Examples (collapsible) ── */
+.gram-theory-ex {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.35s ease;
+}
+.gram-theory-ex.open {
+  max-height: 600px;
+}
+.gram-ex-list {
+  margin-top: 12px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gram-ex-item {}
+.gram-ex-hz {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 17px;
+  color: var(--txt);
+  line-height: 1.5;
+}
+.gram-ex-py {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--gold);
+  margin: 2px 0;
+}
+.gram-ex-id {
+  font-size: 12px;
+  color: var(--dim2);
+}
+
+/* ── Soal Card ── */
+.gram-soal {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.gram-soal-label {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+.gram-soal-instr {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--txt);
+  margin-bottom: 6px;
+}
+.gram-soal-target {
+  font-size: 12px;
+  color: var(--dim2);
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  background: var(--sur2);
+  border-radius: 8px;
+  border-left: 3px solid var(--gold);
+  line-height: 1.6;
+}
+
+/* ── Answer Zone ── */
+.gram-answer-zone {
+  min-height: 52px;
+  border: 1px dashed var(--bdr);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  background: var(--sur2);
+  transition: border-color 0.2s;
+}
+.gram-answer-zone.has-words {
+  border-color: rgba(232, 201, 109, 0.3);
+}
+.gram-answer-placeholder {
+  font-size: 12px;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+/* ── Word Chips ── */
+.gram-chip {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--bdr);
+  background: var(--sur);
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 16px;
+  color: var(--txt);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gram-chip:hover {
+  border-color: rgba(232, 201, 109, 0.5);
+  background: rgba(232, 201, 109, 0.06);
+}
+.gram-chip.used {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.gram-chip.answer {
+  background: rgba(96, 165, 250, 0.1);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: var(--t4);
+  cursor: pointer;
+}
+.gram-chip.answer:hover {
+  background: rgba(96, 165, 250, 0.18);
+}
+
+/* ── Word Bank ── */
+.gram-word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  min-height: 40px;
+}
+
+/* ── Result Banner ── */
+.gram-result {
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+  display: none;
+}
+.gram-result.correct {
+  background: rgba(26, 122, 74, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  display: block;
+}
+.gram-result.wrong {
+  background: rgba(192, 57, 43, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(192, 57, 43, 0.3);
+  display: block;
+}
+
+/* ── Action Buttons ── */
+.gram-actions {
+  display: flex;
+  gap: 8px;
+}
+.gram-btn-reset {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  color: var(--dim2);
+  font-size: 14px;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.gram-btn-reset:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.gram-btn-check {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(232, 201, 109, 0.5);
+  background: rgba(232, 201, 109, 0.1);
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+}
+.gram-btn-check:hover {
+  background: rgba(232, 201, 109, 0.18);
+}
+.gram-btn-check:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Nav Row ── */
+.gram-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.gram-btn-nav {
+  flex: 1;
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  color: var(--dim2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+}
+.gram-btn-nav:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.gram-btn-nav.primary {
+  background: var(--gold);
+  color: #000;
+  border-color: var(--gold);
+}
+.gram-btn-nav.primary:hover {
+  opacity: 0.85;
+}
+.gram-btn-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ── Done Screen ── */
+.gram-done {
+  display: none;
+  text-align: center;
+  padding: 40px 20px;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  margin-top: 8px;
+}
+.gram-done.show {
+  display: block;
+}
+.gram-done-emoji {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+.gram-done-title {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 32px;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.gram-done-sub {
+  font-size: 13px;
+  color: var(--dim2);
+  margin-bottom: 24px;
+  line-height: 1.7;
+}
+.gram-done-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.gram-done-card {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 12px 8px;
+}
+.gram-done-n {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+.gram-done-n.green { color: #4ade80; }
+.gram-done-n.red   { color: #f87171; }
+.gram-done-l {
+  font-size: 10px;
+  color: var(--dim);
+  margin-top: 3px;
+}
+.gram-done-btns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gram-done-btn {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  padding: 9px 22px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.2s;
+}
+.gram-done-btn:hover {
+  background: var(--gold);
+  color: #000;
+}
+
+/* ── Score Badge in Header ── */
+.gram-score {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 8px 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.gram-score .n {
+  font-size: 22px;
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+  line-height: 1;
+  font-weight: 700;
+}
+.gram-score .l {
+  font-size: 9px;
+  color: var(--dim);
+  margin-top: 1px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .gram-done-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -315,6 +315,7 @@ function filterHSK(type, level, pillEl) {
     quiz: "layer-quiz",
     kalimat: "layer-kalimat",
     hanzi: "layer-hanzi",
+    grammar: "layer-grammar",
   };
   const layer = document.getElementById(layerMap[type]);
   if (!layer) return;

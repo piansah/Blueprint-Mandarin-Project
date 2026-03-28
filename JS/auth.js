@@ -23,32 +23,36 @@ async function initAuth() {
       if (event === "SIGNED_IN") {
         // Hanya navigate ke dash saat login sungguhan dari login-screen.
         // Jangan paksa navigate jika user sedang di layer/screen lain
-        // (misalnya saat token di-refresh waktu ganti tab, Supabase kadang
-        // re-fire SIGNED_IN di beberapa browser).
+        // (token refresh saat ganti tab kadang re-fire SIGNED_IN).
         if (!_authInitDone) return; // ditangani oleh getSession() di bawah
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
-        if (onLoginScreen) {
-          showScreen("dash");
-        }
+        if (onLoginScreen) showScreen("dash");
         loadKosvok();
         loadScores();
         loadDashboardCounts();
+        loadGrammarScores();
+        loadGrammarCounts();
       } else if (event === "SIGNED_OUT") {
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
+        Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+        _gramSetsCache = null;
         void renderActList();
         updateDailyProgress();
         renderStats();
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
+        // Token refresh saat ganti tab → JANGAN navigate, cukup reload data
         if (currentUser && _authInitDone) {
           loadKosvok();
           loadScores();
           loadDashboardCounts();
+          loadGrammarScores();
+          loadGrammarCounts();
         }
       }
     });
@@ -67,9 +71,12 @@ async function initAuth() {
     loadKosvok();
     loadScores();
     loadDashboardCounts();
+    loadGrammarScores();
+    loadGrammarCounts();
   } else {
     showScreen("login-screen");
     loadDashboardCounts();
+    loadGrammarCounts();
   }
 
   _authInitDone = true;
@@ -189,6 +196,8 @@ async function doLogout() {
   _quizSetsCache = null;
   _kalSetsCache = null;
   _hanziSetsCache = null;
+  _gramSetsCache = null;
+  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   closeAuthModal();
   showScreen("login-screen");
 }

@@ -78,6 +78,7 @@ function openLayer(id) {
   if (id === "layer-kalimat") renderKalList();
   if (id === "layer-hanzi") renderHanziList();
   if (id === "layer-kos") renderKosDeckGrid();
+  if (id === "layer-grammar") renderGrammarList();
   _navStack.push({ type: "layer", id });
   _pushAppHistory();
   setFabVisible(false);
@@ -131,12 +132,11 @@ function backToLayer(id) {
 }
 
 /* ── Browser Back/Forward ── */
-// Inisialisasi history SEKARANG (sinkron), bukan setelah setTimeout.
-// setTimeout 500ms sebelumnya bermasalah: kalau user navigasi dalam 500ms
-// pertama, snapshot awal akan menimpa history yang sudah benar → balik ke dash.
-_appHistory = [_getSnapshot()];
-_appHistIdx = 0;
-history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
+setTimeout(() => {
+  _appHistory = [_getSnapshot()];
+  _appHistIdx = 0;
+  history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
+}, 500);
 
 window.addEventListener("popstate", function (e) {
   const idx = e.state?.idx;
