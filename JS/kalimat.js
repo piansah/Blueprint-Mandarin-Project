@@ -18,6 +18,34 @@ let activeKalTab = "all";
 
 const _kalCache = {};
 
+/* ── Section definitions (sama untuk semua set) ── */
+const KAL_SECTIONS = [
+  {
+    section_index: 1,
+    badge: "1",
+    title: "Hanzi → Pilih Arti",
+    filter: "hz-id-arti",
+  },
+  {
+    section_index: 2,
+    badge: "2",
+    title: "Pinyin → Pilih Arti",
+    filter: "pinyin-id",
+  },
+  {
+    section_index: 3,
+    badge: "3",
+    title: "Hanzi → Pilih Pinyin",
+    filter: "hz-pinyin",
+  },
+  {
+    section_index: 4,
+    badge: "4",
+    title: "Lengkapi Kalimat Hanzi",
+    filter: "kalimat-hz",
+  },
+];
+
 /* ── Render teks soal sesuai filter ── */
 function renderKalQText(q) {
   switch (q.filter) {
@@ -49,13 +77,8 @@ function renderKalRumpang(text) {
 async function loadKalimatFromDB(key) {
   if (_kalCache[key]) return _kalCache[key];
 
-  const [metaRes, secRes, questRes] = await Promise.all([
+  const [metaRes, questRes] = await Promise.all([
     supa.from("kalimat_sets").select("title, sub").eq("key", key).single(),
-    supa
-      .from("kalimat_sections")
-      .select("section_index, badge, title, filter")
-      .eq("kal_key", key)
-      .order("section_index"),
     supa
       .from("kalimat_questions")
       .select(
@@ -70,25 +93,19 @@ async function loadKalimatFromDB(key) {
     throw new Error(
       "Gagal load kalimat meta " + key + ": " + metaRes.error.message,
     );
-  if (secRes.error)
-    throw new Error(
-      "Gagal load kalimat sections " + key + ": " + secRes.error.message,
-    );
   if (questRes.error)
     throw new Error(
       "Gagal load kalimat soal " + key + ": " + questRes.error.message,
     );
 
-  const sections = secRes.data
-    .sort((a, b) => a.section_index - b.section_index)
-    .map((sec) => ({
-      badge: sec.badge,
-      title: sec.title,
-      filter: sec.filter,
-      count: 25,
-      items: [],
-      _sectionIndex: sec.section_index,
-    }));
+  const sections = KAL_SECTIONS.map((sec) => ({
+    badge: sec.badge,
+    title: sec.title,
+    filter: sec.filter,
+    count: 25,
+    items: [],
+    _sectionIndex: sec.section_index,
+  }));
 
   const secIdxMap = {};
   sections.forEach((sec, arrayIdx) => {
