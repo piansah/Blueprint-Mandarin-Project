@@ -76,13 +76,22 @@
           <div class="brand-title">HSK 3.0</div>
           <div class="brand-sub">汉语水平考试</div>
         </div>
-        <div style="display:flex;align-items:flex-start;gap:8px;margin-top:2px;">
+        <div
+          style="
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-top: 2px;
+          "
+        >
           <button
             class="theme-toggle-btn"
             id="theme-toggle-btn"
             onclick="toggleTheme()"
             title="Ganti tema"
-          >🌙</button>
+          >
+            🌙
+          </button>
           <div
             class="auth-fab"
             id="auth-fab"
@@ -165,8 +174,12 @@
             onclick="
               _kosActiveHSK = 'all';
               clearKosGlobalSearch();
-              document.querySelectorAll('#hsk-filter-kos .hsk-pill').forEach(p => p.classList.remove('active'));
-              document.querySelector('#hsk-filter-kos .hsk-pill')?.classList.add('active');
+              document
+                .querySelectorAll('#hsk-filter-kos .hsk-pill')
+                .forEach((p) => p.classList.remove('active'));
+              document
+                .querySelector('#hsk-filter-kos .hsk-pill')
+                ?.classList.add('active');
               openLayer('layer-kos');
               renderKosDeckGrid();
               initGlobalSearchCache();
@@ -188,6 +201,30 @@
               Kalimat kumulatif · Ketuk reveal Pinyin &amp; Arti · Bisa diulang
             </div>
             <div class="mc-count" id="mc-hanzi-count">16 Set tersedia</div>
+            <div class="mc-arrow">→</div>
+          </div>
+
+          <div
+            class="menu-card mc-grammar"
+            onclick="openLayer('layer-grammar')"
+          >
+            <div class="mc-icon">📖</div>
+            <div class="mc-title">Pola Kalimat</div>
+            <div class="mc-sub">Susun kata · Latihan tata bahasa Mandarin</div>
+            <div class="mc-count" id="mc-grammar-count">memuat...</div>
+            <div class="mc-prog-wrap">
+              <div class="mc-prog-top">
+                <span>Selesai</span
+                ><span class="mc-prog-val" id="mc-grammar-val">0 / —</span>
+              </div>
+              <div class="mc-prog-bar">
+                <div
+                  class="mc-prog-fill"
+                  id="mc-grammar-fill"
+                  style="background: var(--t2); width: 0%"
+                ></div>
+              </div>
+            </div>
             <div class="mc-arrow">→</div>
           </div>
         </div>
@@ -330,7 +367,9 @@
           <div class="btn-back" onclick="closeLayer('layer-kos')">←</div>
           <div style="flex: 1">
             <div class="layer-title">🃏 Daftar Kata</div>
-            <div class="layer-sub" id="kos-layer-sub">Pilih deck atau cari kata</div>
+            <div class="layer-sub" id="kos-layer-sub">
+              Pilih deck atau cari kata
+            </div>
           </div>
           <button
             class="btn-add-vok"
@@ -342,8 +381,8 @@
         </div>
 
         <!-- Global Word Search Bar -->
-        <div style="padding: 12px 16px 0; flex-shrink: 0;">
-          <div style="position: relative;">
+        <div style="padding: 12px 16px 0; flex-shrink: 0">
+          <div style="position: relative">
             <input
               type="text"
               id="kos-global-search"
@@ -351,34 +390,61 @@
               placeholder="🔍  Cari kata dari semua deck..."
               oninput="onKosGlobalSearch()"
               autocomplete="off"
-              style="width: 100%; padding-right: 36px;"
+              style="width: 100%; padding-right: 36px"
             />
             <span
               id="kos-global-clear"
               onclick="clearKosGlobalSearch()"
-              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--dim);font-size:16px;line-height:1;display:none;"
-            >✕</span>
+              style="
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                cursor: pointer;
+                color: var(--dim);
+                font-size: 16px;
+                line-height: 1;
+                display: none;
+              "
+              >✕</span
+            >
           </div>
         </div>
 
         <!-- HSK Filter Pills (hidden when searching) -->
         <div class="hsk-filter-wrap" id="hsk-filter-kos">
-          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)">Semua</span>
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)">HSK 1</span>
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)">HSK 2</span>
+          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)"
+            >Semua</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)"
+            >HSK 1</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)"
+            >HSK 2</span
+          >
           <span class="hsk-pill disabled">HSK 3</span>
           <span class="hsk-pill disabled">HSK 4</span>
         </div>
 
         <!-- Global Search Results (shown when typing) -->
-        <div id="kos-global-results" style="display:none; flex:1; overflow-y:auto;"></div>
+        <div
+          id="kos-global-results"
+          style="display: none; flex: 1; overflow-y: auto"
+        ></div>
 
         <!-- Deck Grid (hidden when searching) -->
-        <div id="kos-deck-section" style="flex:1; overflow-y:auto;">
-          <div class="layer-body" style="padding-top: 4px;">
+        <div id="kos-deck-section" style="flex: 1; overflow-y: auto">
+          <div class="layer-body" style="padding-top: 4px">
             <div class="layer-sec">
               <div class="content-grid" id="kos-deck-grid">
-                <div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;">
+                <div
+                  style="
+                    text-align: center;
+                    padding: 40px;
+                    color: var(--dim);
+                    font-size: 13px;
+                  "
+                >
                   <span class="spinner"></span>Memuat...
                 </div>
               </div>
@@ -495,8 +561,51 @@
           </div>
         </div>
       </div>
+
+      <!-- LAYER: POLA KALIMAT (GRAMMAR) -->
+      <div class="layer" id="layer-grammar">
+        <div class="layer-hd">
+          <div class="btn-back" onclick="closeLayer('layer-grammar')">←</div>
+          <div>
+            <div class="layer-title">📖 Pola Kalimat</div>
+            <div class="layer-sub" id="layer-grammar-sub">
+              Susun kata · Latihan tata bahasa Mandarin
+            </div>
+          </div>
+        </div>
+        <div class="hsk-filter-wrap" id="hsk-filter-grammar">
+          <span
+            class="hsk-pill active"
+            onclick="filterHSK('grammar', 'all', this)"
+            >Semua</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('grammar', 'hsk1', this)"
+            >HSK 1</span
+          >
+          <span class="hsk-pill" onclick="filterHSK('grammar', 'hsk2', this)"
+            >HSK 2</span
+          >
+          <span class="hsk-pill disabled">HSK 3</span>
+          <span class="hsk-pill disabled">HSK 4</span>
+        </div>
+        <div class="layer-body">
+          <div class="layer-sec">
+            <div class="content-grid" id="grammar-list-grid">
+              <div
+                style="
+                  text-align: center;
+                  padding: 40px;
+                  color: var(--dim);
+                  font-size: 13px;
+                "
+              >
+                <span class="spinner"></span>Memuat...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    <!-- /#dash -->
 
     <!-- LAYER: KALIMAT LIST (outside #dash, same z-level) -->
     <div class="layer" id="layer-kalimat">
@@ -956,6 +1065,170 @@
       </div>
     </div>
 
+    <!-- GRAMMAR / POLA KALIMAT SCREEN -->
+    <div id="grammar-screen" class="screen">
+      <div class="quiz-hd">
+        <div class="quiz-hd-left">
+          <h1 id="gram-title">Pola Kalimat</h1>
+          <p id="gram-sub"></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="score-badge">
+            <div class="score-num" id="gram-score-n">0</div>
+            <div class="score-lbl">dari <span id="gram-score-l">0</span></div>
+          </div>
+          <div class="btn-back" onclick="closeGrammar()">←</div>
+        </div>
+        <div
+          class="prog-bar"
+          style="position: absolute; bottom: 0; left: 0; right: 0"
+        >
+          <div class="prog-fill" id="gram-prog-fill"></div>
+        </div>
+      </div>
+
+      <div style="flex: 1; overflow-y: auto">
+        <div class="quiz-wrap">
+          <!-- Theory Card -->
+          <div class="gram-theory-card">
+            <div class="gram-theory-title" id="gram-theory-title"></div>
+            <div class="gram-theory-body" id="gram-theory-body"></div>
+            <button
+              class="gram-theory-toggle"
+              id="gram-theory-toggle"
+              onclick="toggleGramTheory()"
+            >
+              Lihat contoh ▾
+            </button>
+            <div class="gram-theory-ex" id="gram-theory-ex">
+              <div id="gram-ex-list"></div>
+            </div>
+          </div>
+
+          <!-- Counter -->
+          <div
+            style="
+              text-align: center;
+              font-size: 12px;
+              color: var(--dim);
+              margin-bottom: 12px;
+            "
+          >
+            <span id="gram-counter-num">1 / 5</span>
+          </div>
+
+          <!-- Soal Wrap -->
+          <div id="gram-soal-wrap">
+            <div class="gram-soal-label" id="gram-soal-label">
+              Soal 1 dari 5 — susun kata
+            </div>
+            <div class="gram-soal-target" id="gram-soal-target"></div>
+
+            <!-- Answer Zone -->
+            <div class="gram-answer-zone" id="gram-answer-zone">
+              <span class="gram-answer-placeholder"
+                >Ketuk kata di bawah untuk menyusun...</span
+              >
+            </div>
+
+            <!-- Word Bank -->
+            <div class="gram-word-bank" id="gram-word-bank"></div>
+
+            <!-- Result -->
+            <div class="gram-result" id="gram-result"></div>
+
+            <!-- Action Buttons -->
+            <div
+              style="
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+                margin-top: 16px;
+              "
+            >
+              <button
+                class="btn-retry"
+                onclick="gramReset()"
+                style="font-size: 13px; padding: 10px 20px"
+              >
+                🔄 Reset
+              </button>
+              <button
+                class="btn-submit"
+                id="gram-btn-check"
+                onclick="gramCheck()"
+                style="flex: 1; max-width: 200px"
+              >
+                ✓ Cek Jawaban
+              </button>
+            </div>
+            <div
+              style="display: flex; justify-content: center; margin-top: 10px"
+            >
+              <button
+                class="btn-submit"
+                id="gram-btn-next"
+                onclick="gramNext()"
+                style="display: none; max-width: 200px; width: 100%"
+              >
+                Lanjut →
+              </button>
+            </div>
+          </div>
+
+          <!-- Done Screen -->
+          <div class="gram-done" id="gram-done">
+            <div style="font-size: 48px; margin-bottom: 8px">🎉</div>
+            <div
+              style="
+                font-size: 22px;
+                font-weight: 700;
+                color: var(--txt);
+                margin-bottom: 4px;
+              "
+              id="gram-done-pct"
+            >
+              0%
+            </div>
+            <div
+              style="font-size: 14px; color: var(--dim); margin-bottom: 20px"
+              id="gram-done-total"
+            >
+              0 dari 5 benar
+            </div>
+            <div
+              class="result-grid"
+              style="max-width: 280px; margin: 0 auto 24px"
+            >
+              <div class="rc rc-ok">
+                <div class="rn" id="gram-done-correct">0</div>
+                <div class="rl">✓ Benar</div>
+              </div>
+              <div class="rc rc-bad">
+                <div class="rn" id="gram-done-wrong">0</div>
+                <div class="rl">✗ Salah</div>
+              </div>
+            </div>
+            <div
+              style="
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+                flex-wrap: wrap;
+              "
+            >
+              <button class="btn-retry" onclick="gramRestart()">
+                🔄 Ulangi
+              </button>
+              <button class="btn-retry" onclick="closeGrammar()">
+                ← Kembali
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -1167,6 +1440,7 @@
     <script src="JS/hanzi.js"></script>
     <script src="JS/flashcard.js"></script>
     <script src="JS/kosakata.js"></script>
+    <script src="JS/grammar.js"></script>
     <script src="JS/auth.js"></script>
     <script>
       /* ── Theme Toggle ── */
