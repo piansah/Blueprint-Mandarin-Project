@@ -24,7 +24,11 @@ const LS_KAL_STATE = "hsk_kal_state";
 let _initKeysPromise = null;
 
 async function initKeys() {
-  if (_initKeysPromise) return _initKeysPromise;
+  // Reuse promise hanya kalau sebelumnya BERHASIL (QUIZ_KEYS sudah terisi).
+  // Kalau sebelumnya error / kosong, reset dan coba lagi.
+  if (_initKeysPromise && QUIZ_KEYS.length > 0) return _initKeysPromise;
+  _initKeysPromise = null;
+
   _initKeysPromise = (async () => {
     const [quizRes, hanziRes, kalRes, fcRes] = await Promise.all([
       supa
@@ -45,17 +49,24 @@ async function initKeys() {
         .order("sort_order", { ascending: true }),
     ]);
 
-    if (quizRes.error) console.error("initKeys: quiz_sets", quizRes.error);
+    if (quizRes.error)  console.error("initKeys: quiz_sets", quizRes.error);
     if (hanziRes.error) console.error("initKeys: hanzi_sets", hanziRes.error);
-    if (kalRes.error) console.error("initKeys: kalimat_sets", kalRes.error);
-    if (fcRes.error) console.error("initKeys: flashcard_sets", fcRes.error);
+    if (kalRes.error)   console.error("initKeys: kalimat_sets", kalRes.error);
+    if (fcRes.error)    console.error("initKeys: flashcard_sets", fcRes.error);
 
-    QUIZ_KEYS = (quizRes.data || []).map((r) => r.key);
-    HANZI_KEYS = (hanziRes.data || []).map((r) => r.key);
-    KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
-    FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
-    TOTAL_DAYS = QUIZ_KEYS.length;
+    QUIZ_KEYS    = (quizRes.data  || []).map((r) => r.key);
+    HANZI_KEYS   = (hanziRes.data || []).map((r) => r.key);
+    KALIMAT_KEYS = (kalRes.data   || []).map((r) => r.key);
+    FC_KEYS      = (fcRes.data    || []).map((r) => `fc${r.id}`);
+    TOTAL_DAYS   = QUIZ_KEYS.length;
+
+    // Kalau masih kosong (semua query gagal), reset promise
+    // supaya pemanggil berikutnya bisa retry
+    if (!QUIZ_KEYS.length && !HANZI_KEYS.length) {
+      _initKeysPromise = null;
+    }
   })();
+
   return _initKeysPromise;
 }
 
