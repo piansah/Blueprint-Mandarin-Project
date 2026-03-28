@@ -34,6 +34,8 @@ async function loadScores() {
   renderStats();
   if (_quizSetsCache) renderQuizList();
   if (_kalSetsCache) renderKalList();
+  await renderActList();
+  updateDailyProgress();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -321,9 +323,3 @@ function filterHSK(type, level, pillEl) {
       level === "all" || card.dataset.hsk === level ? "" : "none";
   });
 }
-
-/* ── Init ── */
-(async () => {
-  await renderActList();
-  updateDailyProgress();
-})();
