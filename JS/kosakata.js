@@ -243,7 +243,7 @@ function buildKosDeckGrid(sets) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskLevel = s.hsk_level || "hsk1";
+      const hskLevel = (s.badge || "HSK 1").toLowerCase().replace(/\s+/g, "");
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
       const badge =
         s.badge ||
