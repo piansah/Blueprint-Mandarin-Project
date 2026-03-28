@@ -5,7 +5,10 @@
 let currentUser = null;
 
 /* ── Auth State Listener ── */
-supa.auth.onAuthStateChange((event, session) => {
+supa.auth.onAuthStateChange(async (event, session) => {
+  // Tunggu keys siap sebelum lakukan apapun
+  if (!QUIZ_KEYS.length) await initKeys();
+
   currentUser = session?.user || null;
   updateAuthUI();
 
