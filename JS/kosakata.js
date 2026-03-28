@@ -53,9 +53,6 @@ async function initGlobalSearchCache() {
   const { data: sets, error: setsErr } = await setsQ;
   if (setsErr || !sets || !sets.length) return;
 
-  // Isi kosSetsCache sekalian jika belum ada (untuk deck label di hasil)
-  if (!kosSetsCache) kosSetsCache = sets;
-
   const setIds = sets.map((s) => s.id);
 
   // select * — sama persis dengan loadKosDeckData
