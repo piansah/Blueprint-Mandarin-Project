@@ -552,6 +552,20 @@ body.light .act-item {
   border-color: var(--gold);
 }
 
+/* ── Activity Type Tags ── */
+.act-tag {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+.act-tag-quiz    { color: var(--t1);  background: rgba(192,57,43,.12); }
+.act-tag-kal     { color: #4ade80;    background: rgba(74,222,128,.12); }
+.act-tag-grammar { color: var(--t4);  background: rgba(96,165,250,.12); }
+.act-tag-hanzi   { color: var(--gold); background: rgba(232,201,109,.1); }
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .dash-header {

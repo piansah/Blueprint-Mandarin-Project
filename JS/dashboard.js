@@ -163,10 +163,10 @@ async function renderActList() {
     : HANZI_KEYS.map((key) => ({ key, label: `Hanzi ${key}`, type: "hanzi", hsk: "hsk1" }));
 
   const TYPE_LABEL = {
-    quiz:    { text: "Quiz",    color: "var(--t1)", bg: "rgba(192,57,43,.12)" },
-    kal:     { text: "Kalimat", color: "var(--t2)", bg: "rgba(26,122,74,.15)" },
-    grammar: { text: "Pola",    color: "var(--t4)", bg: "rgba(96,165,250,.12)" },
-    hanzi:   { text: "Hanzi",   color: "var(--gold)", bg: "rgba(232,201,109,.1)" },
+    quiz:    { text: "Quiz",    cls: "act-tag-quiz" },
+    kal:     { text: "Kalimat", cls: "act-tag-kal" },
+    grammar: { text: "Pola",    cls: "act-tag-grammar" },
+    hanzi:   { text: "Hanzi",   cls: "act-tag-hanzi" },
   };
 
   const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta];
@@ -186,7 +186,7 @@ async function renderActList() {
     }
 
     const tl = TYPE_LABEL[m.type];
-    const typeTag = `<span style="font-size:9px;color:${tl.color};background:${tl.bg};padding:1px 6px;border-radius:4px;margin-right:6px;">${tl.text}</span>`;
+    const typeTag = `<span class="act-tag ${tl.cls}">${tl.text}</span>`;
 
     const scoreColor = s !== undefined
       ? (s >= 80 ? "#4ade80" : s >= 60 ? "var(--gold)" : "#f87171")
