@@ -335,7 +335,7 @@ function confirmCeritaReset() {
     descEl.textContent = "Progress membaca cerita ini akan direset ke awal.";
   if (warningEl)
     warningEl.textContent =
-      "⚠️ Progress scroll akan dihapus dan cerita mulai dari awal.";
+      "⚠️ Progress akan dihapus dan cerita mulai dari awal.";
   if (btnEl) {
     btnEl.onclick = () => {
       closeRetryConfirm();

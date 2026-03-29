@@ -31,7 +31,6 @@ async function loadScores() {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
     if (row.type === "grammar") gramScores[row.key] = row.score;
-    if (row.type === "cerita")  ceritaScores[row.key] = row.score;
   });
 
   renderStats();
@@ -199,14 +198,24 @@ async function renderActList() {
         hsk: "hsk1",
       }));
 
+  const ceritaMeta = _ceritaSetsCache
+    ? _ceritaSetsCache.map((s) => ({
+        key: s.key,
+        label: s.title,
+        type: "cerita",
+        hsk: `hsk${s.hsk_level || 1}`,
+      }))
+    : [];
+
   const TYPE_LABEL = {
     quiz: { text: "Quiz", cls: "act-tag-quiz" },
     kal: { text: "Kalimat", cls: "act-tag-kal" },
     grammar: { text: "Pola", cls: "act-tag-grammar" },
     hanzi: { text: "Hanzi", cls: "act-tag-hanzi" },
+    cerita: { text: "Cerita", cls: "act-tag-cerita" },
   };
 
-  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta];
+  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta, ...ceritaMeta];
   const belum = [];
   const selesai = [];
 
@@ -221,6 +230,10 @@ async function renderActList() {
       const st = saved[m.key];
       s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
     }
+    else if (m.type === "cerita") {
+      const pct = ceritaScores[m.key];
+      s = pct !== undefined && pct >= 95 ? 100 : undefined;
+    }
 
     const tl = TYPE_LABEL[m.type];
     const typeTag = `<span class="act-tag ${tl.cls}">${tl.text}</span>`;
@@ -233,7 +246,7 @@ async function renderActList() {
             ? "var(--gold)"
             : "#f87171"
         : "";
-    const unit = m.type === "grammar" ? "%" : "/100";
+    const unit = m.type === "grammar" || m.type === "cerita" ? "%" : "/100";
     const badge =
       s !== undefined
         ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
@@ -446,7 +459,6 @@ function filterHSK(type, level, pillEl) {
     kalimat: "layer-kalimat",
     hanzi: "layer-hanzi",
     grammar: "layer-grammar",
-    cerita:  "layer-cerita",
   };
   const layer = document.getElementById(layerMap[type]);
   if (!layer) return;

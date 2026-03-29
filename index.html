@@ -315,6 +315,13 @@
               >
                 Hanzi
               </button>
+              <button
+                class="prog-type-pill"
+                data-type="cerita"
+                onclick="filterProgType(this)"
+              >
+                Cerita
+              </button>
             </div>
           </div>
 
@@ -1564,13 +1571,23 @@
     >
       <div class="modal-wrap" style="position: relative; max-width: 360px">
         <div class="modal-close" onclick="closeRetryConfirm()">✕</div>
-        <div class="modal-title" id="retry-confirm-title">Acak Ulang &amp; Coba Lagi?</div>
+        <div class="modal-title">Acak Ulang &amp; Coba Lagi?</div>
         <div
           class="modal-sub"
           style="margin-bottom: 20px"
           id="retry-confirm-desc"
         ></div>
-        <div class="retry-confirm-warning" id="retry-confirm-warning">
+        <div
+          style="
+            background: rgba(232, 201, 109, 0.08);
+            border: 1px solid rgba(232, 201, 109, 0.25);
+            border-radius: 9px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: var(--gold);
+            margin-bottom: 20px;
+          "
+        >
           ⚠️ Skor akan dihapus dan soal diacak ulang.
         </div>
         <div style="display: flex; gap: 10px">
