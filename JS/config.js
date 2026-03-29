@@ -6,7 +6,14 @@ const SUPA_URL = "https://lnrtzyvhnqzkomklyfct.supabase.co";
 const SUPA_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxucnR6eXZobnF6a29ta2x5ZmN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5MjU4NDAsImV4cCI6MjA4OTUwMTg0MH0.fB83sxLzNPf150JVVRe_Uvuv-R4ecD78E4KHXCnQV_0";
 
-const supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+const supa = supabase.createClient(SUPA_URL, SUPA_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    storageKey: "hsk_supabase_session",
+  },
+});
 
 /* ── Keys — populated at runtime by initKeys() ── */
 let QUIZ_KEYS = [];
@@ -49,16 +56,16 @@ async function initKeys() {
         .order("sort_order", { ascending: true }),
     ]);
 
-    if (quizRes.error)  console.error("initKeys: quiz_sets", quizRes.error);
+    if (quizRes.error) console.error("initKeys: quiz_sets", quizRes.error);
     if (hanziRes.error) console.error("initKeys: hanzi_sets", hanziRes.error);
-    if (kalRes.error)   console.error("initKeys: kalimat_sets", kalRes.error);
-    if (fcRes.error)    console.error("initKeys: flashcard_sets", fcRes.error);
+    if (kalRes.error) console.error("initKeys: kalimat_sets", kalRes.error);
+    if (fcRes.error) console.error("initKeys: flashcard_sets", fcRes.error);
 
-    QUIZ_KEYS    = (quizRes.data  || []).map((r) => r.key);
-    HANZI_KEYS   = (hanziRes.data || []).map((r) => r.key);
-    KALIMAT_KEYS = (kalRes.data   || []).map((r) => r.key);
-    FC_KEYS      = (fcRes.data    || []).map((r) => `fc${r.id}`);
-    TOTAL_DAYS   = QUIZ_KEYS.length;
+    QUIZ_KEYS = (quizRes.data || []).map((r) => r.key);
+    HANZI_KEYS = (hanziRes.data || []).map((r) => r.key);
+    KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
+    FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
+    TOTAL_DAYS = QUIZ_KEYS.length;
 
     // Kalau masih kosong (semua query gagal), reset promise
     // supaya pemanggil berikutnya bisa retry

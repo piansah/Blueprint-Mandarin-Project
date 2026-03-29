@@ -561,11 +561,26 @@ body.light .act-item {
   margin-right: 6px;
   flex-shrink: 0;
 }
-.act-tag-quiz    { color: var(--t1);  background: rgba(192,57,43,.12); }
-.act-tag-kal     { color: #4ade80;    background: rgba(74,222,128,.12); }
-.act-tag-grammar { color: var(--t4);  background: rgba(96,165,250,.12); }
-.act-tag-hanzi   { color: var(--gold); background: rgba(232,201,109,.1); }
-.act-tag-cerita  { color: #a78bfa;    background: rgba(139,92,246,.12); }
+.act-tag-quiz {
+  color: var(--t1);
+  background: rgba(192, 57, 43, 0.12);
+}
+.act-tag-kal {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+}
+.act-tag-grammar {
+  color: var(--t4);
+  background: rgba(96, 165, 250, 0.12);
+}
+.act-tag-hanzi {
+  color: var(--gold);
+  background: rgba(232, 201, 109, 0.1);
+}
+.act-tag-cerita {
+  color: #a78bfa;
+  background: rgba(139, 92, 246, 0.12);
+}
 
 /* ── Responsive ── */
 @media (max-width: 640px) {
@@ -592,4 +607,20 @@ body.light .act-item {
   .recent {
     margin: 16px 16px 28px;
   }
+}
+/* ── Progress Bar Colors — matched to card gradients ── */
+.mc-quiz .mc-prog-fill {
+  background: var(--bad);
+}
+.mc-grammar .mc-prog-fill {
+  background: var(--grammar-green);
+}
+.mc-hanzi .mc-prog-fill {
+  background: var(--blue);
+}
+.mc-kalimat .mc-prog-fill {
+  background: var(--ok);
+}
+.mc-cerita .mc-prog-fill {
+  background: var(--purple);
 }

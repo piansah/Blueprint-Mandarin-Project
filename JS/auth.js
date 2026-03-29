@@ -188,7 +188,9 @@ async function doGoogleLogin() {
 
 /* ── Logout ── */
 async function doLogout() {
-  // Tutup & bersihkan modal segera supaya panel user lama tidak mengambang
+  // Defer DOM cleanup ke microtask berikutnya supaya event onclick selesai dulu
+  // sebelum button dihapus dari DOM (fix: logout tidak bisa diklik di Safari/mobile)
+  await Promise.resolve();
   const overlay = document.getElementById("auth-modal");
   const content = document.getElementById("auth-content");
   if (overlay) overlay.classList.remove("active");
