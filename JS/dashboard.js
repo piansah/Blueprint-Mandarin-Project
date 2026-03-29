@@ -25,10 +25,12 @@ async function loadScores() {
 
   Object.keys(quizScores).forEach((k) => delete quizScores[k]);
   Object.keys(kalScores).forEach((k) => delete kalScores[k]);
+  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
+    if (row.type === "grammar") gramScores[row.key] = row.score;
   });
 
   renderStats();
@@ -36,6 +38,8 @@ async function loadScores() {
   if (_kalSetsCache) renderKalList();
   await renderActList();
   updateDailyProgress();
+  updateGrammarDashboard();
+  if (_gramSetsCache) renderGrammarList();
 }
 
 /* ── Upsert / Delete Score ── */

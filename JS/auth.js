@@ -29,8 +29,7 @@ async function initAuth() {
         loadKosvok();
         loadScores();
         loadDashboardCounts();
-        // Sequential: scores dulu baru counts, supaya progress bar tidak flash kosong
-        loadGrammarScores().then(() => loadGrammarCounts());
+        loadGrammarCounts();
       } else if (event === "SIGNED_OUT") {
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
@@ -43,11 +42,9 @@ async function initAuth() {
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
-        // Ganti tab / refresh → hanya reload scores, counts sudah ada
         if (currentUser && _authInitDone) {
           loadKosvok();
           loadScores();
-          loadGrammarScores();
         }
       }
     });
@@ -66,8 +63,6 @@ async function initAuth() {
     loadKosvok();
     loadScores();
     loadDashboardCounts();
-    // Sequential: scores dulu baru counts
-    await loadGrammarScores();
     loadGrammarCounts();
   } else {
     showScreen("login-screen");
