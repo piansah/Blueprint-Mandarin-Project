@@ -13,11 +13,14 @@
 
 /* ── Reading Screen Layout ─────────────────────────────────── */
 #cerita-screen {
-  display: flex;
+  display: none;
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
   background: var(--bg);
+}
+#cerita-screen.active {
+  display: flex;
 }
 
 /* ── Header — konsisten dengan quiz/kalimat/hanzi ───────────── */
