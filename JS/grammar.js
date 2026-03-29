@@ -228,7 +228,10 @@ function renderGramSoal(restoredWords) {
   document.getElementById("gram-prog-fill").style.width = progress + "%";
   document.getElementById("gram-score-n").textContent = gramCorrect;
   document.getElementById("gram-score-l").textContent = `${gramIdx}`;
-  document.getElementById("gram-counter-num").textContent = `${gramIdx + 1} / ${total}`;
+  document.getElementById("gram-counter-num").textContent =
+    `${gramIdx + 1} / ${total}`;
+  document.getElementById("gram-soal-label").textContent =
+    `Soal ${gramIdx + 1} dari ${total} — susun kata`;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
   // Render result banner sesuai state tersimpan
