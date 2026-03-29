@@ -246,10 +246,7 @@
           <!-- MENU CARD: BACA CERITA -->
           <div
             class="menu-card mc-cerita"
-            onclick="
-              openLayer('layer-cerita');
-              renderCeritaList();
-            "
+            onclick="openLayer('layer-cerita'); renderCeritaList();"
           >
             <div class="mc-icon">📖</div>
             <div class="mc-title">Baca Cerita</div>
@@ -280,41 +277,11 @@
           <!-- Filter Bar: Tipe + HSK toggle -->
           <div class="prog-filter-bar">
             <div class="prog-type-pills">
-              <button
-                class="prog-type-pill active"
-                data-type="all"
-                onclick="filterProgType(this)"
-              >
-                Semua
-              </button>
-              <button
-                class="prog-type-pill"
-                data-type="quiz"
-                onclick="filterProgType(this)"
-              >
-                Quiz
-              </button>
-              <button
-                class="prog-type-pill"
-                data-type="kal"
-                onclick="filterProgType(this)"
-              >
-                Kalimat
-              </button>
-              <button
-                class="prog-type-pill"
-                data-type="grammar"
-                onclick="filterProgType(this)"
-              >
-                Pola
-              </button>
-              <button
-                class="prog-type-pill"
-                data-type="hanzi"
-                onclick="filterProgType(this)"
-              >
-                Hanzi
-              </button>
+              <button class="prog-type-pill active" data-type="all" onclick="filterProgType(this)">Semua</button>
+              <button class="prog-type-pill" data-type="quiz" onclick="filterProgType(this)">Quiz</button>
+              <button class="prog-type-pill" data-type="kal" onclick="filterProgType(this)">Kalimat</button>
+              <button class="prog-type-pill" data-type="grammar" onclick="filterProgType(this)">Pola</button>
+              <button class="prog-type-pill" data-type="hanzi" onclick="filterProgType(this)">Hanzi</button>
             </div>
           </div>
 
@@ -744,35 +711,20 @@
         <div class="btn-back" onclick="closeLayer('layer-cerita')">←</div>
         <div>
           <div class="layer-title">📖 Baca Cerita</div>
-          <div class="layer-sub">
-            Teks Hanzi · Tap kata untuk pinyin &amp; arti
-          </div>
+          <div class="layer-sub">Teks Hanzi · Tap kata untuk pinyin &amp; arti</div>
         </div>
       </div>
       <div class="hsk-filter-wrap" id="hsk-filter-cerita">
-        <span class="hsk-pill active" onclick="filterHSK('cerita', 'all', this)"
-          >Semua</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('cerita', 'hsk1', this)"
-          >HSK 1</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('cerita', 'hsk2', this)"
-          >HSK 2</span
-        >
+        <span class="hsk-pill active" onclick="filterHSK('cerita','all',this)">Semua</span>
+        <span class="hsk-pill" onclick="filterHSK('cerita','hsk1',this)">HSK 1</span>
+        <span class="hsk-pill" onclick="filterHSK('cerita','hsk2',this)">HSK 2</span>
         <span class="hsk-pill disabled">HSK 3</span>
         <span class="hsk-pill disabled">HSK 4</span>
       </div>
       <div class="layer-body">
         <div class="layer-sec">
           <div class="content-grid" id="cerita-list-grid">
-            <div
-              style="
-                text-align: center;
-                padding: 40px;
-                color: var(--dim);
-                font-size: 13px;
-              "
-            >
+            <div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;">
               <span class="spinner"></span>Memuat...
             </div>
           </div>
@@ -1249,14 +1201,7 @@
             <span class="gram-counter-txt" id="gram-soal-label"
               >Soal 1 dari 5 — susun kata</span
             >
-            <button
-              class="gram-counter-reset"
-              id="gram-counter-reset"
-              onclick="confirmGramRestart()"
-              title="Ulangi dari awal"
-            >
-              ↺
-            </button>
+            <button class="gram-counter-reset" id="gram-counter-reset" onclick="confirmGramRestart()" title="Ulangi dari awal">↺</button>
           </div>
 
           <!-- Soal Wrap -->
@@ -1351,22 +1296,14 @@
         <div>
           <h1 id="cerita-title">Memuat...</h1>
           <p id="cerita-sub"></p>
-          <p
-            class="cerita-title-zh"
-            id="cerita-title-zh"
-            style="display: none"
-          ></p>
+          <p class="cerita-title-zh" id="cerita-title-zh" style="display:none;"></p>
         </div>
         <div class="btn-back" onclick="closeCerita()">←</div>
       </div>
 
       <!-- Progress bar tipis -->
       <div class="cerita-progress-bar">
-        <div
-          class="cerita-progress-fill"
-          id="cerita-progress-fill"
-          style="width: 0%"
-        ></div>
+        <div class="cerita-progress-fill" id="cerita-progress-fill" style="width:0%;"></div>
       </div>
 
       <!-- Scroll area -->
@@ -1381,35 +1318,23 @@
 
       <!-- Bottom bar: kiri = progress/reset badge, kanan = controls -->
       <div class="cerita-bottombar">
-        <button
-          class="cerita-prog-badge"
-          id="cerita-prog-badge"
-          onclick="resetCeritaProgress()"
-        >
+        <button class="cerita-prog-badge" id="cerita-prog-badge" onclick="resetCeritaProgress()">
           <span id="cerita-progress-label">0%</span>
         </button>
         <div class="cerita-controls">
           <div class="cerita-ctrl-group">
-            <span class="cerita-ctrl-label">Font</span>
-            <button class="cerita-btn" onclick="changeCeritaFont(-2)">
-              A−
-            </button>
+            <button class="cerita-btn" onclick="changeCeritaFont(-2)">A−</button>
             <span id="cerita-font-label" class="cerita-ctrl-val">22px</span>
             <button class="cerita-btn" onclick="changeCeritaFont(2)">A+</button>
           </div>
           <div class="cerita-ctrl-group">
-            <span class="cerita-ctrl-label">Kec.</span>
-            <button class="cerita-btn" onclick="changeCeritaSpeed(-0.5)">
-              −
-            </button>
+            <button class="cerita-btn" onclick="changeCeritaSpeed(-0.5)">−</button>
             <span id="cerita-speed-val" class="cerita-ctrl-val">1×</span>
-            <button class="cerita-btn" onclick="changeCeritaSpeed(0.5)">
-              +
-            </button>
+            <button class="cerita-btn" onclick="changeCeritaSpeed(0.5)">+</button>
           </div>
           <button class="cerita-play-btn" onclick="toggleCeritaScroll()">
             <span id="cerita-play-icon">▶</span>
-            <span id="cerita-play-label">Auto-scroll</span>
+            <span id="cerita-play-label" class="play-label">Auto-scroll</span>
           </button>
         </div>
       </div>

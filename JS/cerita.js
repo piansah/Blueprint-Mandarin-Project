@@ -236,7 +236,7 @@ function updateCeritaProgress() {
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
   if (pct >= 95) {
-    label.textContent = "↺ Reset";
+    label.textContent = "Reset";
     badge.classList.add("done");
     saveCeritaDone();
   } else {

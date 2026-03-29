@@ -195,7 +195,7 @@
   z-index: 100;
   min-width: 120px;
   white-space: nowrap;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
 }
 .cerita-py {
   display: block;
@@ -271,8 +271,6 @@
 @media (max-width: 640px) {
   .cerita-hd {
     padding: 8px 12px;
-    flex-wrap: wrap;
-    gap: 8px;
   }
   .cerita-scroll-container {
     padding: 20px 16px 16px;
@@ -280,8 +278,19 @@
   .cerita-para {
     font-size: 20px;
   }
-  .cerita-controls {
-    gap: 6px;
-    flex-wrap: wrap;
+  /* Di mobile: sembunyikan ctrl-group font & kecepatan */
+  .cerita-ctrl-group {
+    display: none;
+  }
+  /* Play button di mobile: hanya icon, tanpa teks */
+  .cerita-play-btn .play-label {
+    display: none;
+  }
+  .cerita-play-btn {
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+  .cerita-bottombar {
+    padding: 10px 12px;
   }
 }
