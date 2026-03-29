@@ -13,6 +13,7 @@ let _ceritaScrolling = false;
 let _ceritaScrollIv = null;
 let _ceritaSpeed = 1;
 let _ceritaFontSize = 22;
+let _ceritaResetting = false; // block save saat reset sedang berjalan
 
 /* ── cerita_scores helper (pakai user_scores, type="cerita") ──
    score = scroll_pct (0–100), 100 = selesai
@@ -291,7 +292,7 @@ function updateCeritaProgress() {
 }
 
 async function _saveCeritaScore(pct) {
-  if (!currentCeritaKey) return;
+  if (!currentCeritaKey || _ceritaResetting) return;
   await _ceritaUpsertScore(currentCeritaKey, pct);
   updateCeritaDashboard();
   if (_ceritaSetsCache) renderCeritaList();
@@ -339,12 +340,23 @@ function confirmCeritaReset() {
 }
 
 /* ── Eksekusi Reset (dipanggil setelah confirm) ────────────── */
-async function _doCeritaReset() {
+function _doCeritaReset() {
   if (!currentCeritaKey) return;
 
-  // Reset scroll ke atas
-  const sc = document.getElementById("cerita-scroll-container");
-  if (sc) sc.scrollTop = 0;
+  // Block onscroll dari nulis score baru selama reset
+  _ceritaResetting = true;
+
+  // Hentikan auto-scroll supaya interval tidak terus nulis score
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+    _ceritaScrolling = false;
+    document.getElementById("cerita-play-icon").textContent = "▶";
+    document.getElementById("cerita-play-label").textContent = "Auto-scroll";
+  }
+
+  // Hapus dari memory dulu (sync) — supaya updateCeritaDashboard langsung benar
+  delete ceritaScores[currentCeritaKey];
 
   // Reset UI
   const badge = document.getElementById("cerita-prog-badge");
@@ -354,21 +366,27 @@ async function _doCeritaReset() {
   document.getElementById("cerita-progress-fill").style.width = "0%";
   _ceritaLastSavedPct = -1;
 
-  // Hapus dari user_scores + memory
-  await _ceritaDeleteScore(currentCeritaKey);
+  // Reset scroll ke atas
+  const sc = document.getElementById("cerita-scroll-container");
+  if (sc) sc.scrollTop = 0;
 
-  // Hentikan auto-scroll jika sedang berjalan
-  if (_ceritaScrollIv) {
-    clearInterval(_ceritaScrollIv);
-    _ceritaScrollIv = null;
-    _ceritaScrolling = false;
-    document.getElementById("cerita-play-icon").textContent = "▶";
-    document.getElementById("cerita-play-label").textContent = "Auto-scroll";
-  }
-
-  // Perbarui dashboard & list
+  // Perbarui dashboard & list segera (pakai memory yang sudah dihapus)
   updateCeritaDashboard();
   if (_ceritaSetsCache) renderCeritaList();
+
+  // Hapus dari DB (fire-and-forget)
+  if (currentUser) {
+    supa
+      .from("user_scores")
+      .delete()
+      .eq("user_id", currentUser.id)
+      .eq("type", "cerita")
+      .eq("key", currentCeritaKey)
+      .then(() => {});
+  }
+
+  // Angkat flag setelah scroll settle (cegah onscroll spurious)
+  setTimeout(() => { _ceritaResetting = false; }, 500);
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
