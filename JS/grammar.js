@@ -305,7 +305,6 @@ function renderGramTheory() {
   const p = currentGramPattern;
   if (!p) return;
 
-  document.getElementById("gram-theory-title").textContent = p.title;
   document.getElementById("gram-theory-body").textContent = p.theory_text || "";
 
   const exList = document.getElementById("gram-ex-list");
