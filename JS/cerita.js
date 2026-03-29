@@ -14,6 +14,45 @@ let _ceritaScrollIv = null;
 let _ceritaSpeed = 1;
 let _ceritaFontSize = 22;
 
+/* ── cerita_scores helper (pakai user_scores, type="cerita") ──
+   score = scroll_pct (0–100), 100 = selesai
+   ─────────────────────────────────────────────────────────── */
+const ceritaScores = {}; // key → scroll_pct
+
+async function _ceritaUpsertScore(key, pct) {
+  if (!currentUser) return;
+  ceritaScores[key] = pct;
+  await supa.from("user_scores").upsert(
+    {
+      user_id: currentUser.id,
+      type: "cerita",
+      key,
+      score: pct,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,type,key" },
+  );
+}
+
+async function _ceritaDeleteScore(key) {
+  if (!currentUser) return;
+  delete ceritaScores[key];
+  await supa
+    .from("user_scores")
+    .delete()
+    .eq("user_id", currentUser.id)
+    .eq("type", "cerita")
+    .eq("key", key);
+}
+
+/* Dipanggil dari loadScores() di dashboard.js setelah fetch user_scores.
+   Tambahkan di loadScores():
+     if (row.type === "cerita") ceritaScores[row.key] = row.score;
+   Dan di akhir loadScores():
+     updateCeritaDashboard();
+     if (_ceritaSetsCache) renderCeritaList();
+*/
+
 /* ── Load Cerita dari Supabase ─────────────────────────────── */
 async function loadCeritaFromDB(key) {
   if (_ceritaCache[key]) return _ceritaCache[key];
@@ -39,7 +78,6 @@ async function loadCeritaFromDB(key) {
   if (vocabRes.error)
     throw new Error("Gagal load kosakata: " + vocabRes.error.message);
 
-  // Buat vocab map: hanzi -> { pinyin, arti }
   const vocab = {};
   (vocabRes.data || []).forEach((v) => {
     vocab[v.hanzi] = { pinyin: v.pinyin, arti: v.arti };
@@ -60,7 +98,6 @@ async function loadCeritaFromDB(key) {
 async function startCerita(key) {
   currentCeritaKey = key;
 
-  // Tutup layer, buka screen
   closeLayer("layer-cerita", true);
   showScreen("cerita-screen");
 
@@ -68,6 +105,7 @@ async function startCerita(key) {
   _ceritaScrolling = false;
   _ceritaSpeed = 1;
   _ceritaFontSize = 22;
+  _ceritaLastSavedPct = -1;
   if (_ceritaScrollIv) {
     clearInterval(_ceritaScrollIv);
     _ceritaScrollIv = null;
@@ -113,16 +151,13 @@ async function startCerita(key) {
   }
 
   renderCeritaBody();
-  loadCeritaProgress(key);
+  _restoreCeritaProgress(key);
 }
 
 /* ── Render Body Teks ──────────────────────────────────────── */
 function renderCeritaBody() {
   const vocab = currentCeritaData.vocab;
   const body = document.getElementById("cerita-body");
-
-  // Kita perlu menandai semua kata yang ada di vocab
-  // Strategi: sort vocab by length desc (panjang dulu), lalu wrap dengan span.hl
   const vocabWords = Object.keys(vocab).sort((a, b) => b.length - a.length);
 
   body.innerHTML = currentCeritaData.paragraphs
@@ -132,7 +167,6 @@ function renderCeritaBody() {
     })
     .join("");
 
-  // Pasang event listener ke semua .cerita-hl
   body.querySelectorAll(".cerita-hl").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -155,7 +189,6 @@ function closeCeritaPopups() {
 
 /* ── Tandai Kata Kosakata dalam Teks ──────────────────────── */
 function markVocab(text, vocabWords, vocab) {
-  // Ganti kata terpanjang dulu supaya tidak overlap
   let result = text;
   const placeholders = {};
   let pidx = 0;
@@ -164,12 +197,10 @@ function markVocab(text, vocabWords, vocab) {
     const v = vocab[word];
     const pid = `__HL${pidx++}__`;
     const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span></span></span>`;
-    // Ganti SEMUA kemunculan kata ini
     result = result.split(word).join(pid);
     placeholders[pid] = tag;
   });
 
-  // Kembalikan placeholder ke tag HTML
   Object.entries(placeholders).forEach(([pid, tag]) => {
     result = result.split(pid).join(tag);
   });
@@ -196,8 +227,7 @@ function toggleCeritaScroll() {
         _ceritaScrolling = false;
         playIcon.textContent = "▶";
         playLabel.textContent = "Auto-scroll";
-        // Tandai selesai
-        saveCeritaDone();
+        _saveCeritaScore(100);
       }
     }, 30);
   } else {
@@ -227,81 +257,118 @@ function changeCeritaFont(delta) {
 }
 
 /* ── Progress ──────────────────────────────────────────────── */
+
+let _ceritaLastSavedPct = -1;
+
 function updateCeritaProgress() {
   const sc = document.getElementById("cerita-scroll-container");
+  if (!sc) return;
   const max = sc.scrollHeight - sc.clientHeight;
   const pct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+
   document.getElementById("cerita-progress-fill").style.width = pct + "%";
 
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
+
   if (pct >= 95) {
-    label.textContent = "Reset";
-    badge.classList.add("done");
-    saveCeritaDone();
+    if (label) label.textContent = "Reset";
+    if (badge) badge.classList.add("done");
+    // Hanya simpan sekali waktu pertama kali selesai
+    if (_ceritaLastSavedPct < 95) {
+      _ceritaLastSavedPct = 100;
+      _saveCeritaScore(100);
+    }
   } else {
-    label.textContent = pct + "%";
-    badge.classList.remove("done");
+    if (label) label.textContent = pct + "%";
+    if (badge) badge.classList.remove("done");
+    // Simpan setiap kenaikan 5%
+    if (pct - _ceritaLastSavedPct >= 5) {
+      _ceritaLastSavedPct = pct;
+      _saveCeritaScore(pct);
+    }
   }
 }
 
-async function saveCeritaDone() {
-  if (!currentUser || !currentCeritaKey) return;
-  await supa
-    .from("cerita_progress")
-    .upsert(
-      {
-        user_id: currentUser.id,
-        cerita_key: currentCeritaKey,
-        scroll_pct: 100,
-        is_done: true,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,cerita_key" },
-    );
-  updateCeritaDashboard();
-}
-
-async function loadCeritaProgress(key) {
-  if (!currentUser) return;
-  const { data } = await supa
-    .from("cerita_progress")
-    .select("scroll_pct, is_done")
-    .eq("user_id", currentUser.id)
-    .eq("cerita_key", key)
-    .single();
-  if (data && data.scroll_pct > 0) {
-    // Restore posisi scroll
-    const sc = document.getElementById("cerita-scroll-container");
-    const pct = data.scroll_pct / 100;
-    setTimeout(() => {
-      sc.scrollTop = (sc.scrollHeight - sc.clientHeight) * pct;
-      updateCeritaProgress();
-    }, 100);
-  }
-}
-
-/* ── Reset Progress ────────────────────────────────────────── */
-async function resetCeritaProgress() {
+async function _saveCeritaScore(pct) {
   if (!currentCeritaKey) return;
+  await _ceritaUpsertScore(currentCeritaKey, pct);
+  updateCeritaDashboard();
+  if (_ceritaSetsCache) renderCeritaList();
+}
+
+/* Restore posisi scroll dari ceritaScores saat buka cerita */
+function _restoreCeritaProgress(key) {
+  const pct = ceritaScores[key];
+  if (!pct || pct <= 0) return;
+  const sc = document.getElementById("cerita-scroll-container");
+  if (!sc) return;
+  setTimeout(() => {
+    sc.scrollTop = ((sc.scrollHeight - sc.clientHeight) * pct) / 100;
+    const max = sc.scrollHeight - sc.clientHeight;
+    const realPct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+    document.getElementById("cerita-progress-fill").style.width = realPct + "%";
+    const badge = document.getElementById("cerita-prog-badge");
+    const label = document.getElementById("cerita-progress-label");
+    if (realPct >= 95) {
+      if (label) label.textContent = "Reset";
+      if (badge) badge.classList.add("done");
+    } else {
+      if (label) label.textContent = realPct + "%";
+      if (badge) badge.classList.remove("done");
+    }
+    _ceritaLastSavedPct = realPct;
+  }, 120);
+}
+
+/* ── Confirm Reset (ikut pola grammar confirmGramRestart) ──── */
+function confirmCeritaReset() {
+  const descEl = document.getElementById("retry-confirm-desc");
+  const btnEl = document.getElementById("retry-confirm-btn");
+  const modalEl = document.getElementById("retry-confirm-modal");
+
+  if (descEl)
+    descEl.textContent = "Progress membaca cerita ini akan direset ke awal.";
+  if (btnEl) {
+    btnEl.onclick = () => {
+      closeRetryConfirm();
+      _doCeritaReset();
+    };
+  }
+  if (modalEl) modalEl.classList.add("active");
+}
+
+/* ── Eksekusi Reset (dipanggil setelah confirm) ────────────── */
+async function _doCeritaReset() {
+  if (!currentCeritaKey) return;
+
   // Reset scroll ke atas
   const sc = document.getElementById("cerita-scroll-container");
   if (sc) sc.scrollTop = 0;
-  // Reset badge
+
+  // Reset UI
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
   document.getElementById("cerita-progress-fill").style.width = "0%";
-  // Hapus dari DB
-  if (currentUser) {
-    await supa
-      .from("cerita_progress")
-      .delete()
-      .eq("user_id", currentUser.id)
-      .eq("cerita_key", currentCeritaKey);
-    updateCeritaDashboard();
+  _ceritaLastSavedPct = -1;
+
+  // Hapus dari user_scores + memory
+  await _ceritaDeleteScore(currentCeritaKey);
+
+  // Hentikan auto-scroll jika sedang berjalan
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+    _ceritaScrolling = false;
+    document.getElementById("cerita-play-icon").textContent = "▶";
+    document.getElementById("cerita-play-label").textContent = "Auto-scroll";
   }
+
+  // Perbarui dashboard & list
+  updateCeritaDashboard();
+  if (_ceritaSetsCache) renderCeritaList();
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
@@ -317,9 +384,6 @@ function closeCerita() {
 
 /* ── Update Dashboard Card ─────────────────────────────────── */
 async function updateCeritaDashboard() {
-  if (!currentUser) return;
-
-  // Ambil total dari cache atau langsung DB kalau cache belum ada
   let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
   if (total === null) {
     const { count } = await supa
@@ -329,12 +393,10 @@ async function updateCeritaDashboard() {
     total = count ?? 0;
   }
 
-  const { data } = await supa
-    .from("cerita_progress")
-    .select("cerita_key")
-    .eq("user_id", currentUser.id)
-    .eq("is_done", true);
-  const done = data ? data.length : 0;
+  // Selesai = score >= 95
+  const done = Object.keys(ceritaScores).filter(
+    (k) => ceritaScores[k] >= 95,
+  ).length;
 
   const valEl = document.getElementById("mc-cerita-val");
   const fillEl = document.getElementById("mc-cerita-fill");
@@ -365,24 +427,17 @@ async function renderCeritaList() {
     _ceritaSetsCache = data;
   }
 
-  // Ambil progress user
-  let doneKeys = new Set();
-  if (currentUser) {
-    const { data: prog } = await supa
-      .from("cerita_progress")
-      .select("cerita_key")
-      .eq("user_id", currentUser.id)
-      .eq("is_done", true);
-    if (prog) prog.forEach((p) => doneKeys.add(p.cerita_key));
-  }
-
   grid.innerHTML = _ceritaSetsCache
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
-      const isDone = doneKeys.has(s.key);
+      const pct = ceritaScores[s.key];
+      const isDone = pct !== undefined && pct >= 95;
+      const inProgress = pct !== undefined && pct > 0 && pct < 95;
       const doneTag = isDone
         ? `<span class="item-done-tag">✓ Selesai</span>`
-        : "";
+        : inProgress
+          ? `<span class="item-done-tag" style="opacity:.65">${pct}%</span>`
+          : "";
       const chars = s.total_chars ? `${s.total_chars} karakter` : "—";
       return `<div class="item-card" data-hsk="${hsk}" onclick="startCerita('${s.key}')">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span>${doneTag}</div>
@@ -394,7 +449,6 @@ async function renderCeritaList() {
     })
     .join("");
 
-  // Apply HSK filter aktif
   const activePill = document.querySelector(
     "#hsk-filter-cerita .hsk-pill.active",
   );
@@ -403,7 +457,3 @@ async function renderCeritaList() {
     filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
   }
 }
-
-/* ── Hook ke openLayer ─────────────────────────────────────── */
-// Tambahkan di navigation.js: if (id === "layer-cerita") renderCeritaList();
-// atau panggil manual di onclick dashboard card
