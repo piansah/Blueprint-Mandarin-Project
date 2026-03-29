@@ -227,7 +227,7 @@ function renderGramSoal(restoredWords) {
   const progress = (gramIdx / total) * 100;
   document.getElementById("gram-prog-fill").style.width = progress + "%";
   document.getElementById("gram-score-n").textContent = gramCorrect;
-  document.getElementById("gram-score-l").textContent = `dari ${gramIdx}`;
+  document.getElementById("gram-score-l").textContent = `${gramIdx}`;
   document.getElementById("gram-counter-num").textContent =
     `${gramIdx + 1} / ${total}`;
   document.getElementById("gram-soal-label").textContent =
