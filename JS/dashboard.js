@@ -41,6 +41,7 @@ async function loadScores() {
   if (_gramTotalCount === null) await loadGrammarCounts();
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
+  updateHanziDashboard();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -240,6 +241,7 @@ function updateDailyProgress() {
   const hanziCountEl = document.getElementById("mc-hanzi-count");
   if (hanziCountEl)
     hanziCountEl.textContent = `${HANZI_KEYS.length} Set tersedia`;
+  updateHanziDashboard();
 }
 
 /* ── Load Dashboard Counts from DB ── */

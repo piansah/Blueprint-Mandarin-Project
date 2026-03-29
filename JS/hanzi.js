@@ -107,6 +107,12 @@ function advanceH(i) {
     updateHStats();
     const saved = lsGet(LS_HAN); saved[currentHanziKey] = hState; lsSet(LS_HAN, saved);
     updateDailyProgress();
+
+    // Simpan ke user_scores saat set selesai (100/100)
+    if (hDone >= 100 && currentUser) {
+      upsertScore("hanzi", currentHanziKey, 100);
+      updateHanziDashboard();
+    }
   }
 }
 
@@ -122,9 +128,30 @@ function updateHStats() {
 function resetHanzi() {
   hState = new Array(100).fill(0); hDone = 0;
   const saved = lsGet(LS_HAN); delete saved[currentHanziKey]; lsSet(LS_HAN, saved);
+  // Hapus skor dari user_scores jika ada
+  if (currentUser) {
+    deleteScore("hanzi", currentHanziKey);
+    updateHanziDashboard();
+  }
   updateDailyProgress(); renderHanzi();
 }
 function closeHanzi() { backToLayer("layer-hanzi"); }
+
+/* ── Update Hanzi Progress on Dashboard ── */
+function updateHanziDashboard() {
+  // Hitung dari localStorage berapa set yang sudah 100/100
+  const saved = lsGet(LS_HAN);
+  const done  = HANZI_KEYS.filter((k) => {
+    const s = saved[k];
+    return s && s.filter((v) => v >= 2).length >= 100;
+  }).length;
+  const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
+
+  const valEl  = document.getElementById("mc-hanzi-val");
+  const fillEl = document.getElementById("mc-hanzi-fill");
+  if (valEl)  valEl.textContent  = `${done} / ${total || "?"}`;
+  if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
+}
 
 /* ── Progress helper ── */
 function renderHanziProgress() {}
