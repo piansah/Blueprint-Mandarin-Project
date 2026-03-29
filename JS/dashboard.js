@@ -219,7 +219,6 @@ async function renderActList() {
 
 /* ── Filter State ── */
 let _progTypeFilter = "all";
-let _progHSKFilter  = "all";
 
 function filterProgType(el) {
   document.querySelectorAll(".prog-type-pill").forEach(p => p.classList.remove("active"));
@@ -228,19 +227,28 @@ function filterProgType(el) {
   _applyProgFilters();
 }
 
-function filterProgHSK(el) {
-  document.querySelectorAll(".prog-hsk-btn").forEach(p => p.classList.remove("active"));
-  el.classList.add("active");
-  _progHSKFilter = el.dataset.hsk;
-  _applyProgFilters();
-}
-
 function _applyProgFilters() {
-  document.querySelectorAll(".act-item[data-type]").forEach(item => {
-    const typeOk = _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
-    const hskOk  = _progHSKFilter  === "all" || item.dataset.hsk  === _progHSKFilter;
-    item.style.display = (typeOk && hskOk) ? "" : "none";
+  const belumEl   = document.getElementById("act-list-belum");
+  const selesaiEl = document.getElementById("act-list-selesai");
+  const tabB = document.getElementById("prog-tab-belum");
+  const tabS = document.getElementById("prog-tab-selesai");
+
+  let belumCount = 0, selesaiCount = 0;
+
+  [belumEl, selesaiEl].forEach(list => {
+    if (!list) return;
+    list.querySelectorAll(".act-item[data-type]").forEach(item => {
+      const visible = _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
+      item.style.display = visible ? "" : "none";
+      if (visible) {
+        if (list.id === "act-list-belum") belumCount++;
+        else selesaiCount++;
+      }
+    });
   });
+
+  if (tabB) tabB.textContent = `Belum (${belumCount})`;
+  if (tabS) tabS.textContent = `Selesai (${selesaiCount})`;
 }
 
 /* ── Switch Progress Tab ── */

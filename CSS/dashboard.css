@@ -551,36 +551,6 @@ body.light .act-item {
   color: #000;
   border-color: var(--gold);
 }
-.prog-hsk-toggle {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 8px;
-  padding: 2px;
-}
-.prog-hsk-btn {
-  background: none;
-  border: none;
-  color: var(--dim);
-  font-size: 10px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-family: "Poppins", sans-serif;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-.prog-hsk-btn:hover {
-  color: var(--txt);
-}
-.prog-hsk-btn.active {
-  background: var(--sur);
-  color: var(--gold);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
 
 /* ── Responsive ── */
 @media (max-width: 640px) {
