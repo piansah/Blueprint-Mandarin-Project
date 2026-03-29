@@ -603,6 +603,9 @@ async function showGramDone() {
 
   document.getElementById("gram-soal-wrap").style.display = "none";
   document.getElementById("gram-done").classList.add("show");
+  // Sembunyikan tombol reset di header saat done screen aktif (ada tombolnya sendiri di bawah)
+  const resetBtn = document.getElementById("gram-btn-reset");
+  if (resetBtn) resetBtn.style.display = "none";
   document.getElementById("gram-prog-fill").style.width = "100%";
 
   const total   = gramQuestions.length;
@@ -634,9 +637,20 @@ function confirmGramRestart() {
   const btnEl = document.getElementById("retry-confirm-btn");
   const modalEl = document.getElementById("retry-confirm-modal");
 
-  if (descEl)
-    descEl.textContent =
-      "Soal akan diacak ulang dan skor latihan ini akan direset.";
+  // Cek apakah user sedang di tengah pengerjaan atau sudah selesai
+  const isDone = document.getElementById("gram-done")?.classList.contains("show");
+  const isStarted = gramIdx > 0 || gramChecked || gramAnswer.length > 0;
+
+  if (descEl) {
+    if (isDone) {
+      descEl.textContent = "Soal akan diacak ulang dan skor latihan ini akan direset.";
+    } else if (isStarted) {
+      descEl.textContent = `Progress soal ${gramIdx + 1} dari ${gramQuestions.length} akan hilang dan latihan dimulai dari awal. Lanjut?`;
+    } else {
+      descEl.textContent = "Soal akan diacak ulang dari awal.";
+    }
+  }
+
   if (btnEl) {
     btnEl.onclick = () => {
       closeRetryConfirm();
@@ -655,6 +669,9 @@ function gramRestart() {
   deleteScore("grammar", currentGramPattern.slug);
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
+  // Tampilkan kembali tombol reset di header
+  const resetBtn = document.getElementById("gram-btn-reset");
+  if (resetBtn) resetBtn.style.display = "";
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
 }
 

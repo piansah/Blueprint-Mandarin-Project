@@ -31,6 +31,11 @@ async function initAuth() {
         loadDashboardCounts();
         loadGrammarCounts();
       } else if (event === "SIGNED_OUT") {
+        // Tutup dan reset modal auth supaya panel user lama tidak muncul lagi
+        const overlay = document.getElementById("auth-modal");
+        if (overlay) overlay.classList.remove("active");
+        const content = document.getElementById("auth-content");
+        if (content) content.innerHTML = "";
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
@@ -181,7 +186,12 @@ async function doGoogleLogin() {
 
 /* ── Logout ── */
 async function doLogout() {
-  await supa.auth.signOut();
+  // Tutup & bersihkan modal segera supaya panel user lama tidak mengambang
+  const overlay = document.getElementById("auth-modal");
+  const content = document.getElementById("auth-content");
+  if (overlay) overlay.classList.remove("active");
+  if (content) content.innerHTML = "";
+
   kosvokData = [];
   kosInitialized = false;
   kosSetsCache = null;
@@ -191,6 +201,7 @@ async function doLogout() {
   _gramSetsCache = null;
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   lsSet(LS_GRAM_STATE, {});
-  closeAuthModal();
-  showScreen("login-screen");
+
+  // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen
+  await supa.auth.signOut();
 }
