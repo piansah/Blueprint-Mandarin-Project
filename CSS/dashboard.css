@@ -611,16 +611,16 @@ body.light .act-item {
 /* ── Progress Bar Colors — matched to card gradients ── */
 .mc-quiz .mc-prog-fill {
   background: var(--bad);
-}
+} /* rgba(192,57,43)  */
 .mc-grammar .mc-prog-fill {
   background: var(--grammar-green);
-}
+} /* rgba(11,235,111) */
 .mc-hanzi .mc-prog-fill {
-  background: var(--blue);
-}
+  background: var(--hanzi-blue);
+} /* rgba(26,79,140)  */
 .mc-kalimat .mc-prog-fill {
-  background: var(--ok);
-}
+  background: var(--kalimat-green);
+} /* rgba(26,122,74)  */
 .mc-cerita .mc-prog-fill {
   background: var(--purple);
-}
+} /* rgba(139,92,246) */
