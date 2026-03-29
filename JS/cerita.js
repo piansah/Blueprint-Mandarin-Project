@@ -324,12 +324,18 @@ function _restoreCeritaProgress(key) {
 
 /* ── Confirm Reset (ikut pola grammar confirmGramRestart) ──── */
 function confirmCeritaReset() {
+  const titleEl = document.getElementById("retry-confirm-title");
   const descEl = document.getElementById("retry-confirm-desc");
+  const warningEl = document.getElementById("retry-confirm-warning");
   const btnEl = document.getElementById("retry-confirm-btn");
   const modalEl = document.getElementById("retry-confirm-modal");
 
+  if (titleEl) titleEl.textContent = "Reset Progress Cerita?";
   if (descEl)
     descEl.textContent = "Progress membaca cerita ini akan direset ke awal.";
+  if (warningEl)
+    warningEl.textContent =
+      "⚠️ Progress scroll akan dihapus dan cerita mulai dari awal.";
   if (btnEl) {
     btnEl.onclick = () => {
       closeRetryConfirm();
@@ -386,7 +392,9 @@ function _doCeritaReset() {
   }
 
   // Angkat flag setelah scroll settle (cegah onscroll spurious)
-  setTimeout(() => { _ceritaResetting = false; }, 500);
+  setTimeout(() => {
+    _ceritaResetting = false;
+  }, 500);
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
