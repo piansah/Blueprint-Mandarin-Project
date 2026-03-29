@@ -228,6 +228,7 @@ function renderGramSoal(restoredWords) {
   document.getElementById("gram-prog-fill").style.width = progress + "%";
   document.getElementById("gram-score-n").textContent = gramCorrect;
   document.getElementById("gram-score-l").textContent = `${gramIdx}`;
+  document.getElementById("gram-counter-num").textContent = `${gramIdx + 1} / ${total}`;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
   // Render result banner sesuai state tersimpan
@@ -378,7 +379,7 @@ function gramCheck() {
   }
 
   document.getElementById("gram-score-n").textContent = gramCorrect;
-  document.getElementById("gram-score-l").textContent = `dari ${gramIdx + 1}`;
+  document.getElementById("gram-score-l").textContent = `${gramIdx + 1}`;
 
   const isLast = gramIdx >= total - 1;
   const nextBtn = document.getElementById("gram-btn-next");
