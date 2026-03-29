@@ -1346,7 +1346,7 @@
 
     <!-- CERITA SCREEN (Reading Mode) -->
     <div id="cerita-screen" class="screen">
-      <!-- Header — konsisten dengan quiz/kalimat/hanzi -->
+      <!-- Header: title kiri, back button kanan -->
       <div class="cerita-hd">
         <div>
           <h1 id="cerita-title">Memuat...</h1>
@@ -1357,6 +1357,37 @@
             style="display: none"
           ></p>
         </div>
+        <div class="btn-back" onclick="closeCerita()">←</div>
+      </div>
+
+      <!-- Progress bar tipis -->
+      <div class="cerita-progress-bar">
+        <div
+          class="cerita-progress-fill"
+          id="cerita-progress-fill"
+          style="width: 0%"
+        ></div>
+      </div>
+
+      <!-- Scroll area -->
+      <div
+        class="cerita-scroll-container"
+        id="cerita-scroll-container"
+        onscroll="updateCeritaProgress()"
+      >
+        <div class="cerita-chapter-label">Cerita · Teks Hanzi</div>
+        <div class="cerita-body" id="cerita-body"></div>
+      </div>
+
+      <!-- Bottom bar: kiri = progress/reset badge, kanan = controls -->
+      <div class="cerita-bottombar">
+        <button
+          class="cerita-prog-badge"
+          id="cerita-prog-badge"
+          onclick="resetCeritaProgress()"
+        >
+          <span id="cerita-progress-label">0%</span>
+        </button>
         <div class="cerita-controls">
           <div class="cerita-ctrl-group">
             <span class="cerita-ctrl-label">Font</span>
@@ -1380,38 +1411,7 @@
             <span id="cerita-play-icon">▶</span>
             <span id="cerita-play-label">Auto-scroll</span>
           </button>
-          <div class="btn-back" onclick="closeCerita()">←</div>
         </div>
-      </div>
-
-      <!-- Progress bar tipis -->
-      <div class="cerita-progress-bar">
-        <div
-          class="cerita-progress-fill"
-          id="cerita-progress-fill"
-          style="width: 0%"
-        ></div>
-      </div>
-
-      <!-- Scroll area -->
-      <div
-        class="cerita-scroll-container"
-        id="cerita-scroll-container"
-        onscroll="updateCeritaProgress()"
-      >
-        <div class="cerita-chapter-label">Cerita · Teks Hanzi</div>
-        <div class="cerita-body" id="cerita-body"></div>
-      </div>
-
-      <!-- Bottom bar: progress badge, berubah jadi reset button saat 100% -->
-      <div class="cerita-bottombar">
-        <button
-          class="cerita-prog-badge"
-          id="cerita-prog-badge"
-          onclick="resetCeritaProgress()"
-        >
-          <span id="cerita-progress-label">0%</span>
-        </button>
       </div>
     </div>
 
