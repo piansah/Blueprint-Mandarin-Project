@@ -368,7 +368,7 @@ function renderGramSoal(restoredWords) {
   document.getElementById("gram-score-n").textContent = gramCorrect;
   document.getElementById("gram-score-l").textContent = `${gramIdx}`;
   document.getElementById("gram-soal-label").textContent =
-    `Soal ${gramIdx + 1} dari ${total} — susun kata`;
+    `Soal ${gramIdx + 1} dari ${total} —`;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
   // Render result banner
