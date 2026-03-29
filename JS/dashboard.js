@@ -31,6 +31,7 @@ async function loadScores() {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
     if (row.type === "grammar") gramScores[row.key] = row.score;
+    if (row.type === "cerita")  ceritaScores[row.key] = row.score;
   });
 
   renderStats();
