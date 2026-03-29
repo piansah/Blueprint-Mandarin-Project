@@ -1,6 +1,5 @@
 /* ============================================================
    CERITA.CSS — Baca Cerita (Reading Mode)
-   Simpan sebagai CSS/cerita.css dan link di index.html
    ============================================================ */
 
 /* ── Dashboard menu card accent ───────────────────────────── */
@@ -21,50 +20,37 @@
   background: var(--bg);
 }
 
-/* ── Top Bar ────────────────────────────────────────────────── */
-.cerita-topbar {
+/* ── Header — konsisten dengan quiz/kalimat/hanzi ───────────── */
+.cerita-hd {
+  background: var(--sur);
+  padding: 14px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  background: var(--sur);
-  border-bottom: 1px solid var(--bdr);
-  gap: 12px;
   flex-shrink: 0;
-  flex-wrap: wrap;
+  gap: 12px;
+  position: relative;
 }
-
-.cerita-hd-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
+.cerita-hd h1 {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
 }
-
-.cerita-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--txt);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cerita-sub {
-  font-size: 11px;
+.cerita-hd p {
+  font-size: 12px;
   color: var(--dim2);
   margin-top: 1px;
 }
-
 .cerita-title-zh {
   font-family: "Noto Sans SC", sans-serif;
   font-size: 11px;
   color: var(--dim);
   letter-spacing: 1px;
+  margin-top: 1px;
 }
 
-/* ── Controls ───────────────────────────────────────────────── */
+/* ── Controls (kanan atas) ──────────────────────────────────── */
 .cerita-controls {
   display: flex;
   align-items: center;
@@ -91,7 +77,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--txt);
-  min-width: 32px;
+  min-width: 28px;
   text-align: center;
 }
 
@@ -99,7 +85,7 @@
   background: none;
   border: 1px solid var(--bdr);
   border-radius: 5px;
-  padding: 3px 8px;
+  padding: 3px 7px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -107,7 +93,6 @@
   font-family: "Poppins", sans-serif;
   transition: background 0.15s;
 }
-
 .cerita-btn:hover {
   background: var(--sur2);
 }
@@ -128,18 +113,22 @@
   transition: opacity 0.15s;
   white-space: nowrap;
 }
-
 .cerita-play-btn:hover {
   opacity: 0.85;
 }
 
-/* ── Progress Bar (top, thin) ───────────────────────────────── */
+/* btn-back sudah didefinisikan di layers.css, override posisi */
+.cerita-hd .btn-back {
+  margin-left: 4px;
+  order: unset;
+}
+
+/* ── Progress Bar (tipis di bawah header) ───────────────────── */
 .cerita-progress-bar {
   height: 3px;
   background: var(--bdr);
   flex-shrink: 0;
 }
-
 .cerita-progress-fill {
   height: 100%;
   background: var(--gold);
@@ -167,20 +156,18 @@
 .cerita-body {
   font-family: "Noto Sans SC", sans-serif;
 }
-
 .cerita-para {
   line-height: 2.1;
   color: var(--txt);
   margin-bottom: 1.8rem;
-  font-size: 22px;       /* dioverride oleh JS */
+  font-size: 22px;
   transition: font-size 0.2s;
 }
-
 .cerita-para:last-child {
   margin-bottom: 0;
 }
 
-/* ── Kata Highlight (tap untuk popup) ────────────────────────── */
+/* ── Kata Highlight ──────────────────────────────────────────── */
 .cerita-hl {
   background: rgba(232, 201, 109, 0.12);
   color: var(--txt);
@@ -191,7 +178,6 @@
   display: inline-block;
   transition: background 0.15s;
 }
-
 .cerita-hl:hover {
   background: rgba(232, 201, 109, 0.22);
 }
@@ -209,16 +195,14 @@
   z-index: 100;
   min-width: 120px;
   white-space: nowrap;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
-
 .cerita-py {
   display: block;
   font-size: 12px;
   font-weight: 600;
   color: var(--gold);
 }
-
 .cerita-ar {
   display: block;
   font-size: 12px;
@@ -228,55 +212,38 @@
 
 /* ── Bottom Bar ──────────────────────────────────────────────── */
 .cerita-bottombar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 16px;
+  padding: 10px 16px;
   background: var(--sur);
   border-top: 1px solid var(--bdr);
   flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cerita-progress-label {
-  font-size: 12px;
-  color: var(--dim2);
-}
-
-.cerita-speed-group {
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 
-/* ── Vocab Legend ────────────────────────────────────────────── */
-.cerita-legend {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 16px;
+/* Progress badge — jadi tombol reset saat done */
+.cerita-prog-badge {
   background: var(--sur2);
-  border-top: 1px solid var(--bdr);
-  flex-shrink: 0;
-}
-
-.cerita-hl-badge {
-  background: rgba(232, 201, 109, 0.12);
-  color: var(--gold);
-  font-size: 11px;
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 4px;
+  color: var(--dim2);
+  cursor: default;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.2s;
+  pointer-events: none;
 }
-
-body.light .cerita-hl-badge {
+.cerita-prog-badge.done {
+  background: transparent;
+  border-color: var(--gold);
   color: var(--gold);
+  cursor: pointer;
+  pointer-events: auto;
 }
-
-.cerita-legend-text {
-  font-size: 11px;
-  color: var(--dim);
+.cerita-prog-badge.done:hover {
+  background: var(--gold);
+  color: #000;
 }
 
 /* ── Done badge di item list ─────────────────────────────────── */
@@ -292,18 +259,17 @@ body.light .cerita-hl-badge {
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 640px) {
-  .cerita-topbar {
+  .cerita-hd {
     padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-
   .cerita-scroll-container {
     padding: 20px 16px 16px;
   }
-
   .cerita-para {
     font-size: 20px;
   }
-
   .cerita-controls {
     gap: 6px;
     flex-wrap: wrap;
