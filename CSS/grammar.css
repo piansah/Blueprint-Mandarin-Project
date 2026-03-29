@@ -222,13 +222,14 @@
 
 /* ── Word Chips ── */
 .gram-chip {
-  padding: 7px 14px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 14px 7px;
   border-radius: 9px;
   border: 1px solid var(--bdr);
   background: var(--sur);
-  font-family: "Noto Sans SC", sans-serif;
-  font-size: 16px;
-  color: var(--txt);
   cursor: pointer;
   transition: all 0.15s;
   user-select: none;
@@ -245,11 +246,42 @@
 .gram-chip.answer {
   background: rgba(96, 165, 250, 0.1);
   border-color: rgba(96, 165, 250, 0.4);
-  color: var(--t4);
   cursor: pointer;
 }
 .gram-chip.answer:hover {
   background: rgba(96, 165, 250, 0.18);
+}
+
+/* Pinyin label di atas hanzi */
+.gram-chip-pinyin {
+  font-size: 10px;
+  font-style: italic;
+  color: var(--dim);
+  line-height: 1;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.gram-chip-hanzi {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 16px;
+  color: var(--txt);
+  line-height: 1.3;
+}
+.gram-chip.answer .gram-chip-hanzi {
+  color: var(--t4);
+}
+
+/* Tampilkan pinyin saat hover atau sudah di answer zone */
+.gram-chip:hover .gram-chip-pinyin,
+.gram-chip.answer .gram-chip-pinyin {
+  opacity: 1;
+  transform: translateY(0);
+  color: var(--gold);
 }
 
 /* ── Word Bank ── */
