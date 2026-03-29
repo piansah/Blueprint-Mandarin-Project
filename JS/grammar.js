@@ -1,6 +1,6 @@
 /* ============================================================
-   GRAMMAR.JS — Pola Kalimat Engine + Supabase Session Persistence
-   v3 — 2026-03-29
+   GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
+   v4 — 2026-03-29
    ============================================================ */
 
 let grammarPatterns = [];
@@ -16,6 +16,12 @@ let gramStates = [];
 let _gramSetsCache = null;
 let _gramTotalCount = null;
 const gramScores = {};
+
+/* ── Key localStorage ── */
+function _gramSessionKey(slug) {
+  const uid = currentUser?.id || "guest";
+  return `gram_session_${uid}_${slug}`;
+}
 
 /* ── Simpan state soal saat ini ke memory ── */
 function _gramSaveState(idx) {
@@ -47,12 +53,9 @@ function _gramRestoreState(idx) {
   return true;
 }
 
-/* ── Simpan sesi ke Supabase (fire-and-forget) ── */
+/* ── Simpan sesi ke localStorage (fire-and-forget) ── */
 function _gramSaveSession() {
-  if (!currentUser || !currentGramPattern) {
-    console.warn("[gram] _gramSaveSession skip: no user or pattern", { currentUser: !!currentUser, currentGramPattern: !!currentGramPattern });
-    return;
-  }
+  if (!currentGramPattern) return;
   const state = {
     gramQuestions,
     gramStates,
@@ -60,42 +63,32 @@ function _gramSaveSession() {
     gramCorrect,
     gramWrong,
   };
-  // fire-and-forget tapi log error jika gagal
-  supa.from("grammar_sessions").upsert(
-    {
-      user_id:    currentUser.id,
-      slug:       currentGramPattern.slug,
-      state:      state,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,slug" },
-  ).then(({ error }) => {
-    if (error) console.error("[gram] _gramSaveSession error:", error);
-    else       console.log("[gram] session saved — idx:", gramIdx, "correct:", gramCorrect);
-  });
+  try {
+    localStorage.setItem(_gramSessionKey(currentGramPattern.slug), JSON.stringify(state));
+  } catch (e) {
+    console.warn("[gram] _gramSaveSession localStorage error:", e);
+  }
 }
 
-/* ── Load sesi dari Supabase ── */
-async function _gramLoadSession(slug) {
-  if (!currentUser) return null;
-  const { data, error } = await supa
-    .from("grammar_sessions")
-    .select("state")
-    .eq("user_id", currentUser.id)
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error || !data) return null;
-  return data.state || null;
+/* ── Load sesi dari localStorage ── */
+function _gramLoadSession(slug) {
+  try {
+    const raw = localStorage.getItem(_gramSessionKey(slug));
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) {
+    console.warn("[gram] _gramLoadSession parse error:", e);
+    return null;
+  }
 }
 
-/* ── Hapus sesi dari Supabase ── */
-async function _gramDeleteSession(slug) {
-  if (!currentUser) return;
-  await supa
-    .from("grammar_sessions")
-    .delete()
-    .eq("user_id", currentUser.id)
-    .eq("slug", slug);
+/* ── Hapus sesi dari localStorage ── */
+function _gramDeleteSession(slug) {
+  try {
+    localStorage.removeItem(_gramSessionKey(slug));
+  } catch (e) {
+    console.warn("[gram] _gramDeleteSession error:", e);
+  }
 }
 
 /* ── Load Grammar Scores (internal — dipanggil via loadScores() di dashboard.js) ── */
@@ -231,14 +224,13 @@ async function startGrammar(patternId, slug) {
 
   // 6. Load data dari DB + cek sesi tersimpan secara paralel
   try {
-    const [patternRes, questionsRes, savedSession] = await Promise.all([
+    const [patternRes, questionsRes] = await Promise.all([
       supa.from("grammar_patterns").select("*").eq("id", patternId).single(),
       supa
         .from("grammar_questions")
         .select("*")
         .eq("pattern_id", patternId)
         .order("sort_order", { ascending: true }),
-      _gramLoadSession(slug),
     ]);
 
     if (patternRes.error || questionsRes.error) {
@@ -255,7 +247,8 @@ async function startGrammar(patternId, slug) {
     document.getElementById("gram-sub").textContent =
       `${gramQuestions.length} soal susun kata`;
 
-    // Restore sesi dari Supabase jika ada dan valid
+    // Restore sesi dari localStorage jika ada dan valid
+    const savedSession = _gramLoadSession(slug);
     const isValidSession =
       savedSession &&
       savedSession.gramQuestions &&
@@ -543,7 +536,7 @@ function gramCheck() {
   }
 
   _gramSaveState(gramIdx);
-  _gramSaveSession(); // simpan ke Supabase setelah check
+  _gramSaveSession(); // simpan ke localStorage setelah check
 }
 
 /* ── Validate Answer ── */
@@ -613,10 +606,10 @@ async function showGramDone() {
   if (currentUser && currentGramPattern) {
     const scoreVal = pct;
     gramScores[currentGramPattern.slug] = scoreVal;
-    // Simpan skor final + hapus sesi in-progress secara paralel
+    // Simpan skor final ke Supabase + hapus sesi localStorage secara paralel
     await Promise.all([
       upsertScore("grammar", currentGramPattern.slug, scoreVal),
-      _gramDeleteSession(currentGramPattern.slug),
+      Promise.resolve(_gramDeleteSession(currentGramPattern.slug)),
     ]);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
@@ -642,10 +635,10 @@ function confirmGramRestart() {
 }
 
 /* ── Restart ── */
-async function gramRestart() {
+function gramRestart() {
   if (!currentGramPattern) return;
-  // Hapus sesi tersimpan dulu supaya mulai segar
-  await _gramDeleteSession(currentGramPattern.slug);
+  // Hapus sesi localStorage dulu supaya mulai segar
+  _gramDeleteSession(currentGramPattern.slug);
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
 }
 
