@@ -287,21 +287,22 @@ async function resetCeritaProgress() {
   // Reset scroll ke atas
   const sc = document.getElementById("cerita-scroll-container");
   if (sc) sc.scrollTop = 0;
-  // Reset badge
+  // Reset badge & progress bar
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
   document.getElementById("cerita-progress-fill").style.width = "0%";
-  // Hapus dari DB
+  // Hapus dari DB & update dashboard
   if (currentUser) {
     await supa
       .from("cerita_progress")
       .delete()
       .eq("user_id", currentUser.id)
       .eq("cerita_key", currentCeritaKey);
-    updateCeritaDashboard();
   }
+  // Update dashboard card (termasuk saat tidak login — reset lokal tetap jalan)
+  updateCeritaDashboard();
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
