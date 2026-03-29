@@ -88,8 +88,8 @@ async function renderGrammarList() {
       const hsk = `hsk${p.hsk_level}`;
       const score = gramScores[p.slug];
       const scoreHtml = score !== undefined 
-        ? `<span class="status done">${score}/5</span>`
-        : `<span class="status new">Mulai</span>`;
+        ? `<span class="status done">${score}/15</span>`
+        : `<span class="status new">Belum</span>`;
       return `<div class="item-card" data-hsk="${hsk}" onclick="startGrammar(${p.id}, '${p.slug}')">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
@@ -98,7 +98,7 @@ async function renderGrammarList() {
         <div class="item-title">${p.title}</div>
         <div class="item-desc">${p.sub_title || ""}</div>
         <div class="item-meta">
-          <span class="item-date">5 soal susun kata</span>
+          <span class="item-date">15 soal susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
         </div>
       </div>`;

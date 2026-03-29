@@ -1,0 +1,25 @@
+tambahkan gradient pola kalimat pada card menu dashboard utama
+
+bug progress setelah mengerjakan pola kalimat tidak tersimpan dan jika dibuka Kembali yang mengakibatkan bar progress pada card menu tidak membaca sebagai progress selesai.
+
+dan juga membuat tidak berfungsinya const scoreHtml = score !== undefined 
+        ? `<span class="status done">${score}/15</span>`
+        : `<span class="status new">Belum</span>`;
+
+saya merasa '${score}/15' nilai 15 ini statis, seharusnya bisa mengambil dari jumlah data pada kolom pattern ID.
+
+tambahkan gradient pola kalimat pada card menu dashboard utama
+ubah urutan card menu dashboard menjadi
+daftar kata
+pola kalimat
+quiz harian
+baca hanzi
+Latihan kalimat
+
+patterns grammar hsk 2
+
+warna progress bar pada setiap menu(didalam card) harus konsisten, progress berjalan = merah, progress selesai = hijau
+
+tambahkan progress baca kalimat didalam card menu utama dan juga di dalam page daftar baca kalimat (const scoreHtml)
+
+setelah bug diatas teratasi tambahkan data baca kalimat hanzi dan pola kalimat kedalam progress menu utama (dashboard). 
