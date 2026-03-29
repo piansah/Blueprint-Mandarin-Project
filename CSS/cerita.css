@@ -195,7 +195,7 @@
   z-index: 100;
   min-width: 120px;
   white-space: nowrap;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
 .cerita-py {
   display: block;
@@ -278,10 +278,31 @@
   .cerita-para {
     font-size: 20px;
   }
-  /* Di mobile: sembunyikan ctrl-group font & kecepatan */
-  .cerita-ctrl-group {
-    display: none;
+
+  /* Bottom bar jadi 2 baris di mobile */
+  .cerita-bottombar {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 6px;
   }
+
+  /* Baris 1: badge kiri, play button kanan */
+  .cerita-prog-badge {
+    order: 1;
+  }
+  .cerita-play-btn {
+    order: 2;
+    margin-left: auto;
+  }
+
+  /* Baris 2: kedua ctrl-group tampil penuh, rata tengah */
+  .cerita-ctrl-group {
+    display: flex;
+    order: 3;
+    flex: 1;
+    justify-content: center;
+  }
+
   /* Play button di mobile: hanya icon, tanpa teks */
   .cerita-play-btn .play-label {
     display: none;

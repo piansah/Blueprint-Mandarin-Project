@@ -42,6 +42,7 @@ async function loadScores() {
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
+  if (typeof updateCeritaDashboard === "function") updateCeritaDashboard();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -444,6 +445,7 @@ function filterHSK(type, level, pillEl) {
     kalimat: "layer-kalimat",
     hanzi: "layer-hanzi",
     grammar: "layer-grammar",
+    cerita: "layer-cerita",
   };
   const layer = document.getElementById(layerMap[type]);
   if (!layer) return;

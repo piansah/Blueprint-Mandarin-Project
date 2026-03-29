@@ -83,8 +83,6 @@ async function startCerita(key) {
   const label = document.getElementById("cerita-progress-label");
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
-  document.getElementById("cerita-font-label").textContent = "22px";
-  document.getElementById("cerita-speed-val").textContent = "1×";
   document.getElementById("cerita-play-icon").textContent = "▶";
   document.getElementById("cerita-play-label").textContent = "Auto-scroll";
 
@@ -213,14 +211,11 @@ function changeCeritaSpeed(delta) {
     4,
     Math.max(0.5, Math.round((_ceritaSpeed + delta) * 10) / 10),
   );
-  document.getElementById("cerita-speed-val").textContent = _ceritaSpeed + "×";
 }
 
 /* ── Zoom Font ─────────────────────────────────────────────── */
 function changeCeritaFont(delta) {
   _ceritaFontSize = Math.min(40, Math.max(16, _ceritaFontSize + delta));
-  document.getElementById("cerita-font-label").textContent =
-    _ceritaFontSize + "px";
   document.querySelectorAll(".cerita-para").forEach((p) => {
     p.style.fontSize = _ceritaFontSize + "px";
   });
