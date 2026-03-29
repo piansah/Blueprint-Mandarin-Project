@@ -446,6 +446,7 @@ function filterHSK(type, level, pillEl) {
     kalimat: "layer-kalimat",
     hanzi: "layer-hanzi",
     grammar: "layer-grammar",
+    cerita:  "layer-cerita",
   };
   const layer = document.getElementById(layerMap[type]);
   if (!layer) return;
