@@ -383,14 +383,16 @@ function renderGramSoal(restoredWords) {
 
   // Update buttons
   const checkBtn = document.getElementById("gram-btn-check");
-  const nextBtn = document.getElementById("gram-btn-next");
-  const prevBtn = document.getElementById("gram-btn-prev");
+  const nextBtn  = document.getElementById("gram-btn-next");
+  const prevBtn  = document.getElementById("gram-btn-prev");
+  const doneBtn  = document.getElementById("gram-btn-done");
 
   if (gramChecked) {
     if (checkBtn) checkBtn.style.display = "none";
     if (nextBtn) {
-      nextBtn.style.display = "";
-      nextBtn.textContent = gramIdx >= total - 1 ? "Lihat Hasil" : "Lanjut →";
+      // Soal terakhir: tidak perlu tombol Lanjut (sudah ada Lihat Hasil)
+      nextBtn.style.display = gramIdx >= total - 1 ? "none" : "";
+      nextBtn.textContent = "Lanjut →";
     }
   } else {
     if (checkBtn) {
@@ -401,6 +403,8 @@ function renderGramSoal(restoredWords) {
   }
 
   if (prevBtn) prevBtn.disabled = gramIdx === 0;
+  // Tombol Lihat Hasil selalu visible sepanjang sesi
+  if (doneBtn) doneBtn.style.display = "";
 
   renderGramAnswerZone();
   renderGramWordBank(rawWords);
@@ -586,13 +590,18 @@ function gramNext() {
 
 /* ── Show Done Screen ── */
 async function showGramDone() {
+  // Simpan state soal saat ini sebelum pindah ke done screen
+  _gramSaveState(gramIdx);
+
   document.getElementById("gram-soal-wrap").style.display = "none";
   document.getElementById("gram-done").classList.add("show");
   document.getElementById("gram-prog-fill").style.width = "100%";
 
-  const total = gramQuestions.length;
-  const skipped = total - gramCorrect - gramWrong;
-  const pct = total > 0 ? Math.round((gramCorrect / total) * 100) : 0;
+  const total    = gramQuestions.length;
+  // Soal yang belum dicek (gramStates[i].checked === false / undefined) = lewati
+  const checked  = gramStates.filter((s) => s && s.checked).length;
+  const skipped  = total - checked;
+  const pct      = total > 0 ? Math.round((gramCorrect / total) * 100) : 0;
 
   document.getElementById("gram-done-pct").textContent = pct + "%";
   document.getElementById("gram-done-total").textContent =
