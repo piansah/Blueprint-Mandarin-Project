@@ -45,6 +45,7 @@ async function initAuth() {
         if (currentUser && _authInitDone) {
           loadKosvok();
           loadScores();
+          loadGrammarCounts();
         }
       }
     });

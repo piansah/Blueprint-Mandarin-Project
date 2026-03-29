@@ -38,6 +38,7 @@ async function loadScores() {
   if (_kalSetsCache) renderKalList();
   await renderActList();
   updateDailyProgress();
+  if (_gramTotalCount === null) await loadGrammarCounts();
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
 }
