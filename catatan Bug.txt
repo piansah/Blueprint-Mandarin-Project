@@ -1,13 +1,3 @@
-bug progress setelah mengerjakan pola kalimat tidak tersimpan dan jika dibuka Kembali yang mengakibatkan bar progress pada card menu tidak membaca sebagai progress selesai.
-
-dan juga membuat tidak berfungsinya const scoreHtml = score !== undefined 
-        ? `<span class="status done">${score}/15</span>`
-        : `<span class="status new">Belum</span>`;
-
-saya merasa '${score}/15' nilai 15 ini statis, seharusnya bisa mengambil dari jumlah data pada kolom pattern ID.
-
-
-
 patterns grammar hsk 2
 
 warna progress bar pada setiap menu(didalam card) harus konsisten, progress berjalan = merah, progress selesai = hijau

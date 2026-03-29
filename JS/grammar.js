@@ -57,6 +57,7 @@ async function loadGrammarScores() {
     console.error("loadGrammarScores:", error);
     return;
   }
+  // Clear AFTER data is ready, not before — prevents flash of empty progress
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   data.forEach((r) => {
     gramScores[r.key] = r.score;
@@ -583,5 +584,13 @@ async function loadGrammarCounts() {
   const el = document.getElementById("mc-grammar-count");
   if (el && count !== null) el.textContent = `${count} Pola tersedia`;
 
-  updateGrammarDashboard();
+  // Only update the total label in progress bar, don't touch fill/done
+  // (scores may not be loaded yet — updateGrammarDashboard() handles that)
+  const progEl = document.getElementById("mc-grammar-val");
+  if (progEl && count !== null) {
+    const done = Object.keys(gramScores).length;
+    progEl.textContent = `${done} / ${count}`;
+    const fill = document.getElementById("mc-grammar-fill");
+    if (fill && done > 0) fill.style.width = (done / count) * 100 + "%";
+  }
 }

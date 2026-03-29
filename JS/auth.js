@@ -46,13 +46,12 @@ async function initAuth() {
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
-        // Token refresh saat ganti tab → JANGAN navigate, cukup reload data
+        // Token refresh saat ganti tab → reload scores only, jangan loadGrammarCounts
+        // karena loadGrammarCounts memanggil updateGrammarDashboard saat gramScores masih kosong
         if (currentUser && _authInitDone) {
           loadKosvok();
           loadScores();
-          loadDashboardCounts();
           loadGrammarScores();
-          loadGrammarCounts();
         }
       }
     });
