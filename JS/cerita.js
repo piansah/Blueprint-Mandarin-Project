@@ -284,30 +284,24 @@ async function loadCeritaProgress(key) {
 /* ── Reset Progress ────────────────────────────────────────── */
 async function resetCeritaProgress() {
   if (!currentCeritaKey) return;
-
-  // 1. Reset scroll ke atas
+  // Reset scroll ke atas
   const sc = document.getElementById("cerita-scroll-container");
   if (sc) sc.scrollTop = 0;
-
-  // 2. Reset badge & progress bar di screen
+  // Reset badge
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
   document.getElementById("cerita-progress-fill").style.width = "0%";
-
-  // 3. Hapus dari DB
+  // Hapus dari DB
   if (currentUser) {
     await supa
       .from("cerita_progress")
       .delete()
       .eq("user_id", currentUser.id)
       .eq("cerita_key", currentCeritaKey);
+    updateCeritaDashboard();
   }
-
-  // 4. Update dashboard card & re-render list (hapus tag ✓ Selesai)
-  updateCeritaDashboard();
-  if (_ceritaSetsCache) renderCeritaList();
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
@@ -323,14 +317,25 @@ function closeCerita() {
 
 /* ── Update Dashboard Card ─────────────────────────────────── */
 async function updateCeritaDashboard() {
-  if (!currentUser || !_ceritaSetsCache) return;
+  if (!currentUser) return;
+
+  // Ambil total dari cache atau langsung DB kalau cache belum ada
+  let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
+  if (total === null) {
+    const { count } = await supa
+      .from("cerita_sets")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true);
+    total = count ?? 0;
+  }
+
   const { data } = await supa
     .from("cerita_progress")
     .select("cerita_key")
     .eq("user_id", currentUser.id)
     .eq("is_done", true);
   const done = data ? data.length : 0;
-  const total = _ceritaSetsCache.length;
+
   const valEl = document.getElementById("mc-cerita-val");
   const fillEl = document.getElementById("mc-cerita-fill");
   if (valEl) valEl.textContent = `${done} / ${total}`;

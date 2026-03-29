@@ -42,6 +42,7 @@ async function loadScores() {
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
+  updateCeritaDashboard();
 }
 
 /* ── Upsert / Delete Score ── */
