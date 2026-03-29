@@ -96,7 +96,8 @@ async function renderGrammarList() {
           ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
-        <div class="item-desc">${p.sub_title || ""}</div>
+        <div class="item-desc">${p.sub_title ? p.sub_title.substring(0, 80) + "..." : ""}</div>
+        
         <div class="item-meta">
           <span class="item-date">5 soal susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
