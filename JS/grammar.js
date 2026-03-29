@@ -267,11 +267,25 @@ async function startGrammar(patternId, slug) {
       gramIdx       = savedSession.gramIdx       || 0;
       gramCorrect   = savedSession.gramCorrect   || 0;
       gramWrong     = savedSession.gramWrong     || 0;
+
+      // Restore answer state untuk soal saat ini dari gramStates
+      const curState = gramStates[gramIdx];
+      if (curState) {
+        gramAnswer   = JSON.parse(JSON.stringify(curState.answer || []));
+        gramChipUsed = [...(curState.used || [])];
+        gramChecked  = curState.checked || false;
+      }
     }
 
     renderGramTheory();
     if (soalWrap) soalWrap.style.display = "";
-    renderGramSoal();
+
+    // Jika restore: pass _shuffledWords supaya renderGramSoal tidak reset state
+    const _restoredQ   = gramQuestions[gramIdx];
+    const _restoredWds = isValidSession && _restoredQ?._shuffledWords
+      ? _restoredQ._shuffledWords
+      : undefined;
+    renderGramSoal(_restoredWds);
   } catch (error) {
     console.error("startGrammar error:", error);
     alert("Error loading grammar data");
