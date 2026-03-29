@@ -13,27 +13,10 @@ let gramWrong = 0;
 let gramChecked = false;
 let gramStates = [];
 let _gramSetsCache = null;
-let _gramTotalCount = null; // cache total count dari DB
+let _gramTotalCount = null;
 const gramScores = {};
 
-const LS_GRAM_STATE = "hsk_gram_state";
-
-/* ── Simpan seluruh sesi ke localStorage ── */
-function _gramSaveLs() {
-  if (!currentGramPattern) return;
-  const key = currentGramPattern.slug;
-  const saved = lsGet(LS_GRAM_STATE);
-  saved[key] = {
-    gramQuestions,
-    gramStates,
-    gramIdx,
-    gramCorrect,
-    gramWrong,
-  };
-  lsSet(LS_GRAM_STATE, saved);
-}
-
-/* ── Simpan state soal saat ini ── */
+/* ── Simpan state soal saat ini ke memory ── */
 function _gramSaveState(idx) {
   gramStates[idx] = {
     answer: JSON.parse(JSON.stringify(gramAnswer)),
@@ -53,7 +36,7 @@ function _gramGetCurrentWords() {
   }));
 }
 
-/* ── Restore state soal ── */
+/* ── Restore state soal dari memory ── */
 function _gramRestoreState(idx) {
   const s = gramStates[idx];
   if (!s) return false;
@@ -61,6 +44,51 @@ function _gramRestoreState(idx) {
   gramChipUsed = [...s.used];
   gramChecked = s.checked;
   return true;
+}
+
+/* ── Simpan sesi ke Supabase (fire-and-forget) ── */
+function _gramSaveSession() {
+  if (!currentUser || !currentGramPattern) return;
+  const state = {
+    gramQuestions, // termasuk _shuffledWords per soal
+    gramStates,
+    gramIdx,
+    gramCorrect,
+    gramWrong,
+  };
+  // fire-and-forget — tidak await supaya tidak blokir UI
+  supa.from("grammar_sessions").upsert(
+    {
+      user_id: currentUser.id,
+      slug: currentGramPattern.slug,
+      state: state,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,slug" },
+  );
+}
+
+/* ── Load sesi dari Supabase ── */
+async function _gramLoadSession(slug) {
+  if (!currentUser) return null;
+  const { data, error } = await supa
+    .from("grammar_sessions")
+    .select("state")
+    .eq("user_id", currentUser.id)
+    .eq("slug", slug)
+    .single();
+  if (error || !data) return null;
+  return data.state || null;
+}
+
+/* ── Hapus sesi dari Supabase ── */
+async function _gramDeleteSession(slug) {
+  if (!currentUser) return;
+  await supa
+    .from("grammar_sessions")
+    .delete()
+    .eq("user_id", currentUser.id)
+    .eq("slug", slug);
 }
 
 /* ── Load Grammar Scores (internal — dipanggil via loadScores() di dashboard.js) ── */
@@ -75,7 +103,6 @@ async function loadGrammarScores() {
     console.error("loadGrammarScores:", error);
     return;
   }
-  // Clear AFTER data is ready, not before — prevents flash of empty progress
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   data.forEach((r) => {
     gramScores[r.key] = r.score;
@@ -103,7 +130,6 @@ async function renderGrammarList() {
       grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat: ${error.message}</div>`;
       return;
     }
-    // Fetch question counts per pattern
     const { data: qCounts } = await supa
       .from("grammar_questions")
       .select("pattern_id");
@@ -151,13 +177,12 @@ async function renderGrammarList() {
   }
 }
 
-/* ── Start Grammar Session (FIXED OPENING + SCROLL) ── */
+/* ── Start Grammar Session ── */
 async function startGrammar(patternId, slug) {
-  // 1. Close layer SAFE
+  // 1. Close layer
   try {
     closeLayer("layer-grammar", true);
   } catch (e) {
-    // Fallback manual close
     const layer =
       document.querySelector(".layer.active[data-layer='grammar']") ||
       document.getElementById("layer-grammar");
@@ -197,15 +222,16 @@ async function startGrammar(patternId, slug) {
   document.getElementById("gram-title").textContent = "Memuat...";
   document.getElementById("gram-sub").textContent = "";
 
-  // 6. Load data
+  // 6. Load data dari DB + cek sesi tersimpan secara paralel
   try {
-    const [patternRes, questionsRes] = await Promise.all([
+    const [patternRes, questionsRes, savedSession] = await Promise.all([
       supa.from("grammar_patterns").select("*").eq("id", patternId).single(),
       supa
         .from("grammar_questions")
         .select("*")
         .eq("pattern_id", patternId)
         .order("sort_order", { ascending: true }),
+      _gramLoadSession(slug),
     ]);
 
     if (patternRes.error || questionsRes.error) {
@@ -222,20 +248,18 @@ async function startGrammar(patternId, slug) {
     document.getElementById("gram-sub").textContent =
       `${gramQuestions.length} soal susun kata`;
 
-    // Cek localStorage — restore jika ada sesi yang tersimpan
-    const _lsSaved = lsGet(LS_GRAM_STATE);
-    const _lsState = _lsSaved[slug];
-    const _isValidSave =
-      _lsState &&
-      _lsState.gramQuestions &&
-      _lsState.gramQuestions.length === gramQuestions.length;
+    // Restore sesi dari Supabase jika ada dan valid
+    const isValidSession =
+      savedSession &&
+      savedSession.gramQuestions &&
+      savedSession.gramQuestions.length === gramQuestions.length;
 
-    if (_isValidSave) {
-      gramQuestions = _lsState.gramQuestions;
-      gramStates = _lsState.gramStates || [];
-      gramIdx = _lsState.gramIdx || 0;
-      gramCorrect = _lsState.gramCorrect || 0;
-      gramWrong = _lsState.gramWrong || 0;
+    if (isValidSession) {
+      gramQuestions = savedSession.gramQuestions;
+      gramStates = savedSession.gramStates || [];
+      gramIdx = savedSession.gramIdx || 0;
+      gramCorrect = savedSession.gramCorrect || 0;
+      gramWrong = savedSession.gramWrong || 0;
     }
 
     renderGramTheory();
@@ -303,7 +327,7 @@ function renderGramSoal(restoredWords) {
   const total = gramQuestions.length;
 
   const pinyin = q.pinyin_word || [];
-  // Jika belum ada shuffled words tersimpan di question, buat dan simpan sekarang
+  // Simpan urutan shuffle di dalam objek soal supaya konsisten saat restore
   if (!q._shuffledWords) {
     q._shuffledWords = shuffle(
       q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })),
@@ -315,7 +339,8 @@ function renderGramSoal(restoredWords) {
     gramAnswer = [];
     gramChipUsed = new Array(rawWords.length).fill(false);
     gramChecked = false;
-    _gramSaveLs(); // simpan urutan kata yang sudah di-shuffle
+    // Simpan sesi karena urutan kata baru saja di-shuffle
+    _gramSaveSession();
   }
 
   const progress = (gramIdx / total) * 100;
@@ -499,7 +524,7 @@ function gramCheck() {
   }
 
   _gramSaveState(gramIdx);
-  _gramSaveLs();
+  _gramSaveSession(); // simpan ke Supabase setelah check
 }
 
 /* ── Validate Answer ── */
@@ -517,7 +542,7 @@ function gramPrev() {
   if (gramIdx <= 0) return;
   _gramSaveState(gramIdx);
   gramIdx--;
-  _gramSaveLs();
+  _gramSaveSession(); // simpan posisi baru
   const s = gramStates[gramIdx];
   if (s) {
     _gramRestoreState(gramIdx);
@@ -532,7 +557,7 @@ function gramPrev() {
 function gramNext() {
   _gramSaveState(gramIdx);
   gramIdx++;
-  _gramSaveLs();
+  _gramSaveSession(); // simpan posisi baru
   if (gramIdx >= gramQuestions.length) {
     showGramDone();
   } else {
@@ -566,18 +591,16 @@ async function showGramDone() {
   const skippedEl = document.getElementById("gram-done-skipped");
   if (skippedEl) skippedEl.textContent = skipped;
 
-  const scoreVal = pct;
   if (currentUser && currentGramPattern) {
+    const scoreVal = pct;
     gramScores[currentGramPattern.slug] = scoreVal;
-    await upsertScore("grammar", currentGramPattern.slug, scoreVal);
+    // Simpan skor final + hapus sesi in-progress secara paralel
+    await Promise.all([
+      upsertScore("grammar", currentGramPattern.slug, scoreVal),
+      _gramDeleteSession(currentGramPattern.slug),
+    ]);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
-  }
-  // Hapus sesi dari localStorage — sudah selesai
-  if (currentGramPattern) {
-    const _lsDone = lsGet(LS_GRAM_STATE);
-    delete _lsDone[currentGramPattern.slug];
-    lsSet(LS_GRAM_STATE, _lsDone);
   }
 }
 
@@ -600,12 +623,10 @@ function confirmGramRestart() {
 }
 
 /* ── Restart ── */
-function gramRestart() {
+async function gramRestart() {
   if (!currentGramPattern) return;
-  // Hapus sesi tersimpan supaya mulai segar
-  const _lsR = lsGet(LS_GRAM_STATE);
-  delete _lsR[currentGramPattern.slug];
-  lsSet(LS_GRAM_STATE, _lsR);
+  // Hapus sesi tersimpan dulu supaya mulai segar
+  await _gramDeleteSession(currentGramPattern.slug);
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
 }
 
@@ -638,6 +659,5 @@ async function loadGrammarCounts() {
   const el = document.getElementById("mc-grammar-count");
   if (el && count !== null) el.textContent = `${count} Pola tersedia`;
 
-  // Setelah count diketahui, update dashboard dengan data scores yang sudah ada
   updateGrammarDashboard();
 }
