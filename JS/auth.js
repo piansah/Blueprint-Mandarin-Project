@@ -188,14 +188,8 @@ async function doGoogleLogin() {
 
 /* ── Logout ── */
 async function doLogout() {
-  // Defer DOM cleanup ke microtask berikutnya supaya event onclick selesai dulu
-  // sebelum button dihapus dari DOM (fix: logout tidak bisa diklik di Safari/mobile)
-  await Promise.resolve();
-  const overlay = document.getElementById("auth-modal");
-  const content = document.getElementById("auth-content");
-  if (overlay) overlay.classList.remove("active");
-  if (content) content.innerHTML = "";
-
+  // Jangan sentuh DOM di sini — biarkan listener SIGNED_OUT yang handle UI.
+  // Cukup clear state in-memory, lalu panggil signOut().
   kosvokData = [];
   kosInitialized = false;
   kosSetsCache = null;
@@ -208,6 +202,6 @@ async function doLogout() {
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   lsSet(LS_GRAM_STATE, {});
 
-  // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen
+  // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen + DOM cleanup
   await supa.auth.signOut();
 }
