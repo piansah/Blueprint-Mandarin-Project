@@ -62,6 +62,7 @@ function _gramSaveSession() {
     gramIdx,
     gramCorrect,
     gramWrong,
+    finished: gramIdx >= gramQuestions.length,
   };
   try {
     localStorage.setItem(_gramSessionKey(currentGramPattern.slug), JSON.stringify(state));
@@ -261,6 +262,14 @@ async function startGrammar(patternId, slug) {
       gramCorrect   = savedSession.gramCorrect   || 0;
       gramWrong     = savedSession.gramWrong     || 0;
 
+      // Jika sesi sudah selesai → langsung tampil done screen
+      if (savedSession.finished) {
+        renderGramTheory();
+        if (soalWrap) soalWrap.style.display = "";
+        showGramDone();
+        return;
+      }
+
       // Restore answer state untuk soal saat ini dari gramStates
       const curState = gramStates[gramIdx];
       if (curState) {
@@ -383,16 +392,14 @@ function renderGramSoal(restoredWords) {
 
   // Update buttons
   const checkBtn = document.getElementById("gram-btn-check");
-  const nextBtn  = document.getElementById("gram-btn-next");
-  const prevBtn  = document.getElementById("gram-btn-prev");
-  const doneBtn  = document.getElementById("gram-btn-done");
+  const nextBtn = document.getElementById("gram-btn-next");
+  const prevBtn = document.getElementById("gram-btn-prev");
 
   if (gramChecked) {
     if (checkBtn) checkBtn.style.display = "none";
     if (nextBtn) {
-      // Soal terakhir: tidak perlu tombol Lanjut (sudah ada Lihat Hasil)
-      nextBtn.style.display = gramIdx >= total - 1 ? "none" : "";
-      nextBtn.textContent = "Lanjut →";
+      nextBtn.style.display = "";
+      nextBtn.textContent = gramIdx >= total - 1 ? "Lihat Hasil" : "Lanjut →";
     }
   } else {
     if (checkBtn) {
@@ -403,8 +410,6 @@ function renderGramSoal(restoredWords) {
   }
 
   if (prevBtn) prevBtn.disabled = gramIdx === 0;
-  // Tombol Lihat Hasil selalu visible sepanjang sesi
-  if (doneBtn) doneBtn.style.display = "";
 
   renderGramAnswerZone();
   renderGramWordBank(rawWords);
@@ -590,18 +595,19 @@ function gramNext() {
 
 /* ── Show Done Screen ── */
 async function showGramDone() {
-  // Simpan state soal saat ini sebelum pindah ke done screen
-  _gramSaveState(gramIdx);
+  _gramSaveState(gramIdx < gramQuestions.length ? gramIdx : gramQuestions.length - 1);
+
+  // Tandai selesai di localStorage supaya bisa direstore saat buka lagi
+  gramIdx = gramQuestions.length; // pastikan flag finished benar
+  _gramSaveSession();
 
   document.getElementById("gram-soal-wrap").style.display = "none";
   document.getElementById("gram-done").classList.add("show");
   document.getElementById("gram-prog-fill").style.width = "100%";
 
-  const total    = gramQuestions.length;
-  // Soal yang belum dicek (gramStates[i].checked === false / undefined) = lewati
-  const checked  = gramStates.filter((s) => s && s.checked).length;
-  const skipped  = total - checked;
-  const pct      = total > 0 ? Math.round((gramCorrect / total) * 100) : 0;
+  const total   = gramQuestions.length;
+  const skipped = total - gramCorrect - gramWrong;
+  const pct     = total > 0 ? Math.round((gramCorrect / total) * 100) : 0;
 
   document.getElementById("gram-done-pct").textContent = pct + "%";
   document.getElementById("gram-done-total").textContent =
@@ -613,13 +619,10 @@ async function showGramDone() {
   if (skippedEl) skippedEl.textContent = skipped;
 
   if (currentUser && currentGramPattern) {
-    const scoreVal = pct;
-    gramScores[currentGramPattern.slug] = scoreVal;
-    // Simpan skor final ke Supabase + hapus sesi localStorage secara paralel
-    await Promise.all([
-      upsertScore("grammar", currentGramPattern.slug, scoreVal),
-      Promise.resolve(_gramDeleteSession(currentGramPattern.slug)),
-    ]);
+    gramScores[currentGramPattern.slug] = pct;
+    // Simpan skor final ke Supabase — session localStorage TIDAK dihapus
+    // supaya user bisa review hasil saat buka lagi
+    await upsertScore("grammar", currentGramPattern.slug, pct);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
   }
@@ -646,8 +649,12 @@ function confirmGramRestart() {
 /* ── Restart ── */
 function gramRestart() {
   if (!currentGramPattern) return;
-  // Hapus sesi localStorage dulu supaya mulai segar
+  // Hapus sesi localStorage + skor lama supaya mulai segar
   _gramDeleteSession(currentGramPattern.slug);
+  delete gramScores[currentGramPattern.slug];
+  deleteScore("grammar", currentGramPattern.slug);
+  updateGrammarDashboard();
+  if (_gramSetsCache) renderGrammarList();
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
 }
 
