@@ -1,5 +1,6 @@
 /* ============================================================
-   GRAMMAR.JS — Pola Kalimat Engine (FIX SCROLL + OPENING)
+   GRAMMAR.JS — Pola Kalimat Engine + Supabase Session Persistence
+   v3 — 2026-03-29
    ============================================================ */
 
 let grammarPatterns = [];
@@ -48,24 +49,30 @@ function _gramRestoreState(idx) {
 
 /* ── Simpan sesi ke Supabase (fire-and-forget) ── */
 function _gramSaveSession() {
-  if (!currentUser || !currentGramPattern) return;
+  if (!currentUser || !currentGramPattern) {
+    console.warn("[gram] _gramSaveSession skip: no user or pattern", { currentUser: !!currentUser, currentGramPattern: !!currentGramPattern });
+    return;
+  }
   const state = {
-    gramQuestions, // termasuk _shuffledWords per soal
+    gramQuestions,
     gramStates,
     gramIdx,
     gramCorrect,
     gramWrong,
   };
-  // fire-and-forget — tidak await supaya tidak blokir UI
+  // fire-and-forget tapi log error jika gagal
   supa.from("grammar_sessions").upsert(
     {
-      user_id: currentUser.id,
-      slug: currentGramPattern.slug,
-      state: state,
+      user_id:    currentUser.id,
+      slug:       currentGramPattern.slug,
+      state:      state,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id,slug" },
-  );
+  ).then(({ error }) => {
+    if (error) console.error("[gram] _gramSaveSession error:", error);
+    else       console.log("[gram] session saved — idx:", gramIdx, "correct:", gramCorrect);
+  });
 }
 
 /* ── Load sesi dari Supabase ── */
@@ -256,10 +263,10 @@ async function startGrammar(patternId, slug) {
 
     if (isValidSession) {
       gramQuestions = savedSession.gramQuestions;
-      gramStates = savedSession.gramStates || [];
-      gramIdx = savedSession.gramIdx || 0;
-      gramCorrect = savedSession.gramCorrect || 0;
-      gramWrong = savedSession.gramWrong || 0;
+      gramStates    = savedSession.gramStates    || [];
+      gramIdx       = savedSession.gramIdx       || 0;
+      gramCorrect   = savedSession.gramCorrect   || 0;
+      gramWrong     = savedSession.gramWrong     || 0;
     }
 
     renderGramTheory();
@@ -329,9 +336,7 @@ function renderGramSoal(restoredWords) {
   const pinyin = q.pinyin_word || [];
   // Simpan urutan shuffle di dalam objek soal supaya konsisten saat restore
   if (!q._shuffledWords) {
-    q._shuffledWords = shuffle(
-      q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })),
-    );
+    q._shuffledWords = shuffle(q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })));
   }
   const rawWords = restoredWords || q._shuffledWords;
 
