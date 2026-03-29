@@ -1,5 +1,5 @@
 /* ============================================================
-   GRAMMAR.JS — Pola Kalimat Engine
+   GRAMMAR.JS — Pola Kalimat Engine (FIXED SCROLL)
    ============================================================ */
 
 let grammarPatterns = [];
@@ -11,9 +11,40 @@ let gramChipUsed = [];
 let gramCorrect = 0;
 let gramWrong = 0;
 let gramChecked = false;
-let gramStates = []; // state tersimpan per soal { answer, used, checked, words }
+let gramStates = [];
 let _gramSetsCache = null;
 const gramScores = {};
+
+/* ── HELPER: Smooth Screen Switch (ANTI-SCROLL JUMP) ── */
+function switchToScreen(screenId, callback) {
+  // 1. Scroll ke atas INSTANT
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  document.body.scrollTop = 0;
+  document.documentElement.scrollTop = 0;
+
+  // 2. Hide semua screen
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
+
+  // 3. Show target screen
+  const targetScreen = document.getElementById(screenId);
+  if (!targetScreen) return;
+  targetScreen.classList.add("active");
+
+  // 4. Update navigation
+  _navStack = [{ type: "screen", id: screenId }];
+  _pushAppHistory();
+
+  // 5. Execute callback setelah DOM settle
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      if (callback) callback();
+      // Final scroll setelah render
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }, 50);
+  });
+}
 
 /* ── Simpan state soal saat ini ke gramStates[idx] ── */
 function _gramSaveState(idx) {
@@ -25,7 +56,7 @@ function _gramSaveState(idx) {
   };
 }
 
-/* ── Ambil urutan kata dari word bank DOM (preserves shuffle order) ── */
+/* ── Ambil urutan kata dari word bank DOM ── */
 function _gramGetCurrentWords() {
   const bank = document.getElementById("gram-word-bank");
   if (!bank) return [];
@@ -64,7 +95,7 @@ async function loadGrammarScores() {
   if (_gramSetsCache) renderGrammarList();
 }
 
-/* ── Render Grammar List (layer) ── */
+/* ── Render Grammar List ── */
 async function renderGrammarList() {
   const grid = document.getElementById("grammar-list-grid");
   if (!grid) return;
@@ -116,53 +147,63 @@ async function renderGrammarList() {
   }
 }
 
-/* ── Start Grammar Session ── */
+/* ── Start Grammar Session (FIXED SCROLL) ── */
 async function startGrammar(patternId, slug) {
-  closeLayer("layer-grammar", true);
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  document.getElementById("grammar-screen").classList.add("active");
-  _navStack = [{ type: "screen", id: "grammar-screen" }];
-  _pushAppHistory();
+  closeLayer("grammar-layer", true); // Fixed layer ID
   setFabVisible(false);
 
-  gramIdx = 0;
-  gramCorrect = 0;
-  gramWrong = 0;
-  gramChecked = false;
-  gramStates = []; // reset semua state tersimpan
+  // *** USE SMOOTH SCREEN SWITCHER ***
+  switchToScreen("grammar-screen", async () => {
+    // Reset semua state
+    gramIdx = 0;
+    gramCorrect = 0;
+    gramWrong = 0;
+    gramChecked = false;
+    gramStates = [];
 
-  document.getElementById("gram-title").textContent = "Memuat...";
-  document.getElementById("gram-sub").textContent = "";
-  document.getElementById("gram-done").classList.remove("show");
-  document.getElementById("gram-soal-wrap").style.display = "";
-  document.getElementById("gram-prog-fill").style.width = "0%";
+    // Hide content dulu (prevent layout shift)
+    const soalWrap = document.getElementById("gram-soal-wrap");
+    const doneEl = document.getElementById("gram-done");
+    const progFill = document.getElementById("gram-prog-fill");
 
-  const [patternRes, questionsRes] = await Promise.all([
-    supa.from("grammar_patterns").select("*").eq("id", patternId).single(),
-    supa
-      .from("grammar_questions")
-      .select("*")
-      .eq("pattern_id", patternId)
-      .order("sort_order", { ascending: true }),
-  ]);
+    if (soalWrap) soalWrap.style.display = "none";
+    if (doneEl) doneEl.classList.remove("show");
+    if (progFill) progFill.style.width = "0%";
 
-  if (patternRes.error || questionsRes.error) {
-    alert("Gagal memuat data pola kalimat.");
-    closeGrammar();
-    return;
-  }
+    // Loading text
+    document.getElementById("gram-title").textContent = "Memuat...";
+    document.getElementById("gram-sub").textContent = "";
 
-  currentGramPattern = patternRes.data;
-  gramQuestions = questionsRes.data;
+    // Load data
+    const [patternRes, questionsRes] = await Promise.all([
+      supa.from("grammar_patterns").select("*").eq("id", patternId).single(),
+      supa
+        .from("grammar_questions")
+        .select("*")
+        .eq("pattern_id", patternId)
+        .order("sort_order", { ascending: true }),
+    ]);
 
-  document.getElementById("gram-title").textContent = currentGramPattern.title;
-  document.getElementById("gram-sub").textContent =
-    `${gramQuestions.length} soal susun kata`;
+    if (patternRes.error || questionsRes.error) {
+      alert("Gagal memuat data pola kalimat.");
+      closeGrammar();
+      return;
+    }
 
-  renderGramTheory();
-  renderGramSoal();
+    currentGramPattern = patternRes.data;
+    gramQuestions = questionsRes.data;
+
+    // Update title
+    document.getElementById("gram-title").textContent =
+      currentGramPattern.title;
+    document.getElementById("gram-sub").textContent =
+      `${gramQuestions.length} soal susun kata`;
+
+    // Render
+    renderGramTheory();
+    if (soalWrap) soalWrap.style.display = "";
+    renderGramSoal();
+  });
 }
 
 /* ── Render Theory Card ── */
@@ -188,14 +229,16 @@ function renderGramTheory() {
 
   const exEl = document.getElementById("gram-theory-ex");
   const toggleEl = document.getElementById("gram-theory-toggle");
-  exEl.classList.remove("open");
-  toggleEl.textContent = "Lihat contoh ▾";
+  if (exEl) exEl.classList.remove("open");
+  if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
 }
 
 /* ── Toggle Theory Examples ── */
 function toggleGramTheory() {
   const exEl = document.getElementById("gram-theory-ex");
   const toggleEl = document.getElementById("gram-theory-toggle");
+  if (!exEl || !toggleEl) return;
+
   const isOpen = exEl.classList.toggle("open");
   toggleEl.textContent = isOpen ? "Sembunyikan ▴" : "Lihat contoh ▾";
 }
@@ -210,17 +253,14 @@ function renderGramSoal(restoredWords) {
   const q = gramQuestions[gramIdx];
   const total = gramQuestions.length;
 
-  // Pakai kata yang sudah di-shuffle sebelumnya (dari state), atau shuffle baru
   const pinyin = q.pinyin_word || [];
   const rawWords =
     restoredWords ||
     shuffle(q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })));
-  const words = rawWords;
 
-  // Jika tidak ada restore, reset state soal ini
   if (!restoredWords) {
     gramAnswer = [];
-    gramChipUsed = new Array(words.length).fill(false);
+    gramChipUsed = new Array(rawWords.length).fill(false);
     gramChecked = false;
   }
 
@@ -234,7 +274,7 @@ function renderGramSoal(restoredWords) {
     `Soal ${gramIdx + 1} dari ${total} — susun kata`;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
-  // Render result banner sesuai state tersimpan
+  // Render result
   const resultEl = document.getElementById("gram-result");
   if (gramChecked) {
     const userArr = gramAnswer.map((a) => a.word);
@@ -250,7 +290,7 @@ function renderGramSoal(restoredWords) {
     resultEl.textContent = "";
   }
 
-  // Tombol check/next sesuai state
+  // Update buttons
   const checkBtn = document.getElementById("gram-btn-check");
   const nextBtn = document.getElementById("gram-btn-next");
   const prevBtn = document.getElementById("gram-btn-prev");
@@ -272,12 +312,14 @@ function renderGramSoal(restoredWords) {
   if (prevBtn) prevBtn.disabled = gramIdx === 0;
 
   renderGramAnswerZone();
-  renderGramWordBank(words);
+  renderGramWordBank(rawWords);
 }
 
 /* ── Render Answer Zone ── */
 function renderGramAnswerZone() {
   const zone = document.getElementById("gram-answer-zone");
+  if (!zone) return;
+
   if (gramAnswer.length === 0) {
     zone.classList.remove("has-words");
     zone.innerHTML =
@@ -287,8 +329,7 @@ function renderGramAnswerZone() {
   zone.classList.add("has-words");
   zone.innerHTML = gramAnswer
     .map(
-      (a, i) =>
-        `<div class="gram-chip answer" onclick="gramRemoveWord(${i})">
+      (a, i) => `<div class="gram-chip answer" onclick="gramRemoveWord(${i})">
       <span class="gram-chip-hanzi">${a.word}</span>
       <span class="gram-chip-pinyin">${a.pinyin || ""}</span>
     </div>`,
@@ -299,14 +340,15 @@ function renderGramAnswerZone() {
 /* ── Render Word Bank ── */
 function renderGramWordBank(words) {
   const bank = document.getElementById("gram-word-bank");
+  if (!bank) return;
+
   bank.innerHTML = words
     .map(
-      (w, i) =>
-        `<div class="gram-chip${gramChipUsed[i] ? " used" : ""}"
-          data-idx="${i}"
-          data-word="${w.word.replace(/"/g, "&quot;")}"
-          data-pinyin="${(w.pinyin || "").replace(/"/g, "&quot;")}"
-          onclick="gramAddWord(${i}, '${w.word.replace(/'/g, "\'")}', '${(w.pinyin || "").replace(/'/g, "\'")}', this)">
+      (w, i) => `<div class="gram-chip${gramChipUsed[i] ? " used" : ""}"
+      data-idx="${i}"
+      data-word="${w.word.replace(/"/g, "&quot;")}"
+      data-pinyin="${(w.pinyin || "").replace(/"/g, "&quot;")}"
+      onclick="gramAddWord(${i}, '${w.word.replace(/'/g, "\\'")}', '${(w.pinyin || "").replace(/'/g, "\\'")}', this)">
       <span class="gram-chip-hanzi">${w.word}</span>
       <span class="gram-chip-pinyin">${w.pinyin || ""}</span>
     </div>`,
@@ -323,8 +365,10 @@ function gramAddWord(idx, word, pinyin, el) {
   renderGramAnswerZone();
 
   const resultEl = document.getElementById("gram-result");
-  resultEl.className = "gram-result";
-  resultEl.textContent = "";
+  if (resultEl) {
+    resultEl.className = "gram-result";
+    resultEl.textContent = "";
+  }
 
   const nextBtn = document.getElementById("gram-btn-next");
   const checkBtn = document.getElementById("gram-btn-check");
@@ -336,7 +380,6 @@ function gramAddWord(idx, word, pinyin, el) {
 }
 
 /* ── Remove Word from Answer ── */
-// Hanya bisa sebelum jawaban dicek; setelah gramChecked=true, chip terkunci
 function gramRemoveWord(ansIdx) {
   if (gramChecked) return;
   const item = gramAnswer[ansIdx];
@@ -344,14 +387,19 @@ function gramRemoveWord(ansIdx) {
   gramAnswer.splice(ansIdx, 1);
 
   const bank = document.getElementById("gram-word-bank");
-  bank.querySelectorAll(".gram-chip").forEach((chip) => {
-    if (parseInt(chip.dataset.idx) === item.idx) chip.classList.remove("used");
-  });
+  if (bank) {
+    bank.querySelectorAll(".gram-chip").forEach((chip) => {
+      if (parseInt(chip.dataset.idx) === item.idx)
+        chip.classList.remove("used");
+    });
+  }
 
   renderGramAnswerZone();
   const resultEl = document.getElementById("gram-result");
-  resultEl.className = "gram-result";
-  resultEl.textContent = "";
+  if (resultEl) {
+    resultEl.className = "gram-result";
+    resultEl.textContent = "";
+  }
 
   const nextBtn = document.getElementById("gram-btn-next");
   if (nextBtn) nextBtn.style.display = "none";
@@ -373,12 +421,16 @@ function gramCheck() {
 
   if (isCorrect) {
     gramCorrect++;
-    resultEl.className = "gram-result correct";
-    resultEl.textContent = `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`;
+    if (resultEl) {
+      resultEl.className = "gram-result correct";
+      resultEl.textContent = `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`;
+    }
   } else {
     gramWrong++;
-    resultEl.className = "gram-result wrong";
-    resultEl.textContent = `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
+    if (resultEl) {
+      resultEl.className = "gram-result wrong";
+      resultEl.textContent = `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
+    }
   }
 
   document.getElementById("gram-score-n").textContent = gramCorrect;
@@ -391,7 +443,6 @@ function gramCheck() {
     nextBtn.textContent = isLast ? "Lihat Hasil" : "Lanjut →";
   }
 
-  // Simpan state setelah dicek
   _gramSaveState(gramIdx);
 }
 
@@ -405,24 +456,24 @@ function _gramIsCorrect(userArr, correctOrder, altOrders) {
   return false;
 }
 
-/* ── Prev Soal (simpan state dulu, lalu restore soal sebelumnya) ── */
+/* ── Prev Soal ── */
 function gramPrev() {
   if (gramIdx <= 0) return;
-  _gramSaveState(gramIdx); // simpan state soal sekarang
+  _gramSaveState(gramIdx);
   gramIdx--;
   const s = gramStates[gramIdx];
   if (s) {
     _gramRestoreState(gramIdx);
-    renderGramSoal(s.words); // render dengan kata yang sudah di-shuffle sebelumnya
+    renderGramSoal(s.words);
   } else {
     renderGramSoal();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* ── Next Soal (simpan state dulu, lalu lanjut) ── */
+/* ── Next Soal (lanjutan) ── */
 function gramNext() {
-  _gramSaveState(gramIdx); // simpan state soal sekarang
+  _gramSaveState(gramIdx);
   gramIdx++;
   if (gramIdx >= gramQuestions.length) {
     showGramDone();
@@ -453,6 +504,7 @@ async function showGramDone() {
     `${gramCorrect} dari ${total} benar`;
   document.getElementById("gram-done-correct").textContent = gramCorrect;
   document.getElementById("gram-done-wrong").textContent = gramWrong;
+
   const skippedEl = document.getElementById("gram-done-skipped");
   if (skippedEl) skippedEl.textContent = skipped;
 
@@ -464,15 +516,22 @@ async function showGramDone() {
   }
 }
 
-/* ── Confirm Restart (dengan modal konfirmasi) ── */
+/* ── Confirm Restart ── */
 function confirmGramRestart() {
-  document.getElementById("retry-confirm-desc").textContent =
-    "Soal akan diacak ulang dan skor latihan ini akan direset.";
-  document.getElementById("retry-confirm-btn").onclick = () => {
-    closeRetryConfirm();
-    gramRestart();
-  };
-  document.getElementById("retry-confirm-modal").classList.add("active");
+  const descEl = document.getElementById("retry-confirm-desc");
+  const btnEl = document.getElementById("retry-confirm-btn");
+  const modalEl = document.getElementById("retry-confirm-modal");
+
+  if (descEl)
+    descEl.textContent =
+      "Soal akan diacak ulang dan skor latihan ini akan direset.";
+  if (btnEl) {
+    btnEl.onclick = () => {
+      closeRetryConfirm();
+      gramRestart();
+    };
+  }
+  if (modalEl) modalEl.classList.add("active");
 }
 
 /* ── Restart ── */
@@ -483,6 +542,7 @@ function gramRestart() {
 
 /* ── Close Grammar Screen ── */
 function closeGrammar() {
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   backToLayer("layer-grammar");
 }
 
@@ -491,6 +551,7 @@ async function loadGrammarCounts() {
   const { count } = await supa
     .from("grammar_patterns")
     .select("id", { count: "exact", head: true });
+
   const el = document.getElementById("mc-grammar-count");
   if (el && count !== null) el.textContent = `${count} Pola tersedia`;
 
