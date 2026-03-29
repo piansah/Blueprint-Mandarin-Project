@@ -284,16 +284,19 @@ async function loadCeritaProgress(key) {
 /* ── Reset Progress ────────────────────────────────────────── */
 async function resetCeritaProgress() {
   if (!currentCeritaKey) return;
-  // Reset scroll ke atas
+
+  // 1. Reset scroll ke atas
   const sc = document.getElementById("cerita-scroll-container");
   if (sc) sc.scrollTop = 0;
-  // Reset badge & progress bar
+
+  // 2. Reset badge & progress bar di screen
   const badge = document.getElementById("cerita-prog-badge");
   const label = document.getElementById("cerita-progress-label");
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
   document.getElementById("cerita-progress-fill").style.width = "0%";
-  // Hapus dari DB & update dashboard
+
+  // 3. Hapus dari DB
   if (currentUser) {
     await supa
       .from("cerita_progress")
@@ -301,8 +304,10 @@ async function resetCeritaProgress() {
       .eq("user_id", currentUser.id)
       .eq("cerita_key", currentCeritaKey);
   }
-  // Update dashboard card (termasuk saat tidak login — reset lokal tetap jalan)
+
+  // 4. Update dashboard card & re-render list (hapus tag ✓ Selesai)
   updateCeritaDashboard();
+  if (_ceritaSetsCache) renderCeritaList();
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */

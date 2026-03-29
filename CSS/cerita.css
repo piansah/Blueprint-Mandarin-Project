@@ -275,25 +275,27 @@
   .cerita-hd {
     padding: 8px 12px;
   }
-  /* Beri padding bawah agar konten tidak tertutup fixed bottombar */
+  /* Padding bawah agar konten tidak tertutup fixed bottombar */
   .cerita-scroll-container {
     padding: 20px 16px 80px;
   }
   .cerita-para {
     font-size: 20px;
   }
-  /* Tampilkan ctrl-group tapi sembunyikan nilai tengah (22px / 1×) */
+  /* Tampilkan ctrl-group dengan nilai tengah */
   .cerita-ctrl-group {
     display: flex;
     padding: 4px 6px;
     gap: 4px;
   }
   .cerita-ctrl-val {
-    display: none;
+    display: inline-block;
+    min-width: 24px;
+    font-size: 11px;
   }
   .cerita-btn {
-    padding: 4px 8px;
-    font-size: 13px;
+    padding: 4px 7px;
+    font-size: 12px;
   }
   /* Play button di mobile: hanya icon, tanpa teks */
   .cerita-play-btn .play-label {
