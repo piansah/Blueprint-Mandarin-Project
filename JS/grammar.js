@@ -289,8 +289,8 @@ function renderGramAnswerZone() {
     .map(
       (a, i) =>
         `<div class="gram-chip answer" onclick="gramRemoveWord(${i})">
-      <span class="gram-chip-pinyin">${a.pinyin || ""}</span>
       <span class="gram-chip-hanzi">${a.word}</span>
+      <span class="gram-chip-pinyin">${a.pinyin || ""}</span>
     </div>`,
     )
     .join("");
@@ -307,8 +307,8 @@ function renderGramWordBank(words) {
           data-word="${w.word.replace(/"/g, "&quot;")}"
           data-pinyin="${(w.pinyin || "").replace(/"/g, "&quot;")}"
           onclick="gramAddWord(${i}, '${w.word.replace(/'/g, "\'")}', '${(w.pinyin || "").replace(/'/g, "\'")}', this)">
-      <span class="gram-chip-pinyin">${w.pinyin || ""}</span>
       <span class="gram-chip-hanzi">${w.word}</span>
+      <span class="gram-chip-pinyin">${w.pinyin || ""}</span>
     </div>`,
     )
     .join("");
@@ -336,6 +336,7 @@ function gramAddWord(idx, word, pinyin, el) {
 }
 
 /* ── Remove Word from Answer ── */
+// Hanya bisa sebelum jawaban dicek; setelah gramChecked=true, chip terkunci
 function gramRemoveWord(ansIdx) {
   if (gramChecked) return;
   const item = gramAnswer[ansIdx];
@@ -343,8 +344,7 @@ function gramRemoveWord(ansIdx) {
   gramAnswer.splice(ansIdx, 1);
 
   const bank = document.getElementById("gram-word-bank");
-  const chips = bank.querySelectorAll(".gram-chip");
-  chips.forEach((chip) => {
+  bank.querySelectorAll(".gram-chip").forEach((chip) => {
     if (parseInt(chip.dataset.idx) === item.idx) chip.classList.remove("used");
   });
 
@@ -355,44 +355,6 @@ function gramRemoveWord(ansIdx) {
 
   const nextBtn = document.getElementById("gram-btn-next");
   if (nextBtn) nextBtn.style.display = "none";
-}
-
-/* ── Reset Soal ── */
-function gramReset() {
-  // Kalau sudah dicek, undo hasil dulu
-  if (gramChecked) {
-    const q = gramQuestions[gramIdx];
-    const userArr = gramAnswer.map((a) => a.word);
-    const wasCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
-    if (wasCorrect) gramCorrect = Math.max(0, gramCorrect - 1);
-    else gramWrong = Math.max(0, gramWrong - 1);
-    gramChecked = false;
-    document.getElementById("gram-score-n").textContent = gramCorrect;
-    document.getElementById("gram-score-l").textContent = `dari ${gramIdx}`;
-  }
-
-  gramAnswer = [];
-  gramChipUsed = new Array(gramChipUsed.length).fill(false);
-  const bank = document.getElementById("gram-word-bank");
-  bank
-    .querySelectorAll(".gram-chip")
-    .forEach((c) => c.classList.remove("used"));
-  renderGramAnswerZone();
-
-  const resultEl = document.getElementById("gram-result");
-  resultEl.className = "gram-result";
-  resultEl.textContent = "";
-
-  const nextBtn = document.getElementById("gram-btn-next");
-  const checkBtn = document.getElementById("gram-btn-check");
-  if (nextBtn) nextBtn.style.display = "none";
-  if (checkBtn) {
-    checkBtn.style.display = "";
-    checkBtn.disabled = false;
-  }
-
-  // Update state tersimpan juga
-  _gramSaveState(gramIdx);
 }
 
 /* ── Check Answer ── */
@@ -500,6 +462,17 @@ async function showGramDone() {
     await upsertScore("grammar", currentGramPattern.slug, scoreVal);
     if (_gramSetsCache) renderGrammarList();
   }
+}
+
+/* ── Confirm Restart (dengan modal konfirmasi) ── */
+function confirmGramRestart() {
+  document.getElementById("retry-confirm-desc").textContent =
+    "Soal akan diacak ulang dan skor latihan ini akan direset.";
+  document.getElementById("retry-confirm-btn").onclick = () => {
+    closeRetryConfirm();
+    gramRestart();
+  };
+  document.getElementById("retry-confirm-modal").classList.add("active");
 }
 
 /* ── Restart ── */
