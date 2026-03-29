@@ -114,7 +114,6 @@ async function startCerita(key) {
 
   // Loading state
   document.getElementById("cerita-title").textContent = "Memuat...";
-  document.getElementById("cerita-sub").textContent = "";
   document.getElementById("cerita-body").innerHTML =
     '<div style="text-align:center;padding:60px 0;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat cerita...</div>';
   document.getElementById("cerita-progress-fill").style.width = "0%";
@@ -138,11 +137,6 @@ async function startCerita(key) {
   }
 
   document.getElementById("cerita-title").textContent = currentCeritaData.title;
-  document.getElementById("cerita-sub").textContent =
-    currentCeritaData.badge +
-    " · " +
-    currentCeritaData.paragraphs.length +
-    " paragraf";
   if (currentCeritaData.title_zh) {
     document.getElementById("cerita-title-zh").textContent =
       currentCeritaData.title_zh;
@@ -428,6 +422,9 @@ async function updateCeritaDashboard() {
   const fillEl = document.getElementById("mc-cerita-fill");
   if (valEl) valEl.textContent = `${done} / ${total}`;
   if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
+
+  // Perbarui act-list di dashboard jika renderProgList tersedia
+  if (typeof renderProgList === "function") renderProgList();
 }
 
 /* ── Render List Cerita (layer) ────────────────────────────── */
@@ -482,4 +479,24 @@ async function renderCeritaList() {
     const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
     filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
   }
+}
+
+/* ── Helper untuk dashboard renderProgList ─────────────────────
+   Mengembalikan array item progress cerita yang bisa dirender
+   oleh dashboard.js di act-list dengan data-type="cerita".
+   Dipanggil dari renderProgList() setelah _ceritaSetsCache terisi.
+   Format: [{ key, title, title_zh, pct, done }]
+   ─────────────────────────────────────────────────────────── */
+function getCeritaProgItems() {
+  if (!_ceritaSetsCache) return [];
+  return _ceritaSetsCache.map((s) => {
+    const pct = ceritaScores[s.key];
+    return {
+      key: s.key,
+      title: s.title,
+      title_zh: s.title_zh || "",
+      pct: pct ?? 0,
+      done: pct !== undefined && pct >= 95,
+    };
+  });
 }
