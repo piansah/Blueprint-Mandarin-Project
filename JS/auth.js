@@ -21,10 +21,7 @@ async function initAuth() {
       updateAuthUI();
 
       if (event === "SIGNED_IN") {
-        // Hanya navigate ke dash saat login sungguhan dari login-screen.
-        // Jangan paksa navigate jika user sedang di layer/screen lain
-        // (token refresh saat ganti tab kadang re-fire SIGNED_IN).
-        if (!_authInitDone) return; // ditangani oleh getSession() di bawah
+        if (!_authInitDone) return;
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
@@ -32,8 +29,8 @@ async function initAuth() {
         loadKosvok();
         loadScores();
         loadDashboardCounts();
-        loadGrammarScores();
-        loadGrammarCounts();
+        // Sequential: scores dulu baru counts, supaya progress bar tidak flash kosong
+        loadGrammarScores().then(() => loadGrammarCounts());
       } else if (event === "SIGNED_OUT") {
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
@@ -46,8 +43,7 @@ async function initAuth() {
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
-        // Token refresh saat ganti tab → reload scores only, jangan loadGrammarCounts
-        // karena loadGrammarCounts memanggil updateGrammarDashboard saat gramScores masih kosong
+        // Ganti tab / refresh → hanya reload scores, counts sudah ada
         if (currentUser && _authInitDone) {
           loadKosvok();
           loadScores();
@@ -70,7 +66,8 @@ async function initAuth() {
     loadKosvok();
     loadScores();
     loadDashboardCounts();
-    loadGrammarScores();
+    // Sequential: scores dulu baru counts
+    await loadGrammarScores();
     loadGrammarCounts();
   } else {
     showScreen("login-screen");
