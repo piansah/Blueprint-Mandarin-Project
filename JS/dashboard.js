@@ -26,11 +26,13 @@ async function loadScores() {
   Object.keys(quizScores).forEach((k) => delete quizScores[k]);
   Object.keys(kalScores).forEach((k) => delete kalScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+  Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
     if (row.type === "grammar") gramScores[row.key] = row.score;
+    if (row.type === "cerita") ceritaScores[row.key] = row.score;
   });
 
   renderStats();
@@ -146,6 +148,15 @@ async function renderActList() {
       .order("sort_order", { ascending: true });
     if (!error && data) _hanziSetsCache = data;
   }
+  if (!_ceritaSetsCache) {
+    const { data, error } = await supa
+      .from("cerita_sets")
+      .select("key, title, hsk_level")
+      .eq("is_published", true)
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (!error && data) _ceritaSetsCache = data;
+  }
 
   const quizMeta = _quizSetsCache
     ? _quizSetsCache.map((s) => ({
@@ -215,7 +226,13 @@ async function renderActList() {
     cerita: { text: "Cerita", cls: "act-tag-cerita" },
   };
 
-  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta, ...ceritaMeta];
+  const allMeta = [
+    ...quizMeta,
+    ...kalMeta,
+    ...gramMeta,
+    ...hanziMeta,
+    ...ceritaMeta,
+  ];
   const belum = [];
   const selesai = [];
 
@@ -229,8 +246,7 @@ async function renderActList() {
       const saved = lsGet(LS_HAN);
       const st = saved[m.key];
       s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
-    }
-    else if (m.type === "cerita") {
+    } else if (m.type === "cerita") {
       const pct = ceritaScores[m.key];
       s = pct !== undefined && pct >= 95 ? 100 : undefined;
     }
