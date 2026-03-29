@@ -129,43 +129,74 @@ async function renderActList() {
       .order("sort_order", { ascending: true });
     if (!error && data) _kalSetsCache = data;
   }
+  if (!_gramSetsCache) {
+    const { data, error } = await supa
+      .from("grammar_patterns")
+      .select("id, title, slug, hsk_level")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (!error && data) _gramSetsCache = data;
+  }
+  if (!_hanziSetsCache) {
+    const { data, error } = await supa
+      .from("hanzi_sets")
+      .select("key, title, hsk_level")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (!error && data) _hanziSetsCache = data;
+  }
 
   const quizMeta = _quizSetsCache
-    ? _quizSetsCache.map((s) => ({ key: s.key, label: s.title, type: "quiz" }))
-    : QUIZ_KEYS.map((key) => ({ key, label: `Quiz ${key}`, type: "quiz" }));
+    ? _quizSetsCache.map((s) => ({ key: s.key, label: s.title, type: "quiz", hsk: `hsk${s.hsk_level||1}` }))
+    : QUIZ_KEYS.map((key) => ({ key, label: `Quiz ${key}`, type: "quiz", hsk: "hsk1" }));
 
   const kalMeta = _kalSetsCache
-    ? _kalSetsCache.map((s) => ({ key: s.key, label: s.title, type: "kal" }))
-    : KALIMAT_KEYS.map((key) => ({
-        key,
-        label: `Latihan Kalimat — ${key}`,
-        type: "kal",
-      }));
+    ? _kalSetsCache.map((s) => ({ key: s.key, label: s.title, type: "kal", hsk: `hsk${s.hsk_level||1}` }))
+    : KALIMAT_KEYS.map((key) => ({ key, label: `Latihan Kalimat — ${key}`, type: "kal", hsk: "hsk1" }));
 
-  const allMeta = [...quizMeta, ...kalMeta];
+  const gramMeta = _gramSetsCache
+    ? _gramSetsCache.map((s) => ({ key: s.slug, label: s.title, type: "grammar", hsk: `hsk${s.hsk_level||1}` }))
+    : [];
+
+  const hanziMeta = _hanziSetsCache
+    ? _hanziSetsCache.map((s) => ({ key: s.key, label: s.title, type: "hanzi", hsk: `hsk${s.hsk_level||1}` }))
+    : HANZI_KEYS.map((key) => ({ key, label: `Hanzi ${key}`, type: "hanzi", hsk: "hsk1" }));
+
+  const TYPE_LABEL = {
+    quiz:    { text: "Quiz",    color: "var(--t1)", bg: "rgba(192,57,43,.12)" },
+    kal:     { text: "Kalimat", color: "var(--t2)", bg: "rgba(26,122,74,.15)" },
+    grammar: { text: "Pola",    color: "var(--t4)", bg: "rgba(96,165,250,.12)" },
+    hanzi:   { text: "Hanzi",   color: "var(--gold)", bg: "rgba(232,201,109,.1)" },
+  };
+
+  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta];
   const belum = [];
   const selesai = [];
 
   allMeta.forEach((m) => {
-    const scores = m.type === "quiz" ? quizScores : kalScores;
-    const s = scores[m.key];
-    const scoreColor =
-      s !== undefined
-        ? s >= 80
-          ? "#4ade80"
-          : s >= 60
-            ? "var(--gold)"
-            : "#f87171"
-        : "";
-    const badge =
-      s !== undefined
-        ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}/100</span>`
-        : "";
-    const typeTag =
-      m.type === "kal"
-        ? `<span style="font-size:9px;color:var(--t2);background:rgba(26,122,74,.15);padding:1px 6px;border-radius:4px;margin-right:6px;">Kalimat</span>`
-        : `<span style="font-size:9px;color:var(--t1);background:rgba(192,57,43,.12);padding:1px 6px;border-radius:4px;margin-right:6px;">Quiz</span>`;
-    const item = `<div class="act-item"><div class="act-dot"></div><div class="act-name">${typeTag}${m.label}</div>${badge}</div>`;
+    let s;
+    if      (m.type === "quiz")    s = quizScores[m.key];
+    else if (m.type === "kal")     s = kalScores[m.key];
+    else if (m.type === "grammar") s = gramScores[m.key];
+    else if (m.type === "hanzi") {
+      // hanzi done jika 100/100 dari localStorage
+      const saved = lsGet(LS_HAN);
+      const st = saved[m.key];
+      s = (st && st.filter(v => v >= 2).length >= 100) ? 100 : undefined;
+    }
+
+    const tl = TYPE_LABEL[m.type];
+    const typeTag = `<span style="font-size:9px;color:${tl.color};background:${tl.bg};padding:1px 6px;border-radius:4px;margin-right:6px;">${tl.text}</span>`;
+
+    const scoreColor = s !== undefined
+      ? (s >= 80 ? "#4ade80" : s >= 60 ? "var(--gold)" : "#f87171")
+      : "";
+    const unit = m.type === "grammar" ? "%" : "/100";
+    const badge = s !== undefined
+      ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
+      : "";
+
+    const item = `<div class="act-item" data-type="${m.type}" data-hsk="${m.hsk}"><div class="act-dot"></div><div class="act-name">${typeTag}${m.label}</div>${badge}</div>`;
     if (s !== undefined) selesai.push(item);
     else belum.push(item);
   });
@@ -181,6 +212,35 @@ async function renderActList() {
   const tabS = document.getElementById("prog-tab-selesai");
   if (tabB) tabB.textContent = `Belum (${belum.length})`;
   if (tabS) tabS.textContent = `Selesai (${selesai.length})`;
+
+  // Re-apply active filters after re-render
+  _applyProgFilters();
+}
+
+/* ── Filter State ── */
+let _progTypeFilter = "all";
+let _progHSKFilter  = "all";
+
+function filterProgType(el) {
+  document.querySelectorAll(".prog-type-pill").forEach(p => p.classList.remove("active"));
+  el.classList.add("active");
+  _progTypeFilter = el.dataset.type;
+  _applyProgFilters();
+}
+
+function filterProgHSK(el) {
+  document.querySelectorAll(".prog-hsk-btn").forEach(p => p.classList.remove("active"));
+  el.classList.add("active");
+  _progHSKFilter = el.dataset.hsk;
+  _applyProgFilters();
+}
+
+function _applyProgFilters() {
+  document.querySelectorAll(".act-item[data-type]").forEach(item => {
+    const typeOk = _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
+    const hskOk  = _progHSKFilter  === "all" || item.dataset.hsk  === _progHSKFilter;
+    item.style.display = (typeOk && hskOk) ? "" : "none";
+  });
 }
 
 /* ── Switch Progress Tab ── */

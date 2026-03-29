@@ -245,6 +245,71 @@
 
         <div class="recent">
           <div class="recent-title" id="recent-title">Progress</div>
+
+          <!-- Filter Bar: Tipe + HSK toggle -->
+          <div class="prog-filter-bar">
+            <div class="prog-type-pills">
+              <button
+                class="prog-type-pill active"
+                data-type="all"
+                onclick="filterProgType(this)"
+              >
+                Semua
+              </button>
+              <button
+                class="prog-type-pill"
+                data-type="quiz"
+                onclick="filterProgType(this)"
+              >
+                Quiz
+              </button>
+              <button
+                class="prog-type-pill"
+                data-type="kal"
+                onclick="filterProgType(this)"
+              >
+                Kalimat
+              </button>
+              <button
+                class="prog-type-pill"
+                data-type="grammar"
+                onclick="filterProgType(this)"
+              >
+                Pola
+              </button>
+              <button
+                class="prog-type-pill"
+                data-type="hanzi"
+                onclick="filterProgType(this)"
+              >
+                Hanzi
+              </button>
+            </div>
+            <div class="prog-hsk-toggle">
+              <button
+                class="prog-hsk-btn active"
+                data-hsk="all"
+                onclick="filterProgHSK(this)"
+              >
+                All
+              </button>
+              <button
+                class="prog-hsk-btn"
+                data-hsk="hsk1"
+                onclick="filterProgHSK(this)"
+              >
+                HSK1
+              </button>
+              <button
+                class="prog-hsk-btn"
+                data-hsk="hsk2"
+                onclick="filterProgHSK(this)"
+              >
+                HSK2
+              </button>
+            </div>
+          </div>
+
           <div class="prog-toggle">
             <div
               class="prog-tab active"
@@ -1132,16 +1197,9 @@
           <!-- Counter -->
           <div class="gram-counter">
             <span class="gram-counter-txt" id="gram-soal-label"
-              >Soal 1 dari 5</span
+              >Soal 1 dari 5 — susun kata</span
             >
-            <button
-              class="gram-counter-reset"
-              id="gram-counter-reset"
-              onclick="confirmGramRestart()"
-              title="Ulangi dari awal"
-            >
-              ↺
-            </button>
+            <span class="gram-counter-num" id="gram-counter-num">1 / 5</span>
           </div>
 
           <!-- Soal Wrap -->

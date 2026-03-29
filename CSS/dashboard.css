@@ -516,6 +516,72 @@ body.light .act-item {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
+/* ── Progress Filter Bar ── */
+.prog-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.prog-type-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.prog-type-pill {
+  background: none;
+  border: 1px solid var(--bdr);
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.prog-type-pill:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.prog-type-pill.active {
+  background: var(--gold);
+  color: #000;
+  border-color: var(--gold);
+}
+.prog-hsk-toggle {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  padding: 2px;
+}
+.prog-hsk-btn {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.prog-hsk-btn:hover {
+  color: var(--txt);
+}
+.prog-hsk-btn.active {
+  background: var(--sur);
+  color: var(--gold);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .dash-header {
