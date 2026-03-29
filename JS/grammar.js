@@ -16,6 +16,23 @@ let _gramSetsCache = null;
 let _gramTotalCount = null; // cache total count dari DB
 const gramScores = {};
 
+const LS_GRAM_STATE = "hsk_gram_state";
+
+/* ── Simpan seluruh sesi ke localStorage ── */
+function _gramSaveLs() {
+  if (!currentGramPattern) return;
+  const key = currentGramPattern.slug;
+  const saved = lsGet(LS_GRAM_STATE);
+  saved[key] = {
+    gramQuestions,
+    gramStates,
+    gramIdx,
+    gramCorrect,
+    gramWrong,
+  };
+  lsSet(LS_GRAM_STATE, saved);
+}
+
 /* ── Simpan state soal saat ini ── */
 function _gramSaveState(idx) {
   gramStates[idx] = {
@@ -205,6 +222,22 @@ async function startGrammar(patternId, slug) {
     document.getElementById("gram-sub").textContent =
       `${gramQuestions.length} soal susun kata`;
 
+    // Cek localStorage — restore jika ada sesi yang tersimpan
+    const _lsSaved = lsGet(LS_GRAM_STATE);
+    const _lsState = _lsSaved[slug];
+    const _isValidSave =
+      _lsState &&
+      _lsState.gramQuestions &&
+      _lsState.gramQuestions.length === gramQuestions.length;
+
+    if (_isValidSave) {
+      gramQuestions = _lsState.gramQuestions;
+      gramStates = _lsState.gramStates || [];
+      gramIdx = _lsState.gramIdx || 0;
+      gramCorrect = _lsState.gramCorrect || 0;
+      gramWrong = _lsState.gramWrong || 0;
+    }
+
     renderGramTheory();
     if (soalWrap) soalWrap.style.display = "";
     renderGramSoal();
@@ -270,14 +303,19 @@ function renderGramSoal(restoredWords) {
   const total = gramQuestions.length;
 
   const pinyin = q.pinyin_word || [];
-  const rawWords =
-    restoredWords ||
-    shuffle(q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })));
+  // Jika belum ada shuffled words tersimpan di question, buat dan simpan sekarang
+  if (!q._shuffledWords) {
+    q._shuffledWords = shuffle(
+      q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })),
+    );
+  }
+  const rawWords = restoredWords || q._shuffledWords;
 
   if (!restoredWords) {
     gramAnswer = [];
     gramChipUsed = new Array(rawWords.length).fill(false);
     gramChecked = false;
+    _gramSaveLs(); // simpan urutan kata yang sudah di-shuffle
   }
 
   const progress = (gramIdx / total) * 100;
@@ -461,6 +499,7 @@ function gramCheck() {
   }
 
   _gramSaveState(gramIdx);
+  _gramSaveLs();
 }
 
 /* ── Validate Answer ── */
@@ -478,6 +517,7 @@ function gramPrev() {
   if (gramIdx <= 0) return;
   _gramSaveState(gramIdx);
   gramIdx--;
+  _gramSaveLs();
   const s = gramStates[gramIdx];
   if (s) {
     _gramRestoreState(gramIdx);
@@ -492,6 +532,7 @@ function gramPrev() {
 function gramNext() {
   _gramSaveState(gramIdx);
   gramIdx++;
+  _gramSaveLs();
   if (gramIdx >= gramQuestions.length) {
     showGramDone();
   } else {
@@ -532,6 +573,12 @@ async function showGramDone() {
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
   }
+  // Hapus sesi dari localStorage — sudah selesai
+  if (currentGramPattern) {
+    const _lsDone = lsGet(LS_GRAM_STATE);
+    delete _lsDone[currentGramPattern.slug];
+    lsSet(LS_GRAM_STATE, _lsDone);
+  }
 }
 
 /* ── Confirm Restart ── */
@@ -555,6 +602,10 @@ function confirmGramRestart() {
 /* ── Restart ── */
 function gramRestart() {
   if (!currentGramPattern) return;
+  // Hapus sesi tersimpan supaya mulai segar
+  const _lsR = lsGet(LS_GRAM_STATE);
+  delete _lsR[currentGramPattern.slug];
+  lsSet(LS_GRAM_STATE, _lsR);
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
 }
 

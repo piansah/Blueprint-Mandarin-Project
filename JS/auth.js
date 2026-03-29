@@ -190,6 +190,7 @@ async function doLogout() {
   _hanziSetsCache = null;
   _gramSetsCache = null;
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+  lsSet(LS_GRAM_STATE, {});
   closeAuthModal();
   showScreen("login-screen");
 }
