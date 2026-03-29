@@ -151,7 +151,7 @@ async function renderActList() {
   if (!_ceritaSetsCache) {
     const { data, error } = await supa
       .from("cerita_sets")
-      .select("key, title, hsk_level")
+      .select("key, title, title_zh, description, badge, hsk_level, total_chars, sort_order")
       .eq("is_published", true)
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
