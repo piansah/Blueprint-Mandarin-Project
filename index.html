@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="CSS/flashcard.css" />
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
+    <link rel="stylesheet" href="CSS/cerita.css" />
   </head>
   <body>
     <!-- LOGIN SCREEN -->
@@ -236,6 +237,33 @@
                   class="mc-prog-fill"
                   id="mc-kal-fill"
                   style="background: var(--t4)"
+                ></div>
+              </div>
+            </div>
+            <div class="mc-arrow">→</div>
+          </div>
+
+          <!-- MENU CARD: BACA CERITA -->
+          <div
+            class="menu-card mc-cerita"
+            onclick="openLayer('layer-cerita'); renderCeritaList();"
+          >
+            <div class="mc-icon">📖</div>
+            <div class="mc-title">Baca Cerita</div>
+            <div class="mc-sub">
+              Teks Hanzi tanpa pinyin · Tap kata · Auto-scroll
+            </div>
+            <div class="mc-count" id="mc-cerita-count">memuat...</div>
+            <div class="mc-prog-wrap">
+              <div class="mc-prog-top">
+                <span>Selesai</span
+                ><span class="mc-prog-val" id="mc-cerita-val">0 / —</span>
+              </div>
+              <div class="mc-prog-bar">
+                <div
+                  class="mc-prog-fill"
+                  id="mc-cerita-fill"
+                  style="background: #7c3aed; width: 0%"
                 ></div>
               </div>
             </div>
@@ -670,6 +698,33 @@
                 font-size: 13px;
               "
             >
+              <span class="spinner"></span>Memuat...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAYER: BACA CERITA -->
+    <div class="layer" id="layer-cerita">
+      <div class="layer-hd">
+        <div class="btn-back" onclick="closeLayer('layer-cerita')">←</div>
+        <div>
+          <div class="layer-title">📖 Baca Cerita</div>
+          <div class="layer-sub">Teks Hanzi · Tap kata untuk pinyin &amp; arti</div>
+        </div>
+      </div>
+      <div class="hsk-filter-wrap" id="hsk-filter-cerita">
+        <span class="hsk-pill active" onclick="filterHSK('cerita','all',this)">Semua</span>
+        <span class="hsk-pill" onclick="filterHSK('cerita','hsk1',this)">HSK 1</span>
+        <span class="hsk-pill" onclick="filterHSK('cerita','hsk2',this)">HSK 2</span>
+        <span class="hsk-pill disabled">HSK 3</span>
+        <span class="hsk-pill disabled">HSK 4</span>
+      </div>
+      <div class="layer-body">
+        <div class="layer-sec">
+          <div class="content-grid" id="cerita-list-grid">
+            <div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;">
               <span class="spinner"></span>Memuat...
             </div>
           </div>
@@ -1234,6 +1289,60 @@
       </div>
     </div>
 
+    <!-- CERITA SCREEN (Reading Mode) -->
+    <div id="cerita-screen" class="screen">
+      <div class="cerita-topbar">
+        <div class="cerita-hd-left">
+          <div class="btn-back" onclick="closeCerita()">←</div>
+          <div>
+            <div class="cerita-title" id="cerita-title">Memuat...</div>
+            <div class="cerita-sub" id="cerita-sub"></div>
+            <div class="cerita-title-zh" id="cerita-title-zh" style="display:none;"></div>
+          </div>
+        </div>
+        <div class="cerita-controls">
+          <div class="cerita-ctrl-group">
+            <span class="cerita-ctrl-label">Font</span>
+            <button class="cerita-btn" onclick="changeCeritaFont(-2)">A−</button>
+            <span id="cerita-font-label" class="cerita-ctrl-val">22px</span>
+            <button class="cerita-btn" onclick="changeCeritaFont(2)">A+</button>
+          </div>
+          <button class="cerita-play-btn" onclick="toggleCeritaScroll()">
+            <span id="cerita-play-icon">▶</span>
+            <span id="cerita-play-label">Auto-scroll</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cerita-progress-bar">
+        <div class="cerita-progress-fill" id="cerita-progress-fill" style="width:0%;"></div>
+      </div>
+
+      <div
+        class="cerita-scroll-container"
+        id="cerita-scroll-container"
+        onscroll="updateCeritaProgress()"
+      >
+        <div class="cerita-chapter-label">Cerita · Teks Hanzi</div>
+        <div class="cerita-body" id="cerita-body"></div>
+      </div>
+
+      <div class="cerita-bottombar">
+        <span class="cerita-progress-label" id="cerita-progress-label">Progres: 0%</span>
+        <div class="cerita-speed-group">
+          <span class="cerita-ctrl-label">Kecepatan</span>
+          <button class="cerita-btn" onclick="changeCeritaSpeed(-0.5)">−</button>
+          <span id="cerita-speed-val" class="cerita-ctrl-val">1×</span>
+          <button class="cerita-btn" onclick="changeCeritaSpeed(0.5)">+</button>
+        </div>
+      </div>
+
+      <div class="cerita-legend">
+        <span class="cerita-hl-badge">词</span>
+        <span class="cerita-legend-text">Ketuk kata untuk lihat pinyin &amp; arti</span>
+      </div>
+    </div>
+
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -1446,6 +1555,7 @@
     <script src="JS/flashcard.js"></script>
     <script src="JS/kosakata.js"></script>
     <script src="JS/grammar.js"></script>
+    <script src="JS/cerita.js"></script>
     <script src="JS/auth.js"></script>
     <script>
       /* ── Theme Toggle ── */

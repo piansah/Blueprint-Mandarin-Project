@@ -147,26 +147,61 @@ async function renderActList() {
   }
 
   const quizMeta = _quizSetsCache
-    ? _quizSetsCache.map((s) => ({ key: s.key, label: s.title, type: "quiz", hsk: `hsk${s.hsk_level||1}` }))
-    : QUIZ_KEYS.map((key) => ({ key, label: `Quiz ${key}`, type: "quiz", hsk: "hsk1" }));
+    ? _quizSetsCache.map((s) => ({
+        key: s.key,
+        label: s.title,
+        type: "quiz",
+        hsk: `hsk${s.hsk_level || 1}`,
+      }))
+    : QUIZ_KEYS.map((key) => ({
+        key,
+        label: `Quiz ${key}`,
+        type: "quiz",
+        hsk: "hsk1",
+      }));
 
   const kalMeta = _kalSetsCache
-    ? _kalSetsCache.map((s) => ({ key: s.key, label: s.title, type: "kal", hsk: `hsk${s.hsk_level||1}` }))
-    : KALIMAT_KEYS.map((key) => ({ key, label: `Latihan Kalimat — ${key}`, type: "kal", hsk: "hsk1" }));
+    ? _kalSetsCache.map((s) => ({
+        key: s.key,
+        label: s.title,
+        type: "kal",
+        hsk: `hsk${s.hsk_level || 1}`,
+      }))
+    : KALIMAT_KEYS.map((key) => ({
+        key,
+        label: `Latihan Kalimat — ${key}`,
+        type: "kal",
+        hsk: "hsk1",
+      }));
 
   const gramMeta = _gramSetsCache
-    ? _gramSetsCache.map((s) => ({ key: s.slug, label: s.title, type: "grammar", hsk: `hsk${s.hsk_level||1}` }))
+    ? _gramSetsCache.map((s) => ({
+        key: s.slug,
+        label: s.title,
+        type: "grammar",
+        hsk: `hsk${s.hsk_level || 1}`,
+      }))
     : [];
 
   const hanziMeta = _hanziSetsCache
-    ? _hanziSetsCache.map((s) => ({ key: s.key, label: s.title, type: "hanzi", hsk: `hsk${s.hsk_level||1}` }))
-    : HANZI_KEYS.map((key) => ({ key, label: `Hanzi ${key}`, type: "hanzi", hsk: "hsk1" }));
+    ? _hanziSetsCache.map((s) => ({
+        key: s.key,
+        label: s.title,
+        type: "hanzi",
+        hsk: `hsk${s.hsk_level || 1}`,
+      }))
+    : HANZI_KEYS.map((key) => ({
+        key,
+        label: `Hanzi ${key}`,
+        type: "hanzi",
+        hsk: "hsk1",
+      }));
 
   const TYPE_LABEL = {
-    quiz:    { text: "Quiz",    cls: "act-tag-quiz" },
-    kal:     { text: "Kalimat", cls: "act-tag-kal" },
-    grammar: { text: "Pola",    cls: "act-tag-grammar" },
-    hanzi:   { text: "Hanzi",   cls: "act-tag-hanzi" },
+    quiz: { text: "Quiz", cls: "act-tag-quiz" },
+    kal: { text: "Kalimat", cls: "act-tag-kal" },
+    grammar: { text: "Pola", cls: "act-tag-grammar" },
+    hanzi: { text: "Hanzi", cls: "act-tag-hanzi" },
   };
 
   const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta];
@@ -175,26 +210,32 @@ async function renderActList() {
 
   allMeta.forEach((m) => {
     let s;
-    if      (m.type === "quiz")    s = quizScores[m.key];
-    else if (m.type === "kal")     s = kalScores[m.key];
+    if (m.type === "quiz") s = quizScores[m.key];
+    else if (m.type === "kal") s = kalScores[m.key];
     else if (m.type === "grammar") s = gramScores[m.key];
     else if (m.type === "hanzi") {
       // hanzi done jika 100/100 dari localStorage
       const saved = lsGet(LS_HAN);
       const st = saved[m.key];
-      s = (st && st.filter(v => v >= 2).length >= 100) ? 100 : undefined;
+      s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
     }
 
     const tl = TYPE_LABEL[m.type];
     const typeTag = `<span class="act-tag ${tl.cls}">${tl.text}</span>`;
 
-    const scoreColor = s !== undefined
-      ? (s >= 80 ? "#4ade80" : s >= 60 ? "var(--gold)" : "#f87171")
-      : "";
+    const scoreColor =
+      s !== undefined
+        ? s >= 80
+          ? "#4ade80"
+          : s >= 60
+            ? "var(--gold)"
+            : "#f87171"
+        : "";
     const unit = m.type === "grammar" ? "%" : "/100";
-    const badge = s !== undefined
-      ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
-      : "";
+    const badge =
+      s !== undefined
+        ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
+        : "";
 
     const item = `<div class="act-item" data-type="${m.type}" data-hsk="${m.hsk}"><div class="act-dot"></div><div class="act-name">${typeTag}${m.label}</div>${badge}</div>`;
     if (s !== undefined) selesai.push(item);
@@ -221,24 +262,28 @@ async function renderActList() {
 let _progTypeFilter = "all";
 
 function filterProgType(el) {
-  document.querySelectorAll(".prog-type-pill").forEach(p => p.classList.remove("active"));
+  document
+    .querySelectorAll(".prog-type-pill")
+    .forEach((p) => p.classList.remove("active"));
   el.classList.add("active");
   _progTypeFilter = el.dataset.type;
   _applyProgFilters();
 }
 
 function _applyProgFilters() {
-  const belumEl   = document.getElementById("act-list-belum");
+  const belumEl = document.getElementById("act-list-belum");
   const selesaiEl = document.getElementById("act-list-selesai");
   const tabB = document.getElementById("prog-tab-belum");
   const tabS = document.getElementById("prog-tab-selesai");
 
-  let belumCount = 0, selesaiCount = 0;
+  let belumCount = 0,
+    selesaiCount = 0;
 
-  [belumEl, selesaiEl].forEach(list => {
+  [belumEl, selesaiEl].forEach((list) => {
     if (!list) return;
-    list.querySelectorAll(".act-item[data-type]").forEach(item => {
-      const visible = _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
+    list.querySelectorAll(".act-item[data-type]").forEach((item) => {
+      const visible =
+        _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
       item.style.display = visible ? "" : "none";
       if (visible) {
         if (list.id === "act-list-belum") belumCount++;
@@ -345,6 +390,14 @@ async function loadDashboardCounts() {
   const hanziEl = document.getElementById("mc-hanzi-count");
   if (hanziEl && hanziCount !== null)
     hanziEl.textContent = `${hanziCount} Set tersedia`;
+
+  const { count: ceritaCount } = await supa
+    .from("cerita_sets")
+    .select("id", { count: "exact", head: true })
+    .eq("is_published", true);
+  const ceritaEl = document.getElementById("mc-cerita-count");
+  if (ceritaEl && ceritaCount !== null)
+    ceritaEl.textContent = `${ceritaCount} Cerita tersedia`;
 
   const userId = currentUser?.id;
   let setsQuery = supa

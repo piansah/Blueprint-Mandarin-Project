@@ -79,6 +79,7 @@ function openLayer(id) {
   if (id === "layer-hanzi") renderHanziList();
   if (id === "layer-kos") renderKosDeckGrid();
   if (id === "layer-grammar") renderGrammarList();
+  if (id === "layer-cerita") renderCeritaList();
   _navStack.push({ type: "layer", id });
   _pushAppHistory();
   setFabVisible(false);
