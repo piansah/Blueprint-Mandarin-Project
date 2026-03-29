@@ -226,13 +226,7 @@ async function renderActList() {
     cerita: { text: "Cerita", cls: "act-tag-cerita" },
   };
 
-  const allMeta = [
-    ...quizMeta,
-    ...kalMeta,
-    ...gramMeta,
-    ...hanziMeta,
-    ...ceritaMeta,
-  ];
+  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta, ...ceritaMeta];
   const belum = [];
   const selesai = [];
 
@@ -246,7 +240,8 @@ async function renderActList() {
       const saved = lsGet(LS_HAN);
       const st = saved[m.key];
       s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
-    } else if (m.type === "cerita") {
+    }
+    else if (m.type === "cerita") {
       const pct = ceritaScores[m.key];
       s = pct !== undefined && pct >= 95 ? 100 : undefined;
     }
@@ -475,6 +470,7 @@ function filterHSK(type, level, pillEl) {
     kalimat: "layer-kalimat",
     hanzi: "layer-hanzi",
     grammar: "layer-grammar",
+    cerita: "layer-cerita",
   };
   const layer = document.getElementById(layerMap[type]);
   if (!layer) return;

@@ -40,7 +40,9 @@ async function initAuth() {
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
         Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+        Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
         _gramSetsCache = null;
+        _ceritaSetsCache = null;
         void renderActList();
         updateDailyProgress();
         renderStats();
@@ -199,7 +201,9 @@ async function doLogout() {
   _kalSetsCache = null;
   _hanziSetsCache = null;
   _gramSetsCache = null;
+  _ceritaSetsCache = null;
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+  Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   lsSet(LS_GRAM_STATE, {});
 
   // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen
