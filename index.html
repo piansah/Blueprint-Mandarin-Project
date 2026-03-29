@@ -168,7 +168,7 @@
                 <div
                   class="mc-prog-fill"
                   id="mc-grammar-fill"
-                  style="background: var(--t2); width: 0%"
+                  style="width: 0%"
                 ></div>
               </div>
             </div>
@@ -189,7 +189,7 @@
                 <div
                   class="mc-prog-fill"
                   id="mc-quiz-fill"
-                  style="background: var(--t1)"
+                  style="width: 0%"
                 ></div>
               </div>
             </div>
@@ -212,7 +212,7 @@
                 <div
                   class="mc-prog-fill"
                   id="mc-hanzi-fill"
-                  style="background: var(--t2)"
+                  style="width: 0%"
                 ></div>
               </div>
             </div>
@@ -236,7 +236,7 @@
                 <div
                   class="mc-prog-fill"
                   id="mc-kal-fill"
-                  style="background: var(--t4)"
+                  style="width: 0%"
                 ></div>
               </div>
             </div>
@@ -266,7 +266,7 @@
                 <div
                   class="mc-prog-fill"
                   id="mc-cerita-fill"
-                  style="background: #7c3aed; width: 0%"
+                  style="width: 0%"
                 ></div>
               </div>
             </div>
@@ -280,9 +280,15 @@
           <!-- Filter Bar: Tipe + HSK toggle -->
           <div class="prog-filter-bar">
             <div class="prog-type-pills">
-              <!-- <button class="prog-type-pill active" data-type="all" onclick="filterProgType(this)">Semua</button> -->
               <button
                 class="prog-type-pill active"
+                data-type="all"
+                onclick="filterProgType(this)"
+              >
+                Semua
+              </button>
+              <button
+                class="prog-type-pill"
                 data-type="quiz"
                 onclick="filterProgType(this)"
               >
