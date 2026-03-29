@@ -83,7 +83,7 @@ async function _gramLoadSession(slug) {
     .select("state")
     .eq("user_id", currentUser.id)
     .eq("slug", slug)
-    .single();
+    .maybeSingle();
   if (error || !data) return null;
   return data.state || null;
 }
