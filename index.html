@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="CSS/kalimat.css" />
     <link rel="stylesheet" href="CSS/flashcard.css" />
     <link rel="stylesheet" href="CSS/auth.css" />
+    <link rel="stylesheet" href="CSS/grammar.css" />
   </head>
   <body>
     <!-- LOGIN SCREEN -->
@@ -1067,30 +1068,39 @@
 
     <!-- GRAMMAR / POLA KALIMAT SCREEN -->
     <div id="grammar-screen" class="screen">
-      <div class="quiz-hd">
-        <div class="quiz-hd-left">
+      <!-- Header -->
+      <div class="gram-hd">
+        <div>
           <h1 id="gram-title">Pola Kalimat</h1>
           <p id="gram-sub"></p>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px">
-          <div class="score-badge">
-            <div class="score-num" id="gram-score-n">0</div>
-            <div class="score-lbl">dari <span id="gram-score-l">0</span></div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+            flex-shrink: 0;
+          "
+        >
+          <div class="gram-score">
+            <div class="n" id="gram-score-n">0</div>
+            <div class="l">dari <span id="gram-score-l">0</span></div>
           </div>
           <div class="btn-back" onclick="closeGrammar()">←</div>
         </div>
-        <div
-          class="prog-bar"
-          style="position: absolute; bottom: 0; left: 0; right: 0"
-        >
-          <div class="prog-fill" id="gram-prog-fill"></div>
-        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="gram-prog">
+        <div class="gram-prog-fill" id="gram-prog-fill"></div>
       </div>
 
       <div style="flex: 1; overflow-y: auto">
-        <div class="quiz-wrap">
+        <div class="gram-wrap">
           <!-- Theory Card -->
-          <div class="gram-theory-card">
+          <div class="gram-theory">
+            <div class="gram-theory-label">Teori pola</div>
             <div class="gram-theory-title" id="gram-theory-title"></div>
             <div class="gram-theory-body" id="gram-theory-body"></div>
             <button
@@ -1101,75 +1111,72 @@
               Lihat contoh ▾
             </button>
             <div class="gram-theory-ex" id="gram-theory-ex">
-              <div id="gram-ex-list"></div>
+              <div class="gram-ex-list" id="gram-ex-list"></div>
             </div>
           </div>
 
           <!-- Counter -->
-          <div
-            style="
-              text-align: center;
-              font-size: 12px;
-              color: var(--dim);
-              margin-bottom: 12px;
-            "
-          >
-            <span id="gram-counter-num">1 / 5</span>
+          <div class="gram-counter">
+            <span class="gram-counter-txt" id="gram-soal-label"
+              >Soal 1 dari 5 — susun kata</span
+            >
+            <span class="gram-counter-num" id="gram-counter-num">1 / 5</span>
           </div>
 
           <!-- Soal Wrap -->
           <div id="gram-soal-wrap">
-            <div class="gram-soal-label" id="gram-soal-label">
-              Soal 1 dari 5 — susun kata
+            <div class="gram-soal">
+              <div class="gram-soal-instr">
+                Susun menjadi kalimat yang benar
+              </div>
+              <div class="gram-soal-target" id="gram-soal-target"></div>
+
+              <!-- Answer Zone -->
+              <div class="gram-answer-zone" id="gram-answer-zone">
+                <span class="gram-answer-placeholder"
+                  >Ketuk kata di bawah untuk menyusun...</span
+                >
+              </div>
+
+              <!-- Word Bank -->
+              <div class="gram-word-bank" id="gram-word-bank"></div>
+
+              <!-- Result -->
+              <div class="gram-result" id="gram-result"></div>
+
+              <!-- Action Buttons -->
+              <div class="gram-actions">
+                <button
+                  class="gram-btn-reset"
+                  id="gram-btn-reset"
+                  onclick="gramReset()"
+                >
+                  ↺
+                </button>
+                <button
+                  class="gram-btn-check"
+                  id="gram-btn-check"
+                  onclick="gramCheck()"
+                >
+                  ✓ Cek Jawaban
+                </button>
+              </div>
             </div>
-            <div class="gram-soal-target" id="gram-soal-target"></div>
 
-            <!-- Answer Zone -->
-            <div class="gram-answer-zone" id="gram-answer-zone">
-              <span class="gram-answer-placeholder"
-                >Ketuk kata di bawah untuk menyusun...</span
-              >
-            </div>
-
-            <!-- Word Bank -->
-            <div class="gram-word-bank" id="gram-word-bank"></div>
-
-            <!-- Result -->
-            <div class="gram-result" id="gram-result"></div>
-
-            <!-- Action Buttons -->
-            <div
-              style="
-                display: flex;
-                gap: 10px;
-                justify-content: center;
-                margin-top: 16px;
-              "
-            >
+            <!-- Nav Row -->
+            <div class="gram-nav">
               <button
-                class="btn-retry"
-                onclick="gramReset()"
-                style="font-size: 13px; padding: 10px 20px"
+                class="gram-btn-nav"
+                id="gram-btn-prev"
+                onclick="gramPrev()"
               >
-                🔄 Reset
+                ← Sebelumnya
               </button>
               <button
-                class="btn-submit"
-                id="gram-btn-check"
-                onclick="gramCheck()"
-                style="flex: 1; max-width: 200px"
-              >
-                ✓ Cek Jawaban
-              </button>
-            </div>
-            <div
-              style="display: flex; justify-content: center; margin-top: 10px"
-            >
-              <button
-                class="btn-submit"
+                class="gram-btn-nav primary"
                 id="gram-btn-next"
                 onclick="gramNext()"
-                style="display: none; max-width: 200px; width: 100%"
+                style="display: none"
               >
                 Lanjut →
               </button>
@@ -1178,49 +1185,28 @@
 
           <!-- Done Screen -->
           <div class="gram-done" id="gram-done">
-            <div style="font-size: 48px; margin-bottom: 8px">🎉</div>
-            <div
-              style="
-                font-size: 22px;
-                font-weight: 700;
-                color: var(--txt);
-                margin-bottom: 4px;
-              "
-              id="gram-done-pct"
-            >
-              0%
-            </div>
-            <div
-              style="font-size: 14px; color: var(--dim); margin-bottom: 20px"
-              id="gram-done-total"
-            >
-              0 dari 5 benar
-            </div>
-            <div
-              class="result-grid"
-              style="max-width: 280px; margin: 0 auto 24px"
-            >
-              <div class="rc rc-ok">
-                <div class="rn" id="gram-done-correct">0</div>
-                <div class="rl">✓ Benar</div>
+            <div class="gram-done-emoji">🎉</div>
+            <div class="gram-done-title" id="gram-done-pct">0%</div>
+            <div class="gram-done-sub" id="gram-done-total">0 dari 5 benar</div>
+            <div class="gram-done-grid">
+              <div class="gram-done-card">
+                <div class="gram-done-n green" id="gram-done-correct">0</div>
+                <div class="gram-done-l">✓ Benar</div>
               </div>
-              <div class="rc rc-bad">
-                <div class="rn" id="gram-done-wrong">0</div>
-                <div class="rl">✗ Salah</div>
+              <div class="gram-done-card">
+                <div class="gram-done-n red" id="gram-done-wrong">0</div>
+                <div class="gram-done-l">✗ Salah</div>
+              </div>
+              <div class="gram-done-card">
+                <div class="gram-done-n" id="gram-done-skipped">0</div>
+                <div class="gram-done-l">— Lewati</div>
               </div>
             </div>
-            <div
-              style="
-                display: flex;
-                gap: 10px;
-                justify-content: center;
-                flex-wrap: wrap;
-              "
-            >
-              <button class="btn-retry" onclick="gramRestart()">
+            <div class="gram-done-btns">
+              <button class="gram-done-btn" onclick="gramRestart()">
                 🔄 Ulangi
               </button>
-              <button class="btn-retry" onclick="closeGrammar()">
+              <button class="gram-done-btn" onclick="closeGrammar()">
                 ← Kembali
               </button>
             </div>
