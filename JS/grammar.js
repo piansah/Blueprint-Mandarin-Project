@@ -13,7 +13,6 @@ let gramCorrect = 0;
 let gramWrong = 0;
 let gramChecked = false;
 let gramStates = [];
-let gramPhase = "theory"; // "theory" | "soal"
 let _gramSetsCache = null;
 let _gramTotalCount = null;
 const gramScores = {};
@@ -204,7 +203,6 @@ async function startGrammar(patternId, slug) {
   gramWrong = 0;
   gramChecked = false;
   gramStates = [];
-  gramPhase = "theory";
 
   // 5. Setup UI loading
   const soalWrap = document.getElementById("gram-soal-wrap");
@@ -260,7 +258,6 @@ async function startGrammar(patternId, slug) {
 
       // Jika sesi sudah selesai → langsung tampil done screen
       if (savedSession.finished) {
-        gramPhase = "soal";
         renderGramTheory();
         if (soalWrap) soalWrap.style.display = "";
         showGramDone();
@@ -276,12 +273,15 @@ async function startGrammar(patternId, slug) {
       }
     }
 
-    // Selalu mulai dari fase teori
-    gramPhase = "theory";
     renderGramTheory();
-    _showGramPhase();
+    if (soalWrap) soalWrap.style.display = "";
 
-    // _showGramPhase() sudah dipanggil di atas
+    const _restoredQ = gramQuestions[gramIdx];
+    const _restoredWds =
+      isValidSession && _restoredQ?._shuffledWords
+        ? _restoredQ._shuffledWords
+        : undefined;
+    renderGramSoal(_restoredWds);
   } catch (error) {
     console.error("startGrammar error:", error);
     alert("Error loading grammar data");
@@ -320,31 +320,6 @@ function renderGramTheory() {
   const toggleEl = document.getElementById("gram-theory-toggle");
   if (exEl) exEl.classList.remove("open");
   if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
-}
-
-/* ── Show/Hide phase (theory vs soal) ── */
-function _showGramPhase() {
-  const theoryPhaseEl = document.getElementById("gram-theory-phase");
-  const soalWrap = document.getElementById("gram-soal-wrap");
-
-  if (gramPhase === "theory") {
-    if (theoryPhaseEl) theoryPhaseEl.style.display = "";
-    if (soalWrap) soalWrap.style.display = "none";
-  } else {
-    if (theoryPhaseEl) theoryPhaseEl.style.display = "none";
-    if (soalWrap) soalWrap.style.display = "";
-    const isValidSession = gramStates[gramIdx] != null;
-    const q = gramQuestions[gramIdx];
-    const restoredWds = isValidSession && q?._shuffledWords ? q._shuffledWords : undefined;
-    renderGramSoal(restoredWds);
-  }
-}
-
-/* ── Tombol "Mulai Latihan" dari fase teori ── */
-function gramStartSoal() {
-  gramPhase = "soal";
-  _showGramPhase();
-  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ── Toggle Theory Examples ── */
