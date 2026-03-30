@@ -43,7 +43,7 @@
   margin-bottom: 6px;
 }
 .brand-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
@@ -206,7 +206,7 @@
   line-height: 1;
 }
 .mc-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 19px;
   font-weight: 700;
   color: var(--txt);
@@ -381,7 +381,7 @@
   justify-content: center;
 }
 .ring-pct {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);

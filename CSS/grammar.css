@@ -20,7 +20,7 @@
   position: relative;
 }
 .gram-hd h1 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
@@ -63,7 +63,7 @@
   color: var(--dim2);
 }
 .gram-counter-num {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 20px;
   color: var(--gold);
   font-weight: 700;
@@ -114,7 +114,7 @@
   background: var(--bdr);
 }
 .gram-theory-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 18px;
   color: var(--gold);
   margin-bottom: 8px;
@@ -431,7 +431,7 @@
   margin-bottom: 12px;
 }
 .gram-done-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 32px;
   color: var(--gold);
   margin-bottom: 6px;
@@ -455,7 +455,7 @@
   padding: 12px 8px;
 }
 .gram-done-n {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 28px;
   font-weight: 700;
   color: var(--gold);
@@ -506,7 +506,7 @@
 }
 .gram-score .n {
   font-size: 22px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   color: var(--gold);
   line-height: 1;
   font-weight: 700;

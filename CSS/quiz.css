@@ -17,7 +17,7 @@
   flex-shrink: 0;
 }
 .quiz-hd-left h1 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
@@ -34,7 +34,7 @@
 }
 .score-num {
   font-size: 22px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   color: var(--gold);
   line-height: 1;
   font-weight: 700;
@@ -85,7 +85,7 @@
   flex-shrink: 0;
   letter-spacing: 0.3px;
 }
-.sec-title-txt { font-family: "Cormorant Garamond", serif; font-size: 17px; }
+.sec-title-txt { font-family: "DM Sans", serif; font-size: 17px; }
 .sec-sub-txt   { font-size: 11px; color: var(--dim); margin-top: 2px; }
 .sec-cnt {
   margin-left: auto;
@@ -197,12 +197,12 @@
   margin-top: 28px;
 }
 .result-panel.show { display: block; }
-.result-panel h2 { font-family: "Cormorant Garamond", serif; font-size: 24px; color: var(--gold); margin-bottom: 5px; }
-.result-big   { font-size: 60px; font-weight: 700; font-family: "Cormorant Garamond", serif; line-height: 1; margin: 14px 0; }
+.result-panel h2 { font-family: "DM Sans", serif; font-size: 24px; color: var(--gold); margin-bottom: 5px; }
+.result-big   { font-size: 60px; font-weight: 700; font-family: "DM Sans", serif; line-height: 1; margin: 14px 0; }
 .result-grade { font-size: 15px; color: var(--dim2); margin-bottom: 16px; }
 .result-grid  { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin: 16px 0; }
 .rc { background: var(--sur2); border: 1px solid var(--bdr); border-radius: 9px; padding: 12px 6px; }
-.rc .rn { font-size: 22px; font-weight: 700; font-family: "Cormorant Garamond", serif; }
+.rc .rn { font-size: 22px; font-weight: 700; font-family: "DM Sans", serif; }
 .rc .rl { font-size: 9px; color: var(--dim); margin-top: 2px; }
 .rc-ok .rn  { color: #4ade80; }
 .rc-bad .rn { color: #f87171; }
