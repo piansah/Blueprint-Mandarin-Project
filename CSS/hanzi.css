@@ -175,7 +175,8 @@
   border-color: var(--gold);
 }
 .h-card.step1 {
-  border-color: var(--t3);
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.06);
 }
 .h-card.step2 {
   border-color: var(--green);
