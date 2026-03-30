@@ -407,7 +407,7 @@ async function renderHanziList() {
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
-      const desc = s.description || s.sub || "100 kalimat Hanzi";
+      const desc = s.description || s.sub;
       return `<div class="item-card" data-hsk="${hsk}" onclick="startHanzi('${s.key}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${s.title || s.key}</div><div class="item-desc">${desc}</div>
