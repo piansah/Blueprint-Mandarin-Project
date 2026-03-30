@@ -187,7 +187,13 @@ function advanceH(i) {
   if (hState[i] >= 2) return;
 
   hState[i]++;
-  if (hState[i] === 1) hDone++;
+  if (hState[i] === 1) {
+    hDone++;
+    // Baca hanzi saat pertama kali dibuka
+    const card = document.getElementById("hc-" + i);
+    const hzEl = card?.querySelector(".h-hz");
+    if (hzEl) speakMandarin(hzEl.textContent, 0.75);
+  }
 
   const card = document.getElementById("hc-" + i);
   card.className = "h-card" + (hState[i] === 1 ? " step1" : " step2");

@@ -160,7 +160,8 @@ function renderCeritaBody() {
   body.innerHTML = currentCeritaData.paragraphs
     .map((para, pi) => {
       const marked = markVocab(para, vocabWords, vocab);
-      return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}</p>`;
+      const safePara = para.replace(/'/g, "\\'").replace(/\\/g, "\\\\");
+      return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}<button class="cerita-speak-btn" onclick="event.stopPropagation();speakMandarin('${safePara}', 0.8)" title="Dengar paragraf ini">🔊</button></p>`;
     })
     .join("");
 
