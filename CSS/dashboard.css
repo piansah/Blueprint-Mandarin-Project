@@ -176,7 +176,7 @@
 .mc-hanzi::before {
   background: radial-gradient(
     circle at 0% 0%,
-    rgba(26, 79, 140, 0.12),
+    rgba(22, 18, 126, 0.12),
     transparent 70%
   );
 }

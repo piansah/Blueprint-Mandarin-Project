@@ -1,6 +1,6 @@
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v3 — state sync saat tutup halaman (Opsi A)
+   v4 — sync saat buka (fetch Supabase) & saat tutup/reset
    ============================================================ */
 
 let currentHanziData = null;
@@ -88,7 +88,7 @@ async function startHanzi(key) {
     0,
   );
 
-  // 1. Coba dari localStorage dulu (cepat, offline-friendly)
+  // 1. Mulai dari localStorage
   const saved = lsGet(LS_HAN);
   if (saved[key] && Array.isArray(saved[key])) {
     hState = saved[key];
@@ -97,9 +97,9 @@ async function startHanzi(key) {
     hState = new Array(totalItems).fill(0);
   }
 
-  // 2. Jika user login & localStorage kosong, fetch hState dari Supabase
-  //    (restore dari device lain)
-  if (currentUser && !saved[key]) {
+  // 2. Selalu fetch dari Supabase jika login
+  //    supaya reset & progress dari device lain ter-sync
+  if (currentUser) {
     try {
       const { data } = await supa
         .from("user_scores")
@@ -111,11 +111,20 @@ async function startHanzi(key) {
 
       if (data?.meta?.hState && Array.isArray(data.meta.hState)) {
         const remote = data.meta.hState;
-        hState = Array.from(
-          { length: Math.max(totalItems, remote.length) },
-          (_, i) => Math.max(hState[i] || 0, remote[i] || 0),
-        );
-        // Simpan ke localStorage supaya berikutnya tidak perlu fetch lagi
+        const remoteAllZero = remote.every((v) => v === 0);
+
+        if (remoteAllZero) {
+          // Device lain sudah reset — ikuti remote (reset lokal juga)
+          hState = new Array(totalItems).fill(0);
+        } else {
+          // Merge: ambil nilai tertinggi per kartu
+          hState = Array.from(
+            { length: Math.max(totalItems, remote.length) },
+            (_, i) => Math.max(hState[i] || 0, remote[i] || 0),
+          );
+        }
+
+        // Update localStorage
         const ls = lsGet(LS_HAN);
         ls[key] = hState;
         lsSet(LS_HAN, ls);
@@ -227,15 +236,29 @@ function resetHanzi() {
   hState = new Array(totalItems).fill(0);
   hDone = 0;
 
+  // Hapus dari localStorage
   const saved = lsGet(LS_HAN);
   delete saved[currentHanziKey];
   lsSet(LS_HAN, saved);
 
+  // Upsert state kosong ke Supabase (bukan delete)
+  // supaya device lain tahu sudah di-reset saat buka berikutnya
   if (currentUser) {
     delete hanziScores[currentHanziKey];
-    deleteScore("hanzi", currentHanziKey).then(() => {
-      updateHanziDashboard();
-    });
+    supa
+      .from("user_scores")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          type: "hanzi",
+          key: currentHanziKey,
+          score: 0,
+          meta: { hState: new Array(totalItems).fill(0) },
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,type,key" },
+      )
+      .then(() => updateHanziDashboard());
   }
 
   updateDailyProgress();
