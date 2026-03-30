@@ -1,7 +1,6 @@
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v2 — disederhanakan: progress simpan hanya saat semua selesai,
-        state sementara di localStorage saja (konsisten dgn quiz/kal)
+   v3 — state sync saat tutup halaman (Opsi A)
    ============================================================ */
 
 let currentHanziData = null;
@@ -89,17 +88,44 @@ async function startHanzi(key) {
     0,
   );
 
-  // Muat state dari localStorage
+  // 1. Coba dari localStorage dulu (cepat, offline-friendly)
   const saved = lsGet(LS_HAN);
   if (saved[key] && Array.isArray(saved[key])) {
     hState = saved[key];
-    // Sesuaikan panjang jika data bertambah
     while (hState.length < totalItems) hState.push(0);
   } else {
     hState = new Array(totalItems).fill(0);
   }
-  hDone = hState.filter((s) => s >= 1).length;
 
+  // 2. Jika user login & localStorage kosong, fetch hState dari Supabase
+  //    (restore dari device lain)
+  if (currentUser && !saved[key]) {
+    try {
+      const { data } = await supa
+        .from("user_scores")
+        .select("score, meta")
+        .eq("user_id", currentUser.id)
+        .eq("type", "hanzi")
+        .eq("key", key)
+        .maybeSingle();
+
+      if (data?.meta?.hState && Array.isArray(data.meta.hState)) {
+        const remote = data.meta.hState;
+        hState = Array.from(
+          { length: Math.max(totalItems, remote.length) },
+          (_, i) => Math.max(hState[i] || 0, remote[i] || 0),
+        );
+        // Simpan ke localStorage supaya berikutnya tidak perlu fetch lagi
+        const ls = lsGet(LS_HAN);
+        ls[key] = hState;
+        lsSet(LS_HAN, ls);
+      }
+    } catch (e) {
+      console.warn("hanzi restore error:", e);
+    }
+  }
+
+  hDone = hState.filter((s) => s >= 1).length;
   renderHanzi();
 }
 
@@ -136,7 +162,6 @@ function renderHanzi() {
 function advanceH(i) {
   if (hState[i] >= 2) return;
 
-  // BARU — hDone naik saat step1 (ketukan pertama), bukan step2
   hState[i]++;
   if (hState[i] === 1) hDone++;
 
@@ -155,8 +180,7 @@ function advanceH(i) {
   lsSet(LS_HAN, saved);
   updateDailyProgress();
 
-  // Simpan ke Supabase HANYA saat semua kartu selesai (score = 100)
-
+  // Simpan score 100 ke Supabase saat semua kartu selesai
   if (currentUser && hDone >= hState.length) {
     hanziScores[currentHanziKey] = 100;
     upsertScore("hanzi", currentHanziKey, 100).then(() => {
@@ -174,6 +198,25 @@ function updateHStats() {
     total > 0 ? (hDone / total) * 100 + "%" : "0%";
   document.getElementById("h-prog-txt").textContent =
     `${hDone} dari ${total} selesai`;
+}
+
+/* ── Simpan hState ke Supabase (dipanggil saat tutup) ── */
+async function _hanziSaveState() {
+  if (!currentUser || !currentHanziKey || !hState.length) return;
+  const score =
+    hDone >= hState.length ? 100 : Math.round((hDone / hState.length) * 100);
+  hanziScores[currentHanziKey] = score;
+  await supa.from("user_scores").upsert(
+    {
+      user_id: currentUser.id,
+      type: "hanzi",
+      key: currentHanziKey,
+      score,
+      meta: { hState: [...hState] },
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,type,key" },
+  );
 }
 
 /* ── Reset Hanzi ── */
@@ -197,11 +240,13 @@ function resetHanzi() {
 
   updateDailyProgress();
   renderHanzi();
-  if (_hanziSetsCache) renderHanziList(); // ← tambah ini
+  if (_hanziSetsCache) renderHanziList();
 }
 
 /* ── Close Hanzi ── */
 function closeHanzi() {
+  // Simpan hState ke Supabase sebelum keluar
+  _hanziSaveState().catch((e) => console.warn("hanzi save on close error:", e));
   backToLayer("layer-hanzi");
 }
 
@@ -210,7 +255,6 @@ async function updateHanziDashboard() {
   if (!HANZI_KEYS.length) await initKeys();
   const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
 
-  // hanziScores sudah diisi oleh loadScores() dari Supabase
   const done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
 
   const valEl = document.getElementById("mc-hanzi-val");
@@ -220,7 +264,7 @@ async function updateHanziDashboard() {
     fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
-/* ── Progress helper (stub, dipanggil dari tempat lain) ── */
+/* ── Progress helper (stub) ── */
 function renderHanziProgress() {}
 
 /* ── Render Hanzi List (layer) ── */
