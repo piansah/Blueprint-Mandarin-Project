@@ -414,7 +414,15 @@ function renderGramSoal(restoredWords) {
     if (nextBtn) nextBtn.style.display = "none";
   }
 
-  if (prevBtn) prevBtn.disabled = gramIdx === 0;
+  if (prevBtn) {
+    if (gramIdx === 0) {
+      prevBtn.disabled = false;
+      prevBtn.textContent = "← Teori";
+    } else {
+      prevBtn.disabled = false;
+      prevBtn.textContent = "← Sebelumnya";
+    }
+  }
 
   renderGramAnswerZone();
   renderGramWordBank(rawWords);
@@ -567,7 +575,15 @@ function _gramIsCorrect(userArr, correctOrder, altOrders) {
 
 /* ── Prev Soal ── */
 function gramPrev() {
-  if (gramIdx <= 0) return;
+  if (gramIdx === 0) {
+    // Soal pertama → kembali ke fase teori
+    const soalPhase = document.getElementById("gram-soal-phase");
+    const theoryPhase = document.getElementById("gram-theory-phase");
+    if (soalPhase) soalPhase.style.display = "none";
+    if (theoryPhase) theoryPhase.style.display = "";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return;
+  }
   _gramSaveState(gramIdx);
   gramIdx--;
   _gramSaveSession();
