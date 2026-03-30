@@ -160,7 +160,7 @@ async function doGoogleLoginScreen() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "https://mandarin-course.vercel.app/" },
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
   });
   if (error) {
     btn.disabled = false;
@@ -176,7 +176,7 @@ async function doGoogleLogin() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "https://mandarin-course.vercel.app/" },
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
   });
   if (error) {
     btn.disabled = false;
