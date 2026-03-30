@@ -238,7 +238,7 @@ function speakMandarin(text, rate = 0.8) {
   utter.pitch = 1;
   // Cari voice zh-CN/zh-TW kalau tersedia
   const zhVoice = _ttsVoices.find(
-    (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh")
+    (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh"),
   );
   if (zhVoice) utter.voice = zhVoice;
   speechSynthesis.speak(utter);
