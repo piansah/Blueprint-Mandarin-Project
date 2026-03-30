@@ -202,6 +202,7 @@ async function doLogout() {
   _hanziCache && Object.keys(_hanziCache).forEach((k) => delete _hanziCache[k]);
   _gramSetsCache = null;
   _ceritaSetsCache = null;
+  Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   lsSet(LS_GRAM_STATE, {});

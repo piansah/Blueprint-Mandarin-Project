@@ -11,6 +11,10 @@ let _quizSetsCache = null;
 let _kalSetsCache = null;
 let _hanziSetsCache = null;
 
+/* ── Score Objects ── */
+// hanziScores: { [key]: score (0-100) } — diisi dari Supabase saat loadScores()
+const hanziScores = {};
+
 /* ── Load Scores from Supabase ── */
 async function loadScores() {
   if (!currentUser) return;
@@ -27,12 +31,14 @@ async function loadScores() {
   Object.keys(kalScores).forEach((k) => delete kalScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
+  Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
+    if (row.type === "hanzi") hanziScores[row.key] = row.score;
   });
 
   renderStats();
@@ -143,7 +149,7 @@ async function renderActList() {
   if (!_hanziSetsCache) {
     const { data, error } = await supa
       .from("hanzi_sets")
-      .select("key, title, hsk_level")
+      .select("key, title, sub, description, badge, hsk_level, sort_order")
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
     if (!error && data) _hanziSetsCache = data;
@@ -236,10 +242,15 @@ async function renderActList() {
     else if (m.type === "kal") s = kalScores[m.key];
     else if (m.type === "grammar") s = gramScores[m.key];
     else if (m.type === "hanzi") {
-      // hanzi done jika 100/100 dari localStorage
-      const saved = lsGet(LS_HAN);
-      const st = saved[m.key];
-      s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
+      // Prioritas: Supabase score (cross-device). Fallback ke localStorage untuk guest.
+      if (currentUser) {
+        const sc = hanziScores[m.key];
+        s = sc !== undefined && sc >= 100 ? 100 : undefined;
+      } else {
+        const saved = lsGet(LS_HAN);
+        const st = saved[m.key];
+        s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
+      }
     }
     else if (m.type === "cerita") {
       const pct = ceritaScores[m.key];

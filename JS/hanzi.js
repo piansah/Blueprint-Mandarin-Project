@@ -273,6 +273,7 @@ function advanceH(i) {
     if (currentUser) {
       const total = hState.length;
       const pct = total > 0 ? Math.round((hDone / total) * 100) : 0;
+      hanziScores[currentHanziKey] = pct; // update cache in-memory langsung
       supa
         .from("user_scores")
         .upsert(
@@ -340,26 +341,34 @@ async function updateHanziDashboard() {
   let done = 0;
 
   if (currentUser) {
-    // Ambil semua row hanzi milik user dari Supabase (cross-device accurate)
-    try {
-      const { data } = await supa
-        .from("user_scores")
-        .select("key, score")
-        .eq("user_id", currentUser.id)
-        .eq("type", "hanzi");
-      if (data) {
-        done = data.filter((r) => r.score >= 100).length;
-        // Sinkronkan juga localStorage supaya offline tetap akurat
-        // (hanya update flag "selesai", tidak overwrite hState detail)
+    // Pakai hanziScores yang sudah di-load oleh loadScores() — cross-device accurate.
+    // Kalau masih kosong (belum loadScores), fetch sekali dari Supabase.
+    if (Object.keys(hanziScores).length > 0) {
+      done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
+    } else {
+      try {
+        const { data } = await supa
+          .from("user_scores")
+          .select("key, score")
+          .eq("user_id", currentUser.id)
+          .eq("type", "hanzi");
+        if (data) {
+          data.forEach((r) => {
+            hanziScores[r.key] = r.score;
+          });
+          done = data.filter((r) => r.score >= 100).length;
+        }
+      } catch (e) {
+        console.warn("updateHanziDashboard fetch error:", e);
+        // Fallback ke localStorage kalau network error
+        const saved = lsGet(LS_HAN);
+        done = HANZI_KEYS.filter((k) => {
+          const s = saved[k];
+          return (
+            s && s.filter((v) => v >= 2).length >= s.length && s.length > 0
+          );
+        }).length;
       }
-    } catch (e) {
-      console.warn("updateHanziDashboard fetch error:", e);
-      // Fallback ke localStorage kalau network error
-      const saved = lsGet(LS_HAN);
-      done = HANZI_KEYS.filter((k) => {
-        const s = saved[k];
-        return s && s.filter((v) => v >= 2).length >= s.length && s.length > 0;
-      }).length;
     }
   } else {
     // Guest: pakai localStorage
@@ -384,7 +393,10 @@ function renderHanziProgress() {}
 async function renderHanziList() {
   const grid = document.getElementById("hanzi-list-grid");
   if (!grid) return;
-  if (!_hanziSetsCache) {
+  // Cek apakah cache sudah punya kolom lengkap (description ada)
+  const cacheComplete =
+    _hanziSetsCache && _hanziSetsCache[0]?.description !== undefined;
+  if (!cacheComplete) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
     const { data, error } = await supa
@@ -408,10 +420,12 @@ async function renderHanziList() {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "100 kalimat Hanzi";
+      // Teks meta bawah (misal "100 kalimat") ambil dari description singkat atau default
+      const metaCount = s.description ? s.description : "100 kalimat";
       return `<div class="item-card" data-hsk="${hsk}" onclick="startHanzi('${s.key}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${s.title || s.key}</div><div class="item-desc">${desc}</div>
-      <div class="item-meta"><span class="item-date">100 kalimat</span><button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button></div>
+      <div class="item-meta"><span class="item-date">${metaCount}</span><button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button></div>
     </div>`;
     })
     .join("");
