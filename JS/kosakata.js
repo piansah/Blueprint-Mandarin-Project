@@ -731,12 +731,10 @@ async function openKosWord(card) {
   const subEl = document.getElementById("kos-word-sub");
   const bodyEl = document.getElementById("kos-word-body");
 
-  // Sub header = nama deck (kos-deck-title) + arti kata
-  const deckTitle =
-    document.getElementById("kos-deck-title")?.textContent || "";
-  subEl.textContent = deckTitle
-    ? `${deckTitle} · ${card.arti || ""}`
-    : card.arti || "";
+  // Sub header = description deck
+  const deckDesc =
+    kosSetsCache?.find((s) => s.id === card.set_id)?.description || "";
+  subEl.textContent = deckDesc;
 
   bodyEl.innerHTML =
     '<div style="text-align:center;padding:60px 20px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat contoh...</div>';
