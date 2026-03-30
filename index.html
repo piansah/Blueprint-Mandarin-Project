@@ -469,13 +469,16 @@
               Pilih deck atau cari kata
             </div>
           </div>
-          <button
+          <!-- [DINONAKTIFKAN] Tombol "+ Deck Baru" disembunyikan karena
+               konten deck sudah terstruktur & dikurasi. User tidak perlu
+               membuat deck sendiri. JS openAddDeckModal() tetap ada di bawah. -->
+          <!-- <button
             class="btn-add-vok"
             onclick="openAddDeckModal()"
             id="btn-add-deck"
           >
             + Deck Baru
-          </button>
+          </button> -->
         </div>
 
         <!-- Global Word Search Bar -->
@@ -584,9 +587,12 @@
           >
             Flashcard
           </button>
-          <button class="btn-kos-add" onclick="openVokFormKos()">
+          <!-- [DINONAKTIFKAN] Tombol "+ Tambah" kosakata disembunyikan karena
+               kosakata per deck sudah dikurasi sesuai HSK. JS openVokFormKos()
+               tetap ada di bawah. -->
+          <!-- <button class="btn-kos-add" onclick="openVokFormKos()">
             + Tambah
-          </button>
+          </button> -->
         </div>
       </div>
 
@@ -598,9 +604,12 @@
             <div class="layer-title">Contoh Kalimat</div>
             <div class="layer-sub" id="kos-word-sub"></div>
           </div>
-          <button class="btn-add-vok" onclick="openKosContohForm()">
+          <!-- [DINONAKTIFKAN] Tombol "+ Tambah" contoh kalimat disembunyikan
+               karena contoh kalimat sudah tersedia per kata. JS openKosContohForm()
+               tetap ada di bawah. -->
+          <!-- <button class="btn-add-vok" onclick="openKosContohForm()">
             + Tambah
-          </button>
+          </button> -->
         </div>
         <div class="kos-word-body" id="kos-word-body">
           <div
