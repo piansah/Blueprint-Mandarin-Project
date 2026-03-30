@@ -164,7 +164,7 @@ body {
   width: 100%;
 }
 .login-logo {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 72px;
   font-weight: 700;
   color: var(--gold);
@@ -172,7 +172,7 @@ body {
   margin-bottom: 8px;
 }
 .login-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: "DM Sans", serif;
   font-size: 32px;
   font-weight: 700;
   color: var(--gold);
