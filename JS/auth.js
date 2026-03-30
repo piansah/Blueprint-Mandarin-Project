@@ -30,6 +30,7 @@ async function initAuth() {
         loadScores();
         loadDashboardCounts();
         loadGrammarCounts();
+        updateHanziDashboard();
       } else if (event === "SIGNED_OUT") {
         // Tutup dan reset modal auth supaya panel user lama tidak muncul lagi
         const overlay = document.getElementById("auth-modal");
@@ -53,6 +54,7 @@ async function initAuth() {
           loadKosvok();
           loadScores();
           loadGrammarCounts();
+          updateHanziDashboard();
         }
       }
     });
@@ -72,6 +74,7 @@ async function initAuth() {
     loadScores();
     loadDashboardCounts();
     loadGrammarCounts();
+    updateHanziDashboard();
   } else {
     showScreen("login-screen");
     loadDashboardCounts();

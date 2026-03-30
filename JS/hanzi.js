@@ -60,10 +60,20 @@ async function startHanzi(key) {
   document.getElementById("hanzi-title").textContent = currentHanziData.title;
   document.getElementById("hanzi-sub").textContent   = currentHanziData.sub;
 
+  // Hitung total item aktual dari data yang dimuat
+  const totalItems = currentHanziData.sections.reduce((acc, sec) => acc + sec.items.length, 0);
+
   // Muat dari localStorage dulu (fallback / offline)
   const saved = lsGet(LS_HAN);
-  if (saved[key]) { hState = saved[key]; hDone = hState.filter((s) => s >= 2).length; }
-  else            { hState = new Array(100).fill(0); hDone = 0; }
+  if (saved[key]) {
+    hState = saved[key];
+    // Pastikan panjang array sesuai jumlah item aktual (bisa bertambah)
+    while (hState.length < totalItems) hState.push(0);
+    hDone = hState.filter((s) => s >= 2).length;
+  } else {
+    hState = new Array(totalItems).fill(0);
+    hDone = 0;
+  }
 
   // Sync dari Supabase jika user login — ambil state yang lebih maju
   if (currentUser) {
@@ -79,7 +89,11 @@ async function startHanzi(key) {
       if (data?.meta?.hState && Array.isArray(data.meta.hState)) {
         const remoteState = data.meta.hState;
         // Merge: ambil nilai tertinggi per kartu dari local vs remote
-        hState = hState.map((local, i) => Math.max(local, remoteState[i] || 0));
+        // Gunakan panjang terpanjang supaya tidak ada kartu yang hilang
+        const mergeLen = Math.max(hState.length, remoteState.length);
+        hState = Array.from({ length: mergeLen }, (_, i) =>
+          Math.max(hState[i] || 0, remoteState[i] || 0)
+        );
         hDone  = hState.filter((s) => s >= 2).length;
         // Update localStorage agar offline tetap sinkron
         const ls = lsGet(LS_HAN); ls[key] = hState; lsSet(LS_HAN, ls);
@@ -136,7 +150,8 @@ function advanceH(i) {
 
     // Sync ke Supabase setiap ada perubahan (bukan hanya saat 100/100)
     if (currentUser) {
-      const pct = Math.round((hDone / 100) * 100);
+      const total = hState.length;
+      const pct = total > 0 ? Math.round((hDone / total) * 100) : 0;
       supa.from("user_scores").upsert(
         {
           user_id:    currentUser.id,
@@ -150,22 +165,26 @@ function advanceH(i) {
       ).then(({ error }) => {
         if (error) console.warn("hanzi upsert error:", error.message);
       });
-      if (hDone >= 100) updateHanziDashboard();
+      if (hDone >= hState.length) updateHanziDashboard();
     }
   }
 }
 
 /* ── Update Stats ── */
 function updateHStats() {
+  const total = hState.length;
   document.getElementById("h-done").textContent      = hDone;
-  document.getElementById("h-left").textContent      = hState.length;
-  document.getElementById("h-prog").style.width      = (hDone / 100) * 100 + "%";
-  document.getElementById("h-prog-txt").textContent  = `${hDone} dari 100 selesai`;
+  document.getElementById("h-left").textContent      = total;
+  document.getElementById("h-prog").style.width      = total > 0 ? (hDone / total) * 100 + "%" : "0%";
+  document.getElementById("h-prog-txt").textContent  = `${hDone} dari ${total} selesai`;
 }
 
 /* ── Reset & Close ── */
 function resetHanzi() {
-  hState = new Array(100).fill(0); hDone = 0;
+  const totalItems = currentHanziData
+    ? currentHanziData.sections.reduce((acc, sec) => acc + sec.items.length, 0)
+    : 100;
+  hState = new Array(totalItems).fill(0); hDone = 0;
   const saved = lsGet(LS_HAN); delete saved[currentHanziKey]; lsSet(LS_HAN, saved);
   // Hapus skor dari user_scores jika ada
   if (currentUser) {
@@ -177,14 +196,40 @@ function resetHanzi() {
 function closeHanzi() { backToLayer("layer-hanzi"); }
 
 /* ── Update Hanzi Progress on Dashboard ── */
-function updateHanziDashboard() {
-  // Hitung dari localStorage berapa set yang sudah 100/100
-  const saved = lsGet(LS_HAN);
-  const done  = HANZI_KEYS.filter((k) => {
-    const s = saved[k];
-    return s && s.filter((v) => v >= 2).length >= 100;
-  }).length;
+async function updateHanziDashboard() {
   const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
+  let done = 0;
+
+  if (currentUser) {
+    // Ambil semua row hanzi milik user dari Supabase (cross-device accurate)
+    try {
+      const { data } = await supa
+        .from("user_scores")
+        .select("key, score")
+        .eq("user_id", currentUser.id)
+        .eq("type", "hanzi");
+      if (data) {
+        done = data.filter((r) => r.score >= 100).length;
+        // Sinkronkan juga localStorage supaya offline tetap akurat
+        // (hanya update flag "selesai", tidak overwrite hState detail)
+      }
+    } catch (e) {
+      console.warn("updateHanziDashboard fetch error:", e);
+      // Fallback ke localStorage kalau network error
+      const saved = lsGet(LS_HAN);
+      done = HANZI_KEYS.filter((k) => {
+        const s = saved[k];
+        return s && s.filter((v) => v >= 2).length >= s.length && s.length > 0;
+      }).length;
+    }
+  } else {
+    // Guest: pakai localStorage
+    const saved = lsGet(LS_HAN);
+    done = HANZI_KEYS.filter((k) => {
+      const s = saved[k];
+      return s && s.filter((v) => v >= 2).length >= s.length && s.length > 0;
+    }).length;
+  }
 
   const valEl  = document.getElementById("mc-hanzi-val");
   const fillEl = document.getElementById("mc-hanzi-fill");
