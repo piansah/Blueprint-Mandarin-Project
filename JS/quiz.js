@@ -106,17 +106,25 @@ async function startQuiz(key) {
     "Hasil " + currentQuizData.title.split("—")[0].trim();
 
   const saved = lsGet(LS_QUIZ_STATE);
-  if (saved[key] && saved[key].allQ && saved[key].allQ.length === 100) {
-    allQ = saved[key].allQ;
-    answered = saved[key].answered || {};
+  const savedState = saved[key];
+  const isValidSave =
+    savedState && savedState.allQ && savedState.allQ.length === 100;
+
+  if (isValidSave) {
+    allQ = savedState.allQ;
+    answered = savedState.answered || {};
     totalCorrect = Object.values(answered).filter((v) => v === true).length;
     totalAnswered = Object.keys(answered).length;
     renderQuiz();
+    updateLive();
+    if (savedState.submitted) {
+      submitQuiz(true); // true = silent (tanpa scroll paksa)
+    }
   } else {
     buildQuiz();
     renderQuiz();
+    updateLive();
   }
-  updateLive();
 }
 
 /* ── Filter Quiz Tab ── */
@@ -230,13 +238,7 @@ function renderQuiz() {
       const opts = q.opts
         .map((o, i) => {
           const labs = ["A", "B", "C", "D"];
-          // Tipe 2 (si=1): opsi adalah arti Indonesia → plain text
-          // Tipe 3 (si=2): opsi adalah Pinyin → colorPy
           const optLabel = q.si === 2 ? colorPy(o) : o;
-          // ✓ si=0 (Hanzi→Arti): opsi = arti → plain
-          // ✓ si=1 (Pinyin→Arti): opsi = arti → plain
-          // ✓ si=2 (Hanzi→Pinyin): opsi = Pinyin → colorPy
-          // ✓ si=3 (Rumpang): opsi = kata/hanzi → plain
           return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${optLabel}</span></button>`;
         })
         .join("");
@@ -308,8 +310,9 @@ function selectAns(gi, sel, cor) {
   }
 
   updateLive();
+
   const saved = lsGet(LS_QUIZ_STATE);
-  saved[currentQuizKey] = { allQ, answered };
+  saved[currentQuizKey] = { allQ, answered, submitted: false };
   lsSet(LS_QUIZ_STATE, saved);
 }
 
@@ -324,13 +327,17 @@ function updateLive() {
 }
 
 /* ── Submit Quiz ── */
-function submitQuiz() {
+// silent=true → dipanggil saat restore (tanpa smooth scroll)
+function submitQuiz(silent = false) {
   const skip = 100 - totalAnswered;
   const warn = document.getElementById("warn-box");
   if (skip > 0) {
     warn.textContent = `⚠️ ${skip} soal belum dijawab — dihitung salah.`;
     warn.classList.add("show");
+  } else {
+    warn.classList.remove("show");
   }
+
   const pct = Math.round((totalCorrect / 100) * 100);
   const rs = document.getElementById("r-score");
   rs.textContent = `${totalCorrect} / 100`;
@@ -366,10 +373,23 @@ function submitQuiz() {
 
   const panel = document.getElementById("result-panel");
   panel.classList.add("show");
-  panel.scrollIntoView({ behavior: "smooth", block: "center" });
   document.getElementById("prog").style.width = "100%";
 
-  if (currentQuizKey) saveScore(currentQuizKey, totalCorrect);
+  if (!silent) {
+    panel.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // Simpan score & flag submitted ke localStorage
+  if (currentQuizKey) {
+    saveScore(currentQuizKey, totalCorrect);
+
+    const savedSt = lsGet(LS_QUIZ_STATE);
+    if (savedSt[currentQuizKey]) {
+      savedSt[currentQuizKey].submitted = true;
+      lsSet(LS_QUIZ_STATE, savedSt);
+    }
+  }
+
   const badge = document.getElementById("qs-" + currentQuizKey);
   if (badge) {
     badge.textContent = totalCorrect + "/100";
@@ -399,7 +419,7 @@ function retryQuiz() {
     delete quizScores[currentQuizKey];
     deleteScore("quiz", currentQuizKey);
     const savedState = lsGet(LS_QUIZ_STATE);
-    delete savedState[currentQuizKey];
+    delete savedState[currentQuizKey]; // termasuk flag submitted
     lsSet(LS_QUIZ_STATE, savedState);
     const badge = document.getElementById("qs-" + currentQuizKey);
     if (badge) {

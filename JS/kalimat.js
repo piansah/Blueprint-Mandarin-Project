@@ -115,7 +115,6 @@ async function loadKalimatFromDB(key) {
   for (const row of questRes.data) {
     const arrayIdx = secIdxMap[row.section_index];
     if (arrayIdx === undefined) continue;
-    // Hanzi dari DB dibungkus <span class="hz"> untuk styling ukuran
     const q =
       row.question_type === "hanzi"
         ? `<span class="hz">${row.question}</span>`
@@ -173,17 +172,22 @@ async function startKalimat(key) {
     kalAnswered = savedState.kalAnswered || {};
     kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
     kalAnsweredN = Object.keys(kalAnswered).length;
+    renderKalimatTabs();
+    renderKalimat("all");
+    updateKalLive();
+    if (savedState.submitted) {
+      submitKalimat(true); // true = silent (tanpa smooth scroll)
+    }
   } else {
     if (savedState) {
       delete saved[key];
       lsSet(LS_KAL_STATE, saved);
     }
     buildKalimat();
+    renderKalimatTabs();
+    renderKalimat("all");
+    updateKalLive();
   }
-
-  renderKalimatTabs();
-  renderKalimat("all");
-  updateKalLive();
 }
 
 /* ── Build Kalimat ── */
@@ -344,8 +348,9 @@ function selectKal(gi, sel, cor) {
   }
 
   updateKalLive();
+
   const saved = lsGet(LS_KAL_STATE);
-  saved[currentKalKey] = { kalQ, kalAnswered };
+  saved[currentKalKey] = { kalQ, kalAnswered, submitted: false };
   lsSet(LS_KAL_STATE, saved);
 }
 
@@ -361,7 +366,8 @@ function updateKalLive() {
 }
 
 /* ── Submit Kalimat ── */
-function submitKalimat() {
+// silent=true → dipanggil saat restore (tanpa smooth scroll)
+function submitKalimat(silent = false) {
   const total = kalQ.length;
   const skip = total - kalAnsweredN;
   const warn = document.getElementById("kal-warn");
@@ -369,7 +375,11 @@ function submitKalimat() {
     warn.style.display = "block";
     warn.className = "warn show";
     warn.textContent = `⚠️ ${skip} soal belum dijawab — dihitung salah.`;
+  } else {
+    warn.style.display = "none";
+    warn.classList.remove("show");
   }
+
   const pct = Math.round((kalCorrect / total) * 100);
   const rs = document.getElementById("kr-score");
   rs.textContent = `${kalCorrect} / ${total}`;
@@ -400,10 +410,23 @@ function submitKalimat() {
 
   const res = document.getElementById("kal-res");
   res.classList.add("show");
-  res.scrollIntoView({ behavior: "smooth", block: "center" });
   document.getElementById("kal-prog").style.width = "100%";
 
-  if (currentKalKey) saveKalScore(currentKalKey, kalCorrect);
+  if (!silent) {
+    res.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  // Simpan score & flag submitted ke localStorage
+  if (currentKalKey) {
+    saveKalScore(currentKalKey, kalCorrect);
+
+    const savedSt = lsGet(LS_KAL_STATE);
+    if (savedSt[currentKalKey]) {
+      savedSt[currentKalKey].submitted = true;
+      lsSet(LS_KAL_STATE, savedSt);
+    }
+  }
+
   const kb = document.getElementById("ks-" + currentKalKey);
   if (kb) {
     kb.textContent = `${kalCorrect}/${total}`;
@@ -430,7 +453,7 @@ function retryKalimat() {
   w.classList.remove("show");
 
   const saved = lsGet(LS_KAL_STATE);
-  delete saved[currentKalKey];
+  delete saved[currentKalKey]; // termasuk flag submitted
   lsSet(LS_KAL_STATE, saved);
   delete kalScores[currentKalKey];
   deleteScore("kal", currentKalKey);
