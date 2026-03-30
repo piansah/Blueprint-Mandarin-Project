@@ -4,10 +4,12 @@
 
 #grammar-screen {
   background: var(--bg);
+  min-height: unset;
+}
+
+#grammar-screen.active {
   display: flex;
   flex-direction: column;
-  min-height: unset;
-  height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
@@ -527,6 +529,7 @@
 .gram-footer {
   flex-shrink: 0;
   padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--bdr);
 }
