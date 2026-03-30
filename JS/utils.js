@@ -303,5 +303,5 @@ function showXPToast(xp, label) {
     toast.addEventListener("transitionend", () => toast.remove(), {
       once: true,
     });
-  }, 2500);
+  }, 1000);
 }

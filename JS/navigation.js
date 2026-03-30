@@ -7,6 +7,21 @@ let _appHistory = [];
 let _appHistIdx = -1;
 let _isRestoringNav = false;
 
+/* ── Cleanup screen aktif sebelum navigasi keluar ────────────
+   Hentikan semua aktivitas (TTS, scroll, dll) saat meninggalkan
+   screen apapun. Tambahkan handler di sini kalau ada modul baru.
+   ─────────────────────────────────────────────────────────── */
+function _cleanupCurrentScreen() {
+  const active = document.querySelector(".screen.active");
+  if (!active) return;
+  // Cerita: hentikan TTS & auto-scroll
+  if (active.id === "cerita-screen") {
+    if (typeof cancelTTS === "function") cancelTTS();
+    if (typeof _ceritaStopAll === "function") _ceritaStopAll();
+  }
+  // Tambahkan modul lain di sini kalau perlu
+}
+
 /* ── Snapshot ── */
 function _getSnapshot() {
   const activeScreen = document.querySelector(".screen.active")?.id || "dash";
@@ -17,6 +32,7 @@ function _getSnapshot() {
 }
 
 function _restoreSnapshot(snap) {
+  _cleanupCurrentScreen();
   _isRestoringNav = true;
 
   document
@@ -97,6 +113,7 @@ function closeLayer(id, _suppressHistory = false) {
 
 /* ── Screen Navigation ── */
 function showScreen(id) {
+  _cleanupCurrentScreen();
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
@@ -110,6 +127,7 @@ function showScreen(id) {
 }
 
 function backToDash() {
+  _cleanupCurrentScreen();
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
@@ -119,6 +137,7 @@ function backToDash() {
 }
 
 function backToLayer(id) {
+  _cleanupCurrentScreen();
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
