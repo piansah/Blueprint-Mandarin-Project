@@ -753,8 +753,8 @@ async function openKosWord(card) {
       <div class="kwd-hz">${_heroHz}</div>
       <div class="kwd-py">${colorPy(card.pinyin || "")}</div>
       <div class="kwd-arti">${card.arti || ""}</div>
-      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
       ${card.catatan ? `<div class="kwd-catatan">📝 ${card.catatan}</div>` : ""}
+      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
     </div>`;
 
   // Built-in contoh from the card row itself
