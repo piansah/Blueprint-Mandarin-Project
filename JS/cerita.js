@@ -23,6 +23,7 @@ const ceritaScores = {}; // key → scroll_pct
 async function _ceritaUpsertScore(key, pct) {
   if (!currentUser) return;
   ceritaScores[key] = pct;
+  _recordDailyStreak(); // catat aktivitas hari ini
   await supa.from("user_scores").upsert(
     {
       user_id: currentUser.id,
