@@ -612,6 +612,7 @@ async function showGramDone() {
 
   if (currentUser && currentGramPattern) {
     gramScores[currentGramPattern.slug] = pct;
+    showXPToast(2, "Pola kalimat selesai");
     await upsertScore("grammar", currentGramPattern.slug, pct);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();

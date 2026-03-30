@@ -327,6 +327,7 @@ function updateLive() {
 }
 
 /* ── Submit Quiz ── */
+
 // silent=true → dipanggil saat restore (tanpa smooth scroll)
 function submitQuiz(silent = false) {
   const skip = 100 - totalAnswered;
@@ -387,6 +388,12 @@ function submitQuiz(silent = false) {
     if (savedSt[currentQuizKey]) {
       savedSt[currentQuizKey].submitted = true;
       lsSet(LS_QUIZ_STATE, savedSt);
+    }
+
+    // Tambahkan XP toast
+    if (!silent) {
+      const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+      showXPToast(xp, "Quiz selesai");
     }
   }
 

@@ -34,22 +34,43 @@ async function loadStreak() {
     .eq("user_id", currentUser.id)
     .order("date", { ascending: false });
 
-  if (error) { console.error("loadStreak:", error); return; }
-  if (!data || data.length === 0) { _currentStreak = 0; _renderStreak(); return; }
+  if (error) {
+    console.error("loadStreak:", error);
+    return;
+  }
+  if (!data || data.length === 0) {
+    _currentStreak = 0;
+    _renderStreak();
+    return;
+  }
 
   const dates = new Set(data.map((r) => r.date));
   const today = _todayWIB();
-  const yesterday = (() => { const d = new Date(today); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })();
-  const startFrom = dates.has(today) ? today : dates.has(yesterday) ? yesterday : null;
+  const yesterday = (() => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  })();
+  const startFrom = dates.has(today)
+    ? today
+    : dates.has(yesterday)
+      ? yesterday
+      : null;
 
-  if (!startFrom) { _currentStreak = 0; _renderStreak(); return; }
+  if (!startFrom) {
+    _currentStreak = 0;
+    _renderStreak();
+    return;
+  }
 
   let streak = 0;
   const cur = new Date(startFrom);
   while (true) {
     const dateStr = cur.toISOString().slice(0, 10);
-    if (dates.has(dateStr)) { streak++; cur.setDate(cur.getDate() - 1); }
-    else break;
+    if (dates.has(dateStr)) {
+      streak++;
+      cur.setDate(cur.getDate() - 1);
+    } else break;
   }
   _currentStreak = streak;
   _renderStreak();
@@ -59,10 +80,12 @@ async function loadStreak() {
 async function _recordDailyStreak() {
   if (!currentUser) return;
   const today = _todayWIB();
-  await supa.from("daily_streaks").upsert(
-    { user_id: currentUser.id, date: today },
-    { onConflict: "user_id,date", ignoreDuplicates: true }
-  );
+  await supa
+    .from("daily_streaks")
+    .upsert(
+      { user_id: currentUser.id, date: today },
+      { onConflict: "user_id,date", ignoreDuplicates: true },
+    );
   await loadStreak();
 }
 
@@ -70,6 +93,65 @@ async function _recordDailyStreak() {
 function _renderStreak() {
   const el = document.getElementById("stat-streak");
   if (el) el.textContent = _currentStreak;
+}
+
+/* ══════════════════════════════════════════════
+   LEVEL SYSTEM — berbasis total XP dinamis
+══════════════════════════════════════════════ */
+
+/* Bobot XP per tipe aktivitas */
+const XP_WEIGHT = {
+  quiz: 3,
+  kal: 3,
+  grammar: 2,
+  hanzi: 2,
+  cerita: 1,
+};
+
+/* ── Hitung XP user saat ini ── */
+function _calcUserXP() {
+  let xp = 0;
+  Object.keys(quizScores).forEach(() => (xp += XP_WEIGHT.quiz));
+  Object.keys(kalScores).forEach(() => (xp += XP_WEIGHT.kal));
+  Object.keys(gramScores).forEach(() => (xp += XP_WEIGHT.grammar));
+  Object.keys(hanziScores).forEach((k) => {
+    if (hanziScores[k] >= 100) xp += XP_WEIGHT.hanzi;
+  });
+  Object.keys(ceritaScores).forEach((k) => {
+    if (ceritaScores[k] >= 95) xp += XP_WEIGHT.cerita;
+  });
+  return xp;
+}
+
+/* ── Hitung max XP dari semua aktivitas di cache ── */
+function _calcMaxXP() {
+  const quizCount = _quizSetsCache ? _quizSetsCache.length : QUIZ_KEYS.length;
+  const kalCount = _kalSetsCache ? _kalSetsCache.length : KALIMAT_KEYS.length;
+  const gramCount = _gramSetsCache ? _gramSetsCache.length : 0;
+  const hanziCount = _hanziSetsCache
+    ? _hanziSetsCache.length
+    : HANZI_KEYS.length;
+  const ceritaCount = _ceritaSetsCache ? _ceritaSetsCache.length : 0;
+
+  return (
+    quizCount * XP_WEIGHT.quiz +
+    kalCount * XP_WEIGHT.kal +
+    gramCount * XP_WEIGHT.grammar +
+    hanziCount * XP_WEIGHT.hanzi +
+    ceritaCount * XP_WEIGHT.cerita
+  );
+}
+
+/* ── Render Level card ── */
+function _renderLevel() {
+  const userXP = _calcUserXP();
+  const maxXP = _calcMaxXP();
+  const level = maxXP > 0 ? Math.max(1, Math.floor((userXP / maxXP) * 100)) : 1;
+
+  const elLevel = document.getElementById("stat-level");
+  const elSub = document.getElementById("stat-level-sub");
+  if (elLevel) elLevel.textContent = level;
+  if (elSub) elSub.textContent = `${userXP} / ${maxXP} XP`;
 }
 
 /* ── Load Scores from Supabase ── */
@@ -143,6 +225,7 @@ async function saveScore(key, score) {
     return;
   }
   quizScores[key] = score;
+  showXPToast(3, "Quiz selesai");
   await upsertScore("quiz", key, score);
   renderStats();
   await renderActList();
@@ -155,12 +238,11 @@ async function saveKalScore(key, score) {
     return;
   }
   kalScores[key] = score;
+  showXPToast(3, "Kalimat selesai");
   await upsertScore("kal", key, score);
   await renderActList();
   updateDailyProgress();
 }
-
-
 
 /* ── Render Stats Cards ── */
 function renderStats() {
@@ -170,6 +252,7 @@ function renderStats() {
   const best = scores.length ? Math.max(...scores) : null;
 
   _renderStreak();
+  _renderLevel();
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = best !== null ? best + "/100" : "—";
 }
@@ -214,7 +297,9 @@ async function renderActList() {
   if (!_ceritaSetsCache) {
     const { data, error } = await supa
       .from("cerita_sets")
-      .select("key, title, title_zh, description, badge, hsk_level, total_chars, sort_order")
+      .select(
+        "key, title, title_zh, description, badge, hsk_level, total_chars, sort_order",
+      )
       .eq("is_published", true)
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
@@ -289,7 +374,13 @@ async function renderActList() {
     cerita: { text: "Cerita", cls: "act-tag-cerita" },
   };
 
-  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta, ...ceritaMeta];
+  const allMeta = [
+    ...quizMeta,
+    ...kalMeta,
+    ...gramMeta,
+    ...hanziMeta,
+    ...ceritaMeta,
+  ];
   const belum = [];
   const selesai = [];
 
@@ -308,8 +399,7 @@ async function renderActList() {
         const st = saved[m.key];
         s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
       }
-    }
-    else if (m.type === "cerita") {
+    } else if (m.type === "cerita") {
       const pct = ceritaScores[m.key];
       s = pct !== undefined && pct >= 95 ? 100 : undefined;
     }
@@ -416,8 +506,6 @@ function updateDailyProgress() {
   const kalDone = KALIMAT_KEYS.filter((k) => kalScores[k] !== undefined).length;
   const totalQuiz = QUIZ_KEYS.length;
   const totalKal = KALIMAT_KEYS.length;
-  const daysDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
-
   const qv = document.getElementById("mc-quiz-val");
   const qf = document.getElementById("mc-quiz-fill");
   if (qv) qv.textContent = `${quizDone} / ${totalQuiz}`;
@@ -428,14 +516,8 @@ function updateDailyProgress() {
   if (kv) kv.textContent = `${kalDone} / ${totalKal}`;
   if (kf) kf.style.width = (kalDone / totalKal) * 100 + "%";
 
-  const statDays = document.getElementById("stat-days");
-  if (statDays) statDays.textContent = daysDone;
-
   _renderStreak();
-
-  const totalDaysLabel = document.querySelector("#stat-days + .sc-l + .sc-sub");
-  if (totalDaysLabel)
-    totalDaysLabel.textContent = `dari ${QUIZ_KEYS.length} sesi`;
+  _renderLevel();
 
   const mcQuizCount = document.getElementById("mc-quiz-count");
   if (mcQuizCount)

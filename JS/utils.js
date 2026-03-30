@@ -216,3 +216,31 @@ function _matchPinyinTokens(pyDB, queryTokens) {
   }
   return true;
 }
+
+/* ── XP Toast Notification ── */
+let _xpToastTimer = null;
+
+function showXPToast(xp, label) {
+  // Hapus toast lama kalau masih ada
+  const existing = document.getElementById("xp-toast");
+  if (existing) existing.remove();
+  if (_xpToastTimer) clearTimeout(_xpToastTimer);
+
+  const toast = document.createElement("div");
+  toast.id = "xp-toast";
+  toast.innerHTML = `<span class="xp-toast-points">+${xp} XP</span><span class="xp-toast-label">${label}</span>`;
+  document.body.appendChild(toast);
+
+  // Trigger animasi masuk
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => toast.classList.add("show"));
+  });
+
+  // Auto-hide setelah 2.5 detik
+  _xpToastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+    toast.addEventListener("transitionend", () => toast.remove(), {
+      once: true,
+    });
+  }, 2500);
+}

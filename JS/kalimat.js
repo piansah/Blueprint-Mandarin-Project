@@ -380,6 +380,12 @@ function submitKalimat(silent = false) {
     warn.classList.remove("show");
   }
 
+  // Tambahkan XP toast
+  if (!silent) {
+    const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+    showXPToast(xp, "Kalimat selesai");
+  }
+
   const pct = Math.round((kalCorrect / total) * 100);
   const rs = document.getElementById("kr-score");
   rs.textContent = `${kalCorrect} / ${total}`;
@@ -431,6 +437,10 @@ function submitKalimat(silent = false) {
   if (kb) {
     kb.textContent = `${kalCorrect}/${total}`;
     kb.className = "status " + (kalCorrect >= 80 ? "done" : "new");
+  }
+  if (!silent) {
+    const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+    showXPToast(xp, "Kalimat selesai");
   }
 }
 

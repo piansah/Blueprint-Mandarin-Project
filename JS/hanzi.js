@@ -33,12 +33,14 @@ async function loadHanziFromDB(key) {
     throw new Error("Tidak ada data hanzi untuk key: " + key);
 
   if (metaRes.error)
-    throw new Error("Gagal load meta hanzi " + key + ": " + metaRes.error.message);
+    throw new Error(
+      "Gagal load meta hanzi " + key + ": " + metaRes.error.message,
+    );
 
   const title = metaRes.data?.title ?? key;
-  const sub   = metaRes.data?.sub   ?? "";
+  const sub = metaRes.data?.sub ?? "";
 
-  const sectionsMap  = {};
+  const sectionsMap = {};
   const sectionOrder = [];
   for (const row of itemsRes.data) {
     const lbl = row.section_label;
@@ -69,7 +71,7 @@ async function startHanzi(key) {
   showScreen("hanzi-screen");
 
   document.getElementById("hanzi-title").textContent = "Memuat...";
-  document.getElementById("hanzi-sub").textContent   = "";
+  document.getElementById("hanzi-sub").textContent = "";
   window.scrollTo(0, 0);
 
   try {
@@ -81,7 +83,7 @@ async function startHanzi(key) {
   }
 
   document.getElementById("hanzi-title").textContent = currentHanziData.title;
-  document.getElementById("hanzi-sub").textContent   = currentHanziData.sub;
+  document.getElementById("hanzi-sub").textContent = currentHanziData.sub;
 
   const totalItems = currentHanziData.sections.reduce(
     (acc, sec) => acc + sec.items.length,
@@ -110,7 +112,7 @@ async function startHanzi(key) {
         .maybeSingle();
 
       if (data?.meta?.hState && Array.isArray(data.meta.hState)) {
-        const remote        = data.meta.hState;
+        const remote = data.meta.hState;
         const remoteAllZero = remote.every((v) => v === 0);
 
         if (remoteAllZero) {
@@ -126,7 +128,7 @@ async function startHanzi(key) {
 
         // Update localStorage
         const ls = lsGet(LS_HAN);
-        ls[key]  = hState;
+        ls[key] = hState;
         lsSet(LS_HAN, ls);
       }
     } catch (e) {
@@ -152,15 +154,15 @@ function renderHanzi() {
     grid.className = "h-grid";
 
     sec.items.forEach((item) => {
-      const i    = gi++;
+      const i = gi++;
       const card = document.createElement("div");
       card.className =
         "h-card" +
         (hState[i] === 1 ? " step1" : hState[i] === 2 ? " step2" : "");
-      card.id      = "hc-" + i;
+      card.id = "hc-" + i;
       card.onclick = () => advanceH(i);
 
-      const pyShow   = hState[i] >= 1 ? " show" : "";
+      const pyShow = hState[i] >= 1 ? " show" : "";
       const artiShow = hState[i] >= 2 ? " show" : "";
 
       card.innerHTML =
@@ -199,7 +201,7 @@ function advanceH(i) {
   updateHStats();
 
   // Simpan state sementara ke localStorage
-  const saved   = lsGet(LS_HAN);
+  const saved = lsGet(LS_HAN);
   saved[currentHanziKey] = hState;
   lsSet(LS_HAN, saved);
   updateDailyProgress();
@@ -207,6 +209,7 @@ function advanceH(i) {
   // Simpan score 100 ke Supabase saat semua kartu selesai
   if (currentUser && hDone >= hState.length) {
     hanziScores[currentHanziKey] = 100;
+    showXPToast(2, "Hanzi selesai");
     upsertScore("hanzi", currentHanziKey, 100).then(() => {
       updateHanziDashboard();
     });
@@ -216,9 +219,9 @@ function advanceH(i) {
 /* ── Update Stats ── */
 function updateHStats() {
   const total = hState.length;
-  document.getElementById("h-done").textContent    = hDone;
-  document.getElementById("h-left").textContent    = total;
-  document.getElementById("h-prog").style.width    =
+  document.getElementById("h-done").textContent = hDone;
+  document.getElementById("h-left").textContent = total;
+  document.getElementById("h-prog").style.width =
     total > 0 ? (hDone / total) * 100 + "%" : "0%";
   document.getElementById("h-prog-txt").textContent =
     `${hDone} dari ${total} selesai`;
@@ -229,19 +232,17 @@ async function _hanziSaveState() {
   if (!currentUser || !currentHanziKey || !hState.length) return;
 
   const score =
-    hDone >= hState.length
-      ? 100
-      : Math.round((hDone / hState.length) * 100);
+    hDone >= hState.length ? 100 : Math.round((hDone / hState.length) * 100);
 
   hanziScores[currentHanziKey] = score;
 
   await supa.from("user_scores").upsert(
     {
-      user_id:    currentUser.id,
-      type:       "hanzi",
-      key:        currentHanziKey,
+      user_id: currentUser.id,
+      type: "hanzi",
+      key: currentHanziKey,
       score,
-      meta:       { hState: [...hState] },
+      meta: { hState: [...hState] },
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id,type,key" },
@@ -255,7 +256,7 @@ function resetHanzi() {
     : 0;
 
   hState = new Array(totalItems).fill(0);
-  hDone  = 0;
+  hDone = 0;
 
   // Hapus dari localStorage
   const saved = lsGet(LS_HAN);
@@ -270,11 +271,11 @@ function resetHanzi() {
       .from("user_scores")
       .upsert(
         {
-          user_id:    currentUser.id,
-          type:       "hanzi",
-          key:        currentHanziKey,
-          score:      0,
-          meta:       { hState: new Array(totalItems).fill(0) },
+          user_id: currentUser.id,
+          type: "hanzi",
+          key: currentHanziKey,
+          score: 0,
+          meta: { hState: new Array(totalItems).fill(0) },
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id,type,key" },
@@ -297,12 +298,13 @@ function closeHanzi() {
 async function updateHanziDashboard() {
   if (!HANZI_KEYS.length) await initKeys();
   const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
-  const done  = Object.values(hanziScores).filter((sc) => sc >= 100).length;
+  const done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
 
-  const valEl  = document.getElementById("mc-hanzi-val");
+  const valEl = document.getElementById("mc-hanzi-val");
   const fillEl = document.getElementById("mc-hanzi-fill");
-  if (valEl)  valEl.textContent      = `${done} / ${total || "?"}`;
-  if (fillEl) fillEl.style.width     = total > 0 ? (done / total) * 100 + "%" : "0%";
+  if (valEl) valEl.textContent = `${done} / ${total || "?"}`;
+  if (fillEl)
+    fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
 /* ── Progress helper (stub) ── */
@@ -323,8 +325,8 @@ async function renderHanziList() {
     const { data, error } = await supa
       .from("hanzi_sets")
       .select("key, title, sub, description, badge, hsk_level, sort_order")
-      .order("hsk_level",   { ascending: true })
-      .order("sort_order",  { ascending: true });
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
 
     if (error) {
       grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat: ${error.message}</div>`;
@@ -340,9 +342,9 @@ async function renderHanziList() {
 
   grid.innerHTML = _hanziSetsCache
     .map((s) => {
-      const hsk    = `hsk${s.hsk_level}`;
-      const badge  = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
-      const desc   = s.description || s.sub || "100 Kalimat Kumulatif";
+      const hsk = `hsk${s.hsk_level}`;
+      const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
+      const desc = s.description || s.sub || "100 Kalimat Kumulatif";
       const isDone = hanziScores[s.key] >= 100;
       const doneTag = isDone
         ? `<span class="item-done-tag">✓ Selesai</span>`
