@@ -747,12 +747,14 @@ async function openKosWord(card) {
   _pushAppHistory();
 
   // Hero card
+  const _heroHz = card.hanzi || "";
   let html = `
     <div class="kwd-hero">
-      <div class="kwd-hz">${card.hanzi || ""}</div>
+      <div class="kwd-hz">${_heroHz}</div>
       <div class="kwd-py">${colorPy(card.pinyin || "")}</div>
       <div class="kwd-arti">${card.arti || ""}</div>
       ${card.catatan ? `<div class="kwd-catatan">📝 ${card.catatan}</div>` : ""}
+      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
     </div>`;
 
   // Built-in contoh from the card row itself
@@ -802,16 +804,19 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
   let html = "";
 
   hanziItems.forEach((h) => {
+    const safeHz = (h.hanzi || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     html += `
     <div class="kwd-example-card">
       <div class="kwd-ex-hz">${h.hanzi}</div>
       <div class="kwd-ex-py">${colorPy(h.pinyin)}</div>
       <div class="kwd-ex-id">🇮🇩 ${h.arti}</div>
+      <button class="kwd-ex-speak" onclick="speakMandarin('${safeHz}', 0.75)" title="Dengar kalimat">🔊</button>
     </div>`;
   });
 
   userExamples.forEach((u) => {
     const isOwner = currentUser && u.added_by === currentUser.id;
+    const safeHz = (u.hanzi || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     const actions = isOwner
       ? `
       <div class="kwd-ex-actions">
@@ -824,6 +829,7 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
       ${u.hanzi ? `<div class="kwd-ex-hz">${u.hanzi}</div>` : ""}
       ${u.pinyin ? `<div class="kwd-ex-py">${colorPy(u.pinyin)}</div>` : ""}
       ${u.arti ? `<div class="kwd-ex-id">🇮🇩 ${u.arti}</div>` : ""}
+      ${u.hanzi ? `<button class="kwd-ex-speak" onclick="speakMandarin('${safeHz}', 0.75)" title="Dengar kalimat">🔊</button>` : ""}
       ${actions}
     </div>`;
   });

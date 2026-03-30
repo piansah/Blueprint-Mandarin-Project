@@ -21,16 +21,40 @@
   z-index: 50;
   flex-shrink: 0;
 }
-.fc-hd h1 { font-family: "Cormorant Garamond", serif; font-size: 20px; font-weight: 700; color: var(--gold); }
-.fc-hd p  { font-size: 12px; color: var(--dim2); margin-top: 1px; }
+.fc-hd h1 {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.fc-hd p {
+  font-size: 12px;
+  color: var(--dim2);
+  margin-top: 1px;
+}
 
 /* ── Progress Bar ── */
-.fc-prog      { height: 3px; background: var(--bdr); flex-shrink: 0; }
-.fc-prog-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s; }
+.fc-prog {
+  height: 3px;
+  background: var(--bdr);
+  flex-shrink: 0;
+}
+.fc-prog-fill {
+  height: 100%;
+  background: var(--gold);
+  width: 0%;
+  transition: width 0.3s;
+}
 
 /* ── FC Wrapper ── */
-.fc-wrap    { max-width: 600px; margin: 0 auto; padding: 24px 20px; }
-.fc-counter { display: none; }
+.fc-wrap {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+.fc-counter {
+  display: none;
+}
 
 /* ── Card Wrap & Perspective ── */
 .fc-card-wrap {
@@ -53,9 +77,16 @@
   transform-style: preserve-3d;
   transition: transform 0.4s ease;
 }
-.fc-card.flipped-once  { transform: rotateY(180deg); }
-.fc-card.flipped-twice { transform: rotateY(360deg); }
-.fc-card.is-dragging   { transition: none !important; cursor: grabbing; }
+.fc-card.flipped-once {
+  transform: rotateY(180deg);
+}
+.fc-card.flipped-twice {
+  transform: rotateY(360deg);
+}
+.fc-card.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+}
 
 /* ── Card Faces ── */
 .fc-front,
@@ -75,16 +106,47 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.fc-front { background: var(--sur);  border: 1px solid var(--bdr); }
-.fc-back1 { background: var(--sur);  border: 1px solid var(--bdr); transform: rotateY(180deg); }
-.fc-back2 { background: var(--sur2); border: 1px solid var(--bdr); transform: rotateY(0deg); }
+.fc-front {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+}
+.fc-back1 {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  transform: rotateY(180deg);
+}
+.fc-back2 {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  transform: rotateY(0deg);
+}
 
 /* ── Card Content ── */
-.fc-hanzi      { font-size: 72px; color: var(--txt); line-height: 1; }
-.fc-hint       { font-size: 12px; color: var(--dim); margin-top: 6px; }
-.fc-pinyin-big { font-size: 36px; font-family: "Cormorant Garamond", serif; color: var(--gold); }
-.fc-arti       { font-size: 24px; color: var(--gold); font-weight: 600; text-align: center; }
-.fc-hz-small   { font-size: 28px; color: var(--dim2); }
+.fc-hanzi {
+  font-size: 72px;
+  color: var(--txt);
+  line-height: 1;
+}
+.fc-hint {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 6px;
+}
+.fc-pinyin-big {
+  font-size: 36px;
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+}
+.fc-arti {
+  font-size: 24px;
+  color: var(--gold);
+  font-weight: 600;
+  text-align: center;
+}
+.fc-hz-small {
+  font-size: 28px;
+  color: var(--dim2);
+}
 
 /* ── Swipe Overlays ── */
 .fc-swipe-overlay {
@@ -102,8 +164,16 @@
   transition: opacity 0.1s;
   z-index: 20;
 }
-.fc-swipe-overlay.ov-right { background: rgba(26,122,74,0.18);   color: #4ade80; border: 2px solid rgba(74,222,128,0.35); }
-.fc-swipe-overlay.ov-left  { background: rgba(192,57,43,0.18); color: #f87171; border: 2px solid rgba(248,113,113,0.35); }
+.fc-swipe-overlay.ov-right {
+  background: rgba(26, 122, 74, 0.18);
+  color: #4ade80;
+  border: 2px solid rgba(74, 222, 128, 0.35);
+}
+.fc-swipe-overlay.ov-left {
+  background: rgba(192, 57, 43, 0.18);
+  color: #f87171;
+  border: 2px solid rgba(248, 113, 113, 0.35);
+}
 
 /* ── Swipe Hint ── */
 .fc-swipe-hint {
@@ -117,19 +187,34 @@
 
 /* ── Swipe Animations ── */
 @keyframes fcSwipeOut {
-  to { transform: translateX(var(--fc-tx)) rotate(var(--fc-rot)); opacity: 0; }
+  to {
+    transform: translateX(var(--fc-tx)) rotate(var(--fc-rot));
+    opacity: 0;
+  }
 }
 @keyframes fcSwipeIn {
-  from { transform: scale(0.92); opacity: 0.5; }
-  to   { transform: scale(1);    opacity: 1;   }
+  from {
+    transform: scale(0.92);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 @keyframes fcFlip {
-  from { transform: rotateY(0); }
-  to   { transform: rotateY(180deg); }
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
 }
 
 /* ── FC Nav (hidden) ── */
-.fc-nav     { display: none !important; }
+.fc-nav {
+  display: none !important;
+}
 .fc-nav-btn {
   background: var(--sur);
   border: 1px solid var(--bdr);
@@ -141,13 +226,74 @@
   flex: 1;
   text-align: center;
 }
-.fc-nav-btn:hover    { border-color: var(--gold); color: var(--gold); }
-.fc-nav-btn:disabled { opacity: 0.3; cursor: default; }
+.fc-nav-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.fc-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 
 /* ── Done Screen ── */
-.fc-done-wrap { text-align: center; padding: 40px 20px; }
-.fc-done-big  { font-size: 48px; font-family: "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 8px; }
-.fc-done-sub  { font-size: 14px; color: var(--dim2); margin-bottom: 24px; }
+.fc-done-wrap {
+  text-align: center;
+  padding: 40px 20px;
+}
+.fc-done-big {
+  font-size: 48px;
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.fc-done-sub {
+  font-size: 14px;
+  color: var(--dim2);
+  margin-bottom: 24px;
+}
+
+/* ── Speak Button di Detail Kata (kwd-hero) ── */
+.kwd-speak-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 7px 18px;
+  border-radius: 20px;
+  border: 1px solid rgba(232, 201, 109, 0.4);
+  background: rgba(232, 201, 109, 0.08);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.15s;
+}
+.kwd-speak-btn:hover {
+  background: rgba(232, 201, 109, 0.18);
+  border-color: var(--gold);
+}
+
+/* ── Speak Button kecil di tiap card contoh kalimat ── */
+.kwd-ex-speak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.kwd-ex-speak:hover {
+  border-color: var(--gold);
+  background: rgba(232, 201, 109, 0.1);
+}
 
 /* ── Speak Button (TTS) ── */
 .fc-speak-btn {
@@ -170,7 +316,7 @@
 }
 .fc-speak-btn:hover {
   border-color: var(--gold);
-  background: rgba(232,201,109,0.1);
+  background: rgba(232, 201, 109, 0.1);
 }
 
 /* ── Shuffle Tag ── */
@@ -198,21 +344,71 @@
   gap: 12px;
   transition: border-color 0.2s;
 }
-.vok-card:hover { border-color: rgba(232,201,109,0.3); }
-.vok-hanzi  { font-family: "Noto Sans SC", sans-serif; font-size: 26px; color: var(--txt); min-width: 44px; text-align: center; flex-shrink: 0; line-height: 1; }
-.vok-info   { flex: 1; min-width: 0; }
-.vok-pinyin { font-size: 12px; color: var(--gold); font-style: italic; margin-bottom: 2px; }
-.vok-arti   { font-size: 13px; color: var(--txt); font-weight: 500; }
-.vok-catatan { font-size: 11px; color: var(--dim2); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vok-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.vok-card:hover {
+  border-color: rgba(232, 201, 109, 0.3);
+}
+.vok-hanzi {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 26px;
+  color: var(--txt);
+  min-width: 44px;
+  text-align: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.vok-info {
+  flex: 1;
+  min-width: 0;
+}
+.vok-pinyin {
+  font-size: 12px;
+  color: var(--gold);
+  font-style: italic;
+  margin-bottom: 2px;
+}
+.vok-arti {
+  font-size: 13px;
+  color: var(--txt);
+  font-weight: 500;
+}
+.vok-catatan {
+  font-size: 11px;
+  color: var(--dim2);
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vok-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
 .vok-btn {
-  width: 30px; height: 30px;
+  width: 30px;
+  height: 30px;
   border-radius: 7px;
   border: 1px solid var(--bdr);
   background: var(--sur2);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 13px; transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
 }
-.vok-btn.edit:hover { background: rgba(232,201,109,0.12); border-color: var(--gold); }
-.vok-btn.del:hover  { background: rgba(192,57,43,0.12); border-color: rgba(192,57,43,0.5); color: #f87171; }
-.vok-loading        { text-align: center; padding: 50px 20px; color: var(--dim); font-size: 13px; }
+.vok-btn.edit:hover {
+  background: rgba(232, 201, 109, 0.12);
+  border-color: var(--gold);
+}
+.vok-btn.del:hover {
+  background: rgba(192, 57, 43, 0.12);
+  border-color: rgba(192, 57, 43, 0.5);
+  color: #f87171;
+}
+.vok-loading {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--dim);
+  font-size: 13px;
+}
