@@ -425,7 +425,7 @@ async function renderHanziList() {
       return `<div class="item-card" data-hsk="${hsk}" onclick="startHanzi('${s.key}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${s.title || s.key}</div><div class="item-desc">${desc}</div>
-      <div class="item-meta"><span class="item-date"></span><button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button></div>
+      <div class="item-meta"><span class="item-date">${metaCount}</span><button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button></div>
     </div>`;
     })
     .join("");
