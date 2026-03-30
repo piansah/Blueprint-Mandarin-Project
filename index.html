@@ -1238,23 +1238,32 @@
 
       <div style="flex: 1; overflow-y: auto">
         <div class="gram-wrap">
-          <!-- Theory Card -->
-          <div class="gram-theory">
-            <div class="gram-theory-label">Teori pola</div>
-            <div class="gram-theory-title" id="gram-theory-title"></div>
-            <div class="gram-theory-body" id="gram-theory-body"></div>
-            <div style="margin-top: 10px">
-              <span
-                class="gram-theory-toggle"
-                id="gram-theory-toggle"
-                onclick="toggleGramTheory()"
-                >Lihat contoh ▾</span
-              >
+
+          <!-- FASE 1: Teori -->
+          <div id="gram-theory-phase">
+            <div class="gram-theory">
+              <div class="gram-theory-label">Teori pola</div>
+              <div class="gram-theory-title" id="gram-theory-title"></div>
+              <div class="gram-theory-body" id="gram-theory-body"></div>
+              <div style="margin-top: 10px">
+                <span
+                  class="gram-theory-toggle"
+                  id="gram-theory-toggle"
+                  onclick="toggleGramTheory()"
+                  >Lihat contoh ▾</span
+                >
+              </div>
+              <div class="gram-theory-ex" id="gram-theory-ex">
+                <div class="gram-ex-list" id="gram-ex-list"></div>
+              </div>
             </div>
-            <div class="gram-theory-ex" id="gram-theory-ex">
-              <div class="gram-ex-list" id="gram-ex-list"></div>
-            </div>
+            <button class="gram-btn-start-soal" onclick="gramStartSoal()">
+              Mulai Latihan →
+            </button>
           </div>
+
+          <!-- FASE 2: Soal -->
+          <div id="gram-soal-phase" style="display:none">
 
           <!-- Counter -->
           <div class="gram-counter">
@@ -1323,6 +1332,9 @@
               </button>
             </div>
           </div>
+          <!-- /gram-soal-wrap -->
+          </div>
+          <!-- /gram-soal-phase -->
 
           <!-- Done Screen -->
           <div class="gram-done" id="gram-done">

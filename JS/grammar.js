@@ -206,10 +206,13 @@ async function startGrammar(patternId, slug) {
 
   // 5. Setup UI loading
   const soalWrap = document.getElementById("gram-soal-wrap");
+  const soalPhase = document.getElementById("gram-soal-phase");
+  const theoryPhase = document.getElementById("gram-theory-phase");
   const doneEl = document.getElementById("gram-done");
   const progFill = document.getElementById("gram-prog-fill");
 
-  if (soalWrap) soalWrap.style.display = "none";
+  if (soalPhase) soalPhase.style.display = "none";
+  if (theoryPhase) theoryPhase.style.display = "none";
   if (doneEl) doneEl.classList.remove("show");
   if (progFill) progFill.style.width = "0%";
 
@@ -259,7 +262,7 @@ async function startGrammar(patternId, slug) {
       // Jika sesi sudah selesai → langsung tampil done screen
       if (savedSession.finished) {
         renderGramTheory();
-        if (soalWrap) soalWrap.style.display = "";
+        if (soalPhase) soalPhase.style.display = "";
         showGramDone();
         return;
       }
@@ -274,14 +277,15 @@ async function startGrammar(patternId, slug) {
     }
 
     renderGramTheory();
-    if (soalWrap) soalWrap.style.display = "";
-
+    // Simpan restored words untuk dipakai saat gramStartSoal dipanggil
     const _restoredQ = gramQuestions[gramIdx];
-    const _restoredWds =
+    window._gramRestoredWds =
       isValidSession && _restoredQ?._shuffledWords
         ? _restoredQ._shuffledWords
         : undefined;
-    renderGramSoal(_restoredWds);
+
+    // Tampilkan fase teori dulu
+    if (theoryPhase) theoryPhase.style.display = "";
   } catch (error) {
     console.error("startGrammar error:", error);
     alert("Error loading grammar data");
@@ -320,6 +324,17 @@ function renderGramTheory() {
   const toggleEl = document.getElementById("gram-theory-toggle");
   if (exEl) exEl.classList.remove("open");
   if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
+}
+
+/* ── Mulai Latihan (dari fase teori ke soal) ── */
+function gramStartSoal() {
+  const theoryPhase = document.getElementById("gram-theory-phase");
+  const soalPhase = document.getElementById("gram-soal-phase");
+  if (theoryPhase) theoryPhase.style.display = "none";
+  if (soalPhase) soalPhase.style.display = "";
+  renderGramSoal(window._gramRestoredWds);
+  window._gramRestoredWds = undefined;
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ── Toggle Theory Examples ── */

@@ -517,6 +517,27 @@
   margin-top: 1px;
 }
 
+/* ── Tombol Mulai Latihan (fase teori → soal) ── */
+.gram-btn-start-soal {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: "Poppins", sans-serif;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  letter-spacing: 0.3px;
+}
+.gram-btn-start-soal:hover {
+  opacity: 0.85;
+}
+
 /* ── Card Sub-title di List ── */
 .gram-card-sub {
   font-size: 12px;
