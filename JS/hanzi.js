@@ -156,7 +156,7 @@ function advanceH(i) {
   updateDailyProgress();
 
   // Simpan ke Supabase HANYA saat semua kartu selesai (score = 100)
-  console.log(`hDone=${hDone} total=${hState.length} user=${currentUser?.id}`);  // ← tambah ini
+  
   if (currentUser && hDone >= hState.length) {
     hanziScores[currentHanziKey] = 100;
     upsertScore("hanzi", currentHanziKey, 100).then(() => {
