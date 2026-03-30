@@ -453,6 +453,7 @@ function gramAddWord(idx, word, pinyin, el) {
   gramChipUsed[idx] = true;
   gramAnswer.push({ idx, word, pinyin: pinyin || "" });
   el.classList.add("used");
+  speakMandarin(word);
   renderGramAnswerZone();
 
   const resultEl = document.getElementById("gram-result");

@@ -217,6 +217,33 @@ function _matchPinyinTokens(pyDB, queryTokens) {
   return true;
 }
 
+/* ── Mandarin Text-to-Speech ── */
+let _ttsVoices = [];
+
+function _loadTTSVoices() {
+  _ttsVoices = window.speechSynthesis.getVoices();
+}
+
+if (window.speechSynthesis) {
+  _loadTTSVoices();
+  window.speechSynthesis.onvoiceschanged = _loadTTSVoices;
+}
+
+function speakMandarin(text, rate = 0.8) {
+  if (!window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "zh-CN";
+  utter.rate = rate;
+  utter.pitch = 1;
+  // Cari voice zh-CN/zh-TW kalau tersedia
+  const zhVoice = _ttsVoices.find(
+    (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh")
+  );
+  if (zhVoice) utter.voice = zhVoice;
+  speechSynthesis.speak(utter);
+}
+
 /* ── XP Toast Notification ── */
 let _xpToastTimer = null;
 
