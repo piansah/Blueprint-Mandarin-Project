@@ -153,7 +153,7 @@ async function renderGrammarList() {
           ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
-        ${p.sub_title ? `<div class="item-sub-title">${p.sub_title}</div>` : ""}
+        ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
@@ -327,10 +327,13 @@ function renderGramTheory() {
     )
     .join("");
 
-  // const exEl = document.getElementById("gram-theory-ex");
-  // const toggleEl = document.getElementById("gram-theory-toggle");
-  // if (exEl) exEl.classList.remove("open");
-  // if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
+  // Langsung tampilkan contoh tanpa toggle
+  const exEl = document.getElementById("gram-theory-ex");
+  if (exEl) exEl.classList.add("open");
+
+  // Sembunyikan tombol toggle
+  const toggleEl = document.getElementById("gram-theory-toggle");
+  if (toggleEl) toggleEl.style.display = "none";
 }
 
 /* ── Mulai Latihan (dari fase teori ke soal) ── */
@@ -356,14 +359,8 @@ function gramStartSoal() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-/* ── Toggle Theory Examples ── */
-function toggleGramTheory() {
-  // const exEl = document.getElementById("gram-theory-ex");
-  // const toggleEl = document.getElementById("gram-theory-toggle");
-  // if (!exEl || !toggleEl) return;
-  // const isOpen = exEl.classList.toggle("open");
-  // toggleEl.textContent = isOpen ? "Sembunyikan ▴" : "Lihat contoh ▾";
-}
+/* ── Toggle Theory Examples (tidak dipakai — contoh langsung tampil) ── */
+function toggleGramTheory() {}
 
 /* ── Render Current Soal ── */
 function renderGramSoal(restoredWords) {
