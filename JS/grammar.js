@@ -153,7 +153,7 @@ async function renderGrammarList() {
           ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
-        ${p.sub_title ? `<p style="font-size:12px;color:var(--dim2);margin:4px 0 10px;line-height:1.5;display:block !important;visibility:visible !important;opacity:1 !important;">${p.sub_title}</p>` : ""}
+        ${p.sub_title ? `<div class="item-sub-title">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
@@ -327,10 +327,10 @@ function renderGramTheory() {
     )
     .join("");
 
-  const exEl = document.getElementById("gram-theory-ex");
-  const toggleEl = document.getElementById("gram-theory-toggle");
-  if (exEl) exEl.classList.remove("open");
-  if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
+  // const exEl = document.getElementById("gram-theory-ex");
+  // const toggleEl = document.getElementById("gram-theory-toggle");
+  // if (exEl) exEl.classList.remove("open");
+  // if (toggleEl) toggleEl.textContent = "Lihat contoh ▾";
 }
 
 /* ── Mulai Latihan (dari fase teori ke soal) ── */
@@ -358,11 +358,11 @@ function gramStartSoal() {
 
 /* ── Toggle Theory Examples ── */
 function toggleGramTheory() {
-  const exEl = document.getElementById("gram-theory-ex");
-  const toggleEl = document.getElementById("gram-theory-toggle");
-  if (!exEl || !toggleEl) return;
-  const isOpen = exEl.classList.toggle("open");
-  toggleEl.textContent = isOpen ? "Sembunyikan ▴" : "Lihat contoh ▾";
+  // const exEl = document.getElementById("gram-theory-ex");
+  // const toggleEl = document.getElementById("gram-theory-toggle");
+  // if (!exEl || !toggleEl) return;
+  // const isOpen = exEl.classList.toggle("open");
+  // toggleEl.textContent = isOpen ? "Sembunyikan ▴" : "Lihat contoh ▾";
 }
 
 /* ── Render Current Soal ── */
