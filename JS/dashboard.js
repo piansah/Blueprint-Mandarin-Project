@@ -1,198 +1,441 @@
 /* ============================================================
-   DASHBOARD.JS — Scores, Stats, Progress, Activity List
+   CERITA.JS — Baca Cerita (Reading Mode)
+   Fitur: Teks Hanzi tanpa pinyin, auto-scroll, zoom font,
+          tap kata → popup pinyin & arti, progress per user
    ============================================================ */
 
-/* ── Score Objects ── */
-const quizScores = {};
-const kalScores = {};
+let currentCeritaKey = null;
+let currentCeritaData = null; // { title, title_zh, paragraphs:[], vocab:{} }
+let _ceritaCache = {};
+let _ceritaSetsCache = null;
 
-/* ── Cache for DB sets ── */
-let _quizSetsCache = null;
-let _kalSetsCache = null;
-let _hanziSetsCache = null;
+let _ceritaScrolling = false;
+let _ceritaScrollIv = null;
+let _ceritaSpeed = 1;
+let _ceritaFontSize = 22;
+let _ceritaResetting = false; // block save saat reset sedang berjalan
 
-/* ── Score Objects ── */
-// hanziScores: { [key]: score (0-100) } — diisi dari Supabase saat loadScores()
-const hanziScores = {};
+/* ── cerita_scores helper (pakai user_scores, type="cerita") ──
+   score = scroll_pct (0–100), 100 = selesai
+   ─────────────────────────────────────────────────────────── */
+const ceritaScores = {}; // key → scroll_pct
 
-/* ── Active Dates Cache (untuk streak) ── */
-let _activeDates = new Set(); // Set of "YYYY-MM-DD" strings
-
-/* ── Load Scores from Supabase ── */
-async function loadScores() {
+async function _ceritaUpsertScore(key, pct) {
   if (!currentUser) return;
-  const { data, error } = await supa
-    .from("user_scores")
-    .select("key, score, type, updated_at")
-    .eq("user_id", currentUser.id);
-  if (error) {
-    console.error("loadScores error:", error);
-    return;
-  }
-
-  Object.keys(quizScores).forEach((k) => delete quizScores[k]);
-  Object.keys(kalScores).forEach((k) => delete kalScores[k]);
-  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
-  Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
-  Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
-
-  // Kumpulkan semua tanggal aktivitas (deduplicated)
-  _activeDates = new Set();
-  data.forEach((row) => {
-    if (row.type === "quiz") quizScores[row.key] = row.score;
-    if (row.type === "kal") kalScores[row.key] = row.score;
-    if (row.type === "grammar") gramScores[row.key] = row.score;
-    if (row.type === "cerita") ceritaScores[row.key] = row.score;
-    if (row.type === "hanzi") hanziScores[row.key] = row.score;
-    if (row.updated_at) {
-      const dateStr = row.updated_at.slice(0, 10); // "YYYY-MM-DD"
-      _activeDates.add(dateStr);
-    }
-  });
-
-  renderStats();
-  if (_quizSetsCache) renderQuizList();
-  if (_kalSetsCache) renderKalList();
-  await renderActList();
-  updateDailyProgress();
-  if (_gramTotalCount === null) await loadGrammarCounts();
-  updateGrammarDashboard();
-  if (_gramSetsCache) renderGrammarList();
-  updateHanziDashboard();
-  updateCeritaDashboard();
-}
-
-/* ── Upsert / Delete Score ── */
-async function upsertScore(type, key, score) {
-  if (!currentUser) return;
+  ceritaScores[key] = pct;
+  _recordDailyStreak(); // catat aktivitas hari ini
   await supa.from("user_scores").upsert(
     {
       user_id: currentUser.id,
-      type,
+      type: "cerita",
       key,
-      score,
+      score: pct,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id,type,key" },
   );
 }
 
-async function deleteScore(type, key) {
+async function _ceritaDeleteScore(key) {
   if (!currentUser) return;
+  delete ceritaScores[key];
   await supa
     .from("user_scores")
     .delete()
     .eq("user_id", currentUser.id)
-    .eq("type", type)
+    .eq("type", "cerita")
     .eq("key", key);
 }
 
-async function saveScore(key, score) {
-  if (!currentUser) {
-    alert("Login dulu untuk menyimpan skor!");
-    return;
-  }
-  quizScores[key] = score;
-  _activeDates.add(new Date().toISOString().slice(0, 10));
-  await upsertScore("quiz", key, score);
-  renderStats();
-  await renderActList();
-  updateDailyProgress();
+/* Dipanggil dari loadScores() di dashboard.js setelah fetch user_scores.
+   Tambahkan di loadScores():
+     if (row.type === "cerita") ceritaScores[row.key] = row.score;
+   Dan di akhir loadScores():
+     updateCeritaDashboard();
+     if (_ceritaSetsCache) renderCeritaList();
+*/
+
+/* ── Load Cerita dari Supabase ─────────────────────────────── */
+async function loadCeritaFromDB(key) {
+  if (_ceritaCache[key]) return _ceritaCache[key];
+
+  const [metaRes, parasRes, vocabRes] = await Promise.all([
+    supa.from("cerita_sets").select("*").eq("key", key).single(),
+    supa
+      .from("cerita_paragraphs")
+      .select("para_index, hanzi_text")
+      .eq("cerita_key", key)
+      .order("para_index", { ascending: true }),
+    supa
+      .from("cerita_vocab")
+      .select("hanzi, pinyin, arti")
+      .eq("cerita_key", key)
+      .order("sort_order", { ascending: true }),
+  ]);
+
+  if (metaRes.error)
+    throw new Error("Gagal load cerita meta: " + metaRes.error.message);
+  if (parasRes.error)
+    throw new Error("Gagal load paragraf: " + parasRes.error.message);
+  if (vocabRes.error)
+    throw new Error("Gagal load kosakata: " + vocabRes.error.message);
+
+  const vocab = {};
+  (vocabRes.data || []).forEach((v) => {
+    vocab[v.hanzi] = { pinyin: v.pinyin, arti: v.arti };
+  });
+
+  const result = {
+    title: metaRes.data.title,
+    title_zh: metaRes.data.title_zh || "",
+    badge: metaRes.data.badge || "HSK 1",
+    paragraphs: (parasRes.data || []).map((p) => p.hanzi_text),
+    vocab,
+  };
+  _ceritaCache[key] = result;
+  return result;
 }
 
-async function saveKalScore(key, score) {
-  if (!currentUser) {
-    alert("Login dulu untuk menyimpan skor!");
+/* ── Mulai Baca Cerita ─────────────────────────────────────── */
+async function startCerita(key) {
+  currentCeritaKey = key;
+
+  closeLayer("layer-cerita", true);
+  showScreen("cerita-screen");
+
+  // Reset state
+  _ceritaScrolling = false;
+  _ceritaSpeed = 1;
+  _ceritaFontSize = 22;
+  _ceritaLastSavedPct = -1;
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+  }
+
+  // Loading state
+  document.getElementById("cerita-title").textContent = "Memuat...";
+  document.getElementById("cerita-body").innerHTML =
+    '<div style="text-align:center;padding:60px 0;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat cerita...</div>';
+  document.getElementById("cerita-progress-fill").style.width = "0%";
+  const badge = document.getElementById("cerita-prog-badge");
+  const label = document.getElementById("cerita-progress-label");
+  if (badge) badge.classList.remove("done");
+  if (label) label.textContent = "0%";
+  document.getElementById("cerita-font-label").textContent = "22px";
+  document.getElementById("cerita-speed-val").textContent = "1×";
+  document.getElementById("cerita-play-icon").textContent = "▶";
+  document.getElementById("cerita-play-label").textContent = "Auto-scroll";
+
+  window.scrollTo(0, 0);
+
+  try {
+    currentCeritaData = await loadCeritaFromDB(key);
+  } catch (err) {
+    document.getElementById("cerita-body").innerHTML =
+      `<div style="text-align:center;padding:60px;color:var(--dim);">⚠️ ${err.message}</div>`;
     return;
   }
-  kalScores[key] = score;
-  await upsertScore("kal", key, score);
-  await renderActList();
-  updateDailyProgress();
+
+  document.getElementById("cerita-title").textContent = currentCeritaData.title;
+  if (currentCeritaData.title_zh) {
+    document.getElementById("cerita-title-zh").textContent =
+      currentCeritaData.title_zh;
+    document.getElementById("cerita-title-zh").style.display = "";
+  } else {
+    document.getElementById("cerita-title-zh").style.display = "none";
+  }
+
+  renderCeritaBody();
+  _restoreCeritaProgress(key);
 }
 
-/* ── Hitung Streak berdasarkan hari kalender ── */
-function _calcStreak() {
-  if (!_activeDates.size) return 0;
+/* ── Render Body Teks ──────────────────────────────────────── */
+function renderCeritaBody() {
+  const vocab = currentCeritaData.vocab;
+  const body = document.getElementById("cerita-body");
+  const vocabWords = Object.keys(vocab).sort((a, b) => b.length - a.length);
 
-  const toDateStr = (d) => d.toISOString().slice(0, 10);
-  const today = toDateStr(new Date());
+  body.innerHTML = currentCeritaData.paragraphs
+    .map((para, pi) => {
+      const marked = markVocab(para, vocabWords, vocab);
+      return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}</p>`;
+    })
+    .join("");
 
-  // Jika hari ini belum ada aktivitas, mulai cek dari kemarin
-  // (biar streak tidak langsung 0 di pagi hari sebelum belajar)
-  const startFrom = _activeDates.has(today)
-    ? new Date()
-    : (() => {
-        const d = new Date();
-        d.setDate(d.getDate() - 1);
-        return d;
-      })();
+  body.querySelectorAll(".cerita-hl").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const allPopups = body.querySelectorAll(".cerita-popup");
+      const myPopup = el.querySelector(".cerita-popup");
+      const isOpen = myPopup.style.display === "block";
+      allPopups.forEach((p) => (p.style.display = "none"));
+      if (!isOpen) myPopup.style.display = "block";
+    });
+  });
 
-  let streak = 0;
-  const cur = new Date(startFrom);
-  while (true) {
-    const dateStr = toDateStr(cur);
-    if (_activeDates.has(dateStr)) {
-      streak++;
-      cur.setDate(cur.getDate() - 1);
-    } else {
-      break;
+  document.addEventListener("click", closeCeritaPopups, { capture: false });
+}
+
+function closeCeritaPopups() {
+  document
+    .querySelectorAll(".cerita-popup")
+    .forEach((p) => (p.style.display = "none"));
+}
+
+/* ── Tandai Kata Kosakata dalam Teks ──────────────────────── */
+function markVocab(text, vocabWords, vocab) {
+  let result = text;
+  const placeholders = {};
+  let pidx = 0;
+
+  vocabWords.forEach((word) => {
+    const v = vocab[word];
+    const pid = `__HL${pidx++}__`;
+    const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span></span></span>`;
+    result = result.split(word).join(pid);
+    placeholders[pid] = tag;
+  });
+
+  Object.entries(placeholders).forEach(([pid, tag]) => {
+    result = result.split(pid).join(tag);
+  });
+
+  return result;
+}
+
+/* ── Auto Scroll ───────────────────────────────────────────── */
+function toggleCeritaScroll() {
+  _ceritaScrolling = !_ceritaScrolling;
+  const playIcon = document.getElementById("cerita-play-icon");
+  const playLabel = document.getElementById("cerita-play-label");
+  const sc = document.getElementById("cerita-scroll-container");
+
+  if (_ceritaScrolling) {
+    playIcon.textContent = "⏸";
+    playLabel.textContent = "Pause";
+    _ceritaScrollIv = setInterval(() => {
+      sc.scrollTop += _ceritaSpeed;
+      updateCeritaProgress();
+      if (sc.scrollTop >= sc.scrollHeight - sc.clientHeight) {
+        clearInterval(_ceritaScrollIv);
+        _ceritaScrollIv = null;
+        _ceritaScrolling = false;
+        playIcon.textContent = "▶";
+        playLabel.textContent = "Auto-scroll";
+        _saveCeritaScore(100);
+      }
+    }, 30);
+  } else {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+    playIcon.textContent = "▶";
+    playLabel.textContent = "Auto-scroll";
+  }
+}
+
+function changeCeritaSpeed(delta) {
+  _ceritaSpeed = Math.min(
+    4,
+    Math.max(0.5, Math.round((_ceritaSpeed + delta) * 10) / 10),
+  );
+  document.getElementById("cerita-speed-val").textContent = _ceritaSpeed + "×";
+}
+
+/* ── Zoom Font ─────────────────────────────────────────────── */
+function changeCeritaFont(delta) {
+  _ceritaFontSize = Math.min(40, Math.max(16, _ceritaFontSize + delta));
+  document.getElementById("cerita-font-label").textContent =
+    _ceritaFontSize + "px";
+  document.querySelectorAll(".cerita-para").forEach((p) => {
+    p.style.fontSize = _ceritaFontSize + "px";
+  });
+}
+
+/* ── Progress ──────────────────────────────────────────────── */
+
+let _ceritaLastSavedPct = -1;
+
+function updateCeritaProgress() {
+  const sc = document.getElementById("cerita-scroll-container");
+  if (!sc) return;
+  const max = sc.scrollHeight - sc.clientHeight;
+  const pct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+
+  document.getElementById("cerita-progress-fill").style.width = pct + "%";
+
+  const badge = document.getElementById("cerita-prog-badge");
+  const label = document.getElementById("cerita-progress-label");
+
+  if (pct >= 95) {
+    if (label) label.textContent = "Reset";
+    if (badge) badge.classList.add("done");
+    // Hanya simpan sekali waktu pertama kali selesai
+    if (_ceritaLastSavedPct < 95) {
+      _ceritaLastSavedPct = 100;
+      _saveCeritaScore(100);
+    }
+  } else {
+    if (label) label.textContent = pct + "%";
+    if (badge) badge.classList.remove("done");
+    // Simpan setiap kenaikan 5%
+    if (pct - _ceritaLastSavedPct >= 5) {
+      _ceritaLastSavedPct = pct;
+      _saveCeritaScore(pct);
     }
   }
-  return streak;
 }
 
-/* ── Render Stats Cards ── */
-function renderStats() {
-  const scores = QUIZ_KEYS.map((k) => quizScores[k]).filter(
-    (v) => v !== undefined,
-  );
-  const best = scores.length ? Math.max(...scores) : null;
-
-  const statStreak = document.getElementById("stat-streak");
-  if (statStreak) statStreak.textContent = _calcStreak();
-  const statBest = document.getElementById("stat-best");
-  if (statBest) statBest.textContent = best !== null ? best + "/100" : "—";
+async function _saveCeritaScore(pct) {
+  if (!currentCeritaKey || _ceritaResetting) return;
+  await _ceritaUpsertScore(currentCeritaKey, pct);
+  updateCeritaDashboard();
+  if (_ceritaSetsCache) renderCeritaList();
 }
 
-/* ── Render Activity List ── */
-async function renderActList() {
-  const belumEl = document.getElementById("act-list-belum");
-  const selesaiEl = document.getElementById("act-list-selesai");
-  if (!belumEl || !selesaiEl) return;
+/* Restore posisi scroll dari ceritaScores saat buka cerita */
+function _restoreCeritaProgress(key) {
+  const pct = ceritaScores[key];
+  if (!pct || pct <= 0) return;
+  const sc = document.getElementById("cerita-scroll-container");
+  if (!sc) return;
+  setTimeout(() => {
+    sc.scrollTop = ((sc.scrollHeight - sc.clientHeight) * pct) / 100;
+    const max = sc.scrollHeight - sc.clientHeight;
+    const realPct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+    document.getElementById("cerita-progress-fill").style.width = realPct + "%";
+    const badge = document.getElementById("cerita-prog-badge");
+    const label = document.getElementById("cerita-progress-label");
+    if (realPct >= 95) {
+      if (label) label.textContent = "Reset";
+      if (badge) badge.classList.add("done");
+    } else {
+      if (label) label.textContent = realPct + "%";
+      if (badge) badge.classList.remove("done");
+    }
+    _ceritaLastSavedPct = realPct;
+  }, 120);
+}
 
-  if (!_quizSetsCache) {
-    const { data, error } = await supa
-      .from("quiz_sets")
-      .select("key, title, sub, badge, hsk_level")
-      .order("sort_order", { ascending: true });
-    if (!error && data) _quizSetsCache = data;
+/* ── Confirm Reset (ikut pola grammar confirmGramRestart) ──── */
+function confirmCeritaReset() {
+  const titleEl = document.getElementById("retry-confirm-title");
+  const descEl = document.getElementById("retry-confirm-desc");
+  const warningEl = document.getElementById("retry-confirm-warning");
+  const btnEl = document.getElementById("retry-confirm-btn");
+  const modalEl = document.getElementById("retry-confirm-modal");
+
+  if (titleEl) titleEl.textContent = "Reset Progress Cerita?";
+  if (descEl)
+    descEl.textContent = "Progress membaca cerita ini akan direset ke awal.";
+  if (warningEl)
+    warningEl.textContent =
+      "⚠️ Progress akan dihapus dan cerita mulai dari awal.";
+  if (btnEl) {
+    btnEl.onclick = () => {
+      closeRetryConfirm();
+      _doCeritaReset();
+    };
   }
-  if (!_kalSetsCache) {
-    const { data, error } = await supa
-      .from("kalimat_sets")
-      .select("key, title, sub, hsk_level")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _kalSetsCache = data;
+  if (modalEl) modalEl.classList.add("active");
+}
+
+/* ── Eksekusi Reset (dipanggil setelah confirm) ────────────── */
+function _doCeritaReset() {
+  if (!currentCeritaKey) return;
+
+  // Block onscroll dari nulis score baru selama reset
+  _ceritaResetting = true;
+
+  // Hentikan auto-scroll supaya interval tidak terus nulis score
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+    _ceritaScrolling = false;
+    document.getElementById("cerita-play-icon").textContent = "▶";
+    document.getElementById("cerita-play-label").textContent = "Auto-scroll";
   }
-  if (!_gramSetsCache) {
-    const { data, error } = await supa
-      .from("grammar_patterns")
-      .select("id, title, slug, hsk_level")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _gramSetsCache = data;
+
+  // Hapus dari memory dulu (sync) — supaya updateCeritaDashboard langsung benar
+  delete ceritaScores[currentCeritaKey];
+
+  // Reset UI
+  const badge = document.getElementById("cerita-prog-badge");
+  const label = document.getElementById("cerita-progress-label");
+  if (badge) badge.classList.remove("done");
+  if (label) label.textContent = "0%";
+  document.getElementById("cerita-progress-fill").style.width = "0%";
+  _ceritaLastSavedPct = -1;
+
+  // Reset scroll ke atas
+  const sc = document.getElementById("cerita-scroll-container");
+  if (sc) sc.scrollTop = 0;
+
+  // Perbarui dashboard & list segera (pakai memory yang sudah dihapus)
+  updateCeritaDashboard();
+  if (_ceritaSetsCache) renderCeritaList();
+
+  // Hapus dari DB (fire-and-forget)
+  if (currentUser) {
+    supa
+      .from("user_scores")
+      .delete()
+      .eq("user_id", currentUser.id)
+      .eq("type", "cerita")
+      .eq("key", currentCeritaKey)
+      .then(() => {});
   }
-  if (!_hanziSetsCache) {
-    const { data, error } = await supa
-      .from("hanzi_sets")
-      .select("key, title, sub, description, badge, hsk_level, sort_order")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _hanziSetsCache = data;
+
+  // Angkat flag setelah scroll settle (cegah onscroll spurious)
+  setTimeout(() => {
+    _ceritaResetting = false;
+  }, 500);
+}
+
+/* ── Tutup & Kembali ───────────────────────────────────────── */
+function closeCerita() {
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
   }
+  _ceritaScrolling = false;
+  document.removeEventListener("click", closeCeritaPopups);
+  backToLayer("layer-cerita");
+}
+
+/* ── Update Dashboard Card ─────────────────────────────────── */
+async function updateCeritaDashboard() {
+  let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
+  if (total === null) {
+    const { count } = await supa
+      .from("cerita_sets")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true);
+    total = count ?? 0;
+  }
+
+  // Selesai = score >= 95
+  const done = Object.keys(ceritaScores).filter(
+    (k) => ceritaScores[k] >= 95,
+  ).length;
+
+  const valEl = document.getElementById("mc-cerita-val");
+  const fillEl = document.getElementById("mc-cerita-fill");
+  if (valEl) valEl.textContent = `${done} / ${total}`;
+  if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
+
+  // Perbarui act-list di dashboard jika renderProgList tersedia
+  if (typeof renderProgList === "function") renderProgList();
+}
+
+/* ── Render List Cerita (layer) ────────────────────────────── */
+async function renderCeritaList() {
+  const grid = document.getElementById("cerita-list-grid");
+  if (!grid) return;
+
   if (!_ceritaSetsCache) {
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
     const { data, error } = await supa
       .from("cerita_sets")
       .select(
@@ -201,335 +444,59 @@ async function renderActList() {
       .eq("is_published", true)
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
-    if (!error && data) _ceritaSetsCache = data;
-  }
-
-  const quizMeta = _quizSetsCache
-    ? _quizSetsCache.map((s) => ({
-        key: s.key,
-        label: s.title,
-        type: "quiz",
-        hsk: `hsk${s.hsk_level || 1}`,
-      }))
-    : QUIZ_KEYS.map((key) => ({
-        key,
-        label: `Quiz ${key}`,
-        type: "quiz",
-        hsk: "hsk1",
-      }));
-
-  const kalMeta = _kalSetsCache
-    ? _kalSetsCache.map((s) => ({
-        key: s.key,
-        label: s.title,
-        type: "kal",
-        hsk: `hsk${s.hsk_level || 1}`,
-      }))
-    : KALIMAT_KEYS.map((key) => ({
-        key,
-        label: `Latihan Kalimat — ${key}`,
-        type: "kal",
-        hsk: "hsk1",
-      }));
-
-  const gramMeta = _gramSetsCache
-    ? _gramSetsCache.map((s) => ({
-        key: s.slug,
-        label: s.title,
-        type: "grammar",
-        hsk: `hsk${s.hsk_level || 1}`,
-      }))
-    : [];
-
-  const hanziMeta = _hanziSetsCache
-    ? _hanziSetsCache.map((s) => ({
-        key: s.key,
-        label: s.title,
-        type: "hanzi",
-        hsk: `hsk${s.hsk_level || 1}`,
-      }))
-    : HANZI_KEYS.map((key) => ({
-        key,
-        label: `Hanzi ${key}`,
-        type: "hanzi",
-        hsk: "hsk1",
-      }));
-
-  const ceritaMeta = _ceritaSetsCache
-    ? _ceritaSetsCache.map((s) => ({
-        key: s.key,
-        label: s.title,
-        type: "cerita",
-        hsk: `hsk${s.hsk_level || 1}`,
-      }))
-    : [];
-
-  const TYPE_LABEL = {
-    quiz: { text: "Quiz", cls: "act-tag-quiz" },
-    kal: { text: "Kalimat", cls: "act-tag-kal" },
-    grammar: { text: "Pola", cls: "act-tag-grammar" },
-    hanzi: { text: "Hanzi", cls: "act-tag-hanzi" },
-    cerita: { text: "Cerita", cls: "act-tag-cerita" },
-  };
-
-  const allMeta = [
-    ...quizMeta,
-    ...kalMeta,
-    ...gramMeta,
-    ...hanziMeta,
-    ...ceritaMeta,
-  ];
-  const belum = [];
-  const selesai = [];
-
-  allMeta.forEach((m) => {
-    let s;
-    if (m.type === "quiz") s = quizScores[m.key];
-    else if (m.type === "kal") s = kalScores[m.key];
-    else if (m.type === "grammar") s = gramScores[m.key];
-    else if (m.type === "hanzi") {
-      // Prioritas: Supabase score (cross-device). Fallback ke localStorage untuk guest.
-      if (currentUser) {
-        const sc = hanziScores[m.key];
-        s = sc !== undefined && sc >= 100 ? 100 : undefined;
-      } else {
-        const saved = lsGet(LS_HAN);
-        const st = saved[m.key];
-        s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
-      }
-    } else if (m.type === "cerita") {
-      const pct = ceritaScores[m.key];
-      s = pct !== undefined && pct >= 95 ? 100 : undefined;
+    if (error || !data) {
+      grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat cerita</div>`;
+      return;
     }
+    _ceritaSetsCache = data;
+  }
 
-    const tl = TYPE_LABEL[m.type];
-    const typeTag = `<span class="act-tag ${tl.cls}">${tl.text}</span>`;
+  grid.innerHTML = _ceritaSetsCache
+    .map((s) => {
+      const hsk = `hsk${s.hsk_level}`;
+      const pct = ceritaScores[s.key];
+      const isDone = pct !== undefined && pct >= 95;
+      const inProgress = pct !== undefined && pct > 0 && pct < 95;
+      const doneTag = isDone
+        ? `<span class="item-done-tag">✓ Selesai</span>`
+        : inProgress
+          ? `<span class="item-done-tag" style="opacity:.65">${pct}%</span>`
+          : "";
+      const chars = s.total_chars ? `${s.total_chars} karakter` : "—";
+      return `<div class="item-card" data-hsk="${hsk}" onclick="startCerita('${s.key}')">
+      <div class="item-card-top"><span class="day-badge">${s.badge}</span>${doneTag}</div>
+      <div class="item-title">${s.title}</div>
+      ${s.title_zh ? `<div style="font-size:13px;color:var(--dim2);font-family:'Noto Sans SC',sans-serif;margin-top:2px;">${s.title_zh}</div>` : ""}
+      <div class="item-meta"><span class="item-date">${chars}</span><button class="btn-open" onclick="event.stopPropagation();startCerita('${s.key}')">Baca →</button></div>
+    </div>`;
+    })
+    .join("");
 
-    const scoreColor =
-      s !== undefined
-        ? s >= 80
-          ? "#4ade80"
-          : s >= 60
-            ? "var(--gold)"
-            : "#f87171"
-        : "";
-    const unit = m.type === "grammar" || m.type === "cerita" ? "%" : "/100";
-    const badge =
-      s !== undefined
-        ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
-        : "";
-
-    const item = `<div class="act-item" data-type="${m.type}" data-hsk="${m.hsk}"><div class="act-dot"></div><div class="act-name">${typeTag}${m.label}</div>${badge}</div>`;
-    if (s !== undefined) selesai.push(item);
-    else belum.push(item);
-  });
-
-  belumEl.innerHTML = belum.length
-    ? belum.join("")
-    : '<div class="prog-section-empty">🎉 Semua sudah selesai!</div>';
-  selesaiEl.innerHTML = selesai.length
-    ? selesai.join("")
-    : '<div class="prog-section-empty">Belum ada yang selesai</div>';
-
-  const tabB = document.getElementById("prog-tab-belum");
-  const tabS = document.getElementById("prog-tab-selesai");
-  if (tabB) tabB.textContent = `Belum (${belum.length})`;
-  if (tabS) tabS.textContent = `Selesai (${selesai.length})`;
-
-  // Re-apply active filters after re-render
-  _applyProgFilters();
-}
-
-/* ── Filter State ── */
-let _progTypeFilter = "all";
-
-function filterProgType(el) {
-  document
-    .querySelectorAll(".prog-type-pill")
-    .forEach((p) => p.classList.remove("active"));
-  el.classList.add("active");
-  _progTypeFilter = el.dataset.type;
-  _applyProgFilters();
-}
-
-function _applyProgFilters() {
-  const belumEl = document.getElementById("act-list-belum");
-  const selesaiEl = document.getElementById("act-list-selesai");
-  const tabB = document.getElementById("prog-tab-belum");
-  const tabS = document.getElementById("prog-tab-selesai");
-
-  let belumCount = 0,
-    selesaiCount = 0;
-
-  [belumEl, selesaiEl].forEach((list) => {
-    if (!list) return;
-    list.querySelectorAll(".act-item[data-type]").forEach((item) => {
-      const visible =
-        _progTypeFilter === "all" || item.dataset.type === _progTypeFilter;
-      item.style.display = visible ? "" : "none";
-      if (visible) {
-        if (list.id === "act-list-belum") belumCount++;
-        else selesaiCount++;
-      }
-    });
-  });
-
-  if (tabB) tabB.textContent = `Belum (${belumCount})`;
-  if (tabS) tabS.textContent = `Selesai (${selesaiCount})`;
-}
-
-/* ── Switch Progress Tab ── */
-function switchProgTab(tab) {
-  const belumEl = document.getElementById("act-list-belum");
-  const selesaiEl = document.getElementById("act-list-selesai");
-  const tabBelum = document.getElementById("prog-tab-belum");
-  const tabSelesai = document.getElementById("prog-tab-selesai");
-  if (!belumEl || !selesaiEl) return;
-  if (tab === "belum") {
-    belumEl.style.display = "";
-    selesaiEl.style.display = "none";
-    tabBelum.classList.add("active");
-    tabSelesai.classList.remove("active");
-  } else {
-    belumEl.style.display = "none";
-    selesaiEl.style.display = "";
-    tabBelum.classList.remove("active");
-    tabSelesai.classList.add("active");
+  const activePill = document.querySelector(
+    "#hsk-filter-cerita .hsk-pill.active",
+  );
+  if (activePill) {
+    const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+    filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
   }
 }
 
-/* ── Update Daily Progress ── */
-function updateDailyProgress() {
-  const quizDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
-  const kalDone = KALIMAT_KEYS.filter((k) => kalScores[k] !== undefined).length;
-  const totalQuiz = QUIZ_KEYS.length;
-  const totalKal = KALIMAT_KEYS.length;
-  const daysDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
-
-  const qv = document.getElementById("mc-quiz-val");
-  const qf = document.getElementById("mc-quiz-fill");
-  if (qv) qv.textContent = `${quizDone} / ${totalQuiz}`;
-  if (qf) qf.style.width = (quizDone / totalQuiz) * 100 + "%";
-
-  const kv = document.getElementById("mc-kal-val");
-  const kf = document.getElementById("mc-kal-fill");
-  if (kv) kv.textContent = `${kalDone} / ${totalKal}`;
-  if (kf) kf.style.width = (kalDone / totalKal) * 100 + "%";
-
-  const statDays = document.getElementById("stat-days");
-  if (statDays) statDays.textContent = daysDone;
-
-  const statStreak = document.getElementById("stat-streak");
-  if (statStreak) statStreak.textContent = _calcStreak();
-
-  const totalDaysLabel = document.querySelector("#stat-days + .sc-l + .sc-sub");
-  if (totalDaysLabel)
-    totalDaysLabel.textContent = `dari ${QUIZ_KEYS.length} sesi`;
-
-  const mcQuizCount = document.getElementById("mc-quiz-count");
-  if (mcQuizCount)
-    mcQuizCount.textContent = `${QUIZ_KEYS.length} Quiz tersedia`;
-  const mcKalCount = document.getElementById("mc-kal-count");
-  if (mcKalCount) mcKalCount.textContent = `${totalKal} Latihan tersedia`;
-  const hanziCountEl = document.getElementById("mc-hanzi-count");
-  if (hanziCountEl)
-    hanziCountEl.textContent = `${HANZI_KEYS.length} Set tersedia`;
-  updateHanziDashboard();
-}
-
-/* ── Load Dashboard Counts from DB ── */
-async function loadDashboardCounts() {
-  const { count: quizCount } = await supa
-    .from("quiz_sets")
-    .select("id", { count: "exact", head: true });
-  const quizEl = document.getElementById("mc-quiz-count");
-  if (quizEl && quizCount !== null)
-    quizEl.textContent = `${quizCount} Quiz tersedia`;
-  const quizSubEl = document.getElementById("layer-quiz-sub");
-  if (quizSubEl && quizCount !== null)
-    quizSubEl.textContent = `100 soal per day · 4 bagian · ${quizCount} quiz`;
-
-  const { count: kalCount } = await supa
-    .from("kalimat_sets")
-    .select("id", { count: "exact", head: true });
-  const kalEl = document.getElementById("mc-kal-count");
-  if (kalEl && kalCount !== null)
-    kalEl.textContent = `${kalCount} Latihan tersedia`;
-  const kalSubEl2 = document.getElementById("layer-kal-sub");
-  if (kalSubEl2 && kalCount !== null)
-    kalSubEl2.textContent = `Kalimat kumulatif · ${kalCount} set`;
-  const kv = document.getElementById("mc-kal-val");
-  if (kv && kalCount !== null) {
-    const done = kv.textContent.split("/")[0].trim();
-    kv.textContent = `${done} / ${kalCount}`;
-  }
-
-  const { count: hanziCount } = await supa
-    .from("hanzi_sets")
-    .select("id", { count: "exact", head: true });
-  const hanziEl = document.getElementById("mc-hanzi-count");
-  if (hanziEl && hanziCount !== null)
-    hanziEl.textContent = `${hanziCount} Set tersedia`;
-
-  const { count: ceritaCount } = await supa
-    .from("cerita_sets")
-    .select("id", { count: "exact", head: true })
-    .eq("is_published", true);
-  const ceritaEl = document.getElementById("mc-cerita-count");
-  if (ceritaEl && ceritaCount !== null)
-    ceritaEl.textContent = `${ceritaCount} Cerita tersedia`;
-
-  const userId = currentUser?.id;
-  let setsQuery = supa
-    .from("flashcard_sets")
-    .select("id", { count: "exact", head: true });
-  setsQuery = userId
-    ? setsQuery.or(`is_default.eq.true,created_by.eq.${userId}`)
-    : setsQuery.eq("is_default", true);
-  const { count: deckCount } = await setsQuery;
-  const kosEl = document.getElementById("mc-kos-count");
-  if (kosEl && deckCount !== null)
-    kosEl.textContent = `${deckCount} Deck tersedia`;
-}
-
-/* ── Hanzi helpers ── */
-function getHanziDoneCount(key) {
-  const saved = lsGet(LS_HAN);
-  if (!saved[key]) return 0;
-  return saved[key].filter((s) => s >= 2).length;
-}
-function isHanziDayDone(dayIdx) {
-  return getHanziDoneCount(HANZI_KEYS[dayIdx]) >= 100;
-}
-function isQuizDayDone(dayIdx) {
-  return quizScores[QUIZ_KEYS[dayIdx]] !== undefined;
-}
-function getDaysDone() {
-  return QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
-}
-
-/* ── HSK Filter ── */
-function filterHSK(type, level, pillEl) {
-  const wrap = pillEl.closest(".hsk-filter-wrap");
-  wrap
-    .querySelectorAll(".hsk-pill")
-    .forEach((p) => p.classList.remove("active"));
-  pillEl.classList.add("active");
-  if (type === "kos") {
-    filterKosHSK(level);
-    return;
-  }
-  const layerMap = {
-    quiz: "layer-quiz",
-    kalimat: "layer-kalimat",
-    hanzi: "layer-hanzi",
-    grammar: "layer-grammar",
-    cerita: "layer-cerita",
-  };
-  const layer = document.getElementById(layerMap[type]);
-  if (!layer) return;
-  layer.querySelectorAll(".item-card[data-hsk]").forEach((card) => {
-    card.style.display =
-      level === "all" || card.dataset.hsk === level ? "" : "none";
+/* ── Helper untuk dashboard renderProgList ─────────────────────
+   Mengembalikan array item progress cerita yang bisa dirender
+   oleh dashboard.js di act-list dengan data-type="cerita".
+   Dipanggil dari renderProgList() setelah _ceritaSetsCache terisi.
+   Format: [{ key, title, title_zh, pct, done }]
+   ─────────────────────────────────────────────────────────── */
+function getCeritaProgItems() {
+  if (!_ceritaSetsCache) return [];
+  return _ceritaSetsCache.map((s) => {
+    const pct = ceritaScores[s.key];
+    return {
+      key: s.key,
+      title: s.title,
+      title_zh: s.title_zh || "",
+      pct: pct ?? 0,
+      done: pct !== undefined && pct >= 95,
+    };
   });
 }
