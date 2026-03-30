@@ -136,8 +136,9 @@ function renderHanzi() {
 function advanceH(i) {
   if (hState[i] >= 2) return;
 
-  if (hState[i] === 1) hDone++;
-  hState[i]++;
+  // BARU — hDone naik saat step1 (ketukan pertama), bukan step2
+    hState[i]++;
+    if (hState[i] === 1) hDone++;
 
   const card = document.getElementById("hc-" + i);
   card.className = "h-card" + (hState[i] === 1 ? " step1" : " step2");
