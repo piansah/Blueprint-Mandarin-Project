@@ -48,7 +48,7 @@
 .gram-wrap {
   max-width: 640px;
   margin: 0 auto;
-  padding: 20px 16px 80px;
+  padding: 20px 16px 16px;
 }
 
 /* ── Soal Counter ── */
@@ -517,25 +517,12 @@
   margin-top: 1px;
 }
 
-/* ── Tombol Mulai Latihan (fase teori → soal) ── */
-.gram-btn-start-soal {
-  display: block;
-  width: 100%;
-  margin-top: 16px;
-  padding: 13px;
-  border-radius: 12px;
-  background: var(--gold);
-  color: #000;
-  font-size: 14px;
-  font-weight: 700;
-  font-family: "Poppins", sans-serif;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.15s;
-  letter-spacing: 0.3px;
-}
-.gram-btn-start-soal:hover {
-  opacity: 0.85;
+/* ── Sticky Footer Buttons ── */
+.gram-footer {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--bdr);
 }
 
 /* ── Card Sub-title di List ── */

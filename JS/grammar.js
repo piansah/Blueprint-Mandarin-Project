@@ -216,6 +216,12 @@ async function startGrammar(patternId, slug) {
   if (doneEl) doneEl.classList.remove("show");
   if (progFill) progFill.style.width = "0%";
 
+  // Footer: mulai di mode teori
+  const footerTheory = document.getElementById("gram-footer-theory");
+  const footerSoal = document.getElementById("gram-footer-soal");
+  if (footerTheory) footerTheory.style.display = "none";
+  if (footerSoal) footerSoal.style.display = "none";
+
   document.getElementById("gram-title").textContent = "Memuat...";
   document.getElementById("gram-sub").textContent = "";
 
@@ -286,6 +292,7 @@ async function startGrammar(patternId, slug) {
 
     // Tampilkan fase teori dulu
     if (theoryPhase) theoryPhase.style.display = "";
+    if (footerTheory) footerTheory.style.display = "";
   } catch (error) {
     console.error("startGrammar error:", error);
     alert("Error loading grammar data");
@@ -330,8 +337,12 @@ function renderGramTheory() {
 function gramStartSoal() {
   const theoryPhase = document.getElementById("gram-theory-phase");
   const soalPhase = document.getElementById("gram-soal-phase");
+  const footerTheory = document.getElementById("gram-footer-theory");
+  const footerSoal = document.getElementById("gram-footer-soal");
   if (theoryPhase) theoryPhase.style.display = "none";
   if (soalPhase) soalPhase.style.display = "";
+  if (footerTheory) footerTheory.style.display = "none";
+  if (footerSoal) footerSoal.style.display = "";
   renderGramSoal(window._gramRestoredWds);
   window._gramRestoredWds = undefined;
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -579,8 +590,12 @@ function gramPrev() {
     // Soal pertama → kembali ke fase teori
     const soalPhase = document.getElementById("gram-soal-phase");
     const theoryPhase = document.getElementById("gram-theory-phase");
+    const footerTheory = document.getElementById("gram-footer-theory");
+    const footerSoal = document.getElementById("gram-footer-soal");
     if (soalPhase) soalPhase.style.display = "none";
     if (theoryPhase) theoryPhase.style.display = "";
+    if (footerTheory) footerTheory.style.display = "";
+    if (footerSoal) footerSoal.style.display = "none";
     window.scrollTo({ top: 0, behavior: "instant" });
     return;
   }

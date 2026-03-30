@@ -957,19 +957,7 @@
               <div class="fc-front">
                 <div class="fc-hanzi" id="fc-hanzi">字</div>
                 <div class="fc-hint">Ketuk untuk lihat Pinyin</div>
-                <button
-                  class="fc-speak-btn"
-                  onclick="
-                    event.stopPropagation();
-                    speakMandarin(
-                      document.getElementById('fc-hanzi').textContent,
-                      0.7,
-                    );
-                  "
-                  title="Dengar pengucapan"
-                >
-                  🔊
-                </button>
+                <button class="fc-speak-btn" onclick="event.stopPropagation(); speakMandarin(document.getElementById('fc-hanzi').textContent, 0.7)" title="Dengar pengucapan">🔊</button>
               </div>
               <div class="fc-back1" style="display: none">
                 <div class="fc-hz-small" id="fc-hanzi2">字</div>
@@ -1250,6 +1238,7 @@
 
       <div style="flex: 1; overflow-y: auto">
         <div class="gram-wrap">
+
           <!-- FASE 1: Teori -->
           <div id="gram-theory-phase">
             <div class="gram-theory">
@@ -1268,81 +1257,60 @@
                 <div class="gram-ex-list" id="gram-ex-list"></div>
               </div>
             </div>
-            <button class="gram-btn-start-soal" onclick="gramStartSoal()">
-              Mulai Latihan →
-            </button>
           </div>
 
           <!-- FASE 2: Soal -->
-          <div id="gram-soal-phase" style="display: none">
-            <!-- Counter -->
-            <div class="gram-counter">
-              <span class="gram-counter-txt" id="gram-soal-label"
-                >Soal 1 dari 5 — susun kata</span
-              >
-              <button
-                class="gram-counter-reset"
-                id="gram-counter-reset"
-                onclick="confirmGramRestart()"
-                title="Ulangi dari awal"
-              >
-                ↺
-              </button>
-            </div>
+          <div id="gram-soal-phase" style="display:none">
 
-            <!-- Soal Wrap -->
-            <div id="gram-soal-wrap">
-              <div class="gram-soal">
-                <div class="gram-soal-instr">
-                  Susun menjadi kalimat yang benar
-                </div>
-                <div class="gram-soal-target" id="gram-soal-target"></div>
+          <!-- Counter -->
+          <div class="gram-counter">
+            <span class="gram-counter-txt" id="gram-soal-label"
+              >Soal 1 dari 5 — susun kata</span
+            >
+            <button
+              class="gram-counter-reset"
+              id="gram-counter-reset"
+              onclick="confirmGramRestart()"
+              title="Ulangi dari awal"
+            >
+              ↺
+            </button>
+          </div>
 
-                <!-- Answer Zone -->
-                <div class="gram-answer-zone" id="gram-answer-zone">
-                  <span class="gram-answer-placeholder"
-                    >Ketuk kata di bawah untuk menyusun...</span
-                  >
-                </div>
+          <!-- Soal Wrap -->
+          <div id="gram-soal-wrap">
+            <div class="gram-soal">
+              <div class="gram-soal-instr">
+                Susun menjadi kalimat yang benar
+              </div>
+              <div class="gram-soal-target" id="gram-soal-target"></div>
 
-                <!-- Word Bank -->
-                <div class="gram-word-bank" id="gram-word-bank"></div>
-
-                <!-- Result -->
-                <div class="gram-result" id="gram-result"></div>
-
-                <!-- Action Buttons -->
-                <div class="gram-actions">
-                  <button
-                    class="gram-btn-check"
-                    id="gram-btn-check"
-                    onclick="gramCheck()"
-                  >
-                    ✓ Cek Jawaban
-                  </button>
-                </div>
+              <!-- Answer Zone -->
+              <div class="gram-answer-zone" id="gram-answer-zone">
+                <span class="gram-answer-placeholder"
+                  >Ketuk kata di bawah untuk menyusun...</span
+                >
               </div>
 
-              <!-- Nav Row -->
-              <div class="gram-nav">
+              <!-- Word Bank -->
+              <div class="gram-word-bank" id="gram-word-bank"></div>
+
+              <!-- Result -->
+              <div class="gram-result" id="gram-result"></div>
+
+              <!-- Action Buttons -->
+              <div class="gram-actions">
                 <button
-                  class="gram-btn-nav"
-                  id="gram-btn-prev"
-                  onclick="gramPrev()"
+                  class="gram-btn-check"
+                  id="gram-btn-check"
+                  onclick="gramCheck()"
                 >
-                  ← Teori
-                </button>
-                <button
-                  class="gram-btn-nav primary"
-                  id="gram-btn-next"
-                  onclick="gramNext()"
-                  style="display: none"
-                >
-                  Lanjut →
+                  ✓ Cek Jawaban
                 </button>
               </div>
             </div>
-            <!-- /gram-soal-wrap -->
+          </div>
+          <!-- /gram-soal-wrap -->
           </div>
           <!-- /gram-soal-phase -->
 
@@ -1376,6 +1344,22 @@
           </div>
         </div>
       </div>
+
+      <!-- Sticky Footer Buttons -->
+      <div class="gram-footer">
+        <!-- Fase Teori -->
+        <div id="gram-footer-theory">
+          <button class="gram-btn-nav primary" style="width:100%" onclick="gramStartSoal()">
+            Mulai Latihan →
+          </button>
+        </div>
+        <!-- Fase Soal -->
+        <div id="gram-footer-soal" style="display:none" class="gram-nav">
+          <button class="gram-btn-nav" id="gram-btn-prev" onclick="gramPrev()">← Teori</button>
+          <button class="gram-btn-nav primary" id="gram-btn-next" onclick="gramNext()" style="display:none">Lanjut →</button>
+        </div>
+      </div>
+
     </div>
 
     <!-- CERITA SCREEN (Reading Mode) -->
