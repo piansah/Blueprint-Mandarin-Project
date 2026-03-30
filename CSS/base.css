@@ -4,7 +4,7 @@
    ============================================================ */
 
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&...");
+
 /* ── CSS Custom Properties ── */
 :root {
   /* Tone colors */
@@ -280,7 +280,7 @@ body.light {
   transform: translateX(-50%) translateY(0);
 }
 .xp-toast-points {
-  font-family: "Playfair Display", serif;
+  font-family: "DM Sans", serif;
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
