@@ -139,6 +139,9 @@ async function startHanzi(key) {
 }
 
 /* ── Supabase Realtime Subscribe ── */
+// ID unik per tab/device untuk membedakan update dari diri sendiri
+const _hanziDeviceId = Math.random().toString(36).slice(2);
+
 function _subscribeHanziRealtime(key) {
   // Unsubscribe channel lama dulu
   if (_hanziChannel) {
@@ -155,13 +158,14 @@ function _subscribeHanziRealtime(key) {
         event: "*",
         schema: "public",
         table: "user_scores",
-        filter: `user_id=eq.${currentUser.id}`,
       },
       (payload) => {
         const row = payload.new;
-        // Hanya proses kalau row ini untuk set & type yang sedang dibuka
-        if (!row || row.type !== "hanzi" || row.key !== currentHanziKey) return;
-        // Abaikan kalau update berasal dari device ini sendiri (baru saja upsert)
+        // Filter manual: hanya proses row milik user & set yang sedang dibuka
+        if (!row || row.user_id !== currentUser.id) return;
+        if (row.type !== "hanzi" || row.key !== currentHanziKey) return;
+        // Abaikan update yang berasal dari device ini sendiri
+        if (row.meta?._deviceId === _hanziDeviceId) return;
         const remoteState = row.meta?.hState;
         if (!remoteState || !Array.isArray(remoteState)) return;
 
@@ -277,7 +281,7 @@ function advanceH(i) {
             type: "hanzi",
             key: currentHanziKey,
             score: pct,
-            meta: { hState: [...hState] },
+            meta: { hState: [...hState], _deviceId: _hanziDeviceId },
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id,type,key" },
@@ -330,6 +334,8 @@ function closeHanzi() {
 
 /* ── Update Hanzi Progress on Dashboard ── */
 async function updateHanziDashboard() {
+  // Pastikan HANZI_KEYS sudah terisi (bisa kosong kalau dipanggil sebelum initKeys selesai)
+  if (!HANZI_KEYS.length) await initKeys();
   const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
   let done = 0;
 
@@ -367,7 +373,8 @@ async function updateHanziDashboard() {
   const valEl = document.getElementById("mc-hanzi-val");
   const fillEl = document.getElementById("mc-hanzi-fill");
   if (valEl) valEl.textContent = `${done} / ${total || "?"}`;
-  if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
+  if (fillEl)
+    fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
 /* ── Progress helper ── */
