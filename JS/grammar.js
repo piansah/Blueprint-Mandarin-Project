@@ -123,20 +123,20 @@ async function renderGrammarList() {
   if (!_gramSetsCache) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-
-    const { data, error } = await supa
-      .from("grammar_patterns")
-      .select("id, title, slug, hsk_level, sub_title, badge, sort_order")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-
-    if (error) {
-      grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat: ${error.message}</div>`;
-      return;
-    }
-
-    _gramSetsCache = data || [];
   }
+
+  const { data, error } = await supa
+    .from("grammar_patterns")
+    .select("id, title, slug, hsk_level, sub_title, badge, sort_order")
+    .order("hsk_level", { ascending: true })
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    grid.innerHTML = `<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat: ${error.message}</div>`;
+    return;
+  }
+
+  _gramSetsCache = data || [];
 
   grid.innerHTML = _gramSetsCache
     .map((p) => {
@@ -153,7 +153,7 @@ async function renderGrammarList() {
           ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
-        <div class="gram-card-sub">${p.sub_title || "Latihan susun kalimat"}</div>
+        ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
