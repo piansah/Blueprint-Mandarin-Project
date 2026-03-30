@@ -101,20 +101,27 @@ async function saveKalScore(key, score) {
   updateDailyProgress();
 }
 
+/* ── Hitung Streak dari quizScores ── */
+function _calcStreak() {
+  let streak = 0;
+  for (let i = QUIZ_KEYS.length - 1; i >= 0; i--) {
+    if (quizScores[QUIZ_KEYS[i]] !== undefined) streak++;
+    else break;
+  }
+  return streak;
+}
+
 /* ── Render Stats Cards ── */
 function renderStats() {
-  const done = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
   const scores = QUIZ_KEYS.map((k) => quizScores[k]).filter(
     (v) => v !== undefined,
   );
   const best = scores.length ? Math.max(...scores) : null;
 
-  const statTotal = document.getElementById("stat-total");
-  if (statTotal) statTotal.textContent = done;
+  const statStreak = document.getElementById("stat-streak");
+  if (statStreak) statStreak.textContent = _calcStreak();
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = best !== null ? best + "/100" : "—";
-  const subEl = document.querySelector("#stat-total + .sc-l + .sc-sub");
-  if (subEl) subEl.textContent = `dari ${QUIZ_KEYS.length} quiz`;
 }
 
 /* ── Render Activity List ── */
@@ -157,7 +164,9 @@ async function renderActList() {
   if (!_ceritaSetsCache) {
     const { data, error } = await supa
       .from("cerita_sets")
-      .select("key, title, title_zh, description, badge, hsk_level, total_chars, sort_order")
+      .select(
+        "key, title, title_zh, description, badge, hsk_level, total_chars, sort_order",
+      )
       .eq("is_published", true)
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
@@ -232,7 +241,13 @@ async function renderActList() {
     cerita: { text: "Cerita", cls: "act-tag-cerita" },
   };
 
-  const allMeta = [...quizMeta, ...kalMeta, ...gramMeta, ...hanziMeta, ...ceritaMeta];
+  const allMeta = [
+    ...quizMeta,
+    ...kalMeta,
+    ...gramMeta,
+    ...hanziMeta,
+    ...ceritaMeta,
+  ];
   const belum = [];
   const selesai = [];
 
@@ -251,8 +266,7 @@ async function renderActList() {
         const st = saved[m.key];
         s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
       }
-    }
-    else if (m.type === "cerita") {
+    } else if (m.type === "cerita") {
       const pct = ceritaScores[m.key];
       s = pct !== undefined && pct >= 95 ? 100 : undefined;
     }
@@ -374,11 +388,9 @@ function updateDailyProgress() {
   const statDays = document.getElementById("stat-days");
   if (statDays) statDays.textContent = daysDone;
 
-  const totalQuizLabel = document.querySelector(
-    "#stat-total + .sc-l + .sc-sub",
-  );
-  if (totalQuizLabel)
-    totalQuizLabel.textContent = `dari ${QUIZ_KEYS.length} quiz`;
+  const statStreak = document.getElementById("stat-streak");
+  if (statStreak) statStreak.textContent = _calcStreak();
+
   const totalDaysLabel = document.querySelector("#stat-days + .sc-l + .sc-sub");
   if (totalDaysLabel)
     totalDaysLabel.textContent = `dari ${QUIZ_KEYS.length} sesi`;
