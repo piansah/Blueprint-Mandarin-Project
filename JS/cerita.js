@@ -24,7 +24,7 @@ async function _ceritaUpsertScore(key, pct) {
   if (!currentUser) return;
   ceritaScores[key] = pct;
   _recordDailyStreak();
-  showXPToast(1, "Cerita selesai");
+  // showXPToast TIDAK dipanggil di sini — hanya dipanggil saat pertama kali selesai
   await supa.from("user_scores").upsert(
     {
       user_id: currentUser.id,
@@ -224,7 +224,7 @@ function toggleCeritaScroll() {
         _ceritaScrolling = false;
         playIcon.textContent = "▶";
         playLabel.textContent = "Auto-scroll";
-        _saveCeritaScore(100);
+        // updateCeritaProgress() sudah menangani toast & save saat pct >= 95
       }
     }, 30);
   } else {
@@ -271,15 +271,16 @@ function updateCeritaProgress() {
   if (pct >= 95) {
     if (label) label.textContent = "Reset";
     if (badge) badge.classList.add("done");
-    // Hanya simpan sekali waktu pertama kali selesai
+    // Hanya simpan & tampilkan toast sekali waktu pertama kali selesai
     if (_ceritaLastSavedPct < 95) {
       _ceritaLastSavedPct = 100;
+      showXPToast(1, "Cerita selesai"); // ← toast hanya muncul di sini
       _saveCeritaScore(100);
     }
   } else {
     if (label) label.textContent = pct + "%";
     if (badge) badge.classList.remove("done");
-    // Simpan setiap kenaikan 5%
+    // Simpan setiap kenaikan 5% — tanpa toast
     if (pct - _ceritaLastSavedPct >= 5) {
       _ceritaLastSavedPct = pct;
       _saveCeritaScore(pct);
