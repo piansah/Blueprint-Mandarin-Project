@@ -160,10 +160,20 @@ function renderCeritaBody() {
   body.innerHTML = currentCeritaData.paragraphs
     .map((para, pi) => {
       const marked = markVocab(para, vocabWords, vocab);
-      const safePara = para.replace(/'/g, "\\'").replace(/\\/g, "\\\\");
-      return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}<button class="cerita-speak-btn" onclick="event.stopPropagation();speakMandarin('${safePara}', 0.8)" title="Dengar paragraf ini">🔊</button></p>`;
+      return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}<button class="cerita-speak-btn" data-para="${pi}" title="Dengar paragraf ini">🔊</button></p>`;
     })
     .join("");
+
+  // Tombol speak — pakai addEventListener bukan inline onclick
+  // supaya aman dari karakter Mandarin (，。""dll) yang bisa break string
+  body.querySelectorAll(".cerita-speak-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pi = parseInt(btn.dataset.para);
+      const rawText = currentCeritaData.paragraphs[pi];
+      if (rawText) speakMandarin(rawText, 0.8);
+    });
+  });
 
   body.querySelectorAll(".cerita-hl").forEach((el) => {
     el.addEventListener("click", (e) => {
