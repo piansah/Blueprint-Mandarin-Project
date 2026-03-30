@@ -15,12 +15,15 @@ let _hanziSetsCache = null;
 // hanziScores: { [key]: score (0-100) } — diisi dari Supabase saat loadScores()
 const hanziScores = {};
 
+/* ── Active Dates Cache (untuk streak) ── */
+let _activeDates = new Set(); // Set of "YYYY-MM-DD" strings
+
 /* ── Load Scores from Supabase ── */
 async function loadScores() {
   if (!currentUser) return;
   const { data, error } = await supa
     .from("user_scores")
-    .select("key, score, type")
+    .select("key, score, type, updated_at")
     .eq("user_id", currentUser.id);
   if (error) {
     console.error("loadScores error:", error);
@@ -33,12 +36,18 @@ async function loadScores() {
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
+  // Kumpulkan semua tanggal aktivitas (deduplicated)
+  _activeDates = new Set();
   data.forEach((row) => {
     if (row.type === "quiz") quizScores[row.key] = row.score;
     if (row.type === "kal") kalScores[row.key] = row.score;
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
+    if (row.updated_at) {
+      const dateStr = row.updated_at.slice(0, 10); // "YYYY-MM-DD"
+      _activeDates.add(dateStr);
+    }
   });
 
   renderStats();
@@ -84,6 +93,7 @@ async function saveScore(key, score) {
     return;
   }
   quizScores[key] = score;
+  _activeDates.add(new Date().toISOString().slice(0, 10));
   await upsertScore("quiz", key, score);
   renderStats();
   await renderActList();
@@ -101,12 +111,33 @@ async function saveKalScore(key, score) {
   updateDailyProgress();
 }
 
-/* ── Hitung Streak dari quizScores ── */
+/* ── Hitung Streak berdasarkan hari kalender ── */
 function _calcStreak() {
+  if (!_activeDates.size) return 0;
+
+  const toDateStr = (d) => d.toISOString().slice(0, 10);
+  const today = toDateStr(new Date());
+
+  // Jika hari ini belum ada aktivitas, mulai cek dari kemarin
+  // (biar streak tidak langsung 0 di pagi hari sebelum belajar)
+  const startFrom = _activeDates.has(today)
+    ? new Date()
+    : (() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return d;
+      })();
+
   let streak = 0;
-  for (let i = QUIZ_KEYS.length - 1; i >= 0; i--) {
-    if (quizScores[QUIZ_KEYS[i]] !== undefined) streak++;
-    else break;
+  const cur = new Date(startFrom);
+  while (true) {
+    const dateStr = toDateStr(cur);
+    if (_activeDates.has(dateStr)) {
+      streak++;
+      cur.setDate(cur.getDate() - 1);
+    } else {
+      break;
+    }
   }
   return streak;
 }
