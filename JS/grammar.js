@@ -147,18 +147,24 @@ async function renderGrammarList() {
           ? `<span class="status done">${score}%</span>`
           : `<span class="status new">Belum</span>`;
 
+      const itemDateText = p.sub_title
+        ? p.sub_title.length > 25
+          ? p.sub_title.substring(0, 22) + "..."
+          : p.sub_title
+        : "Susun kata";
+
       return `<div class="item-card" data-hsk="${hsk}" onclick="startGrammar(${p.id}, '${p.slug}')">
-        <div class="item-card-top">
-          <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
-          ${scoreHtml}
-        </div>
-        <div class="item-title">${p.title}</div>
-        <div class="item-desc">${p.sub_title || ""}</div>
-        <div class="item-meta">
-          <span class="item-date">${p.sub_title || "Susun kata"}</span>
-          <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
-        </div>
-      </div>`;
+      <div class="item-card-top">
+        <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
+        ${scoreHtml}
+      </div>
+      <div class="item-title">${p.title}</div>
+      <div class="item-desc">${p.sub_title || ""}</div>
+      <div class="item-meta">
+        <span class="item-date">${itemDateText}</span>
+        <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
+      </div>
+    </div>`;
     })
     .join("");
 
