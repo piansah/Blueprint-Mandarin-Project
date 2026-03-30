@@ -260,7 +260,7 @@ function buildKosDeckGrid(sets) {
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span>${delBtn}</div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
-      <div class="item-meta"><span class="item-date">${wordCount} Kata</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka →</button></div>
+      <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka →</button></div>
     </div>`;
     })
     .join("");
