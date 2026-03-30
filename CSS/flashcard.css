@@ -21,7 +21,7 @@
   z-index: 50;
   flex-shrink: 0;
 }
-.fc-hd h1 { font-family: "DM Sans", serif; font-size: 20px; font-weight: 700; color: var(--gold); }
+.fc-hd h1 { font-family: "Cormorant Garamond", serif; font-size: 20px; font-weight: 700; color: var(--gold); }
 .fc-hd p  { font-size: 12px; color: var(--dim2); margin-top: 1px; }
 
 /* ── Progress Bar ── */
@@ -82,7 +82,7 @@
 /* ── Card Content ── */
 .fc-hanzi      { font-size: 72px; color: var(--txt); line-height: 1; }
 .fc-hint       { font-size: 12px; color: var(--dim); margin-top: 6px; }
-.fc-pinyin-big { font-size: 36px; font-family: "DM Sans", serif; color: var(--gold); }
+.fc-pinyin-big { font-size: 36px; font-family: "Cormorant Garamond", serif; color: var(--gold); }
 .fc-arti       { font-size: 24px; color: var(--gold); font-weight: 600; text-align: center; }
 .fc-hz-small   { font-size: 28px; color: var(--dim2); }
 
@@ -146,7 +146,7 @@
 
 /* ── Done Screen ── */
 .fc-done-wrap { text-align: center; padding: 40px 20px; }
-.fc-done-big  { font-size: 48px; font-family: "DM Sans", serif; color: var(--gold); margin-bottom: 8px; }
+.fc-done-big  { font-size: 48px; font-family: "Cormorant Garamond", serif; color: var(--gold); margin-bottom: 8px; }
 .fc-done-sub  { font-size: 14px; color: var(--dim2); margin-bottom: 24px; }
 
 /* ── Shuffle Tag ── */

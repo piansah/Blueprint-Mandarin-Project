@@ -19,7 +19,7 @@
   flex-shrink: 0;
 }
 .hanzi-hd h1 {
-  font-family: "DM Sans", serif;
+  font-family: "Cormorant Garamond", serif;
   font-size: 18px;
   color: var(--gold);
 }
@@ -42,7 +42,7 @@
 }
 .h-stat-n {
   font-size: 20px;
-  font-family: "DM Sans", serif;
+  font-family: "Cormorant Garamond", serif;
   color: var(--gold);
   line-height: 1;
   font-weight: 700;
@@ -63,7 +63,7 @@
 }
 .kal-score .n {
   font-size: 22px;
-  font-family: "DM Sans", serif;
+  font-family: "Cormorant Garamond", serif;
   color: var(--gold);
   line-height: 1;
   font-weight: 700;
