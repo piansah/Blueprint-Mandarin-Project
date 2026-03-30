@@ -153,7 +153,7 @@ async function renderGrammarList() {
           ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
-        ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
+        <div class="gram-card-sub">${p.sub_title || "Latihan susun kalimat"}</div>
         <div class="item-meta">
           <span class="item-date">Susun kata</span>
           <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
