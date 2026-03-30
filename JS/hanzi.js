@@ -399,9 +399,11 @@ async function renderHanziList() {
   grid.innerHTML = _hanziSetsCache
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
+      const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
+      const desc = s.description || s.sub || "100 kalimat Hanzi";
       return `<div class="item-card" data-hsk="${hsk}" onclick="startHanzi('${s.key}')">
-      <div class="item-card-top"><span class="day-badge">${s.badge}</span></div>
-      <div class="item-title">${s.title}</div><div class="item-desc">${s.description || s.sub}</div>
+      <div class="item-card-top"><span class="day-badge">${badge}</span></div>
+      <div class="item-title">${s.title || s.key}</div><div class="item-desc">${desc}</div>
       <div class="item-meta"><span class="item-date">100 kalimat</span><button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button></div>
     </div>`;
     })
