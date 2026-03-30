@@ -343,7 +343,15 @@ function gramStartSoal() {
   if (soalPhase) soalPhase.style.display = "";
   if (footerTheory) footerTheory.style.display = "none";
   if (footerSoal) footerSoal.style.display = "";
-  renderGramSoal(window._gramRestoredWds);
+
+  // Jika sudah ada progress, restore state — jangan render ulang dari awal
+  const savedState = gramStates[gramIdx];
+  if (savedState) {
+    _gramRestoreState(gramIdx);
+    renderGramSoal(savedState.words);
+  } else {
+    renderGramSoal(window._gramRestoredWds);
+  }
   window._gramRestoredWds = undefined;
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -587,7 +595,8 @@ function _gramIsCorrect(userArr, correctOrder, altOrders) {
 /* ── Prev Soal ── */
 function gramPrev() {
   if (gramIdx === 0) {
-    // Soal pertama → kembali ke fase teori
+    // Simpan state soal saat ini sebelum balik ke teori
+    _gramSaveState(gramIdx);
     const soalPhase = document.getElementById("gram-soal-phase");
     const theoryPhase = document.getElementById("gram-theory-phase");
     const footerTheory = document.getElementById("gram-footer-theory");
