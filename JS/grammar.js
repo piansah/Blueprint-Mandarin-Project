@@ -18,10 +18,10 @@ let _gramTotalCount = null;
 const gramScores = {};
 
 /* ── Review Round State ── */
-let gramReviewRonde = 0;         // 0 = ronde 1, 1+ = ronde review
-let gramWrongQuestions = [];     // soal yang salah di ronde sebelumnya
-let gramRonde1Correct = 0;       // skor ronde 1 yang disimpan ke DB
-let gramRonde1Total = 0;         // total soal ronde 1
+let gramReviewRonde = 0; // 0 = ronde 1, 1+ = ronde review
+let gramWrongQuestions = []; // soal yang salah di ronde sebelumnya
+let gramRonde1Correct = 0; // skor ronde 1 yang disimpan ke DB
+let gramRonde1Total = 0; // total soal ronde 1
 
 /* ── Key localStorage ── */
 function _gramSessionKey(slug) {
@@ -402,9 +402,10 @@ function renderGramSoal(restoredWords) {
   document.getElementById("gram-score-n").textContent = gramCorrect;
   document.getElementById("gram-score-l").textContent = `${gramIdx}`;
 
-  const rondeLabel = gramReviewRonde > 0
-    ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total}`
-    : `Soal ${gramIdx + 1} dari ${total} — Susun Kata`;
+  const rondeLabel =
+    gramReviewRonde > 0
+      ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total}`
+      : `Soal ${gramIdx + 1} dari ${total} — Susun Kata`;
   document.getElementById("gram-soal-label").textContent = rondeLabel;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
@@ -437,7 +438,11 @@ function renderGramSoal(restoredWords) {
       if (isLastSoal) {
         // Hitung soal salah yang akan tersisa setelah soal ini
         const userArr = gramAnswer.map((a) => a.word);
-        const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
+        const isCorrect = _gramIsCorrect(
+          userArr,
+          q.correct_order,
+          q.alt_orders,
+        );
         const remainingWrong = isCorrect
           ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
           : gramWrongQuestions.length;
@@ -581,6 +586,7 @@ function gramCheck() {
       resultEl.className = "gram-result correct";
       resultEl.textContent = `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`;
     }
+    setTimeout(() => speakMandarin(q.correct_order.join("")), 300);
   } else {
     gramWrong++;
     // Simpan soal yang salah untuk ronde review
@@ -601,12 +607,15 @@ function gramCheck() {
   if (nextBtn) {
     nextBtn.style.display = "";
     if (isLast) {
-      nextBtn.textContent = gramReviewRonde > 0 && isCorrect && gramWrongQuestions.filter(wq => wq.id !== q.id).length === 0
-        ? "Selesai ✓"
-        : "Lanjut →";
+      nextBtn.textContent =
+        gramReviewRonde > 0 &&
+        isCorrect &&
+        gramWrongQuestions.filter((wq) => wq.id !== q.id).length === 0
+          ? "Selesai ✓"
+          : "Lanjut →";
       // Teks tombol akhir soal
       const newWrongCount = isCorrect
-        ? gramWrongQuestions.filter(wq => wq.id !== q.id).length
+        ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
         : gramWrongQuestions.length;
       nextBtn.textContent = newWrongCount > 0 ? "Lanjut →" : "Lihat Hasil";
     } else {
@@ -687,7 +696,10 @@ function _gramStartReviewRonde() {
   if (gramReviewRonde === 0) {
     gramRonde1Correct = gramCorrect;
     gramRonde1Total = gramQuestions.length;
-    const pct = gramRonde1Total > 0 ? Math.round((gramRonde1Correct / gramRonde1Total) * 100) : 0;
+    const pct =
+      gramRonde1Total > 0
+        ? Math.round((gramRonde1Correct / gramRonde1Total) * 100)
+        : 0;
     if (currentUser && currentGramPattern) {
       gramScores[currentGramPattern.slug] = pct;
       upsertScore("grammar", currentGramPattern.slug, pct);
@@ -716,7 +728,8 @@ function _gramStartReviewRonde() {
 
   // Update label header
   const subEl = document.getElementById("gram-sub");
-  if (subEl) subEl.textContent = `Ronde ${gramReviewRonde + 1} — Review Salah (${gramQuestions.length} soal)`;
+  if (subEl)
+    subEl.textContent = `Ronde ${gramReviewRonde + 1} — Review Salah (${gramQuestions.length} soal)`;
 
   // Tampilkan notif transisi singkat lalu langsung ke soal
   const soalWrap = document.getElementById("gram-soal-wrap");
@@ -745,13 +758,15 @@ async function showGramDone() {
   const isAfterReview = gramReviewRonde > 0;
   const displayCorrect = isAfterReview ? gramRonde1Correct : gramCorrect;
   const displayTotal = isAfterReview ? gramRonde1Total : gramQuestions.length;
-  const pct = displayTotal > 0 ? Math.round((displayCorrect / displayTotal) * 100) : 0;
+  const pct =
+    displayTotal > 0 ? Math.round((displayCorrect / displayTotal) * 100) : 0;
 
   document.getElementById("gram-done-pct").textContent = pct + "%";
   document.getElementById("gram-done-total").textContent =
     `${displayCorrect} dari ${displayTotal} benar`;
   document.getElementById("gram-done-correct").textContent = displayCorrect;
-  document.getElementById("gram-done-wrong").textContent = displayTotal - displayCorrect;
+  document.getElementById("gram-done-wrong").textContent =
+    displayTotal - displayCorrect;
 
   const skippedEl = document.getElementById("gram-done-skipped");
   if (skippedEl) skippedEl.textContent = 0;
