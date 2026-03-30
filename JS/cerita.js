@@ -104,6 +104,9 @@ async function startCerita(key) {
   closeLayer("layer-cerita", true);
   showScreen("cerita-screen");
 
+  // Pastikan suara dari sesi sebelumnya berhenti
+  speechSynthesis.cancel();
+
   // Reset state
   _ceritaScrolling = false;
   _ceritaSpeed = 1;
@@ -184,7 +187,9 @@ function renderCeritaBody() {
     });
   });
 
-  document.addEventListener("click", closeCeritaPopups, { capture: false });
+  // FIX: remove dulu sebelum add supaya listener tidak menumpuk
+  document.removeEventListener("click", closeCeritaPopups);
+  document.addEventListener("click", closeCeritaPopups);
 }
 
 function closeCeritaPopups() {
@@ -202,7 +207,7 @@ function markVocab(text, vocabWords, vocab) {
   vocabWords.forEach((word) => {
     const v = vocab[word];
     const pid = `__HL${pidx++}__`;
-    const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span></span></span>`;
+    const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span><button class="cerita-popup-speak" onclick="event.stopPropagation();speakMandarin('${word}',0.8)" title="Dengar">🔊</button></span></span>`;
     result = result.split(word).join(pid);
     placeholders[pid] = tag;
   });
@@ -405,13 +410,22 @@ function _doCeritaReset() {
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
 function closeCerita() {
+  // Hentikan auto-scroll
   if (_ceritaScrollIv) {
     clearInterval(_ceritaScrollIv);
     _ceritaScrollIv = null;
   }
   _ceritaScrolling = false;
+
+  // Hentikan semua suara
   speechSynthesis.cancel();
+
+  // Hapus listener popup dari document
   document.removeEventListener("click", closeCeritaPopups);
+
+  // FIX: reset key supaya _saveCeritaScore tidak jalan setelah keluar
+  currentCeritaKey = null;
+
   backToLayer("layer-cerita");
 }
 

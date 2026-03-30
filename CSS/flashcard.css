@@ -275,6 +275,24 @@
   background: rgba(232, 201, 109, 0.1);
 }
 
+/* ── Speak Button di Popup Kata (tap-to-reveal) ── */
+.cerita-popup-speak {
+  display: block;
+  margin-top: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 0;
+  line-height: 1;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cerita-popup-speak:hover {
+  opacity: 1;
+}
+
 /* ── Speak Button di Detail Kata (kwd-hero) ── */
 .kwd-speak-btn {
   display: inline-flex;
