@@ -403,8 +403,8 @@ function renderGramSoal(restoredWords) {
   document.getElementById("gram-score-l").textContent = `${gramIdx}`;
 
   const rondeLabel = gramReviewRonde > 0
-    ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total} —`
-    : `Soal ${gramIdx + 1} dari ${total} —`;
+    ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total}`
+    : `Soal ${gramIdx + 1} dari ${total} — Susun Kata`;
   document.getElementById("gram-soal-label").textContent = rondeLabel;
   document.getElementById("gram-soal-target").textContent = q.translation;
 
