@@ -319,7 +319,7 @@ async function renderHanziList() {
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
-      const desc = s.description || s.sub || "100 kalimat Kumulatif";
+      const desc = s.description || s.sub || "100 kalimat Kumulatif - Reset Setiap Sesi";
       const isDone = hanziScores[s.key] >= 100;
       const doneTag = isDone
         ? `<span class="item-done-tag">✓ Selesai</span>`
