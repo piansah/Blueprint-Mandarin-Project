@@ -268,7 +268,7 @@ function speakMandarin(text, rate = 0.8) {
     };
 
     speechSynthesis.speak(utter);
-  }, 120);
+  }, 60);
 }
 
 /* Hentikan TTS dan reset state — panggil ini, bukan speechSynthesis.cancel() langsung */
