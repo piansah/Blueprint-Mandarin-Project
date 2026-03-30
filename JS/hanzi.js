@@ -98,7 +98,7 @@ async function startHanzi(key) {
   } else {
     hState = new Array(totalItems).fill(0);
   }
-  hDone = hState.filter((s) => s >= 2).length;
+  hDone = hState.filter((s) => s >= 1).length;
 
   renderHanzi();
 }
@@ -137,8 +137,8 @@ function advanceH(i) {
   if (hState[i] >= 2) return;
 
   // BARU — hDone naik saat step1 (ketukan pertama), bukan step2
-    hState[i]++;
-    if (hState[i] === 1) hDone++;
+  hState[i]++;
+  if (hState[i] === 1) hDone++;
 
   const card = document.getElementById("hc-" + i);
   card.className = "h-card" + (hState[i] === 1 ? " step1" : " step2");
@@ -156,7 +156,7 @@ function advanceH(i) {
   updateDailyProgress();
 
   // Simpan ke Supabase HANYA saat semua kartu selesai (score = 100)
-  
+
   if (currentUser && hDone >= hState.length) {
     hanziScores[currentHanziKey] = 100;
     upsertScore("hanzi", currentHanziKey, 100).then(() => {
@@ -184,12 +184,10 @@ function resetHanzi() {
   hState = new Array(totalItems).fill(0);
   hDone = 0;
 
-  // Hapus dari localStorage
   const saved = lsGet(LS_HAN);
   delete saved[currentHanziKey];
   lsSet(LS_HAN, saved);
 
-  // Hapus dari Supabase & in-memory cache
   if (currentUser) {
     delete hanziScores[currentHanziKey];
     deleteScore("hanzi", currentHanziKey).then(() => {
@@ -199,6 +197,7 @@ function resetHanzi() {
 
   updateDailyProgress();
   renderHanzi();
+  if (_hanziSetsCache) renderHanziList(); // ← tambah ini
 }
 
 /* ── Close Hanzi ── */
