@@ -123,6 +123,14 @@ function flipFC() {
   if (fcFlipState === 0) {
     b1.style.display = ""; b2.style.display = "none";
     el.classList.add("flipped-once"); fcFlipState = 1;
+    // Auto-speak on first flip
+    const card = fcCards[fcIdx];
+    if (card?.hz) {
+      speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(card.hz);
+      utt.lang = "zh-CN"; utt.rate = 0.85;
+      speechSynthesis.speak(utt);
+    }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
     b1.style.display = "none"; b2.style.display = "";
