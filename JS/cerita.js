@@ -15,6 +15,37 @@ let _ceritaSpeed = 1;
 let _ceritaFontSize = 22;
 let _ceritaResetting = false; // block save saat reset sedang berjalan
 
+/* ── Guard: hentikan semua aktivitas cerita ─────────────────
+   Dipanggil dari closeCerita(), visibilitychange, dan pagehide
+   supaya suara PASTI berhenti di semua jalur keluar.
+   ─────────────────────────────────────────────────────────── */
+function _ceritaStopAll() {
+  // Hentikan auto-scroll
+  if (_ceritaScrollIv) {
+    clearInterval(_ceritaScrollIv);
+    _ceritaScrollIv = null;
+  }
+  _ceritaScrolling = false;
+
+  // Hentikan speech — cancel ganda untuk browser yang butuh delay
+  speechSynthesis.cancel();
+  setTimeout(() => speechSynthesis.cancel(), 80);
+}
+
+/* ── Pasang listener global sekali saat modul dimuat ────────
+   visibilitychange: tab di-minimize/pindah tab → suara berhenti
+   pagehide       : navigasi keluar halaman (termasuk Android back)
+   ─────────────────────────────────────────────────────────── */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && currentCeritaKey) {
+    _ceritaStopAll();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  _ceritaStopAll();
+});
+
 /* ── cerita_scores helper (pakai user_scores, type="cerita") ──
    score = scroll_pct (0–100), 100 = selesai
    ─────────────────────────────────────────────────────────── */
@@ -104,18 +135,13 @@ async function startCerita(key) {
   closeLayer("layer-cerita", true);
   showScreen("cerita-screen");
 
-  // Pastikan suara dari sesi sebelumnya berhenti
-  speechSynthesis.cancel();
+  // Pastikan suara & scroll dari sesi sebelumnya berhenti
+  _ceritaStopAll();
 
   // Reset state
-  _ceritaScrolling = false;
   _ceritaSpeed = 1;
   _ceritaFontSize = 22;
   _ceritaLastSavedPct = -1;
-  if (_ceritaScrollIv) {
-    clearInterval(_ceritaScrollIv);
-    _ceritaScrollIv = null;
-  }
 
   // Loading state
   document.getElementById("cerita-title").textContent = "Memuat...";
@@ -170,6 +196,8 @@ function renderCeritaBody() {
   body.querySelectorAll(".cerita-speak-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
+      // Hanya bicara jika masih di halaman cerita
+      if (!currentCeritaKey) return;
       const pi = parseInt(btn.dataset.para);
       const rawText = currentCeritaData.paragraphs[pi];
       if (rawText) speakMandarin(rawText, 0.8);
@@ -207,7 +235,8 @@ function markVocab(text, vocabWords, vocab) {
   vocabWords.forEach((word) => {
     const v = vocab[word];
     const pid = `__HL${pidx++}__`;
-    const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span><button class="cerita-popup-speak" onclick="event.stopPropagation();speakMandarin('${word}',0.8)" title="Dengar">🔊</button></span></span>`;
+    // FIX: onclick popup-speak pakai guard currentCeritaKey
+    const tag = `<span class="cerita-hl" style="position:relative;display:inline-block;">${word}<span class="cerita-popup"><span class="cerita-py">${v.pinyin}</span><span class="cerita-ar">${v.arti}</span><button class="cerita-popup-speak" onclick="event.stopPropagation();if(currentCeritaKey)speakMandarin('${word}',0.8)" title="Dengar">🔊</button></span></span>`;
     result = result.split(word).join(pid);
     placeholders[pid] = tag;
   });
@@ -410,21 +439,15 @@ function _doCeritaReset() {
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
 function closeCerita() {
-  // Hentikan auto-scroll
-  if (_ceritaScrollIv) {
-    clearInterval(_ceritaScrollIv);
-    _ceritaScrollIv = null;
-  }
-  _ceritaScrolling = false;
-
-  // Hentikan semua suara
-  speechSynthesis.cancel();
+  // Hentikan scroll & suara via guard terpusat
+  _ceritaStopAll();
 
   // Hapus listener popup dari document
   document.removeEventListener("click", closeCeritaPopups);
 
-  // FIX: reset key supaya _saveCeritaScore tidak jalan setelah keluar
+  // Reset key supaya _saveCeritaScore & speakMandarin inline tidak jalan setelah keluar
   currentCeritaKey = null;
+  currentCeritaData = null;
 
   backToLayer("layer-cerita");
 }
