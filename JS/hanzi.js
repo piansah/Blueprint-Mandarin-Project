@@ -189,7 +189,6 @@ function advanceH(i) {
   hState[i]++;
   if (hState[i] === 1) {
     hDone++;
-    // Baca hanzi saat pertama kali dibuka
     const card = document.getElementById("hc-" + i);
     const hzEl = card?.querySelector(".h-hz");
     if (hzEl) speakMandarin(hzEl.textContent, 0.75);
@@ -296,6 +295,7 @@ function resetHanzi() {
 
 /* ── Close Hanzi ── */
 function closeHanzi() {
+  speechSynthesis.cancel();
   _hanziSaveState().catch((e) => console.warn("hanzi save on close error:", e));
   backToLayer("layer-hanzi");
 }

@@ -164,8 +164,6 @@ function renderCeritaBody() {
     })
     .join("");
 
-  // Tombol speak — pakai addEventListener bukan inline onclick
-  // supaya aman dari karakter Mandarin (，。""dll) yang bisa break string
   body.querySelectorAll(".cerita-speak-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -412,6 +410,7 @@ function closeCerita() {
     _ceritaScrollIv = null;
   }
   _ceritaScrolling = false;
+  speechSynthesis.cancel();
   document.removeEventListener("click", closeCeritaPopups);
   backToLayer("layer-cerita");
 }

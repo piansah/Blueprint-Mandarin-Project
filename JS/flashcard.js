@@ -98,9 +98,6 @@ function renderFCCard() {
   document.getElementById("fc-pinyin2").innerHTML   = colorPy(card.py);
   document.getElementById("fc-arti").textContent    = card.id;
 
-  // Auto-play suara saat kartu baru muncul
-  setTimeout(() => speakMandarin(card.hz, 0.75), 350);
-
   const ovR = document.getElementById("fc-ov-right"); const ovL = document.getElementById("fc-ov-left");
   if (ovR) ovR.style.opacity = "0"; if (ovL) ovL.style.opacity = "0";
 
@@ -169,8 +166,9 @@ function showFCDone() {
 }
 
 /* ── Restart & Close ── */
-function restartFC() { startFC(currentFCKey, currentFCSetId); }
+function restartFC() { speechSynthesis.cancel(); startFC(currentFCKey, currentFCSetId); }
 function closeFC() {
+  speechSynthesis.cancel();
   if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`) backToLayer("layer-kos-deck");
   else                                                              backToLayer("layer-fc");
 }

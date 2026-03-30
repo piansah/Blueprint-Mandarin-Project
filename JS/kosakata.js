@@ -750,18 +750,17 @@ async function openKosWord(card) {
   const _heroHz = card.hanzi || "";
   let html = `
     <div class="kwd-hero">
-      <div class="kwd-hz">${_heroHz}</div>
+      <div class="kwd-hz" style="cursor:pointer;" onclick="speakMandarin(this.textContent, 0.7)">${_heroHz}</div>
       <div class="kwd-py">${colorPy(card.pinyin || "")}</div>
       <div class="kwd-arti">${card.arti || ""}</div>
       ${card.catatan ? `<div class="kwd-catatan">📝 ${card.catatan}</div>` : ""}
-      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
     </div>`;
 
   // Built-in contoh from the card row itself
   const hasBuiltIn = card.contoh_hanzi || card.contoh_pinyin;
   if (hasBuiltIn) {
     html += `
-    <div class="kwd-example-card" style="margin:16px 16px 0;">
+    <div class="kwd-example-card" data-builtin-hz="${(card.contoh_hanzi || "").replace(/"/g, "&quot;")}" style="margin:16px 16px 0;cursor:pointer;">
       ${card.contoh_hanzi ? `<div class="kwd-ex-hz">${card.contoh_hanzi}</div>` : ""}
       ${card.contoh_pinyin ? `<div class="kwd-ex-py">${colorPy(card.contoh_pinyin)}</div>` : ""}
       ${card.contoh_arti ? `<div class="kwd-ex-id">🇮🇩 ${card.contoh_arti}</div>` : ""}
@@ -771,6 +770,17 @@ async function openKosWord(card) {
   bodyEl.innerHTML =
     html +
     `<div id="kwd-examples-list" style="padding-top:8px;"><div style="text-align:center;padding:28px;color:var(--dim);font-size:12px;"><span class="spinner"></span></div></div>`;
+
+  // Tap built-in contoh → bunyi
+  const builtInCard = bodyEl.querySelector(
+    ".kwd-example-card[data-builtin-hz]",
+  );
+  if (builtInCard) {
+    builtInCard.addEventListener("click", () => {
+      const text = builtInCard.dataset.builtinHz;
+      if (text) speakMandarin(text, 0.8);
+    });
+  }
 
   await _loadKosWordExamples(card.hanzi);
 }
@@ -802,34 +812,34 @@ async function _loadKosWordExamples(hanzi) {
 
 function _renderKosWordExamples(listEl, hanziItems, userExamples) {
   let html = "";
+  const allItems = []; // simpan teks hanzi untuk event listener
 
-  hanziItems.forEach((h) => {
-    const safeHz = (h.hanzi || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  hanziItems.forEach((h, idx) => {
+    allItems.push(h.hanzi || "");
     html += `
-    <div class="kwd-example-card">
+    <div class="kwd-example-card" data-speak-idx="${idx}" style="cursor:pointer;">
       <div class="kwd-ex-hz">${h.hanzi}</div>
       <div class="kwd-ex-py">${colorPy(h.pinyin)}</div>
       <div class="kwd-ex-id">🇮🇩 ${h.arti}</div>
-      <button class="kwd-ex-speak" onclick="speakMandarin('${safeHz}', 0.75)" title="Dengar kalimat">🔊</button>
     </div>`;
   });
 
-  userExamples.forEach((u) => {
+  const baseIdx = allItems.length;
+  userExamples.forEach((u, idx) => {
     const isOwner = currentUser && u.added_by === currentUser.id;
-    const safeHz = (u.hanzi || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    allItems.push(u.hanzi || "");
     const actions = isOwner
       ? `
       <div class="kwd-ex-actions">
-        <button class="kwd-ex-btn" onclick="openContohEdit(${u.id},'${(u.hanzi || "").replace(/'/g, "\\'")}','${(u.pinyin || "").replace(/'/g, "\\'")}','${(u.arti || "").replace(/'/g, "\\'")}')">✏️ Edit</button>
-        <button class="kwd-ex-btn del" onclick="deleteContoh(${u.id})">✕</button>
+        <button class="kwd-ex-btn" onclick="event.stopPropagation();openContohEdit(${u.id},'${(u.hanzi || "").replace(/'/g, "\\'")}','${(u.pinyin || "").replace(/'/g, "\\'")}','${(u.arti || "").replace(/'/g, "\\'")}')">✏️ Edit</button>
+        <button class="kwd-ex-btn del" onclick="event.stopPropagation();deleteContoh(${u.id})">✕</button>
       </div>`
       : "";
     html += `
-    <div class="kwd-example-card">
+    <div class="kwd-example-card" data-speak-idx="${baseIdx + idx}" style="cursor:pointer;">
       ${u.hanzi ? `<div class="kwd-ex-hz">${u.hanzi}</div>` : ""}
       ${u.pinyin ? `<div class="kwd-ex-py">${colorPy(u.pinyin)}</div>` : ""}
       ${u.arti ? `<div class="kwd-ex-id">🇮🇩 ${u.arti}</div>` : ""}
-      ${u.hanzi ? `<button class="kwd-ex-speak" onclick="speakMandarin('${safeHz}', 0.75)" title="Dengar kalimat">🔊</button>` : ""}
       ${actions}
     </div>`;
   });
@@ -839,6 +849,17 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
   }
 
   listEl.innerHTML = html;
+
+  // Tap card → langsung bunyi (aman dari karakter Mandarin)
+  listEl
+    .querySelectorAll(".kwd-example-card[data-speak-idx]")
+    .forEach((card) => {
+      card.addEventListener("click", () => {
+        const idx = parseInt(card.dataset.speakIdx);
+        const text = allItems[idx];
+        if (text) speakMandarin(text, 0.8);
+      });
+    });
 }
 
 function closeKosWord() {
