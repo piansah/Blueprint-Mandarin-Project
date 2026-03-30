@@ -199,6 +199,7 @@ async function doLogout() {
   _quizSetsCache = null;
   _kalSetsCache = null;
   _hanziSetsCache = null;
+  _hanziCache && Object.keys(_hanziCache).forEach((k) => delete _hanziCache[k]);
   _gramSetsCache = null;
   _ceritaSetsCache = null;
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
