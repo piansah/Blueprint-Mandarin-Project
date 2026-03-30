@@ -219,6 +219,7 @@ function _matchPinyinTokens(pyDB, queryTokens) {
 
 /* ── Mandarin Text-to-Speech ── */
 let _ttsVoices = [];
+let _ttsCurrentText = null; // teks yang sedang diputar
 
 function _loadTTSVoices() {
   _ttsVoices = window.speechSynthesis.getVoices();
@@ -231,17 +232,50 @@ if (window.speechSynthesis) {
 
 function speakMandarin(text, rate = 0.8) {
   if (!window.speechSynthesis || !text) return;
+
+  // Toggle: kalau teks yang sama sedang diputar → stop saja
+  if (_ttsCurrentText === text && speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    _ttsCurrentText = null;
+    return;
+  }
+
+  // Cancel dulu, lalu delay sebelum speak — fix bug Chrome di mana
+  // cancel() tidak selesai secara synchronous sehingga utterance baru
+  // masuk queue sebelum cancel efektif (suara lama tetap jalan)
   speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "zh-CN";
-  utter.rate = rate;
-  utter.pitch = 1;
-  // Cari voice zh-CN/zh-TW kalau tersedia
-  const zhVoice = _ttsVoices.find(
-    (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh")
-  );
-  if (zhVoice) utter.voice = zhVoice;
-  speechSynthesis.speak(utter);
+  _ttsCurrentText = text;
+
+  setTimeout(() => {
+    // Batalkan jika cancel dipanggil lagi sebelum timeout selesai
+    if (_ttsCurrentText !== text) return;
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "zh-CN";
+    utter.rate = rate;
+    utter.pitch = 1;
+
+    const zhVoice = _ttsVoices.find(
+      (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh"),
+    );
+    if (zhVoice) utter.voice = zhVoice;
+
+    utter.onend = () => {
+      _ttsCurrentText = null;
+    };
+    utter.onerror = () => {
+      _ttsCurrentText = null;
+    };
+
+    speechSynthesis.speak(utter);
+  }, 120);
+}
+
+/* Hentikan TTS dan reset state — panggil ini, bukan speechSynthesis.cancel() langsung */
+function cancelTTS() {
+  _ttsCurrentText = null;
+  speechSynthesis.cancel();
+  setTimeout(() => speechSynthesis.cancel(), 80);
 }
 
 /* ── XP Toast Notification ── */

@@ -27,9 +27,8 @@ function _ceritaStopAll() {
   }
   _ceritaScrolling = false;
 
-  // Hentikan speech — cancel ganda untuk browser yang butuh delay
-  speechSynthesis.cancel();
-  setTimeout(() => speechSynthesis.cancel(), 80);
+  // Hentikan speech via cancelTTS() — reset state + cancel ganda
+  cancelTTS();
 }
 
 /* ── Pasang listener global sekali saat modul dimuat ────────
