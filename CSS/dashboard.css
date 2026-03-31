@@ -319,6 +319,10 @@
   color: #ef9f27;
   min-height: 18px;
 }
+.heatmap-body {
+  display: flex;
+  flex-direction: column;
+}
 .heatmap-months {
   position: relative;
   height: 12px;
@@ -380,11 +384,6 @@
   height: 8px;
   border-radius: 2px;
   flex-shrink: 0;
-}
-.hm-legend-txt {
-  font-size: 8px;
-  color: var(--dim);
-  line-height: 1;
 }
 
 @media (max-width: 640px) {
