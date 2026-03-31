@@ -582,7 +582,7 @@ async function deleteVok(id) {
     .eq("id", id)
     .eq("added_by", currentUser.id);
   if (error) {
-    alert("Gagal hapus: " + error.message);
+    showToast("Gagal hapus. Coba lagi.", "err");
     return;
   }
   await loadKosvok();
@@ -614,7 +614,7 @@ async function executeDeleteKos(id) {
     .eq("id", id)
     .eq("added_by", currentUser.id);
   if (error) {
-    alert("Gagal hapus: " + error.message);
+    showToast("Gagal hapus. Coba lagi.", "err");
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Hapus";
@@ -969,7 +969,7 @@ async function deleteContoh(id) {
     .eq("id", id)
     .eq("added_by", currentUser.id); // hanya bisa hapus milik sendiri
   if (error) {
-    alert("Gagal hapus: " + error.message);
+    showToast("Gagal hapus. Coba lagi.", "err");
     return;
   }
   await _loadKosWordExamples(_currentKosWord?.hanzi);
@@ -987,7 +987,7 @@ async function executeDeleteDeck(setId) {
     .eq("id", setId)
     .single();
   if (deckErr || !deckData) {
-    alert("Gagal memverifikasi deck.");
+    showToast("Gagal memverifikasi deck.", "err");
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Hapus";
@@ -995,7 +995,7 @@ async function executeDeleteDeck(setId) {
     return;
   }
   if (deckData.is_default || deckData.created_by !== currentUser?.id) {
-    alert("Kamu tidak bisa menghapus deck ini.");
+    showToast("Kamu tidak bisa menghapus deck ini.", "warn");
     closeDeckDelModal();
     return;
   }
@@ -1005,7 +1005,7 @@ async function executeDeleteDeck(setId) {
     .eq("set_id", setId)
     .eq("added_by", currentUser.id);
   if (e1) {
-    alert("Gagal hapus kartu: " + e1.message);
+    showToast("Gagal hapus kartu. Coba lagi.", "err");
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Hapus";
@@ -1018,7 +1018,7 @@ async function executeDeleteDeck(setId) {
     .eq("id", setId)
     .eq("created_by", currentUser.id);
   if (e2) {
-    alert("Gagal hapus deck: " + e2.message);
+    showToast("Gagal hapus deck. Coba lagi.", "err");
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Hapus";

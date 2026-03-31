@@ -20,10 +20,19 @@
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
+    <style>
+      body:not(.app-ready) .screen {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      body.app-ready .screen {
+        transition: opacity 0.15s ease;
+      }
+    </style>
   </head>
   <body>
     <!-- LOGIN SCREEN -->
-    <div id="login-screen" class="screen active login-screen-wrap">
+    <div id="login-screen" class="screen login-screen-wrap">
       <div class="login-center">
         <div class="login-logo">坚</div>
         <div class="login-title">Mandarin Journey</div>

@@ -77,7 +77,7 @@ async function startHanzi(key) {
   try {
     currentHanziData = await loadHanziFromDB(key);
   } catch (err) {
-    alert("Gagal memuat baca hanzi.\n\n" + err.message);
+    showToast("Gagal memuat hanzi. Cek koneksi kamu.", "err");
     backToDash();
     return;
   }

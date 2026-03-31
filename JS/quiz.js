@@ -93,9 +93,7 @@ async function startQuiz(key) {
   try {
     currentQuizData = await loadQuizFromDB(key);
   } catch (err) {
-    alert(
-      "Gagal memuat soal. Periksa koneksi internet kamu.\n\n" + err.message,
-    );
+    showToast("Gagal memuat soal. Periksa koneksi kamu.", "err");
     backToDash();
     return;
   }

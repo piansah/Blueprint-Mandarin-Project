@@ -253,7 +253,7 @@ async function startGrammar(patternId, slug) {
     ]);
 
     if (patternRes.error || questionsRes.error) {
-      alert("Gagal memuat data pola kalimat.");
+      showToast("Gagal memuat data grammar. Cek koneksi kamu.", "err");
       closeGrammar();
       return;
     }
@@ -261,11 +261,15 @@ async function startGrammar(patternId, slug) {
     currentGramPattern = patternRes.data;
     gramQuestions = questionsRes.data;
 
-    document.getElementById("gram-title").textContent =
-      _gramTruncate(currentGramPattern.title, 40);
+    document.getElementById("gram-title").textContent = _gramTruncate(
+      currentGramPattern.title,
+      40,
+    );
     // Header screen: tampilkan sub_title, fallback ke jumlah soal
-    document.getElementById("gram-sub").textContent =
-      _gramTruncate(currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`, 55);
+    document.getElementById("gram-sub").textContent = _gramTruncate(
+      currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`,
+      55,
+    );
 
     // Restore sesi dari localStorage jika ada dan valid
     const savedSession = _gramLoadSession(slug);
@@ -311,7 +315,7 @@ async function startGrammar(patternId, slug) {
     if (footerTheory) footerTheory.style.display = "";
   } catch (error) {
     console.error("startGrammar error:", error);
-    alert("Error loading grammar data");
+    showToast("Gagal memuat grammar. Coba lagi.", "err");
     closeGrammar();
   }
 

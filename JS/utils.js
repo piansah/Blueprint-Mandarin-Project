@@ -278,6 +278,69 @@ function cancelTTS() {
   setTimeout(() => speechSynthesis.cancel(), 80);
 }
 
+/* ── General Toast Notification (ganti alert jelek) ── */
+let _toastTimer = null;
+
+function showToast(msg, type = "info") {
+  // type: "info" | "warn" | "err" | "ok"
+  const existing = document.getElementById("app-toast");
+  if (existing) existing.remove();
+  if (_toastTimer) clearTimeout(_toastTimer);
+
+  const colors = {
+    info: {
+      bg: "rgba(30,30,50,0.97)",
+      border: "rgba(232,201,109,0.25)",
+      icon: "ℹ️",
+    },
+    warn: {
+      bg: "rgba(30,30,50,0.97)",
+      border: "rgba(232,201,109,0.5)",
+      icon: "⚠️",
+    },
+    err: {
+      bg: "rgba(40,20,20,0.97)",
+      border: "rgba(248,113,113,0.4)",
+      icon: "✕",
+    },
+    ok: {
+      bg: "rgba(20,40,30,0.97)",
+      border: "rgba(74,222,128,0.4)",
+      icon: "✓",
+    },
+  };
+  const c = colors[type] || colors.info;
+
+  const toast = document.createElement("div");
+  toast.id = "app-toast";
+  toast.style.cssText = `
+    position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(16px);
+    background:${c.bg}; border:1px solid ${c.border}; border-radius:12px;
+    padding:12px 20px; display:flex; align-items:center; gap:10px;
+    font-family:'Poppins',sans-serif; font-size:13px; color:var(--txt);
+    box-shadow:0 8px 32px rgba(0,0,0,0.4); z-index:9999; max-width:320px;
+    opacity:0; transition:opacity 0.2s ease, transform 0.2s ease; white-space:nowrap;
+  `;
+  toast.innerHTML = `<span style="font-size:16px;flex-shrink:0">${c.icon}</span><span>${msg}</span>`;
+  document.body.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      toast.style.opacity = "1";
+      toast.style.transform = "translateX(-50%) translateY(0)";
+    });
+  });
+
+  const duration = type === "err" ? 3500 : 2500;
+  _toastTimer = setTimeout(() => {
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(-50%) translateY(8px)";
+    toast.addEventListener("transitionend", () => toast.remove(), {
+      once: true,
+    });
+  }, duration);
+}
+
 /* ── XP Toast Notification ── */
 let _xpToastTimer = null;
 

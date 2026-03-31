@@ -144,7 +144,7 @@ async function startKalimat(key) {
   try {
     currentKalData = await loadKalimatFromDB(key);
   } catch (err) {
-    alert("Gagal memuat latihan kalimat.\n\n" + err.message);
+    showToast("Gagal memuat latihan kalimat. Cek koneksi.", "err");
     backToDash();
     return;
   }

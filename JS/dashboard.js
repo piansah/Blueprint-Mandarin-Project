@@ -395,7 +395,7 @@ async function deleteScore(type, key) {
 
 async function saveScore(key, score) {
   if (!currentUser) {
-    alert("Login dulu untuk menyimpan skor!");
+    showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
   quizScores[key] = score;
@@ -408,7 +408,7 @@ async function saveScore(key, score) {
 
 async function saveKalScore(key, score) {
   if (!currentUser) {
-    alert("Login dulu untuk menyimpan skor!");
+    showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
   kalScores[key] = score;
