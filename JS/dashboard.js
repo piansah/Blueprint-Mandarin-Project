@@ -107,10 +107,12 @@ async function renderHeatmap() {
 
   // Render month labels - posisi absolut berdasarkan colIdx
   const monthRow = document.getElementById("heatmap-months");
+  const gridWidth = WEEKS * (CELL + GAP) - GAP; // lebar tepat grid
   if (monthRow) {
     monthRow.innerHTML = "";
     monthRow.style.position = "relative";
     monthRow.style.height = "12px";
+    monthRow.style.width = gridWidth + "px";
     const colW = CELL + GAP;
     monthLabels.forEach(({ colIdx, label }) => {
       const span = document.createElement("span");
@@ -147,7 +149,16 @@ async function renderHeatmap() {
     grid.appendChild(col);
   });
 
-
+  // Render legend kotak warna (tanpa teks Less/More)
+  const legendEl = document.getElementById("heatmap-legend");
+  if (legendEl) {
+    legendEl.innerHTML = `
+      <div class="hm-legend-cell hm-c0"></div>
+      <div class="hm-legend-cell hm-c1"></div>
+      <div class="hm-legend-cell hm-c2"></div>
+      <div class="hm-legend-cell hm-c3"></div>
+    `;
+  }
 
   // Update streak label — hanya tampil jika streak > 0
   if (streakLabel) {
