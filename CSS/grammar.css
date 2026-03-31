@@ -210,7 +210,7 @@
 .gram-soal-instr {
   font-size: 13px;
   font-weight: 600;
-  color: var(--txt);
+  color: var(--dim);
   margin-bottom: 6px;
 }
 .gram-soal-target {
