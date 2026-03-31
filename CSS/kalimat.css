@@ -337,6 +337,26 @@
   color: #000;
 }
 
+/* ── Locked Card ── */
+.item-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+  position: relative;
+  filter: grayscale(0.4);
+}
+.item-card.locked .btn-open {
+  background: transparent;
+  color: var(--dim);
+  border-color: var(--bdr);
+  cursor: not-allowed;
+}
+.item-card-lock-icon {
+  font-size: 13px;
+  margin-left: 6px;
+  opacity: 0.7;
+}
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .opts2 {

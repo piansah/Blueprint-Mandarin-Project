@@ -347,22 +347,23 @@ async function renderHanziList() {
   }
 
   grid.innerHTML = _hanziSetsCache
-    .map((s) => {
+    .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "100 Kalimat Kumulatif";
       const isDone = hanziScores[s.key] >= 100;
-      const doneTag = isDone
-        ? `<span class="item-done-tag">✓ Selesai</span>`
-        : "";
+      const prevKey = i > 0 ? _hanziSetsCache[i - 1].key : null;
+      const isLocked = i > 0 && !(hanziScores[prevKey] >= 80);
+      const doneTag = isDone ? `<span class="item-done-tag">✓ Selesai</span>` : "";
+      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
 
-      return `<div class="item-card" data-hsk="${hsk}" onclick="startHanzi('${s.key}')">
-  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startHanzi('${s.key}')`}">
+  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}${lockIcon}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
     <span class="item-date">100 Kalimat Kumulatif</span>
-    <button class="btn-open" onclick="event.stopPropagation();startHanzi('${s.key}')">Buka →</button>
+    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka →"}</button>
   </div>
 </div>`;
     })

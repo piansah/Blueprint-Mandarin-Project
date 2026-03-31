@@ -145,24 +145,25 @@ async function renderGrammarList() {
   _gramSetsCache = data || [];
 
   grid.innerHTML = _gramSetsCache
-    .map((p) => {
+    .map((p, i) => {
       const hsk = `hsk${p.hsk_level}`;
       const score = gramScores[p.slug];
-      const scoreHtml =
-        score !== undefined
-          ? `<span class="status done">${score}%</span>`
-          : `<span class="status new">Belum</span>`;
-
-      return `<div class="item-card" data-hsk="${hsk}" onclick="startGrammar(${p.id}, '${p.slug}')">
+      const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
+      const isLocked = i > 0 && !(gramScores[prevSlug] >= 80);
+      const scoreHtml = score !== undefined
+        ? `<span class="status done">${score}%</span>`
+        : `<span class="status new">Belum</span>`;
+      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
-          ${scoreHtml}
+          ${scoreHtml}${lockIcon}
         </div>
         <div class="item-title">${p.title}</div>
         ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata — Grammar</span>
-          <button class="btn-open" onclick="event.stopPropagation();startGrammar(${p.id}, '${p.slug}')">Mulai →</button>
+          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai →"}</button>
         </div>
       </div>`;
     })
@@ -263,12 +264,12 @@ async function startGrammar(patternId, slug) {
 
     document.getElementById("gram-title").textContent = _gramTruncate(
       currentGramPattern.title,
-      20,
+      40,
     );
     // Header screen: tampilkan sub_title, fallback ke jumlah soal
     document.getElementById("gram-sub").textContent = _gramTruncate(
       currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`,
-      30,
+      55,
     );
 
     // Restore sesi dari localStorage jika ada dan valid

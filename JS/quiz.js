@@ -463,16 +463,18 @@ async function renderQuizList() {
     _quizSetsCache = data;
   }
   grid.innerHTML = _quizSetsCache
-    .map((s) => {
+    .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = quizScores[s.key];
+      const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
+      const isLocked = i > 0 && !(quizScores[prevKey] >= 80);
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
-      const statusCls =
-        scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
-      return `<div class="item-card" data-hsk="${hsk}" onclick="startQuiz('${s.key}')">
-      <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
+      const statusCls = scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
+      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startQuiz('${s.key}')`}">
+      <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span>${lockIcon}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();startQuiz('${s.key}')">Mulai →</button></div>
+      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;
     })
     .join("");
