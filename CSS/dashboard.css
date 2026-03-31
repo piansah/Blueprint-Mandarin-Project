@@ -355,6 +355,9 @@
   border-radius: 2px;
   flex-shrink: 0;
 }
+.hm-c0 {
+  background: var(--bdr);
+}
 
 .hm-c3 {
   background: var(--gold);
