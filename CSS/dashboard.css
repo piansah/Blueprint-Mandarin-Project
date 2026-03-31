@@ -376,8 +376,8 @@
   gap: 3px;
 }
 .hm-legend-cell {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
   flex-shrink: 0;
 }
