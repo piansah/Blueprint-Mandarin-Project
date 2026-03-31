@@ -457,12 +457,15 @@ async function updateCeritaDashboard() {
   if (_ceritaSetsCache) {
     total = _ceritaSetsCache.length;
   } else {
+    // Fetch count saja — JANGAN simpan ke _ceritaSetsCache di sini.
+    // _ceritaSetsCache harus diisi oleh renderActList() dengan query lengkap
+    // (termasuk title, badge, dll). Kalau dicache dengan query minimalis di sini,
+    // renderActList() akan skip fetch dan renderCeritaList() akan error.
     const { data } = await supa
       .from("cerita_sets")
       .select("key")
       .eq("is_published", true);
     total = data ? data.length : 0;
-    if (data) _ceritaSetsCache = data; // cache sekalian
   }
 
   // Selesai = score >= 95
