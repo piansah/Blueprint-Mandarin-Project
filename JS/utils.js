@@ -246,29 +246,24 @@ function speakMandarin(text, rate = 0.8) {
   speechSynthesis.cancel();
   _ttsCurrentText = text;
 
-  setTimeout(() => {
-    // Batalkan jika cancel dipanggil lagi sebelum timeout selesai
-    if (_ttsCurrentText !== text) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "zh-CN";
+  utter.rate = rate;
+  utter.pitch = 1;
 
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "zh-CN";
-    utter.rate = rate;
-    utter.pitch = 1;
+  const zhVoice = _ttsVoices.find(
+    (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh"),
+  );
+  if (zhVoice) utter.voice = zhVoice;
 
-    const zhVoice = _ttsVoices.find(
-      (v) => v.lang.startsWith("zh-CN") || v.lang.startsWith("zh"),
-    );
-    if (zhVoice) utter.voice = zhVoice;
+  utter.onend = () => {
+    _ttsCurrentText = null;
+  };
+  utter.onerror = () => {
+    _ttsCurrentText = null;
+  };
 
-    utter.onend = () => {
-      _ttsCurrentText = null;
-    };
-    utter.onerror = () => {
-      _ttsCurrentText = null;
-    };
-
-    speechSynthesis.speak(utter);
-  }, 0);
+  speechSynthesis.speak(utter);
 }
 
 /* Hentikan TTS dan reset state — panggil ini, bukan speechSynthesis.cancel() langsung */
