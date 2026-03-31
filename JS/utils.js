@@ -230,7 +230,7 @@ if (window.speechSynthesis) {
   window.speechSynthesis.onvoiceschanged = _loadTTSVoices;
 }
 
-function speakMandarin(text, rate = 0.8) {
+function speakMandarin(text, rate = 0.6) {
   if (!window.speechSynthesis || !text) return;
 
   // Toggle: kalau teks yang sama sedang diputar → stop saja
