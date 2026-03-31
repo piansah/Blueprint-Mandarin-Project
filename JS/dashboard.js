@@ -151,12 +151,11 @@ async function renderHeatmap() {
   const legendEl = document.getElementById("heatmap-legend");
   if (legendEl) {
     legendEl.innerHTML = `
-      <span class="hm-legend-txt">Less</span>
+      
       <div class="hm-legend-cell hm-c0"></div>
       <div class="hm-legend-cell hm-c1"></div>
       <div class="hm-legend-cell hm-c2"></div>
       <div class="hm-legend-cell hm-c3"></div>
-      <span class="hm-legend-txt">More</span>
     `;
   }
 
