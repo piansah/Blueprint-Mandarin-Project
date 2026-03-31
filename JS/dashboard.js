@@ -121,7 +121,11 @@ async function renderHeatmap() {
         cell.classList.add("hm-c0");
         cell.style.opacity = "0.3";
       } else if (activeDates.has(dateStr)) {
-        cell.classList.add("hm-c3");
+        // Gradasi berdasarkan intensitas localStorage
+        const intensity = _getDayIntensity(dateStr);
+        if (intensity <= 1)      cell.classList.add("hm-c1");
+        else if (intensity <= 3) cell.classList.add("hm-c2");
+        else                     cell.classList.add("hm-c3");
       } else {
         cell.classList.add("hm-c0");
       }
@@ -148,7 +152,7 @@ async function renderHeatmap() {
       const span = document.createElement("span");
       span.className = "heatmap-month-lbl";
       span.style.position = "absolute";
-      span.style.left = colRect.left - gridRect.left + "px";
+      span.style.left = (colRect.left - gridRect.left) + "px";
       span.textContent = label;
       monthRow.appendChild(span);
     });
@@ -235,10 +239,30 @@ async function loadStreak() {
   renderHeatmap();
 }
 
+/* ── Intensity tracker via localStorage ── */
+function _incrementDayIntensity(date) {
+  const key = "hm_intensity";
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
+  map[date] = (map[date] || 0) + 1;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 200);
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  Object.keys(map).forEach((d) => { if (d < cutoffStr) delete map[d]; });
+  localStorage.setItem(key, JSON.stringify(map));
+}
+function _getDayIntensity(date) {
+  try {
+    const map = JSON.parse(localStorage.getItem("hm_intensity") || "{}");
+    return map[date] || 0;
+  } catch { return 0; }
+}
+
 /* ── Catat aktivitas hari ini ke daily_streaks ── */
 async function _recordDailyStreak() {
   if (!currentUser) return;
   const today = _todayWIB();
+  _incrementDayIntensity(today);
   await supa
     .from("daily_streaks")
     .upsert(
