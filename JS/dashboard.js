@@ -154,15 +154,6 @@ async function renderHeatmap() {
     });
   }
 
-  // Render legend kotak warna (tanpa teks Less/More)
-  const legendEl = document.getElementById("heatmap-legend");
-  if (legendEl) {
-    legendEl.innerHTML = `
-      <div class="hm-legend-cell hm-c0"></div>
-      <div class="hm-legend-cell hm-c3"></div>
-    `;
-  }
-
   // Update streak label — hanya tampil jika streak > 0
   if (streakLabel) {
     streakLabel.textContent = _currentStreak > 0 ? `🔥 ${_currentStreak}` : "";
