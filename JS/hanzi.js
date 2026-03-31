@@ -289,8 +289,8 @@ function resetHanzi() {
       )
       .then(() => updateHanziDashboard());
   }
-
   updateDailyProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   renderHanzi();
   if (_hanziSetsCache) renderHanziList();
 }
