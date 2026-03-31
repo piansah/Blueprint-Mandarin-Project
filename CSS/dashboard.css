@@ -338,8 +338,6 @@
 .heatmap-grid {
   display: flex;
   gap: 3px;
-  width: 100%;
-  justify-content: space-between;
 }
 .heatmap-col {
   display: flex;
@@ -589,4 +587,30 @@ body.light .act-item {
 }
 .mc-cerita .mc-prog-fill {
   background: var(--purple); /* ungu */
+}
+/* ── Heatmap Day Labels (kiri) ── */
+.heatmap-body {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+.heatmap-day-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 15px; /* offset untuk baris month label */
+  flex-shrink: 0;
+  width: 22px;
+}
+.heatmap-day-labels span {
+  height: 11px;
+  font-size: 8px;
+  color: var(--dim);
+  line-height: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+.heatmap-right {
+  flex: 1;
+  min-width: 0;
 }
