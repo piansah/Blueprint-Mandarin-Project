@@ -27,11 +27,15 @@ function _todayWIB() {
 
 /* ── Render Heatmap Aktivitas ── */
 async function renderHeatmap() {
-  const grid = document.getElementById("heatmap-grid");
+  const wrap = document.getElementById("heatmap-wrap");
   const streakLabel = document.getElementById("heatmap-streak-label");
-  if (!grid) return;
+  if (!wrap) return;
 
-  const WEEKS = 18;
+  // Hitung jumlah kolom (minggu) yang muat di container
+  const CELL = 11; // px lebar kotak
+  const GAP = 3; // px gap antar kotak
+  const containerW = wrap.offsetWidth || 280;
+  const WEEKS = Math.floor((containerW + GAP) / (CELL + GAP));
   const TOTAL_DAYS = WEEKS * 7;
 
   // Ambil data daily_streaks dari Supabase jika user login
@@ -39,7 +43,7 @@ async function renderHeatmap() {
   if (currentUser) {
     const since = (() => {
       const d = new Date();
-      d.setDate(d.getDate() - TOTAL_DAYS);
+      d.setDate(d.getDate() - TOTAL_DAYS - 7);
       return d.toISOString().slice(0, 10);
     })();
     const { data } = await supa
@@ -50,48 +54,108 @@ async function renderHeatmap() {
     if (data) data.forEach((r) => activeDates.add(r.date));
   }
 
-  // Hitung kolom mulai dari hari ini mundur ke belakang
   const today = _todayWIB();
   const todayDate = new Date(today);
 
-  // Cari hari Sabtu terdekat ke depan sebagai ujung kanan kolom terakhir
-  const dayOfWeek = todayDate.getDay(); // 0=Sun, 6=Sat
-  const daysToEnd = 6 - dayOfWeek;
+  // Ujung kanan = Sabtu minggu ini (atau hari ini jika sudah Sabtu)
+  const dayOfWeek = todayDate.getDay();
+  const daysToSat = 6 - dayOfWeek;
   const endDate = new Date(todayDate);
-  endDate.setDate(endDate.getDate() + daysToEnd);
+  endDate.setDate(endDate.getDate() + daysToSat);
 
-  // Bangun grid WEEKS kolom × 7 baris (Sun–Sat)
-  grid.innerHTML = "";
+  // Kumpulkan info bulan per kolom untuk label
+  const MONTH_SHORT = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+  ];
+  const monthLabels = []; // { weekIdx, label }
+  let lastMonth = -1;
+
+  // Bangun data kolom
+  const columns = [];
   for (let w = WEEKS - 1; w >= 0; w--) {
-    const col = document.createElement("div");
-    col.className = "heatmap-col";
+    const days = [];
     for (let d = 0; d < 7; d++) {
       const cellDate = new Date(endDate);
       cellDate.setDate(endDate.getDate() - (w * 7 + (6 - d)));
       const dateStr = cellDate.toISOString().slice(0, 10);
-      const isFuture = dateStr > today;
+      days.push({ dateStr, month: cellDate.getMonth() });
+    }
+    // Label bulan muncul jika bulan berubah di minggu ini
+    const topMonth = days[0].month;
+    if (topMonth !== lastMonth) {
+      monthLabels.push({ colIdx: WEEKS - 1 - w, label: MONTH_SHORT[topMonth] });
+      lastMonth = topMonth;
+    }
+    columns.push(days);
+  }
 
+  // Render month labels row
+  const monthRow = document.getElementById("heatmap-months");
+  if (monthRow) {
+    monthRow.innerHTML = "";
+    // Buat array posisi label
+    const labelMap = {};
+    monthLabels.forEach((m) => {
+      labelMap[m.colIdx] = m.label;
+    });
+    for (let w = 0; w < WEEKS; w++) {
+      const span = document.createElement("span");
+      span.className = "heatmap-month-lbl";
+      span.style.width = CELL + "px";
+      span.textContent = labelMap[w] || "";
+      monthRow.appendChild(span);
+    }
+  }
+
+  // Render grid
+  const grid = document.getElementById("heatmap-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  columns.forEach((days) => {
+    const col = document.createElement("div");
+    col.className = "heatmap-col";
+    days.forEach(({ dateStr }) => {
+      const isFuture = dateStr > today;
       const cell = document.createElement("div");
       cell.className = "heatmap-cell";
       if (isFuture) {
         cell.classList.add("hm-c0");
-        cell.style.opacity = "0.3";
+        cell.style.opacity = "0.25";
       } else if (activeDates.has(dateStr)) {
-        // Level warna berdasarkan hari berturut (sederhananya: aktif = c3, tidak = c0)
         cell.classList.add("hm-c3");
       } else {
         cell.classList.add("hm-c0");
       }
       if (dateStr === today) cell.classList.add("hm-today");
       col.appendChild(cell);
-    }
+    });
     grid.appendChild(col);
+  });
+
+  // Update streak label — hanya tampil jika streak > 0
+  if (streakLabel) {
+    streakLabel.textContent = _currentStreak > 0 ? `🔥 ${_currentStreak}` : "";
   }
 
-  // Update streak label
-  if (streakLabel) {
-    streakLabel.textContent =
-      _currentStreak > 0 ? `🔥 ${_currentStreak} hari berturut` : "";
+  // Update total hari belajar di stats
+  const totalEl = document.getElementById("stat-total-days");
+  if (totalEl && currentUser) {
+    const { count } = await supa
+      .from("daily_streaks")
+      .select("date", { count: "exact", head: true })
+      .eq("user_id", currentUser.id);
+    if (count !== null) totalEl.textContent = count;
   }
 }
 
@@ -164,8 +228,8 @@ async function _recordDailyStreak() {
 
 /* ── Update UI streak ── */
 function _renderStreak() {
-  const el = document.getElementById("stat-streak");
-  if (el) el.textContent = _currentStreak;
+  const lbl = document.getElementById("heatmap-streak-label");
+  if (lbl) lbl.textContent = _currentStreak > 0 ? `🔥 ${_currentStreak}` : "";
 }
 
 /* ══════════════════════════════════════════════
