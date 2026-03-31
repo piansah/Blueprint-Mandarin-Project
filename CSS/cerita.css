@@ -35,7 +35,7 @@
   position: relative;
 }
 .cerita-hd h1 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
@@ -46,7 +46,7 @@
   margin-top: 1px;
 }
 .cerita-title-zh {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 11px;
   color: var(--dim);
   letter-spacing: 1px;
@@ -93,7 +93,7 @@
   font-weight: 600;
   cursor: pointer;
   color: var(--txt);
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: background 0.15s;
 }
 .cerita-btn:hover {
@@ -112,7 +112,7 @@
   font-weight: 600;
   color: #000;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: opacity 0.15s;
   white-space: nowrap;
 }
@@ -157,7 +157,7 @@
 
 /* ── Paragraf Teks ───────────────────────────────────────────── */
 .cerita-body {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
 }
 .cerita-para {
   line-height: 2.1;
@@ -243,7 +243,7 @@
   font-weight: 600;
   color: var(--dim2);
   cursor: default;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.2s;
   pointer-events: none;
 }

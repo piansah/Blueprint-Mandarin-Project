@@ -19,7 +19,7 @@
   flex-shrink: 0;
 }
 .hanzi-hd h1 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   font-size: 18px;
   color: var(--gold);
 }
@@ -42,7 +42,7 @@
 }
 .h-stat-n {
   font-size: 20px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   color: var(--gold);
   line-height: 1;
   font-weight: 700;
@@ -63,7 +63,7 @@
 }
 .kal-score .n {
   font-size: 22px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   color: var(--gold);
   line-height: 1;
   font-weight: 700;
@@ -193,7 +193,7 @@
   border-radius: 9px;
 }
 .h-hz {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 19px;
   line-height: 1.5;
   padding-right: 28px;
@@ -243,7 +243,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.2s;
 }
 .btn-reset-h:hover {

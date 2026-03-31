@@ -41,7 +41,7 @@
   position: relative;
 }
 .modal-title {
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   font-size: 24px;
   color: var(--gold);
   margin-bottom: 4px;
@@ -93,7 +93,7 @@
   padding: 10px 14px;
   color: var(--txt);
   font-size: 14px;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -114,7 +114,7 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: opacity 0.2s;
   margin-top: 4px;
 }
@@ -194,7 +194,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.2s;
 }
 .btn-logout:hover {
@@ -214,7 +214,7 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -239,7 +239,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   white-space: nowrap;
   flex-shrink: 0;
   transition: opacity 0.2s;
@@ -278,7 +278,7 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* ── Kosvok Toolbar ── */
@@ -299,7 +299,7 @@
   padding: 8px 14px;
   color: var(--txt);
   font-size: 13px;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -351,7 +351,7 @@
   padding: 8px 14px;
   color: var(--txt);
   font-size: 13px;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -368,7 +368,7 @@
   padding: 8px 12px;
   color: var(--txt);
   font-size: 12px;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s;
@@ -401,7 +401,7 @@
   border-left: 3px solid var(--gold);
 }
 .kos-hz {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 22px;
   color: var(--txt);
   min-width: 48px;
@@ -517,7 +517,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.2s;
 }
 .btn-kos-fc:hover {
@@ -533,7 +533,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: opacity 0.2s;
 }
 .btn-kos-add:hover {
@@ -588,7 +588,7 @@
   text-align: center;
 }
 .kwd-hz {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 72px;
   line-height: 1;
   color: var(--txt);
@@ -596,7 +596,7 @@
 }
 .kwd-py {
   font-size: 22px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   margin-bottom: 10px;
   letter-spacing: 1px;
 }
@@ -661,7 +661,7 @@
   margin-bottom: 8px;
 }
 .kwd-ex-hz {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 20px;
   line-height: 1.5;
   color: var(--txt);
@@ -726,7 +726,7 @@
   font-size: 11px;
   color: var(--dim2);
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.15s;
 }
 .kwd-ex-btn:hover {

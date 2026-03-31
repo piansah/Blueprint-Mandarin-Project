@@ -22,7 +22,7 @@
   flex-shrink: 0;
 }
 .fc-hd h1 {
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
@@ -134,7 +134,7 @@
 }
 .fc-pinyin-big {
   font-size: 36px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   color: var(--gold);
 }
 .fc-arti {
@@ -242,7 +242,7 @@
 }
 .fc-done-big {
   font-size: 48px;
-  font-family: "Cormorant Garamond", serif;
+  font-family: var(--font-serif);
   color: var(--gold);
   margin-bottom: 8px;
 }
@@ -307,7 +307,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-ui);
   transition: all 0.15s;
 }
 .kwd-speak-btn:hover {
@@ -389,7 +389,7 @@
   border-color: rgba(232, 201, 109, 0.3);
 }
 .vok-hanzi {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: var(--font-hanzi);
   font-size: 26px;
   color: var(--txt);
   min-width: 44px;
