@@ -263,7 +263,7 @@ async function startGrammar(patternId, slug) {
 
     document.getElementById("gram-title").textContent = _gramTruncate(
       currentGramPattern.title,
-      40,
+      22,
     );
     // Header screen: tampilkan sub_title, fallback ke jumlah soal
     document.getElementById("gram-sub").textContent = _gramTruncate(
