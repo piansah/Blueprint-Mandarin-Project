@@ -111,7 +111,8 @@ async function renderHeatmap() {
     monthRow.innerHTML = "";
     monthRow.style.position = "relative";
     monthRow.style.height = "12px";
-    const colW = CELL + GAP;
+    // Hitung colW aktual sesuai space-between: (containerW - (WEEKS-1)*GAP) / WEEKS + GAP
+    const colW = WEEKS > 1 ? (containerW + GAP) / WEEKS : CELL + GAP;
     monthLabels.forEach(({ colIdx, label }) => {
       const span = document.createElement("span");
       span.className = "heatmap-month-lbl";
