@@ -327,7 +327,7 @@
   position: relative;
   height: 12px;
   margin-bottom: 3px;
-  overflow: hidden;
+  overflow: visible;
 }
 .heatmap-month-lbl {
   font-size: 9px;
@@ -371,20 +371,8 @@
   outline-offset: 1px;
 }
 
-/* ── Heatmap Legend (Less / More) ── */
-.heatmap-legend-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: 2px;
-  gap: 3px;
-}
-.hm-legend-cell {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
+
+
 
 @media (max-width: 640px) {
   .heatmap-sec {

@@ -147,17 +147,7 @@ async function renderHeatmap() {
     grid.appendChild(col);
   });
 
-  // Render legend Less → More
-  const legendEl = document.getElementById("heatmap-legend");
-  if (legendEl) {
-    legendEl.innerHTML = `
-      
-      <div class="hm-legend-cell hm-c0"></div>
-      <div class="hm-legend-cell hm-c1"></div>
-      <div class="hm-legend-cell hm-c2"></div>
-      <div class="hm-legend-cell hm-c3"></div>
-    `;
-  }
+
 
   // Update streak label — hanya tampil jika streak > 0
   if (streakLabel) {
