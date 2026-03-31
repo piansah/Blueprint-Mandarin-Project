@@ -111,8 +111,7 @@ async function renderHeatmap() {
     monthRow.innerHTML = "";
     monthRow.style.position = "relative";
     monthRow.style.height = "12px";
-    // Hitung colW aktual sesuai space-between: (containerW - (WEEKS-1)*GAP) / WEEKS + GAP
-    const colW = WEEKS > 1 ? (containerW + GAP) / WEEKS : CELL + GAP;
+    const colW = CELL + GAP;
     monthLabels.forEach(({ colIdx, label }) => {
       const span = document.createElement("span");
       span.className = "heatmap-month-lbl";
@@ -152,10 +151,12 @@ async function renderHeatmap() {
   const legendEl = document.getElementById("heatmap-legend");
   if (legendEl) {
     legendEl.innerHTML = `
+      <span class="hm-legend-txt">Less</span>
       <div class="hm-legend-cell hm-c0"></div>
       <div class="hm-legend-cell hm-c1"></div>
       <div class="hm-legend-cell hm-c2"></div>
       <div class="hm-legend-cell hm-c3"></div>
+      <span class="hm-legend-txt">More</span>
     `;
   }
 
