@@ -22,6 +22,10 @@ async function initAuth() {
 
       if (event === "SIGNED_IN") {
         if (!_authInitDone) return;
+        // Tutup modal auth kalau masih terbuka
+        const overlay = document.getElementById("auth-modal");
+        if (overlay) overlay.classList.remove("active");
+        // Kalau masih ada login-screen lama yang aktif, pindah ke dash
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
@@ -37,7 +41,8 @@ async function initAuth() {
         if (overlay) overlay.classList.remove("active");
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
-        showScreen("login-screen");
+        // Tetap di dashboard — guest bisa lanjut pakai tanpa login
+        showScreen("dash");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
         Object.keys(gramScores).forEach((k) => delete gramScores[k]);
@@ -76,9 +81,12 @@ async function initAuth() {
     loadGrammarCounts();
     updateHanziDashboard();
   } else {
-    showScreen("login-screen");
+    // Guest: langsung ke dashboard, bisa coba semua fitur tanpa login
+    showScreen("dash");
+    updateAuthUI();
     loadDashboardCounts();
     loadGrammarCounts();
+    updateDailyProgress();
   }
 
   _authInitDone = true;
@@ -98,7 +106,7 @@ function updateAuthUI() {
     fab.classList.add("logged-in");
     renderFCPersonalList();
   } else {
-    fab.textContent = "🔒";
+    fab.innerHTML = `<span style="font-size:11px;font-weight:600;letter-spacing:0.3px;">Login</span>`;
     fab.classList.remove("logged-in");
     renderFCPersonalList();
   }
