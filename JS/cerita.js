@@ -453,19 +453,13 @@ function closeCerita() {
 
 /* ── Update Dashboard Card ─────────────────────────────────── */
 async function updateCeritaDashboard() {
-  let total;
-  if (_ceritaSetsCache) {
-    total = _ceritaSetsCache.length;
-  } else {
-    // Fetch count saja — JANGAN simpan ke _ceritaSetsCache di sini.
-    // _ceritaSetsCache harus diisi oleh renderActList() dengan query lengkap
-    // (termasuk title, badge, dll). Kalau dicache dengan query minimalis di sini,
-    // renderActList() akan skip fetch dan renderCeritaList() akan error.
-    const { data } = await supa
+  let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
+  if (total === null) {
+    const { count } = await supa
       .from("cerita_sets")
-      .select("key")
+      .select("id", { count: "exact", head: true })
       .eq("is_published", true);
-    total = data ? data.length : 0;
+    total = count ?? 0;
   }
 
   // Selesai = score >= 95
