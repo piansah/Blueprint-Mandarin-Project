@@ -52,6 +52,7 @@ async function initAuth() {
         void renderActList();
         updateDailyProgress();
         renderStats();
+        updateCeritaDashboard();
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
@@ -87,6 +88,7 @@ async function initAuth() {
     loadDashboardCounts();
     loadGrammarCounts();
     updateDailyProgress();
+    updateCeritaDashboard();
   }
 
   _authInitDone = true;
