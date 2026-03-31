@@ -345,6 +345,9 @@ function showToast(msg, type = "info") {
 let _xpToastTimer = null;
 
 function showXPToast(xp, label) {
+  // Hanya tampilkan XP toast jika user sudah login
+  if (!currentUser) return;
+
   // Hapus toast lama kalau masih ada
   const existing = document.getElementById("xp-toast");
   if (existing) existing.remove();
