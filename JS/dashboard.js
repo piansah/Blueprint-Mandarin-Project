@@ -27,6 +27,7 @@ function _todayWIB() {
 
 /* ── Render Heatmap Aktivitas ── */
 async function renderHeatmap() {
+  await new Promise((r) => requestAnimationFrame(r));
   const wrap = document.getElementById("heatmap-wrap");
   const streakLabel = document.getElementById("heatmap-streak-label");
   if (!wrap) return;
@@ -34,7 +35,8 @@ async function renderHeatmap() {
   // Hitung jumlah kolom (minggu) yang muat di container
   const CELL = 11; // px lebar kotak
   const GAP = 3; // px gap antar kotak
-  const containerW = wrap.offsetWidth || 280;
+  const containerW =
+    wrap.getBoundingClientRect().width || wrap.offsetWidth || 300;
   const WEEKS = Math.floor((containerW + GAP) / (CELL + GAP));
   const TOTAL_DAYS = WEEKS * 7;
 
@@ -78,12 +80,14 @@ async function renderHeatmap() {
     "Nov",
     "Des",
   ];
-  const monthLabels = []; // { weekIdx, label }
+  const monthLabels = []; // { colIdx, label }
   let lastMonth = -1;
+  let lastLabelCol = -99;
 
   // Bangun data kolom
   const columns = [];
   for (let w = WEEKS - 1; w >= 0; w--) {
+    const colIdx = WEEKS - 1 - w;
     const days = [];
     for (let d = 0; d < 7; d++) {
       const cellDate = new Date(endDate);
@@ -91,10 +95,11 @@ async function renderHeatmap() {
       const dateStr = cellDate.toISOString().slice(0, 10);
       days.push({ dateStr, month: cellDate.getMonth() });
     }
-    // Label bulan muncul jika bulan berubah di minggu ini
+    // Label bulan muncul jika bulan berubah dan cukup jauh dari label sebelumnya
     const topMonth = days[0].month;
-    if (topMonth !== lastMonth) {
-      monthLabels.push({ colIdx: WEEKS - 1 - w, label: MONTH_SHORT[topMonth] });
+    if (topMonth !== lastMonth && colIdx - lastLabelCol >= 3) {
+      monthLabels.push({ colIdx, label: MONTH_SHORT[topMonth] });
+      lastLabelCol = colIdx;
       lastMonth = topMonth;
     }
     columns.push(days);
@@ -131,7 +136,7 @@ async function renderHeatmap() {
       cell.className = "heatmap-cell";
       if (isFuture) {
         cell.classList.add("hm-c0");
-        cell.style.opacity = "0.25";
+        cell.style.opacity = "0.3";
       } else if (activeDates.has(dateStr)) {
         cell.classList.add("hm-c3");
       } else {
