@@ -316,7 +316,7 @@
 .heatmap-streak-label {
   font-size: 13px;
   font-weight: 600;
-  color: #ef9f27;
+  color: var(--gold);
   min-height: 18px;
 }
 .heatmap-body {
@@ -355,20 +355,12 @@
   border-radius: 2px;
   flex-shrink: 0;
 }
-.hm-c0 {
-  background: var(--bdr);
-}
-.hm-c1 {
-  background: #7a4d0f;
-}
-.hm-c2 {
-  background: #c07a1a;
-}
+
 .hm-c3 {
-  background: #ef9f27;
+  background: var(--gold);
 }
 .heatmap-cell.hm-today {
-  outline: 1.5px solid #ef9f27;
+  outline: 1.5px solid var(--gold);
   outline-offset: 1px;
 }
 
