@@ -177,6 +177,12 @@ async function renderGrammarList() {
   }
 }
 
+/* ── Truncate helper ── */
+function _gramTruncate(str, maxLen) {
+  if (!str) return "";
+  return str.length > maxLen ? str.slice(0, maxLen).trimEnd() + "…" : str;
+}
+
 /* ── Start Grammar Session ── */
 async function startGrammar(patternId, slug) {
   // 1. Close layer
@@ -256,10 +262,10 @@ async function startGrammar(patternId, slug) {
     gramQuestions = questionsRes.data;
 
     document.getElementById("gram-title").textContent =
-      currentGramPattern.title;
+      _gramTruncate(currentGramPattern.title, 40);
     // Header screen: tampilkan sub_title, fallback ke jumlah soal
     document.getElementById("gram-sub").textContent =
-      currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`;
+      _gramTruncate(currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`, 55);
 
     // Restore sesi dari localStorage jika ada dan valid
     const savedSession = _gramLoadSession(slug);
