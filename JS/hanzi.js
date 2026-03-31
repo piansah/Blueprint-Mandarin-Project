@@ -228,8 +228,10 @@ function updateHStats() {
   document.getElementById("h-left").textContent = total;
   document.getElementById("h-prog").style.width =
     total > 0 ? (hDone / total) * 100 + "%" : "0%";
-  document.getElementById("h-prog-txt").textContent =
-    `${hDone} dari ${total} selesai`;
+  const txt = `${hDone} dari ${total} selesai`;
+  document.getElementById("h-prog-txt").textContent = txt;
+  const stickyTxt = document.getElementById("hanzi-sticky-txt");
+  if (stickyTxt) stickyTxt.textContent = txt;
 }
 
 /* ── Simpan hState ke Supabase (dipanggil saat tutup) ── */
