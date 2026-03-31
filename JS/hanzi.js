@@ -184,24 +184,29 @@ function renderHanzi() {
 
 /* ── Advance Card Step ── */
 function advanceH(i) {
-  if (hState[i] >= 2) return;
+  const prev = hState[i];
+  hState[i] = (hState[i] + 1) % 3; // siklus: 0 → 1 → 2 → 0
 
-  hState[i]++;
-  if (hState[i] === 1) {
+  // Update hDone
+  if (prev === 0 && hState[i] === 1) {
     hDone++;
     const card = document.getElementById("hc-" + i);
     const hzEl = card?.querySelector(".h-hz");
     if (hzEl) speakMandarin(hzEl.textContent, 0.75);
+  } else if (prev === 2 && hState[i] === 0) {
+    hDone = Math.max(0, hDone - 1);
   }
 
   const card = document.getElementById("hc-" + i);
-  card.className = "h-card" + (hState[i] === 1 ? " step1" : " step2");
+  card.className = "h-card" + (hState[i] === 1 ? " step1" : hState[i] === 2 ? " step2" : "");
 
-  if (hState[i] >= 1) document.getElementById("hpy-" + i).classList.add("show");
-  if (hState[i] >= 2) document.getElementById("har-" + i).classList.add("show");
+  const pyEl = document.getElementById("hpy-" + i);
+  const arEl = document.getElementById("har-" + i);
+  if (hState[i] >= 1) pyEl.classList.add("show"); else pyEl.classList.remove("show");
+  if (hState[i] >= 2) arEl.classList.add("show"); else arEl.classList.remove("show");
 
   const hint = card.querySelector(".h-hint");
-  if (hint) hint.style.display = "none";
+  if (hint) hint.style.display = hState[i] === 0 ? "" : "none";
 
   updateHStats();
 
