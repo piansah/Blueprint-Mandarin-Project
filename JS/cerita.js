@@ -453,16 +453,17 @@ function closeCerita() {
 
 /* ── Update Dashboard Card ─────────────────────────────────── */
 async function updateCeritaDashboard() {
-  let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
-  if (total === null) {
-    const { count } = await supa
+  let total;
+  if (_ceritaSetsCache) {
+    total = _ceritaSetsCache.length;
+  } else {
+    const { data } = await supa
       .from("cerita_sets")
-      .select("id", { count: "exact", head: true })
+      .select("key")
       .eq("is_published", true);
-    total = count ?? 0;
+    total = data ? data.length : 0;
   }
 
-  // Selesai = score >= 95
   const done = Object.keys(ceritaScores).filter(
     (k) => ceritaScores[k] >= 95,
   ).length;
@@ -472,7 +473,6 @@ async function updateCeritaDashboard() {
   if (valEl) valEl.textContent = `${done} / ${total}`;
   if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
 
-  // Perbarui act-list di dashboard jika renderProgList tersedia
   if (typeof renderProgList === "function") renderProgList();
 }
 
