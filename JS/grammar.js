@@ -263,12 +263,12 @@ async function startGrammar(patternId, slug) {
 
     document.getElementById("gram-title").textContent = _gramTruncate(
       currentGramPattern.title,
-      22,
+      20,
     );
     // Header screen: tampilkan sub_title, fallback ke jumlah soal
     document.getElementById("gram-sub").textContent = _gramTruncate(
       currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`,
-      55,
+      30,
     );
 
     // Restore sesi dari localStorage jika ada dan valid
