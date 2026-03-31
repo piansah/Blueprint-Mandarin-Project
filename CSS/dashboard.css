@@ -322,14 +322,12 @@
 .heatmap-body {
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 .heatmap-months {
   position: relative;
   height: 12px;
   margin-bottom: 3px;
   overflow: visible;
-  /* lebar di-set via JS agar match dengan grid */
 }
 .heatmap-month-lbl {
   font-size: 9px;
@@ -339,13 +337,12 @@
 }
 .heatmap-wrap {
   width: 100%;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
 }
 .heatmap-grid {
   display: flex;
   gap: 3px;
+  width: 100%;
+  justify-content: space-between;
 }
 .heatmap-col {
   display: flex;

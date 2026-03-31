@@ -105,29 +105,11 @@ async function renderHeatmap() {
     columns.push(days);
   }
 
-  // Render month labels - posisi absolut berdasarkan colIdx
-  const monthRow = document.getElementById("heatmap-months");
-  const gridWidth = WEEKS * (CELL + GAP) - GAP; // lebar tepat grid
-  if (monthRow) {
-    monthRow.innerHTML = "";
-    monthRow.style.position = "relative";
-    monthRow.style.height = "12px";
-    monthRow.style.width = gridWidth + "px";
-    const colW = CELL + GAP;
-    monthLabels.forEach(({ colIdx, label }) => {
-      const span = document.createElement("span");
-      span.className = "heatmap-month-lbl";
-      span.style.position = "absolute";
-      span.style.left = colIdx * colW + "px";
-      span.textContent = label;
-      monthRow.appendChild(span);
-    });
-  }
-
-  // Render grid
+  // Render grid dulu
   const grid = document.getElementById("heatmap-grid");
   if (!grid) return;
   grid.innerHTML = "";
+  const colEls = []; // simpan referensi elemen kolom
   columns.forEach((days) => {
     const col = document.createElement("div");
     col.className = "heatmap-col";
@@ -147,7 +129,30 @@ async function renderHeatmap() {
       col.appendChild(cell);
     });
     grid.appendChild(col);
+    colEls.push(col);
   });
+
+  // Render month labels — posisi dari kolom aktual setelah grid di-render
+  const monthRow = document.getElementById("heatmap-months");
+  if (monthRow) {
+    monthRow.innerHTML = "";
+    monthRow.style.position = "relative";
+    monthRow.style.height = "12px";
+    monthRow.style.width = "100%";
+    await new Promise((r) => requestAnimationFrame(r)); // tunggu layout
+    const gridRect = grid.getBoundingClientRect();
+    monthLabels.forEach(({ colIdx, label }) => {
+      const colEl = colEls[colIdx];
+      if (!colEl) return;
+      const colRect = colEl.getBoundingClientRect();
+      const span = document.createElement("span");
+      span.className = "heatmap-month-lbl";
+      span.style.position = "absolute";
+      span.style.left = colRect.left - gridRect.left + "px";
+      span.textContent = label;
+      monthRow.appendChild(span);
+    });
+  }
 
   // Render legend kotak warna (tanpa teks Less/More)
   const legendEl = document.getElementById("heatmap-legend");
