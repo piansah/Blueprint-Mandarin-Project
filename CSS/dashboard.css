@@ -371,8 +371,8 @@
 .heatmap-legend-wrap {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 6px;
+  justify-content: flex-end;
+  margin-top: 2px;
   gap: 3px;
 }
 .hm-legend-cell {
