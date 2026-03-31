@@ -25,6 +25,76 @@ function _todayWIB() {
   return wib.toISOString().slice(0, 10);
 }
 
+/* ── Render Heatmap Aktivitas ── */
+async function renderHeatmap() {
+  const grid = document.getElementById("heatmap-grid");
+  const streakLabel = document.getElementById("heatmap-streak-label");
+  if (!grid) return;
+
+  const WEEKS = 18;
+  const TOTAL_DAYS = WEEKS * 7;
+
+  // Ambil data daily_streaks dari Supabase jika user login
+  let activeDates = new Set();
+  if (currentUser) {
+    const since = (() => {
+      const d = new Date();
+      d.setDate(d.getDate() - TOTAL_DAYS);
+      return d.toISOString().slice(0, 10);
+    })();
+    const { data } = await supa
+      .from("daily_streaks")
+      .select("date")
+      .eq("user_id", currentUser.id)
+      .gte("date", since);
+    if (data) data.forEach((r) => activeDates.add(r.date));
+  }
+
+  // Hitung kolom mulai dari hari ini mundur ke belakang
+  const today = _todayWIB();
+  const todayDate = new Date(today);
+
+  // Cari hari Sabtu terdekat ke depan sebagai ujung kanan kolom terakhir
+  const dayOfWeek = todayDate.getDay(); // 0=Sun, 6=Sat
+  const daysToEnd = 6 - dayOfWeek;
+  const endDate = new Date(todayDate);
+  endDate.setDate(endDate.getDate() + daysToEnd);
+
+  // Bangun grid WEEKS kolom × 7 baris (Sun–Sat)
+  grid.innerHTML = "";
+  for (let w = WEEKS - 1; w >= 0; w--) {
+    const col = document.createElement("div");
+    col.className = "heatmap-col";
+    for (let d = 0; d < 7; d++) {
+      const cellDate = new Date(endDate);
+      cellDate.setDate(endDate.getDate() - (w * 7 + (6 - d)));
+      const dateStr = cellDate.toISOString().slice(0, 10);
+      const isFuture = dateStr > today;
+
+      const cell = document.createElement("div");
+      cell.className = "heatmap-cell";
+      if (isFuture) {
+        cell.classList.add("hm-c0");
+        cell.style.opacity = "0.3";
+      } else if (activeDates.has(dateStr)) {
+        // Level warna berdasarkan hari berturut (sederhananya: aktif = c3, tidak = c0)
+        cell.classList.add("hm-c3");
+      } else {
+        cell.classList.add("hm-c0");
+      }
+      if (dateStr === today) cell.classList.add("hm-today");
+      col.appendChild(cell);
+    }
+    grid.appendChild(col);
+  }
+
+  // Update streak label
+  if (streakLabel) {
+    streakLabel.textContent =
+      _currentStreak > 0 ? `🔥 ${_currentStreak} hari berturut` : "";
+  }
+}
+
 /* ── Load Streak dari daily_streaks ── */
 async function loadStreak() {
   if (!currentUser) return;
@@ -41,6 +111,7 @@ async function loadStreak() {
   if (!data || data.length === 0) {
     _currentStreak = 0;
     _renderStreak();
+    renderHeatmap();
     return;
   }
 
@@ -60,6 +131,7 @@ async function loadStreak() {
   if (!startFrom) {
     _currentStreak = 0;
     _renderStreak();
+    renderHeatmap();
     return;
   }
 
@@ -74,6 +146,7 @@ async function loadStreak() {
   }
   _currentStreak = streak;
   _renderStreak();
+  renderHeatmap();
 }
 
 /* ── Catat aktivitas hari ini ke daily_streaks ── */
@@ -255,6 +328,7 @@ function renderStats() {
   _renderLevel();
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = best !== null ? best + "/100" : "—";
+  if (!currentUser) renderHeatmap();
 }
 
 /* ── Render Activity List ── */

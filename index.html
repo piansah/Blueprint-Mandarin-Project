@@ -274,83 +274,21 @@
           </div>
         </div>
 
-        <div class="recent">
-          <div class="recent-title" id="recent-title">Progress</div>
-
-          <!-- Filter Bar: Tipe + HSK toggle -->
-          <div class="prog-filter-bar">
-            <div class="prog-type-pills">
-              <button
-                class="prog-type-pill active"
-                data-type="all"
-                onclick="filterProgType(this)"
-              >
-                Semua
-              </button>
-              <button
-                class="prog-type-pill"
-                data-type="grammar"
-                onclick="filterProgType(this)"
-              >
-                Tata Bahasa
-              </button>
-
-              <button
-                class="prog-type-pill"
-                data-type="quiz"
-                onclick="filterProgType(this)"
-              >
-                Quiz Harian
-              </button>
-
-              <button
-                class="prog-type-pill"
-                data-type="hanzi"
-                onclick="filterProgType(this)"
-              >
-                Flashcard Kalimat
-              </button>
-
-              <button
-                class="prog-type-pill"
-                data-type="kal"
-                onclick="filterProgType(this)"
-              >
-                Quiz Kumulatif
-              </button>
-
-              <button
-                class="prog-type-pill"
-                data-type="cerita"
-                onclick="filterProgType(this)"
-              >
-                Mode Membaca
-              </button>
-            </div>
+        <!-- HEATMAP AKTIVITAS -->
+        <div class="heatmap-sec">
+          <div class="heatmap-header">
+            <span class="heatmap-title">Aktivitas Belajar</span>
+            <span class="heatmap-streak" id="heatmap-streak-label"></span>
           </div>
-
-          <div class="prog-toggle">
-            <div
-              class="prog-tab active"
-              id="prog-tab-belum"
-              onclick="switchProgTab('belum')"
-            >
-              Belum
-            </div>
-            <div
-              class="prog-tab"
-              id="prog-tab-selesai"
-              onclick="switchProgTab('selesai')"
-            >
-              Selesai
-            </div>
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+          <div class="heatmap-legend">
+            <span class="heatmap-leg-lbl">Kurang</span>
+            <span class="heatmap-leg-cell hm-c0"></span>
+            <span class="heatmap-leg-cell hm-c1"></span>
+            <span class="heatmap-leg-cell hm-c2"></span>
+            <span class="heatmap-leg-cell hm-c3"></span>
+            <span class="heatmap-leg-lbl">Banyak</span>
           </div>
-          <div class="act-list" id="act-list-belum"></div>
-          <div
-            class="act-list"
-            id="act-list-selesai"
-            style="display: none"
-          ></div>
         </div>
       </div>
 
@@ -1243,7 +1181,6 @@
 
       <div style="flex: 1; overflow-y: auto">
         <div class="gram-wrap">
-
           <!-- FASE 1: Teori -->
           <div id="gram-theory-phase">
             <div class="gram-theory">
@@ -1265,57 +1202,56 @@
           </div>
 
           <!-- FASE 2: Soal -->
-          <div id="gram-soal-phase" style="display:none">
+          <div id="gram-soal-phase" style="display: none">
+            <!-- Counter -->
+            <div class="gram-counter">
+              <span class="gram-counter-txt" id="gram-soal-label"
+                >Soal 1 dari 5 — susun kata</span
+              >
+              <button
+                class="gram-counter-reset"
+                id="gram-counter-reset"
+                onclick="confirmGramRestart()"
+                title="Ulangi dari awal"
+              >
+                ↺
+              </button>
+            </div>
 
-          <!-- Counter -->
-          <div class="gram-counter">
-            <span class="gram-counter-txt" id="gram-soal-label"
-              >Soal 1 dari 5 — susun kata</span
-            >
-            <button
-              class="gram-counter-reset"
-              id="gram-counter-reset"
-              onclick="confirmGramRestart()"
-              title="Ulangi dari awal"
-            >
-              ↺
-            </button>
-          </div>
+            <!-- Soal Wrap -->
+            <div id="gram-soal-wrap">
+              <div class="gram-soal">
+                <div class="gram-soal-instr">
+                  Susun menjadi kalimat yang benar
+                </div>
+                <div class="gram-soal-target" id="gram-soal-target"></div>
 
-          <!-- Soal Wrap -->
-          <div id="gram-soal-wrap">
-            <div class="gram-soal">
-              <div class="gram-soal-instr">
-                Susun menjadi kalimat yang benar
-              </div>
-              <div class="gram-soal-target" id="gram-soal-target"></div>
+                <!-- Answer Zone -->
+                <div class="gram-answer-zone" id="gram-answer-zone">
+                  <span class="gram-answer-placeholder"
+                    >Ketuk kata di bawah untuk menyusun...</span
+                  >
+                </div>
 
-              <!-- Answer Zone -->
-              <div class="gram-answer-zone" id="gram-answer-zone">
-                <span class="gram-answer-placeholder"
-                  >Ketuk kata di bawah untuk menyusun...</span
-                >
-              </div>
+                <!-- Word Bank -->
+                <div class="gram-word-bank" id="gram-word-bank"></div>
 
-              <!-- Word Bank -->
-              <div class="gram-word-bank" id="gram-word-bank"></div>
+                <!-- Result -->
+                <div class="gram-result" id="gram-result"></div>
 
-              <!-- Result -->
-              <div class="gram-result" id="gram-result"></div>
-
-              <!-- Action Buttons -->
-              <div class="gram-actions">
-                <button
-                  class="gram-btn-check"
-                  id="gram-btn-check"
-                  onclick="gramCheck()"
-                >
-                  ✓ Cek Jawaban
-                </button>
+                <!-- Action Buttons -->
+                <div class="gram-actions">
+                  <button
+                    class="gram-btn-check"
+                    id="gram-btn-check"
+                    onclick="gramCheck()"
+                  >
+                    ✓ Cek Jawaban
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-          <!-- /gram-soal-wrap -->
+            <!-- /gram-soal-wrap -->
           </div>
           <!-- /gram-soal-phase -->
 
@@ -1354,17 +1290,29 @@
       <div class="gram-footer">
         <!-- Fase Teori -->
         <div id="gram-footer-theory">
-          <button class="gram-btn-nav primary" style="width:100%" onclick="gramStartSoal()">
+          <button
+            class="gram-btn-nav primary"
+            style="width: 100%"
+            onclick="gramStartSoal()"
+          >
             Mulai Latihan →
           </button>
         </div>
         <!-- Fase Soal -->
-        <div id="gram-footer-soal" style="display:none" class="gram-nav">
-          <button class="gram-btn-nav" id="gram-btn-prev" onclick="gramPrev()">← Teori</button>
-          <button class="gram-btn-nav primary" id="gram-btn-next" onclick="gramNext()" style="display:none">Lanjut →</button>
+        <div id="gram-footer-soal" style="display: none" class="gram-nav">
+          <button class="gram-btn-nav" id="gram-btn-prev" onclick="gramPrev()">
+            ← Teori
+          </button>
+          <button
+            class="gram-btn-nav primary"
+            id="gram-btn-next"
+            onclick="gramNext()"
+            style="display: none"
+          >
+            Lanjut →
+          </button>
         </div>
       </div>
-
     </div>
 
     <!-- CERITA SCREEN (Reading Mode) -->
