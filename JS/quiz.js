@@ -472,7 +472,7 @@ async function renderQuizList() {
       const statusCls = scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
       const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startQuiz('${s.key}')`}">
-      <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span>${lockIcon}</div>
+      <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
       <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;

@@ -157,7 +157,7 @@ async function renderGrammarList() {
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
-          ${scoreHtml}${lockIcon}
+          ${scoreHtml}
         </div>
         <div class="item-title">${p.title}</div>
         ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}

@@ -358,7 +358,7 @@ async function renderHanziList() {
       const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
 
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startHanzi('${s.key}')`}">
-  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}${lockIcon}</div>
+  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
