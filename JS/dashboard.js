@@ -121,11 +121,7 @@ async function renderHeatmap() {
         cell.classList.add("hm-c0");
         cell.style.opacity = "0.3";
       } else if (activeDates.has(dateStr)) {
-        // Gradasi berdasarkan intensitas localStorage
-        const intensity = _getDayIntensity(dateStr);
-        if (intensity <= 1)      cell.classList.add("hm-c1");
-        else if (intensity <= 3) cell.classList.add("hm-c2");
-        else                     cell.classList.add("hm-c3");
+        cell.classList.add("hm-c3");
       } else {
         cell.classList.add("hm-c0");
       }
