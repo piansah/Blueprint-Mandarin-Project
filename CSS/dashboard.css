@@ -120,6 +120,7 @@
 /* ── Menu Section ── */
 .menu-sec {
   margin: 22px 32px 0;
+  padding-bottom: 40px;
   position: relative;
   z-index: 1;
 }
@@ -319,18 +320,15 @@
   min-height: 18px;
 }
 .heatmap-months {
-  display: flex;
-  gap: 3px;
+  position: relative;
+  height: 12px;
   margin-bottom: 3px;
   overflow: hidden;
 }
 .heatmap-month-lbl {
   font-size: 9px;
   color: var(--dim);
-  text-align: left;
-  flex-shrink: 0;
   line-height: 1;
-  overflow: hidden;
   white-space: nowrap;
 }
 .heatmap-wrap {
@@ -546,6 +544,7 @@ body.light .act-item {
   }
   .menu-sec {
     margin: 16px 16px 0;
+    padding-bottom: 32px;
   }
   .menu-grid {
     grid-template-columns: 1fr;

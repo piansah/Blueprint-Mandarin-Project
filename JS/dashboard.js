@@ -105,22 +105,21 @@ async function renderHeatmap() {
     columns.push(days);
   }
 
-  // Render month labels row
+  // Render month labels - posisi absolut berdasarkan colIdx
   const monthRow = document.getElementById("heatmap-months");
   if (monthRow) {
     monthRow.innerHTML = "";
-    // Buat array posisi label
-    const labelMap = {};
-    monthLabels.forEach((m) => {
-      labelMap[m.colIdx] = m.label;
-    });
-    for (let w = 0; w < WEEKS; w++) {
+    monthRow.style.position = "relative";
+    monthRow.style.height = "12px";
+    const colW = CELL + GAP;
+    monthLabels.forEach(({ colIdx, label }) => {
       const span = document.createElement("span");
       span.className = "heatmap-month-lbl";
-      span.style.width = CELL + "px";
-      span.textContent = labelMap[w] || "";
+      span.style.position = "absolute";
+      span.style.left = colIdx * colW + "px";
+      span.textContent = label;
       monthRow.appendChild(span);
-    }
+    });
   }
 
   // Render grid
