@@ -462,8 +462,10 @@ async function updateCeritaDashboard() {
       .select("key")
       .eq("is_published", true);
     total = data ? data.length : 0;
+    if (data) _ceritaSetsCache = data; // cache sekalian
   }
 
+  // Selesai = score >= 95
   const done = Object.keys(ceritaScores).filter(
     (k) => ceritaScores[k] >= 95,
   ).length;
@@ -473,6 +475,7 @@ async function updateCeritaDashboard() {
   if (valEl) valEl.textContent = `${done} / ${total}`;
   if (fillEl && total) fillEl.style.width = (done / total) * 100 + "%";
 
+  // Perbarui act-list di dashboard jika renderProgList tersedia
   if (typeof renderProgList === "function") renderProgList();
 }
 
