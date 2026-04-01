@@ -33,7 +33,9 @@
   border: 1px solid var(--bdr);
   background: transparent;
   font-family: var(--font-ui);
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 .ob-skip:hover {
   color: var(--gold);
@@ -131,7 +133,9 @@
   font-weight: 700;
   font-family: var(--font-ui);
   cursor: pointer;
-  transition: opacity 0.2s, transform 0.1s;
+  transition:
+    opacity 0.2s,
+    transform 0.1s;
   letter-spacing: 0.2px;
 }
 .ob-btn:hover {
@@ -177,12 +181,25 @@
   animation: ob-pulse 3s ease-in-out infinite 0.5s;
 }
 @keyframes ob-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.05); opacity: 0.6; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.6;
+  }
 }
 @keyframes ob-fadeIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── S1: Flashcard stack ── */
@@ -264,8 +281,13 @@
   animation: ob-arrow-blink 1.8s ease-in-out infinite;
 }
 @keyframes ob-arrow-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* ── S2: Quiz ── */
@@ -371,7 +393,9 @@
   font-style: italic;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
 }
 .ob-kalfc-id {
   font-size: 13px;
@@ -379,7 +403,9 @@
   font-weight: 500;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.4s ease 0.1s, transform 0.4s ease 0.1s;
+  transition:
+    opacity 0.4s ease 0.1s,
+    transform 0.4s ease 0.1s;
 }
 .ob-kalfc.revealed .ob-kalfc-py,
 .ob-kalfc.revealed .ob-kalfc-id {
@@ -539,6 +565,100 @@
   border-color: rgba(139, 92, 246, 0.25);
 }
 
+/* ── S5: Path Map ── */
+.ob-path-wrap {
+  position: relative;
+  width: 260px;
+  height: 320px;
+}
+.ob-path-svg {
+  width: 260px;
+  height: 320px;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#ob-path-line {
+  transition: stroke-dashoffset 0.05s linear;
+}
+.ob-path-dot {
+  transition:
+    opacity 0.3s ease,
+    r 0.3s ease;
+}
+.ob-path-dot.show {
+  opacity: 1;
+}
+.ob-path-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ob-path-lbl {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+  white-space: nowrap;
+}
+.ob-path-lbl.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+.ob-path-lbl-0 {
+  top: 20px;
+  left: 68px;
+  color: #4ade80;
+}
+.ob-path-lbl-1 {
+  top: 80px;
+  right: 10px;
+  left: auto;
+  color: #e8c96d;
+  transform: translateX(6px);
+}
+.ob-path-lbl-1.show {
+  transform: translateX(0);
+}
+.ob-path-lbl-2 {
+  top: 200px;
+  left: 68px;
+  color: #60a5fa;
+}
+.ob-path-lbl-3 {
+  top: 260px;
+  right: 10px;
+  left: auto;
+  color: #a78bfa;
+  transform: translateX(6px);
+}
+.ob-path-lbl-3.show {
+  transform: translateX(0);
+}
+.ob-path-icon {
+  font-size: 14px;
+}
+
+/* Hide ob-btn on all slides except last — handled by JS */
+.ob-btn {
+  display: none;
+}
+
 /* Light mode tweaks */
-body.light .ob-s0-hz { text-shadow: none; }
-body.light .ob-fc-c1 { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+body.light .ob-s0-hz {
+  text-shadow: none;
+}
+body.light .ob-fc-c1 {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}

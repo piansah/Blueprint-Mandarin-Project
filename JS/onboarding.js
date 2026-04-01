@@ -52,7 +52,10 @@ function _finishOnboarding() {
 
 /* ── Navigation ── */
 function _obGoTo(n) {
-  if (n >= OB_TOTAL) { _finishOnboarding(); return; }
+  if (n >= OB_TOTAL) {
+    _finishOnboarding();
+    return;
+  }
   _obCur = n;
 
   // slide track
@@ -68,14 +71,16 @@ function _obGoTo(n) {
   const skip = document.getElementById("ob-skip");
   if (skip) skip.style.display = n === OB_TOTAL - 1 ? "none" : "";
 
-  // button label
-  const btn = document.getElementById("ob-btn");
-  if (btn) btn.textContent = n === OB_TOTAL - 1 ? "Mulai Belajar →" : "Lanjut →";
+  // Mulai Belajar button — hanya tampil di slide terakhir
+  const btn = document.querySelector(".ob-btn");
+  if (btn) btn.style.display = n === OB_TOTAL - 1 ? "" : "none";
 
   // trigger slide-specific animations
   if (n === 3) _obStartKalFC();
   if (n === 4) _obStartRead();
   else _obStopRead();
+  if (n === 5) _obStartPath();
+  else _obStopPath();
 }
 
 /* ── Slide 3: Kalimat Flashcard auto-reveal ── */
@@ -96,7 +101,10 @@ function _obStartKalFC() {
 
 /* ── Slide 4: Baca Cerita auto-scroll ── */
 function _obStopRead() {
-  if (_obReadTimer) { clearInterval(_obReadTimer); _obReadTimer = null; }
+  if (_obReadTimer) {
+    clearInterval(_obReadTimer);
+    _obReadTimer = null;
+  }
 }
 
 function _obStartRead() {
@@ -110,7 +118,10 @@ function _obStartRead() {
   if (p3) p3.classList.add("dim");
 
   _obReadTimer = setInterval(() => {
-    if (_obCur !== 4) { _obStopRead(); return; }
+    if (_obCur !== 4) {
+      _obStopRead();
+      return;
+    }
     _obReadStep++;
     if (_obReadStep === 1 && p2) {
       p2.classList.remove("dim");
@@ -124,9 +135,76 @@ function _obStartRead() {
   }, 1600);
 }
 
+/* ── Slide 5: Path Map animation ── */
+let _obPathTimer = null;
+let _obPathFrame = null;
+
+function _obStopPath() {
+  if (_obPathTimer) {
+    clearTimeout(_obPathTimer);
+    _obPathTimer = null;
+  }
+  if (_obPathFrame) {
+    cancelAnimationFrame(_obPathFrame);
+    _obPathFrame = null;
+  }
+  // reset
+  const line = document.getElementById("ob-path-line");
+  if (line) line.style.strokeDashoffset = "600";
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById("ob-pd-" + i);
+    if (dot) dot.classList.remove("show");
+    const lbl = document.getElementById("ob-pl-" + i);
+    if (lbl) lbl.classList.remove("show");
+  }
+}
+
+function _obStartPath() {
+  _obStopPath();
+  const line = document.getElementById("ob-path-line");
+  if (!line) return;
+
+  const totalLen = 600;
+  const duration = 2200; // ms untuk draw garis
+  // Titik-titik muncul saat garis mencapai ~25%, 50%, 75%, 100%
+  const dotAt = [0, 0.28, 0.62, 0.95];
+  const triggered = [false, false, false, false];
+  let start = null;
+
+  function step(ts) {
+    if (_obCur !== 5) return;
+    if (!start) start = ts;
+    const progress = Math.min((ts - start) / duration, 1);
+    line.style.strokeDashoffset = String(totalLen * (1 - progress));
+
+    dotAt.forEach((threshold, i) => {
+      if (!triggered[i] && progress >= threshold) {
+        triggered[i] = true;
+        const dot = document.getElementById("ob-pd-" + i);
+        if (dot) dot.classList.add("show");
+        const lbl = document.getElementById("ob-pl-" + i);
+        if (lbl) lbl.classList.add("show");
+      }
+    });
+
+    if (progress < 1) {
+      _obPathFrame = requestAnimationFrame(step);
+    } else {
+      // Setelah selesai, loop ulang setelah jeda 1.5s
+      _obPathTimer = setTimeout(() => {
+        if (_obCur === 5) _obStartPath();
+      }, 1500);
+    }
+  }
+
+  _obPathFrame = requestAnimationFrame(step);
+}
+
 /* ── Swipe gesture on overlay ── */
 (function () {
-  let _sx = 0, _sy = 0, _sTime = 0;
+  let _sx = 0,
+    _sy = 0,
+    _sTime = 0;
   function _obTouchStart(e) {
     _sx = e.touches[0].clientX;
     _sy = e.touches[0].clientY;
