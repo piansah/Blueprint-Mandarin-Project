@@ -369,6 +369,9 @@ async function loadScores() {
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
   updateCeritaDashboard();
+
+  /* Inisialisasi sistem progress silabus & banner onboarding */
+  if (typeof initProgressSystem === "function") initProgressSystem();
 }
 
 /* ── Upsert / Delete Score ── */

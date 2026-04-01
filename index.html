@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="CSS/grammar.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
+    <link rel="stylesheet" href="CSS/progress.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
     <style>
       body:not(.app-ready) .screen {
@@ -462,6 +463,9 @@
         </div>
       </div>
 
+      <!-- ONBOARDING DAY BANNER — progress silabus harian -->
+      <div id="onboarding-day-banner" style="display:none"></div>
+
       <div class="menu-sec">
         <div class="menu-sec-title">Menu Latihan</div>
         <div class="menu-grid">
@@ -514,11 +518,12 @@
             <div class="mc-arrow">→</div>
           </div>
 
-          <div class="menu-card mc-quiz" onclick="openLayer('layer-quiz')">
+          <div class="menu-card mc-quiz" id="menu-card-quiz" onclick="openLayer('layer-quiz')">
             <div class="mc-icon">📝</div>
             <div class="mc-title">Quiz Harian</div>
             <div class="mc-sub">100 soal per day · 4 bagian · diacak</div>
             <div class="mc-count" id="mc-quiz-count">memuat...</div>
+            <div class="mc-status-badge badge-lock" id="mc-quiz-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -535,13 +540,14 @@
             <div class="mc-arrow">→</div>
           </div>
 
-          <div class="menu-card mc-hanzi" onclick="openLayer('layer-hanzi')">
+          <div class="menu-card mc-hanzi" id="menu-card-hanzi" onclick="openLayer('layer-hanzi')">
             <div class="mc-icon">👁️</div>
             <div class="mc-title">Flashcard Kalimat</div>
             <div class="mc-sub">
               Kalimat kumulatif · Ketuk reveal Pinyin &amp; Arti · Bisa diulang
             </div>
             <div class="mc-count" id="mc-hanzi-count">16 Set tersedia</div>
+            <div class="mc-status-badge badge-lock" id="mc-hanzi-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -560,12 +566,14 @@
 
           <div
             class="menu-card mc-kalimat"
+            id="menu-card-kal"
             onclick="openLayer('layer-kalimat')"
           >
             <div class="mc-icon">💬</div>
             <div class="mc-title">Quiz Kumulatif</div>
             <div class="mc-sub">Gabungan kalimat utuh · kumulatif Day</div>
             <div class="mc-count" id="mc-kal-count">memuat...</div>
+            <div class="mc-status-badge badge-lock" id="mc-kal-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -1915,6 +1923,7 @@
     <script src="JS/kalimat.js"></script>
     <script src="JS/hanzi.js"></script>
     <script src="JS/flashcard.js"></script>
+    <script src="JS/progress.js"></script>
     <script src="JS/kosakata.js"></script>
     <script src="JS/grammar.js"></script>
     <script src="JS/cerita.js"></script>

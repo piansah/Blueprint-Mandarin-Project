@@ -3,12 +3,14 @@
    ============================================================ */
 
 /* ── State ── */
-let currentFCKey   = null;
-let currentFCSetId = null;
-let fcCards        = [];
-let fcIdx          = 0;
-let fcFlipState    = 0;
-let _fcUniqueTotal = 0;   // jumlah kartu unik sebelum recycle
+let currentFCKey       = null;
+let currentFCSetId     = null;
+let currentFCDayNumber = null;  // day_number set yang sedang dibuka
+let fcCards            = [];
+let fcIdx              = 0;
+let fcFlipState        = 0;
+let _fcUniqueTotal     = 0;     // jumlah kartu unik sebelum recycle
+let _fcHafalCount      = 0;     // jumlah swipe hafal dalam sesi ini
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -98,8 +100,10 @@ async function srsFetchProgress(cardIds) {
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId) {
-  currentFCKey   = key;
-  currentFCSetId = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
+  currentFCKey       = key;
+  currentFCSetId     = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
+  currentFCDayNumber = null;  // akan diisi setelah ambil metadata set
+  _fcHafalCount      = 0;     // reset counter hafal tiap sesi baru
 
   /* Reset state */
   fcCards        = [];
@@ -134,15 +138,17 @@ async function startFC(key, setId) {
   const hzEl = document.getElementById("fc-hanzi");
   if (hzEl) hzEl.textContent = "";
 
-  /* Ambil metadata set */
+  /* Ambil metadata set (termasuk day_number) */
   if (currentFCSetId) {
     const { data: meta } = await supa
       .from("flashcard_sets")
-      .select("title")
+      .select("title, day_number")
       .eq("id", currentFCSetId)
       .single();
     if (meta && titleEl)
       titleEl.textContent = meta.title.replace("Flashcard", "Daftar Kata");
+    if (meta?.day_number)
+      currentFCDayNumber = meta.day_number;  // simpan untuk recordFlashcardHafal
   }
   document.getElementById("fc-total").textContent = "...";
 
@@ -193,8 +199,22 @@ async function startFC(key, setId) {
   const dueCards  = allCards.filter((c) => !c._srs || c._srs.next_review <= today);
   const doneCards = allCards.filter((c) =>  c._srs && c._srs.next_review >  today);
 
-  /* Kalau semua selesai → review ulang semua */
-  const queue = shuffle(dueCards.length > 0 ? dueCards : allCards);
+  /* SRS murni: hanya tampilkan kartu due — tidak paksa semua kartu */
+  if (dueCards.length === 0) {
+    /* Semua kartu sudah direview dan belum jatuh tempo */
+    const nextReviewDates = doneCards
+      .map((c) => c._srs?.next_review)
+      .filter(Boolean)
+      .sort();
+    const nextDate = nextReviewDates[0] ?? "besok";
+    if (subEl) subEl.textContent = `Semua kartu sudah direview · kembali ${nextDate}`;
+    if (hzEl)  hzEl.textContent  = "✅";
+    document.getElementById("fc-card-wrap").style.display = "";
+    document.getElementById("fc-done-wrap").style.display = "none";
+    return;
+  }
+
+  const queue = shuffle(dueCards);
 
   fcCards        = queue;
   fcIdx          = 0;
@@ -324,15 +344,16 @@ function flipFC() {
    Hafal (kanan) → maju, kartu tidak muncul lagi
    Lupa  (kiri)  → recycle ke belakang antrian
 ══════════════════════════════════════════════════════════════ */
+/* ── Hafal: maju ke kartu berikutnya ── */
 function fcNavHafal() {
   fcIdx += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
 
+/* ── Lupa: kartu dijadwalkan ulang SRS, langsung lanjut (tidak di-recycle) ── */
 function fcNavLupa() {
-  const card = fcCards.splice(fcIdx, 1)[0];
-  fcCards.push(card);
+  fcIdx += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
@@ -376,6 +397,27 @@ function _renderDoneStats() {
   const total = _fcUniqueTotal || seen.size;
   const pct   = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
+  /* Info unlock quiz: tampil jika sudah ≥10 hafal di sesi ini */
+  const unlockMsg = _fcHafalCount >= 10 && currentFCDayNumber
+    ? `<div style="font-size:12px;color:#4ade80;margin-bottom:16px;">
+        ✓ Quiz Harian Day ${currentFCDayNumber} terbuka!
+       </div>`
+    : _fcHafalCount > 0 && currentFCDayNumber
+    ? `<div style="font-size:12px;color:var(--dim2);margin-bottom:16px;">
+        ${_fcHafalCount}/10 hafal · belum unlock quiz
+       </div>`
+    : "";
+
+  /* Next review terdekat dari kartu yang baru direview */
+  const nextDates = fcCards
+    .filter((c) => c._srsQuality === 5)
+    .map((c) => c._srs?.next_review)
+    .filter(Boolean)
+    .sort();
+  const nextReview = nextDates.length > 0
+    ? `<div style="font-size:11px;color:var(--dim);margin-top:8px;">Review berikutnya: ${nextDates[0]}</div>`
+    : "";
+
   document.getElementById("fc-done-wrap").innerHTML = `
     <div style="
       margin: 0 20px;
@@ -390,7 +432,8 @@ function _renderDoneStats() {
     ">
       <div style="font-size:44px;line-height:1;margin-bottom:10px;">🎉</div>
       <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">Selesai!</div>
-      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Semua kosakata sudah dipelajari hari ini.</div>
+      <div style="font-size:13px;color:var(--dim2);margin-bottom:12px;">Sesi flashcard selesai.</div>
+      ${unlockMsg}
       <div class="fc-done-chips">
         <div class="fc-done-chip fc-done-chip--hafal">
           <span class="fc-done-chip-num">${hafal}</span>
@@ -405,6 +448,7 @@ function _renderDoneStats() {
           <span class="fc-done-chip-lbl">hafal</span>
         </div>
       </div>
+      ${nextReview}
       <div class="fc-done-divider"></div>
       <div class="fc-done-actions">
         <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
@@ -552,6 +596,13 @@ function openKosvok() {
     if (card) {
       card._srsQuality = quality;
       srsSaveReview(card._id, quality).catch(console.error);
+
+      /* Catat swipe hafal ke user_day_progress untuk unlock sistem */
+      if (quality === 5 && currentFCDayNumber) {
+        _fcHafalCount++;
+        if (typeof recordFlashcardHafal === "function")
+          recordFlashcardHafal(currentFCDayNumber).catch(console.error);
+      }
     }
 
     el.style.setProperty("--fc-tx",  dir > 0 ? "130%"  : "-130%");
