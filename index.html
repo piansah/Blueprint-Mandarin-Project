@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
+    <link rel="stylesheet" href="CSS/onboarding.css" />
     <style>
       body:not(.app-ready) .screen {
         opacity: 0 !important;
@@ -31,6 +32,202 @@
     </style>
   </head>
   <body>
+    <!-- ══════════════════════════════════════════════════════════
+         ONBOARDING OVERLAY
+         ══════════════════════════════════════════════════════════ -->
+    <div id="onboarding-overlay" style="display: none">
+      <button class="ob-skip" id="ob-skip" onclick="_finishOnboarding()">
+        Lewati
+      </button>
+
+      <div class="ob-track" id="ob-track">
+        <!-- ── Slide 0: Welcome ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-s0-ring2"></div>
+            <div class="ob-s0-ring"></div>
+            <div class="ob-s0-wrap">
+              <div class="ob-s0-hz">汉</div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Selamat datang di<br />Mandarin Journey</div>
+            <div class="ob-sub">
+              Belajar Mandarin dari nol,<br />terstruktur dan menyenangkan.
+            </div>
+            <div class="ob-dots" id="ob-dots-0"></div>
+            <button class="ob-btn" id="ob-btn" onclick="_obGoTo(1)">
+              Lanjut →
+            </button>
+          </div>
+        </div>
+
+        <!-- ── Slide 1: Flashcard ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-fc-scene">
+              <div class="ob-fc-card ob-fc-c3"></div>
+              <div class="ob-fc-card ob-fc-c2"></div>
+              <div class="ob-fc-card ob-fc-c1">
+                <div class="ob-fc-hz">学习</div>
+                <div class="ob-fc-py">xuéxí</div>
+                <div class="ob-fc-hint">ketuk untuk ungkap</div>
+              </div>
+              <div class="ob-swipe-row">
+                <span class="ob-arrow">←</span>
+                <span class="ob-arrow lit">→</span>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Hafal kosakata<br />dengan Flashcard</div>
+            <div class="ob-sub">
+              Geser kartu, dengar pengucapan,<br />dan hafalkan artinya.
+            </div>
+            <div class="ob-dots"></div>
+            <button class="ob-btn" onclick="_obGoTo(2)">Lanjut →</button>
+          </div>
+        </div>
+
+        <!-- ── Slide 2: Quiz ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-quiz-wrap">
+              <div class="ob-quiz-q">
+                <div class="ob-quiz-label">Apa artinya?</div>
+                <div class="ob-quiz-hz">我喜欢学习</div>
+              </div>
+              <div class="ob-quiz-opts">
+                <div class="ob-opt correct">
+                  <div class="ob-opt-lbl">A</div>
+                  Saya suka belajar
+                </div>
+                <div class="ob-opt faded">
+                  <div class="ob-opt-lbl">B</div>
+                  Dia makan nasi
+                </div>
+                <div class="ob-opt faded">
+                  <div class="ob-opt-lbl">C</div>
+                  Kamu tidur siang
+                </div>
+                <div class="ob-opt faded">
+                  <div class="ob-opt-lbl">D</div>
+                  Kami pergi ke sana
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Uji hafalan dengan<br />Quiz Harian</div>
+            <div class="ob-sub">
+              Pilihan ganda & susun kalimat<br />untuk memastikan kamu paham.
+            </div>
+            <div class="ob-dots"></div>
+            <button class="ob-btn" onclick="_obGoTo(3)">Lanjut →</button>
+          </div>
+        </div>
+
+        <!-- ── Slide 3: Flashcard Kalimat ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-kalfc-wrap">
+              <div class="ob-kalfc" id="ob-kalfc">
+                <div class="ob-kalfc-hz">我每天都学习中文。</div>
+                <div class="ob-kalfc-reveal">
+                  <div class="ob-kalfc-py">Wǒ měitiān dōu xuéxí zhōngwén.</div>
+                  <div class="ob-kalfc-id">
+                    Saya belajar Mandarin setiap hari.
+                  </div>
+                </div>
+                <div class="ob-kalfc-tap">ketuk untuk ungkap →</div>
+              </div>
+              <div class="ob-reveal-prog">
+                <div class="ob-reveal-fill" id="ob-reveal-fill"></div>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Pelajari kalimat<br />lengkap</div>
+            <div class="ob-sub">
+              Tap kartu untuk ungkap pinyin<br />dan terjemahannya.
+            </div>
+            <div class="ob-dots"></div>
+            <button class="ob-btn" onclick="_obGoTo(4)">Lanjut →</button>
+          </div>
+        </div>
+
+        <!-- ── Slide 4: Baca Cerita ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-read-wrap">
+              <div class="ob-read-hd">
+                <div class="ob-read-title">第一课 · Perkenalan</div>
+                <div class="ob-read-play">▶ Putar</div>
+              </div>
+              <div class="ob-read-body">
+                <div class="ob-read-para" id="ob-read-p1">
+                  我叫<span class="ob-hl">王明</span>，今年<span class="ob-hl"
+                    >二十</span
+                  >岁。
+                </div>
+                <div class="ob-read-para dim" id="ob-read-p2">
+                  我是<span class="ob-hl">学生</span>，我喜欢学习。
+                </div>
+                <div class="ob-read-para dim" id="ob-read-p3">
+                  我的老师<span class="ob-hl">很好</span>，我爱中文。
+                </div>
+              </div>
+              <div class="ob-read-prog">
+                <div
+                  class="ob-read-prog-fill"
+                  id="ob-read-fill"
+                  style="width: 15%"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Baca cerita<br />bahasa Mandarin</div>
+            <div class="ob-sub">
+              Tap kata untuk lihat artinya.<br />Auto-scroll saat diputar.
+            </div>
+            <div class="ob-dots"></div>
+            <button class="ob-btn" onclick="_obGoTo(5)">Lanjut →</button>
+          </div>
+        </div>
+
+        <!-- ── Slide 5: Done ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-done-wrap">
+              <div class="ob-done-circle">
+                <div class="ob-done-hz">加油</div>
+              </div>
+              <div class="ob-done-tags">
+                <span class="ob-tag green">Flashcard</span>
+                <span class="ob-tag gold">Quiz Harian</span>
+                <span class="ob-tag blue">Flashcard Kalimat</span>
+                <span class="ob-tag purple">Baca Cerita</span>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Siap memulai<br />perjalananmu!</div>
+            <div class="ob-sub">
+              Konsisten setiap hari —<br />kamu pasti bisa fasih berbahasa
+              Mandarin.
+            </div>
+            <div class="ob-dots"></div>
+            <button class="ob-btn" onclick="_finishOnboarding()">
+              Mulai Belajar →
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- /ob-track -->
+    </div>
+    <!-- /onboarding-overlay -->
+
     <!-- LOGIN SCREEN -->
     <div id="login-screen" class="screen login-screen-wrap">
       <div class="login-center">
@@ -1024,7 +1221,11 @@
       <div class="sticky-pill">
         <button
           class="sticky-scroll-btn"
-          onclick="document.querySelector('.btn-reset-h').scrollIntoView({ behavior: 'smooth', block: 'center' })"
+          onclick="
+            document
+              .querySelector('.btn-reset-h')
+              .scrollIntoView({ behavior: 'smooth', block: 'center' })
+          "
           title="Ke tombol Reset"
         >
           ↓
@@ -1606,6 +1807,7 @@
     <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="JS/config.js"></script>
+    <script src="JS/onboarding.js"></script>
     <script src="JS/utils.js"></script>
     <script src="JS/navigation.js"></script>
     <script src="JS/dashboard.js"></script>
