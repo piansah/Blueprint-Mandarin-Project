@@ -469,6 +469,8 @@ function closeQuiz() {
   backToLayer("layer-quiz");
 }
 
+let _quizListFetchPromise = null; // dedupe: cegah double-fetch
+
 /* ── Helper: render quiz cards ke grid (tanpa fetch) ── */
 function _renderQuizGrid() {
   const grid = document.getElementById("quiz-list-grid");
@@ -492,6 +494,7 @@ function _renderQuizGrid() {
     </div>`;
     })
     .join("");
+    
   const activePill = document.querySelector(
     "#hsk-filter-quiz .hsk-pill.active",
   );
@@ -509,27 +512,44 @@ async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
 
-  // Step 1: Fetch sets data jika belum ada
+  // Step 1: Fetch sets data jika belum ada — dedupe supaya tidak double-fetch
   if (!_quizSetsCache) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-    const { data, error } = await supa
-      .from("quiz_sets")
-      .select("key, title, sub, badge, hsk_level")
-      .order("sort_order", { ascending: true });
-    if (error || !data) {
+    if (!_quizListFetchPromise) {
       grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+        '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+      _quizListFetchPromise = supa
+        .from("quiz_sets")
+        .select("key, title, sub, badge, hsk_level")
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (error || !data) {
+            grid.innerHTML =
+              '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+            _quizListFetchPromise = null; // reset supaya bisa retry
+            throw error;
+          }
+          _quizSetsCache = data;
+        });
+    }
+    // Tunggu fetch selesai (semua pemanggil concurrent nunggu promise yang sama)
+    try {
+      await _quizListFetchPromise;
+    } catch {
       return;
     }
-    _quizSetsCache = data;
   }
 
-  // Step 2: Render langsung dengan data yang ada (scores mungkin belum ada — tidak masalah)
+  // Step 2: Render langsung — cache sudah pasti terisi di sini
   _renderQuizGrid();
 
   // Step 3: Jika user login dan scores belum ready, patch grid setelah scores datang
-  if (currentUser && !_scoresHaveLoaded) {
-    scoresLoaded.then(() => _renderQuizGrid());
+  // Pasang hanya satu kali dengan flag
+  if (currentUser && !_scoresHaveLoaded && !_quizScoresPatchScheduled) {
+    _quizScoresPatchScheduled = true;
+    scoresLoaded.then(() => {
+      _quizScoresPatchScheduled = false;
+      _renderQuizGrid();
+    });
   }
 }
+let _quizScoresPatchScheduled = false;

@@ -508,6 +508,8 @@ function _quizDoneCountByHSK(hskLevel) {
   ).length;
 }
 
+let _kalListFetchPromise = null; // dedupe: cegah double-fetch
+
 /* ── Helper: render kalimat cards ke grid (tanpa fetch) ── */
 function _renderKalGrid() {
   const grid = document.getElementById("kal-list-grid");
@@ -525,7 +527,7 @@ function _renderKalGrid() {
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${!isLocked ? `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>` : ""}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
+     (""); <div class="item-meta"><span class="item-date">100 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;
     })
     .join("");
@@ -544,21 +546,31 @@ async function renderKalList() {
   const grid = document.getElementById("kal-list-grid");
   if (!grid) return;
 
-  // Step 1: Fetch sets data jika belum ada
+  // Step 1: Fetch kalimat_sets jika belum ada — dedupe supaya tidak double-fetch
   if (!_kalSetsCache) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-    const { data, error } = await supa
-      .from("kalimat_sets")
-      .select("key, title, sub, hsk_level, unlock_after")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (error || !data) {
+    if (!_kalListFetchPromise) {
       grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+        '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+      _kalListFetchPromise = supa
+        .from("kalimat_sets")
+        .select("key, title, sub, hsk_level, unlock_after")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (error || !data) {
+            grid.innerHTML =
+              '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+            _kalListFetchPromise = null;
+            throw error;
+          }
+          _kalSetsCache = data;
+        });
+    }
+    try {
+      await _kalListFetchPromise;
+    } catch {
       return;
     }
-    _kalSetsCache = data;
   }
 
   // Step 2: Pastikan _quizSetsCache terisi (untuk logika unlock_after)
@@ -571,11 +583,16 @@ async function renderKalList() {
     if (qData) _quizSetsCache = qData;
   }
 
-  // Step 3: Render langsung dengan data yang ada (scores mungkin belum ada — tidak masalah)
+  // Step 3: Render langsung — cache sudah pasti terisi di sini
   _renderKalGrid();
 
   // Step 4: Jika user login dan scores belum ready, patch grid setelah scores datang
-  if (currentUser && !_scoresHaveLoaded) {
-    scoresLoaded.then(() => _renderKalGrid());
+  if (currentUser && !_scoresHaveLoaded && !_kalScoresPatchScheduled) {
+    _kalScoresPatchScheduled = true;
+    scoresLoaded.then(() => {
+      _kalScoresPatchScheduled = false;
+      _renderKalGrid();
+    });
   }
 }
+let _kalScoresPatchScheduled = false;
