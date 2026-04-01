@@ -13,28 +13,24 @@ let fcFlipState = 0;
 ══════════════════════════════════════════════════════════════ */
 
 /**
- * Hitung interval SRS berikutnya pakai algoritma SM-2.
- * @param {object} p  - progress saat ini { srs_level, interval_days, ease_factor }
- * @param {number} q  - kualitas jawaban: 0=Lupa, 5=Hafal
+ * Hitung interval SRS — Simplified SM-2 (Duolingo-style).
+ * @param {object} p  - progress: { srs_level, interval_days, ease_factor }
+ * @param {number} q  - 0 = Lupa, 5 = Hafal
  * @returns {object}  - { srs_level, interval_days, ease_factor, next_review }
  */
 function srsCalc(p, q) {
   let { srs_level, interval_days, ease_factor } = p;
 
-  // Kalau lupa → reset ke awal
   if (q < 3) {
+    // Lupa: reset
     srs_level = 0;
     interval_days = 1;
+    ease_factor = Math.max(1.3, ease_factor - 0.2);
   } else {
-    // Update ease factor (EF baru)
-    ease_factor = ease_factor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
-    if (ease_factor < 1.3) ease_factor = 1.3;
-
-    if (srs_level === 0) interval_days = 1;
-    else if (srs_level === 1) interval_days = 6;
-    else interval_days = Math.round(interval_days * ease_factor);
-
+    // Hafal: naik level, perpanjang interval
+    interval_days = Math.max(1, Math.round(interval_days * ease_factor));
     srs_level += 1;
+    // ease_factor tetap (bisa ditingkatkan nanti jika perlu)
   }
 
   const today = new Date();
@@ -44,6 +40,7 @@ function srsCalc(p, q) {
 
   return { srs_level, interval_days, ease_factor, next_review };
 }
+
 
 /**
  * Simpan hasil review satu kartu ke Supabase.
@@ -218,6 +215,7 @@ async function startFC(key, setId) {
   fcCards = queue;
   fcIdx = 0;
   fcFlipState = 0;
+  _fcUniqueTotal = queue.length; // snapshot sebelum ada recycle
 
   const personalCount = data.filter((c) => c.added_by).length;
   const defaultCount = data.length - personalCount;
@@ -416,50 +414,56 @@ function showFCDone() {
   _renderDoneStats();
 }
 
+
 function _renderDoneStats() {
-  const hafal = fcCards.filter((c) => c._srsQuality === 5).length;
-  const lupa = fcCards.filter((c) => c._srsQuality === 0).length;
-  const total = _fcUniqueTotal || fcCards.length;
+  // Count unique cards (first occurrence per _id)
+  const seen = new Set();
+  let hafal = 0, lupa = 0;
+  for (const c of fcCards) {
+    if (seen.has(c._id)) continue;
+    seen.add(c._id);
+    if (c._srsQuality === 5) hafal++;
+    else if (c._srsQuality === 0) lupa++;
+  }
+  const total = _fcUniqueTotal || seen.size;
   const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
-  let statsEl = document.getElementById("fc-done-stats");
-  if (!statsEl) {
-    statsEl = document.createElement("div");
-    statsEl.id = "fc-done-stats";
-    const doneWrap = document.getElementById("fc-done-wrap");
-    const sub = doneWrap.querySelector(".fc-done-sub");
-    if (sub) sub.insertAdjacentElement("afterend", statsEl);
-    else doneWrap.appendChild(statsEl);
-  }
+  const doneWrap = document.getElementById("fc-done-wrap");
 
-  // Card wrapper — gaya seperti gambar 3
-  statsEl.style.cssText = [
-    "margin-top:20px",
-    "background:var(--sur)",
-    "border:1px solid var(--bdr)",
-    "border-radius:16px",
-    "padding:20px 24px",
-    "width:100%",
-    "max-width:320px",
-    "box-sizing:border-box",
-  ].join(";");
+  // Clear and render entire done screen inside doneWrap
+  doneWrap.innerHTML = `
+    <div id="fc-done-stats" style="
+      margin: 0 20px;
+      background: var(--sur);
+      border: 1px solid var(--bdr);
+      border-radius: 20px;
+      padding: 28px 24px 24px;
+      width: 100%;
+      max-width: 320px;
+      box-sizing: border-box;
+      text-align: center;
+    ">
+      <div style="font-size:44px;line-height:1;margin-bottom:10px;">🎉</div>
+      <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">Selesai!</div>
+      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Semua kosakata sudah dipelajari hari ini.</div>
 
-  statsEl.innerHTML = `
-    <div class="fc-done-chips">
-      ${_statChip("✅", hafal, "hafal")}
-      ${_statChip("❌", lupa, "lupa")}
-      <div class="fc-done-chip fc-done-chip--pct">
-        <span class="fc-done-chip-num">${pct}%</span>
-        <span class="fc-done-chip-lbl">hafal</span>
+      <div class="fc-done-chips">
+        ${_statChip("✅", hafal, "hafal")}
+        ${_statChip("❌", lupa, "lupa")}
+        <div class="fc-done-chip fc-done-chip--pct">
+          <span class="fc-done-chip-num">${pct}%</span>
+          <span class="fc-done-chip-lbl">hafal</span>
+        </div>
       </div>
-    </div>
-    <div class="fc-done-divider"></div>
-    <div class="fc-done-actions">
-      <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
-      <button class="fc-done-btn" onclick="closeFC()">← Kembali</button>
+      <div class="fc-done-divider"></div>
+      <div class="fc-done-actions">
+        <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
+        <button class="fc-done-btn" onclick="closeFC()">← Kembali</button>
+      </div>
     </div>
   `;
 }
+
 
 function _statChip(icon, count, type) {
   return `<div class="fc-done-chip fc-done-chip--${type}">
