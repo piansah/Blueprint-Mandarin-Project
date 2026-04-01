@@ -20,6 +20,7 @@ function checkOnboarding() {
 function _showOnboarding() {
   const el = document.getElementById("onboarding-overlay");
   if (!el) return;
+  document.body.classList.add("ob-open");
   _obRenderDots();
   el.style.display = "flex";
   _obCur = 0;
@@ -41,6 +42,7 @@ function _obRenderDots() {
 
 function _finishOnboarding() {
   localStorage.setItem(LS_ONBOARDING, "1");
+  document.body.classList.remove("ob-open");
   const el = document.getElementById("onboarding-overlay");
   if (!el) return;
   el.classList.add("hiding");
@@ -52,10 +54,7 @@ function _finishOnboarding() {
 
 /* ── Navigation ── */
 function _obGoTo(n) {
-  if (n >= OB_TOTAL) {
-    _finishOnboarding();
-    return;
-  }
+  if (n >= OB_TOTAL) { _finishOnboarding(); return; }
   _obCur = n;
 
   // slide track
@@ -101,10 +100,7 @@ function _obStartKalFC() {
 
 /* ── Slide 4: Baca Cerita auto-scroll ── */
 function _obStopRead() {
-  if (_obReadTimer) {
-    clearInterval(_obReadTimer);
-    _obReadTimer = null;
-  }
+  if (_obReadTimer) { clearInterval(_obReadTimer); _obReadTimer = null; }
 }
 
 function _obStartRead() {
@@ -118,10 +114,7 @@ function _obStartRead() {
   if (p3) p3.classList.add("dim");
 
   _obReadTimer = setInterval(() => {
-    if (_obCur !== 4) {
-      _obStopRead();
-      return;
-    }
+    if (_obCur !== 4) { _obStopRead(); return; }
     _obReadStep++;
     if (_obReadStep === 1 && p2) {
       p2.classList.remove("dim");
@@ -140,14 +133,8 @@ let _obPathTimer = null;
 let _obPathFrame = null;
 
 function _obStopPath() {
-  if (_obPathTimer) {
-    clearTimeout(_obPathTimer);
-    _obPathTimer = null;
-  }
-  if (_obPathFrame) {
-    cancelAnimationFrame(_obPathFrame);
-    _obPathFrame = null;
-  }
+  if (_obPathTimer) { clearTimeout(_obPathTimer); _obPathTimer = null; }
+  if (_obPathFrame) { cancelAnimationFrame(_obPathFrame); _obPathFrame = null; }
   // reset
   const line = document.getElementById("ob-path-line");
   if (line) line.style.strokeDashoffset = "600";
@@ -202,9 +189,7 @@ function _obStartPath() {
 
 /* ── Swipe gesture on overlay ── */
 (function () {
-  let _sx = 0,
-    _sy = 0,
-    _sTime = 0;
+  let _sx = 0, _sy = 0, _sTime = 0;
   function _obTouchStart(e) {
     _sx = e.touches[0].clientX;
     _sy = e.touches[0].clientY;
