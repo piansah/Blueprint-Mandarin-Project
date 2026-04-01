@@ -291,6 +291,14 @@
   transition: width 0.4s ease;
 }
 
+/* ── Heatmap Aktivitas — hidden sebelum login ── */
+.heatmap-sec {
+  display: none;
+}
+body.user-logged-in .heatmap-sec {
+  display: block;
+}
+
 /* ── Heatmap Aktivitas ── */
 .heatmap-sec {
   margin: 14px 32px 16px;

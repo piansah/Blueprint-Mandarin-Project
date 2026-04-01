@@ -116,10 +116,12 @@ function updateAuthUI() {
       fab.textContent = "👤";
     }
     fab.classList.add("logged-in");
+    document.body.classList.add("user-logged-in");
     renderFCPersonalList();
   } else {
     fab.textContent = "🔒";
     fab.classList.remove("logged-in");
+    document.body.classList.remove("user-logged-in");
     renderFCPersonalList();
   }
 }
