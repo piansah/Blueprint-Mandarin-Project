@@ -86,6 +86,10 @@ async function startQuiz(key) {
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
 
+  // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
+  document.getElementById("result-panel").classList.remove("show");
+  document.getElementById("warn-box").classList.remove("show");
+
   document.getElementById("quiz-title").textContent = "Memuat soal...";
   document.getElementById("quiz-sub").textContent = "";
   window.scrollTo(0, 0);
@@ -469,8 +473,11 @@ async function renderQuizList() {
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
       const isLocked = i > 0 && !(quizScores[prevKey] >= 80);
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
-      const statusCls = scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
-      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
+      const statusCls =
+        scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
+      const lockIcon = isLocked
+        ? `<span class="item-card-lock-icon">🔒</span>`
+        : "";
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>

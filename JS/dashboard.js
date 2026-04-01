@@ -399,6 +399,7 @@ async function saveScore(key, score) {
     return;
   }
   quizScores[key] = score;
+  lsSet("hsk_last_quiz_key", key);
   showXPToast(3, "Quiz selesai");
   await upsertScore("quiz", key, score);
   renderStats();
@@ -420,15 +421,16 @@ async function saveKalScore(key, score) {
 
 /* ── Render Stats Cards ── */
 function renderStats() {
-  const scores = QUIZ_KEYS.map((k) => quizScores[k]).filter(
-    (v) => v !== undefined,
-  );
-  const best = scores.length ? Math.max(...scores) : null;
-
   _renderStreak();
   _renderLevel();
+  const lastKey = lsGet("hsk_last_quiz_key");
+  const lastScore =
+    lastKey && typeof lastKey === "string" && quizScores[lastKey] !== undefined
+      ? quizScores[lastKey]
+      : null;
   const statBest = document.getElementById("stat-best");
-  if (statBest) statBest.textContent = best !== null ? best + "/100" : "—";
+  if (statBest)
+    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
   if (!currentUser) renderHeatmap();
 }
 
