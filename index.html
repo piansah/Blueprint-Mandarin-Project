@@ -262,162 +262,70 @@
             <div class="ob-path-wrap" id="ob-path-wrap">
               <svg
                 class="ob-path-svg"
-                viewBox="0 0 260 320"
+                viewBox="0 0 260 340"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <!-- Track background -->
+                <!-- Path 4 segmen: 5 endpoint bersih -->
+                <!-- M50,20 → 210,80 → 50,160 → 210,250 → 50,310 -->
                 <path
                   id="ob-path-bg"
-                  d="M 50 30 C 50 30 210 30 210 90 C 210 150 50 150 50 200 C 50 250 210 250 210 290"
+                  d="M 50 20 C 80 20 180 20 210 80 C 240 140 80 140 50 160 C 20 180 180 250 210 250 C 240 250 80 290 50 310"
                   stroke="rgba(255,255,255,0.08)"
                   stroke-width="2.5"
                   stroke-linecap="round"
                   fill="none"
                 />
-                <!-- Animated track -->
                 <path
                   id="ob-path-line"
-                  d="M 50 30 C 50 30 210 30 210 90 C 210 150 50 150 50 200 C 50 250 210 250 210 290"
+                  d="M 50 20 C 80 20 180 20 210 80 C 240 140 80 140 50 160 C 20 180 180 250 210 250 C 240 250 80 290 50 310"
                   stroke="url(#ob-grad)"
                   stroke-width="2.5"
                   stroke-linecap="round"
                   fill="none"
-                  stroke-dasharray="600"
-                  stroke-dashoffset="600"
+                  stroke-dasharray="800"
+                  stroke-dashoffset="800"
                 />
                 <defs>
-                  <linearGradient
-                    id="ob-grad"
-                    x1="0%"
-                    y1="0%"
-                    x2="0%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stop-color="#4ade80" />
-                    <stop offset="25%" stop-color="#e8c96d" />
-                    <stop offset="50%" stop-color="#f472b6" />
-                    <stop offset="75%" stop-color="#60a5fa" />
+                  <linearGradient id="ob-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%"   stop-color="#4ade80" />
+                    <stop offset="25%"  stop-color="#e8c96d" />
+                    <stop offset="50%"  stop-color="#f472b6" />
+                    <stop offset="75%"  stop-color="#60a5fa" />
                     <stop offset="100%" stop-color="#a78bfa" />
                   </linearGradient>
                 </defs>
 
-                <!-- Dot 0: cx=50 cy=30 — label ke kanan -->
-                <circle
-                  cx="50"
-                  cy="30"
-                  r="5"
-                  fill="#4ade80"
-                  opacity="0"
-                  class="ob-path-dot"
-                  id="ob-pd-0"
-                />
+                <!-- Dot 0: (50,20) kiri atas -->
+                <circle cx="50" cy="20" r="5" fill="#4ade80" opacity="0" class="ob-path-dot" id="ob-pd-0"/>
                 <g class="ob-path-lbl" id="ob-pl-0">
-                  <text
-                    x="64"
-                    y="34"
-                    fill="#4ade80"
-                    font-size="13"
-                    font-weight="700"
-                    font-family="system-ui,sans-serif"
-                  >
-                    🃏 Kosakata
-                  </text>
+                  <text x="64" y="24" fill="#4ade80" font-size="13" font-weight="700" font-family="system-ui,sans-serif">🃏 Kosakata</text>
                 </g>
 
-                <!-- Dot 1: cx=210 cy=90 — label ke kiri (text-anchor=end) -->
-                <circle
-                  cx="210"
-                  cy="90"
-                  r="5"
-                  fill="#e8c96d"
-                  opacity="0"
-                  class="ob-path-dot"
-                  id="ob-pd-1"
-                />
+                <!-- Dot 1: (210,80) kanan -->
+                <circle cx="210" cy="80" r="5" fill="#e8c96d" opacity="0" class="ob-path-dot" id="ob-pd-1"/>
                 <g class="ob-path-lbl" id="ob-pl-1">
-                  <text
-                    x="196"
-                    y="94"
-                    fill="#e8c96d"
-                    font-size="13"
-                    font-weight="700"
-                    font-family="system-ui,sans-serif"
-                    text-anchor="end"
-                  >
-                    Quiz Harian 📝
-                  </text>
+                  <text x="196" y="84" fill="#e8c96d" font-size="13" font-weight="700" font-family="system-ui,sans-serif" text-anchor="end">Quiz Harian 📝</text>
                 </g>
 
-                <!-- Dot 2: cx=50 cy=150 — label ke kanan -->
-                <circle
-                  cx="50"
-                  cy="150"
-                  r="5"
-                  fill="#f472b6"
-                  opacity="0"
-                  class="ob-path-dot"
-                  id="ob-pd-2"
-                />
+                <!-- Dot 2: (50,160) kiri -->
+                <circle cx="50" cy="160" r="5" fill="#f472b6" opacity="0" class="ob-path-dot" id="ob-pd-2"/>
                 <g class="ob-path-lbl" id="ob-pl-2">
-                  <text
-                    x="64"
-                    y="154"
-                    fill="#f472b6"
-                    font-size="13"
-                    font-weight="700"
-                    font-family="system-ui,sans-serif"
-                  >
-                    🧩 Tata Bahasa
-                  </text>
+                  <text x="64" y="164" fill="#f472b6" font-size="13" font-weight="700" font-family="system-ui,sans-serif">🧩 Tata Bahasa</text>
                 </g>
 
-                <!-- Dot 3: cx=210 cy=250 — label ke kiri -->
-                <circle
-                  cx="210"
-                  cy="250"
-                  r="5"
-                  fill="#60a5fa"
-                  opacity="0"
-                  class="ob-path-dot"
-                  id="ob-pd-3"
-                />
+                <!-- Dot 3: (210,250) kanan -->
+                <circle cx="210" cy="250" r="5" fill="#60a5fa" opacity="0" class="ob-path-dot" id="ob-pd-3"/>
                 <g class="ob-path-lbl" id="ob-pl-3">
-                  <text
-                    x="196"
-                    y="254"
-                    fill="#60a5fa"
-                    font-size="13"
-                    font-weight="700"
-                    font-family="system-ui,sans-serif"
-                    text-anchor="end"
-                  >
-                    Latihan Kalimat 💬
-                  </text>
+                  <text x="196" y="254" fill="#60a5fa" font-size="13" font-weight="700" font-family="system-ui,sans-serif" text-anchor="end">Latihan Kalimat 💬</text>
                 </g>
 
-                <!-- Dot 4: cx=50 cy=290 — label ke kanan -->
-                <circle
-                  cx="50"
-                  cy="290"
-                  r="5"
-                  fill="#a78bfa"
-                  opacity="0"
-                  class="ob-path-dot"
-                  id="ob-pd-4"
-                />
+                <!-- Dot 4: (50,310) kiri bawah -->
+                <circle cx="50" cy="310" r="5" fill="#a78bfa" opacity="0" class="ob-path-dot" id="ob-pd-4"/>
                 <g class="ob-path-lbl" id="ob-pl-4">
-                  <text
-                    x="64"
-                    y="294"
-                    fill="#a78bfa"
-                    font-size="13"
-                    font-weight="700"
-                    font-family="system-ui,sans-serif"
-                  >
-                    📖 Baca Cerita
-                  </text>
+                  <text x="64" y="314" fill="#a78bfa" font-size="13" font-weight="700" font-family="system-ui,sans-serif">📖 Baca Cerita</text>
                 </g>
+              </svg>
               </svg>
             </div>
           </div>

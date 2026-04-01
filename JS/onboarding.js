@@ -374,7 +374,7 @@ function _obStopPath() {
   }
   // reset
   const line = document.getElementById("ob-path-line");
-  if (line) line.style.strokeDashoffset = "600";
+  if (line) line.style.strokeDashoffset = "800";
   for (let i = 0; i < 5; i++) {
     const dot = document.getElementById("ob-pd-" + i);
     if (dot) dot.classList.remove("show");
@@ -388,10 +388,10 @@ function _obStartPath() {
   const line = document.getElementById("ob-path-line");
   if (!line) return;
 
-  const totalLen = 600;
+  const totalLen = 800;
   const duration = 2200; // ms untuk draw garis
-  // Titik-titik muncul saat garis mencapai ~25%, 50%, 75%, 100%
-  const dotAt = [0, 0.22, 0.46, 0.70, 0.95];
+  // Titik-titik muncul saat garis mencapai ~0%, 25%, 50%, 75%, 100%
+  const dotAt = [0, 0.25, 0.50, 0.75, 1.0];
   const triggered = [false, false, false, false, false];
   let start = null;
 

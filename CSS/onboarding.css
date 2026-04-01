@@ -688,11 +688,11 @@ body.ob-open {
 .ob-path-wrap {
   position: relative;
   width: 260px;
-  height: 320px;
+  height: 340px;
 }
 .ob-path-svg {
   width: 260px;
-  height: 320px;
+  height: 340px;
   position: absolute;
   top: 0;
   left: 0;
