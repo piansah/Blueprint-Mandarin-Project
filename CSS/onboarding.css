@@ -2,7 +2,43 @@
    ONBOARDING.CSS — First-time User Onboarding Slides
    ============================================================ */
 
-/* ── Body lock saat onboarding aktif ── */
+/* ── Arrow Nav — desktop only ── */
+.ob-arrow-nav {
+  display: none; /* hidden di mobile */
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--bdr);
+  background: var(--sur);
+  color: var(--txt);
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+  line-height: 1;
+}
+.ob-arrow-nav:hover {
+  background: var(--sur2);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ob-arrow-prev { left: 20px; }
+.ob-arrow-next { right: 20px; }
+.ob-arrow-nav.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ob-arrow-nav { display: flex; }
+}
+
+
 body.ob-open {
   overflow: hidden !important;
   position: fixed;

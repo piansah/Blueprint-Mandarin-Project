@@ -41,18 +41,22 @@ function _obRenderDots() {
   const container = document.getElementById("ob-dots-fixed");
   if (!container) return;
   container.innerHTML = "";
-  // Indicator geser (pill kuning)
-  const indicator = document.createElement("div");
-  indicator.className = "ob-dot-indicator";
-  indicator.id = "ob-dot-indicator";
-  container.appendChild(indicator);
-  // Dot items
+  // Wrapper relative supaya indicator bisa absolute tanpa ganggu flex dots
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = "position:relative; display:flex; gap:6px; align-items:center;";
+  // Dot items dulu
   for (let i = 0; i < OB_TOTAL; i++) {
     const d = document.createElement("div");
     d.className = "ob-dot";
     d.onclick = () => _obGoTo(i);
-    container.appendChild(d);
+    wrapper.appendChild(d);
   }
+  // Indicator pill kuning — absolute di atas dots, append terakhir
+  const indicator = document.createElement("div");
+  indicator.className = "ob-dot-indicator";
+  indicator.id = "ob-dot-indicator";
+  wrapper.appendChild(indicator);
+  container.appendChild(wrapper);
   _obUpdateDotIndicator(0);
 }
 
@@ -83,6 +87,12 @@ function _obGoTo(n) {
   // skip button
   const skip = document.getElementById("ob-skip");
   if (skip) skip.style.display = n === OB_TOTAL - 1 ? "none" : "";
+
+  // Arrow nav visibility
+  const prev = document.getElementById("ob-arrow-prev");
+  const next = document.getElementById("ob-arrow-next");
+  if (prev) prev.classList.toggle("hidden", n === 0);
+  if (next) next.classList.toggle("hidden", n === OB_TOTAL - 1);
 
   // Mulai Belajar button — hanya tampil di slide terakhir
   const bar = document.getElementById("ob-finish-bar");
@@ -223,5 +233,11 @@ function _obStartPath() {
     if (!overlay) return;
     overlay.addEventListener("touchstart", _obTouchStart, { passive: true });
     overlay.addEventListener("touchend", _obTouchEnd, { passive: true });
+    // Keyboard arrow support untuk desktop
+    document.addEventListener("keydown", (e) => {
+      if (!overlay || overlay.style.display === "none") return;
+      if (e.key === "ArrowRight" && _obCur < OB_TOTAL - 1) _obGoTo(_obCur + 1);
+      if (e.key === "ArrowLeft" && _obCur > 0) _obGoTo(_obCur - 1);
+    });
   });
 })();
