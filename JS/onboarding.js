@@ -10,7 +10,17 @@ let _obCur = 0;
 let _obReadTimer = null;
 let _obReadStep = 0;
 
-/* ── Check & Show ── */
+function _obUpdateDotIndicator(n) {
+  // Geser indicator ke posisi dot ke-n
+  // Setiap dot = 6px lebar + 6px gap, indicator mulai di dot pertama (offset 0)
+  const DOT_SIZE = 6;
+  const DOT_GAP = 6;
+  const offset = n * (DOT_SIZE + DOT_GAP);
+  const indicator = document.getElementById("ob-dot-indicator");
+  if (indicator) indicator.style.transform = `translateX(${offset}px)`;
+}
+
+
 function checkOnboarding() {
   if (localStorage.getItem(LS_ONBOARDING)) return false;
   _showOnboarding();
@@ -28,16 +38,22 @@ function _showOnboarding() {
 }
 
 function _obRenderDots() {
-  // Render dots into every .ob-dots element on every slide
-  document.querySelectorAll(".ob-dots").forEach((container) => {
-    container.innerHTML = "";
-    for (let i = 0; i < OB_TOTAL; i++) {
-      const d = document.createElement("div");
-      d.className = "ob-dot" + (i === 0 ? " active" : "");
-      d.onclick = () => _obGoTo(i);
-      container.appendChild(d);
-    }
-  });
+  const container = document.getElementById("ob-dots-fixed");
+  if (!container) return;
+  container.innerHTML = "";
+  // Indicator geser (pill kuning)
+  const indicator = document.createElement("div");
+  indicator.className = "ob-dot-indicator";
+  indicator.id = "ob-dot-indicator";
+  container.appendChild(indicator);
+  // Dot items
+  for (let i = 0; i < OB_TOTAL; i++) {
+    const d = document.createElement("div");
+    d.className = "ob-dot";
+    d.onclick = () => _obGoTo(i);
+    container.appendChild(d);
+  }
+  _obUpdateDotIndicator(0);
 }
 
 function _finishOnboarding() {
@@ -61,10 +77,8 @@ function _obGoTo(n) {
   const track = document.getElementById("ob-track");
   if (track) track.style.transform = `translateX(${-n * (100 / OB_TOTAL)}%)`;
 
-  // dots — update semua container sekaligus
-  document.querySelectorAll(".ob-dot").forEach((d, i) => {
-    d.classList.toggle("active", i % OB_TOTAL === n);
-  });
+  // dots — geser indicator
+  _obUpdateDotIndicator(n);
 
   // skip button
   const skip = document.getElementById("ob-skip");

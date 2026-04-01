@@ -64,15 +64,16 @@ body.ob-open {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: 60px 0 40px;
+  justify-content: flex-start;
+  padding: 60px 0 0;
   flex-shrink: 0;
   overflow: hidden;
 }
 
-/* ── Visual Area (top 55%) ── */
+/* ── Visual Area — fixed height semua slide sama ── */
 .ob-vis {
-  flex: 1;
+  flex: 0 0 auto;
+  height: 340px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -80,7 +81,7 @@ body.ob-open {
   position: relative;
 }
 
-/* ── Bottom Text + Nav ── */
+/* ── Bottom Text — fixed, tidak ada button di sini ── */
 .ob-bottom {
   width: 100%;
   max-width: 360px;
@@ -89,6 +90,7 @@ body.ob-open {
   align-items: center;
   gap: 12px;
   padding: 0 32px;
+  flex: 0 0 auto;
 }
 .ob-title {
   font-family: var(--font-serif);
@@ -106,26 +108,38 @@ body.ob-open {
   margin-top: -4px;
 }
 
-/* ── Dots ── */
-.ob-dots {
+/* ── Dots Fixed (satu container di luar track) ── */
+.ob-dots-fixed {
+  position: absolute;
+  bottom: 132px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   gap: 6px;
   align-items: center;
-  margin-top: 4px;
+  z-index: 15;
+}
+.ob-dot-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gold);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
 }
 .ob-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--bdr);
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  flex-shrink: 0;
 }
-.ob-dot.active {
-  background: var(--gold);
-  width: 22px;
-  border-radius: 3px;
-}
+/* dots lama di dalam slide — tidak dipakai lagi */
+.ob-dots { display: none; }
 
 /* ── Next Button ── */
 .ob-btn {
@@ -621,11 +635,6 @@ body.ob-open {
 .ob-finish-bar.visible {
   opacity: 1;
   pointer-events: auto;
-}
-
-/* Slide terakhir — beri ruang untuk ob-finish-bar */
-.ob-slide:last-child .ob-bottom {
-  padding-bottom: 100px;
 }
 
 /* Light mode tweaks */
