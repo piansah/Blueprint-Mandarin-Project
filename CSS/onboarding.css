@@ -445,10 +445,25 @@ body.ob-open {
 
 /* ── S2: Quiz option correct animation ── */
 @keyframes ob-opt-flash-green {
-  0%   { background: transparent; border-color: var(--bdr); color: var(--dim2); }
-  35%  { background: rgba(26,122,74,0.18); border-color: var(--green); color: var(--green); }
-  60%  { transform: scale(1.03); }
-  100% { background: rgba(26,122,74,0.12); border-color: var(--green); color: var(--green); transform: scale(1); }
+  0% {
+    background: transparent;
+    border-color: var(--bdr);
+    color: var(--dim2);
+  }
+  35% {
+    background: rgba(26, 122, 74, 0.18);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    background: rgba(26, 122, 74, 0.12);
+    border-color: var(--green);
+    color: var(--green);
+    transform: scale(1);
+  }
 }
 .ob-opt-correct-anim {
   animation: ob-opt-flash-green 0.65s ease forwards;
@@ -456,7 +471,9 @@ body.ob-open {
 .ob-opt-correct-anim .ob-opt-lbl {
   background: var(--ok) !important;
   color: #fff !important;
-  transition: background 0.3s ease, color 0.3s ease;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
 }
 /* ── S3: Grammar — susun kalimat ── */
 .ob-gram-wrap {
@@ -754,7 +771,7 @@ body.ob-open {
   color: #f472b6;
 }
 .ob-path-lbl-3 {
-  top: 236px;
+  top: 238px;
   right: 10px;
   left: auto;
   color: #60a5fa;
@@ -764,7 +781,7 @@ body.ob-open {
   transform: translateX(0);
 }
 .ob-path-lbl-4 {
-  top: 276px;
+  top: 278px;
   left: 68px;
   color: #a78bfa;
 }
