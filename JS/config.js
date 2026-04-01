@@ -100,4 +100,8 @@ async function initApp() {
   await initKeys();
   checkOnboarding(); // tampilkan onboarding jika belum pernah (cek localStorage)
   await initAuth();
+  // Tour: untuk user yang sudah lewati onboarding tapi belum lihat tour
+  if (localStorage.getItem("hsk_onboarding_done")) {
+    if (typeof checkTour === "function") checkTour();
+  }
 }
