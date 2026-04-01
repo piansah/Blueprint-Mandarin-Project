@@ -445,10 +445,25 @@ body.ob-open {
 
 /* ── S2: Quiz option correct animation ── */
 @keyframes ob-opt-flash-green {
-  0%   { background: transparent; border-color: var(--bdr); color: var(--dim2); }
-  35%  { background: rgba(26,122,74,0.18); border-color: var(--green); color: var(--green); }
-  60%  { transform: scale(1.03); }
-  100% { background: rgba(26,122,74,0.12); border-color: var(--green); color: var(--green); transform: scale(1); }
+  0% {
+    background: transparent;
+    border-color: var(--bdr);
+    color: var(--dim2);
+  }
+  35% {
+    background: rgba(26, 122, 74, 0.18);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    background: rgba(26, 122, 74, 0.12);
+    border-color: var(--green);
+    color: var(--green);
+    transform: scale(1);
+  }
 }
 .ob-opt-correct-anim {
   animation: ob-opt-flash-green 0.65s ease forwards;
@@ -456,7 +471,9 @@ body.ob-open {
 .ob-opt-correct-anim .ob-opt-lbl {
   background: var(--ok) !important;
   color: #fff !important;
-  transition: background 0.3s ease, color 0.3s ease;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
 }
 /* ── S3: Grammar — susun kalimat ── */
 .ob-gram-wrap {
@@ -688,11 +705,11 @@ body.ob-open {
 .ob-path-wrap {
   position: relative;
   width: 260px;
-  height: 340px;
+  height: 330px;
 }
 .ob-path-svg {
   width: 260px;
-  height: 340px;
+  height: 330px;
   position: absolute;
   top: 0;
   left: 0;
@@ -706,20 +723,20 @@ body.ob-open {
 .ob-path-dot.show {
   opacity: 1;
 }
-/* Labels dipindah langsung ke dalam SVG — tidak perlu CSS posisi */
+/* Label sekarang di dalam SVG sebagai <g> — cukup opacity transition */
 .ob-path-lbl {
   opacity: 0;
   transition: opacity 0.4s ease;
-  pointer-events: none;
 }
 .ob-path-lbl.show {
   opacity: 1;
 }
-
-/* ── Light mode tweaks ── */
-body.light .ob-s0-hz {
-  text-shadow: none;
-}
-body.light .ob-fc-c1 {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+.ob-path-lbl-0 {
+  /* ── Light mode tweaks ── */
+  body.light .ob-s0-hz {
+    text-shadow: none;
+  }
+  body.light .ob-fc-c1 {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  }
 }
