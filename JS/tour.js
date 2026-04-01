@@ -20,7 +20,7 @@ const TOUR_STEPS = [
   },
   {
     selector: ".mc-hanzi",
-    icon: ">坚",
+    icon: "👁️",
     title: "Flashcard Kalimat",
     body: "Latih membaca kalimat Mandarin lengkap. Ketuk tiap kartu untuk membuka pinyin, lalu artinya.",
   },
@@ -106,6 +106,8 @@ function _startTour() {
   _tourStep = 0;
 
   const overlay = document.getElementById("tour-overlay");
+  overlay.style.display = ""; // reset kalau sebelumnya di-hide
+  overlay.style.pointerEvents = ""; // reset pointer-events
   overlay.classList.add("active");
   overlay.addEventListener("click", _handleOverlayClick);
 
@@ -309,6 +311,8 @@ function endTour() {
   if (overlay) {
     overlay.removeEventListener("click", _handleOverlayClick);
     overlay.classList.remove("active");
+    overlay.style.pointerEvents = "none"; // pastikan tidak intercept klik apapun
+    overlay.style.display = "none"; // keluarkan dari hit-testing sepenuhnya
   }
   document.getElementById("tour-ring")?.classList.remove("visible");
   document.getElementById("tour-tooltip")?.classList.remove("visible");

@@ -141,8 +141,8 @@ function closeAuthModal() {
 function showGoogleLogin() {
   document.getElementById("auth-content").innerHTML = `
     <div style="text-align:center;">
-      <div style="font-size:36px;margin-bottom:12px;">汉</div>
-      <div class="modal-title">HSK 1 Mandarin</div>
+      <div style="font-size:36px;margin-bottom:12px;">坚</div>
+      <div class="modal-title">Mandarin Journey</div>
       <div class="modal-sub" style="margin-bottom:28px;">Login untuk menyimpan & sinkronisasi kosakata personal kamu</div>
       <div class="auth-msg" id="auth-msg"></div>
       <button class="btn-google" id="btn-google-login" onclick="doGoogleLogin()">
