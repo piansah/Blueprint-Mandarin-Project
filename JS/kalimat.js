@@ -140,6 +140,11 @@ async function startKalimat(key) {
 
   document.getElementById("kal-title").textContent = "Memuat soal...";
   document.getElementById("kal-sub").textContent = "";
+  // Reset result panel & warn setiap kali kalimat dibuka — biar tidak ghost dari sesi lama
+  document.getElementById("kal-res").classList.remove("show");
+  const _kalWarnReset = document.getElementById("kal-warn");
+  if (_kalWarnReset) { _kalWarnReset.classList.remove("show"); _kalWarnReset.style.display = "none"; }
+  document.getElementById("kal-prog").style.width = "0%";
   window.scrollTo(0, 0);
 
   try {
@@ -436,12 +441,18 @@ function submitKalimat(silent = false) {
 
   // Simpan score & flag submitted ke localStorage
   if (currentKalKey) {
-    saveKalScore(currentKalKey, kalCorrect, { kalQ, kalAnswered });
+    // Hanya saveKalScore saat bukan restore (silent=false), hindari double-save & side-effect
+    if (!silent) {
+      saveKalScore(currentKalKey, kalCorrect, { kalQ, kalAnswered });
 
-    const savedSt = lsGet(LS_KAL_STATE);
-    if (savedSt[currentKalKey]) {
-      savedSt[currentKalKey].submitted = true;
-      lsSet(LS_KAL_STATE, savedSt);
+      const savedSt = lsGet(LS_KAL_STATE);
+      if (savedSt[currentKalKey]) {
+        savedSt[currentKalKey].submitted = true;
+        lsSet(LS_KAL_STATE, savedSt);
+      }
+
+      const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+      showXPToast(xp, "Kalimat selesai");
     }
   }
 
@@ -449,11 +460,6 @@ function submitKalimat(silent = false) {
   if (kb) {
     kb.textContent = `${kalCorrect}/${total}`;
     kb.className = "status " + (kalCorrect >= 80 ? "done" : "new");
-  }
-
-  if (!silent) {
-    const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
-    showXPToast(xp, "Kalimat selesai");
   }
 }
 

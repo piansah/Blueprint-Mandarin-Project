@@ -90,6 +90,7 @@ async function startQuiz(key) {
   // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
   document.getElementById("result-panel").classList.remove("show");
   document.getElementById("warn-box").classList.remove("show");
+  document.getElementById("prog").style.width = "0%";
 
   document.getElementById("quiz-title").textContent = "Memuat soal...";
   document.getElementById("quiz-sub").textContent = "";
@@ -401,16 +402,16 @@ function submitQuiz(silent = false) {
 
   // Simpan score & flag submitted ke localStorage
   if (currentQuizKey) {
-    saveScore(currentQuizKey, totalCorrect, { allQ, answered });
-
-    const savedSt = lsGet(LS_QUIZ_STATE);
-    if (savedSt[currentQuizKey]) {
-      savedSt[currentQuizKey].submitted = true;
-      lsSet(LS_QUIZ_STATE, savedSt);
-    }
-
-    // Tambahkan XP toast
+    // Hanya saveScore saat bukan restore (silent=false), hindari double-save & side-effect
     if (!silent) {
+      saveScore(currentQuizKey, totalCorrect, { allQ, answered });
+
+      const savedSt = lsGet(LS_QUIZ_STATE);
+      if (savedSt[currentQuizKey]) {
+        savedSt[currentQuizKey].submitted = true;
+        lsSet(LS_QUIZ_STATE, savedSt);
+      }
+
       const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
       showXPToast(xp, "Quiz selesai");
     }

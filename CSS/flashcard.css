@@ -453,3 +453,92 @@
   color: var(--dim);
   font-size: 13px;
 }
+
+/* ── Done Stats Board ── */
+#fc-done-stats {
+  margin-top: 20px;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 16px;
+  padding: 20px 24px;
+  width: 100%;
+  max-width: 320px;
+  box-sizing: border-box;
+}
+
+.fc-done-chips {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.fc-done-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  min-width: 56px;
+  gap: 3px;
+}
+.fc-done-chip--hafal {
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  color: #4ade80;
+}
+.fc-done-chip--lupa {
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  color: #f87171;
+}
+.fc-done-chip--pct {
+  background: rgba(232, 201, 109, 0.08);
+  border: 1px solid rgba(232, 201, 109, 0.2);
+  color: var(--gold);
+}
+.fc-done-chip-num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.fc-done-chip-lbl {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.fc-done-divider {
+  height: 1px;
+  background: var(--bdr);
+  margin: 0 -4px 16px;
+}
+
+.fc-done-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.fc-done-btn {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: 10px;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  color: var(--txt);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s;
+}
+.fc-done-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}

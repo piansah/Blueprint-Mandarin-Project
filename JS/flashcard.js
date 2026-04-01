@@ -2,11 +2,11 @@
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2) + Swipe/Touch/Mouse/Keyboard
    ============================================================ */
 
-let currentFCKey   = null;
+let currentFCKey = null;
 let currentFCSetId = null;
-let fcCards        = [];
-let fcIdx          = 0;
-let fcFlipState    = 0;
+let fcCards = [];
+let fcIdx = 0;
+let fcFlipState = 0;
 
 /* ══════════════════════════════════════════════════════════════
    SRS ENGINE — SM-2 Algorithm
@@ -23,22 +23,22 @@ function srsCalc(p, q) {
 
   // Kalau lupa → reset ke awal
   if (q < 3) {
-    srs_level    = 0;
+    srs_level = 0;
     interval_days = 1;
   } else {
     // Update ease factor (EF baru)
     ease_factor = ease_factor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
     if (ease_factor < 1.3) ease_factor = 1.3;
 
-    if (srs_level === 0)      interval_days = 1;
+    if (srs_level === 0) interval_days = 1;
     else if (srs_level === 1) interval_days = 6;
-    else                      interval_days = Math.round(interval_days * ease_factor);
+    else interval_days = Math.round(interval_days * ease_factor);
 
     srs_level += 1;
   }
 
-  const today      = new Date();
-  const next       = new Date(today);
+  const today = new Date();
+  const next = new Date(today);
   next.setDate(today.getDate() + interval_days);
   const next_review = next.toISOString().split("T")[0];
 
@@ -51,7 +51,9 @@ function srsCalc(p, q) {
  * @param {number} quality - 0=Lupa, 5=Hafal
  */
 async function srsSaveReview(cardId, quality) {
-  const user = supa.auth.getUser ? (await supa.auth.getUser()).data?.user : null;
+  const user = supa.auth.getUser
+    ? (await supa.auth.getUser()).data?.user
+    : null;
   if (!user) return;
 
   const { data: existing } = await supa
@@ -65,15 +67,18 @@ async function srsSaveReview(cardId, quality) {
   const next = srsCalc(prev, quality);
   const today = new Date().toISOString().split("T")[0];
 
-  await supa.from("user_card_progress").upsert({
-    user_id:       user.id,
-    card_id:       cardId,
-    srs_level:     next.srs_level,
-    interval_days: next.interval_days,
-    ease_factor:   next.ease_factor,
-    last_reviewed: today,
-    next_review:   next.next_review,
-  }, { onConflict: "user_id,card_id" });
+  await supa.from("user_card_progress").upsert(
+    {
+      user_id: user.id,
+      card_id: cardId,
+      srs_level: next.srs_level,
+      interval_days: next.interval_days,
+      ease_factor: next.ease_factor,
+      last_reviewed: today,
+      next_review: next.next_review,
+    },
+    { onConflict: "user_id,card_id" },
+  );
 }
 
 /**
@@ -81,12 +86,16 @@ async function srsSaveReview(cardId, quality) {
  * Return: Map { card_id → { srs_level, next_review, ... } }
  */
 async function srsFetchProgress(cardIds) {
-  const user = supa.auth.getUser ? (await supa.auth.getUser()).data?.user : null;
+  const user = supa.auth.getUser
+    ? (await supa.auth.getUser()).data?.user
+    : null;
   if (!user || !cardIds.length) return new Map();
 
   const { data } = await supa
     .from("user_card_progress")
-    .select("card_id, srs_level, interval_days, ease_factor, next_review, last_reviewed")
+    .select(
+      "card_id, srs_level, interval_days, ease_factor, next_review, last_reviewed",
+    )
     .eq("user_id", user.id)
     .in("card_id", cardIds);
 
@@ -99,22 +108,26 @@ async function srsFetchProgress(cardIds) {
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId) {
-  currentFCKey   = key;
+  currentFCKey = key;
   const derivedId = setId ?? parseInt(key.replace(/^fc/, ""));
   if (!isNaN(derivedId)) currentFCSetId = derivedId;
 
   // Reset state sebelum await
-  fcCards = []; fcIdx = 0; fcFlipState = 0;
+  fcCards = [];
+  fcIdx = 0;
+  fcFlipState = 0;
 
   closeLayer("layer-fc", true);
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
-  _navStack = [{ type:"screen", id:"fc-screen" }];
+  _navStack = [{ type: "screen", id: "fc-screen" }];
   _pushAppHistory();
   setFabVisible(false);
 
   document.getElementById("fc-title").textContent = "Flashcard";
-  document.getElementById("fc-sub").textContent   = "Memuat kosakata...";
+  document.getElementById("fc-sub").textContent = "Memuat kosakata...";
   document.getElementById("fc-card-wrap").style.display = "none";
   document.getElementById("fc-done-wrap").style.display = "none";
 
@@ -123,23 +136,32 @@ async function startFC(key, setId) {
   const _fcCardEl = document.getElementById("fc-card");
   if (_fcCardEl) {
     _fcCardEl.style.transition = "none";
-    _fcCardEl.classList.remove("flipped-once","flipped-twice");
+    _fcCardEl.classList.remove("flipped-once", "flipped-twice");
     void _fcCardEl.offsetWidth;
     _fcCardEl.style.transition = "";
   }
 
   if (currentFCSetId) {
-    const { data: setMeta } = await supa.from("flashcard_sets").select("title, badge").eq("id", currentFCSetId).single();
-    if (setMeta) document.getElementById("fc-title").textContent = setMeta.title.replace("Flashcard","Daftar Kata");
+    const { data: setMeta } = await supa
+      .from("flashcard_sets")
+      .select("title, badge")
+      .eq("id", currentFCSetId)
+      .single();
+    if (setMeta)
+      document.getElementById("fc-title").textContent = setMeta.title.replace(
+        "Flashcard",
+        "Daftar Kata",
+      );
   }
   document.getElementById("fc-total").textContent = "...";
 
-  const wrap   = document.querySelector(".fc-wrap");
-  let loadEl   = document.getElementById("fc-loading");
+  const wrap = document.querySelector(".fc-wrap");
+  let loadEl = document.getElementById("fc-loading");
   if (!loadEl) {
     loadEl = document.createElement("div");
     loadEl.id = "fc-loading";
-    loadEl.style.cssText = "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
+    loadEl.style.cssText =
+      "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
     loadEl.innerHTML = '<span class="spinner"></span>Memuat kartu...';
     wrap.insertBefore(loadEl, wrap.firstChild);
   }
@@ -155,26 +177,35 @@ async function startFC(key, setId) {
   loadEl.style.display = "none";
 
   if (error || !data || data.length === 0) {
-    document.getElementById("fc-sub").textContent         = error ? "Gagal memuat — cek koneksi" : "Belum ada kartu untuk hari ini";
+    document.getElementById("fc-sub").textContent = error
+      ? "Gagal memuat — cek koneksi"
+      : "Belum ada kartu untuk hari ini";
     document.getElementById("fc-card-wrap").style.display = "";
-    document.getElementById("fc-hanzi").textContent       = error ? "⚠️" : "📭";
+    document.getElementById("fc-hanzi").textContent = error ? "⚠️" : "📭";
     return;
   }
 
   // Ambil progress SRS user (paralel)
-  const cardIds   = data.map((c) => c.id);
-  const srsMap    = await srsFetchProgress(cardIds);
-  const todayStr  = new Date().toISOString().split("T")[0];
+  const cardIds = data.map((c) => c.id);
+  const srsMap = await srsFetchProgress(cardIds);
+  const todayStr = new Date().toISOString().split("T")[0];
 
   const allCards = data.map((c) => ({
-    hz: c.hanzi, py: c.pinyin, id: c.arti,
-    _personal: !!c.added_by, _id: c.id,
+    hz: c.hanzi,
+    py: c.pinyin,
+    id: c.arti,
+    _personal: !!c.added_by,
+    _id: c.id,
     _srs: srsMap.get(c.id) || null,
     _srsQuality: null,
   }));
 
-  const dueCards  = allCards.filter((c) => !c._srs || c._srs.next_review <= todayStr);
-  const doneCards = allCards.filter((c) =>  c._srs && c._srs.next_review > todayStr);
+  const dueCards = allCards.filter(
+    (c) => !c._srs || c._srs.next_review <= todayStr,
+  );
+  const doneCards = allCards.filter(
+    (c) => c._srs && c._srs.next_review > todayStr,
+  );
 
   // Prioritas: due dulu (di-shuffle), kalau semua sudah selesai → review ulang semua
   let queue;
@@ -185,13 +216,15 @@ async function startFC(key, setId) {
   }
 
   fcCards = queue;
-  fcIdx   = 0; fcFlipState = 0;
+  fcIdx = 0;
+  fcFlipState = 0;
 
   const personalCount = data.filter((c) => c.added_by).length;
-  const defaultCount  = data.length - personalCount;
-  const dueLabel      = dueCards.length < allCards.length
-    ? ` · ${dueCards.length} due, ${doneCards.length} selesai`
-    : "";
+  const defaultCount = data.length - personalCount;
+  const dueLabel =
+    dueCards.length < allCards.length
+      ? ` · ${dueCards.length} due, ${doneCards.length} selesai`
+      : "";
   document.getElementById("fc-sub").textContent =
     (personalCount > 0
       ? `${defaultCount} bawaan + ${personalCount} personal`
@@ -208,24 +241,25 @@ async function startFC(key, setId) {
    RENDER & FLIP
 ══════════════════════════════════════════════════════════════ */
 function renderFCCard() {
-  if (fcIdx >= fcCards.length) { showFCDone(); return; }
+  if (fcIdx >= fcCards.length) {
+    showFCDone();
+    return;
+  }
   const card = fcCards[fcIdx];
   fcFlipState = 0;
 
   const el = document.getElementById("fc-card");
   el.style.transition = "none";
-  el.classList.remove("flipped-once","flipped-twice");
+  el.classList.remove("flipped-once", "flipped-twice");
   el.querySelector(".fc-back1").style.display = "none";
   el.querySelector(".fc-back2").style.display = "none";
 
-  document.getElementById("fc-hanzi").textContent  = card.hz;
+  document.getElementById("fc-hanzi").textContent = card.hz;
   document.getElementById("fc-hanzi2").textContent = card.hz;
   document.getElementById("fc-hanzi3").textContent = card.hz;
-  document.getElementById("fc-pinyin").innerHTML   = colorPy(card.py);
-  document.getElementById("fc-pinyin2").innerHTML  = colorPy(card.py);
-  document.getElementById("fc-arti").textContent   = card.id;
-
-  _renderSRSBadge(card);
+  document.getElementById("fc-pinyin").innerHTML = colorPy(card.py);
+  document.getElementById("fc-pinyin2").innerHTML = colorPy(card.py);
+  document.getElementById("fc-arti").textContent = card.id;
 
   const ovR = document.getElementById("fc-ov-right");
   const ovL = document.getElementById("fc-ov-left");
@@ -234,70 +268,38 @@ function renderFCCard() {
 
   void el.offsetWidth;
   el.style.transition = "";
-  el.style.animation  = "fcSwipeIn .3s ease";
-  el.addEventListener("animationend", () => { el.style.animation = ""; }, { once: true });
+  el.style.animation = "fcSwipeIn .3s ease";
+  el.addEventListener(
+    "animationend",
+    () => {
+      el.style.animation = "";
+    },
+    { once: true },
+  );
 
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) hint.style.display = "";
 
   const doneWrap = document.getElementById("fc-done-wrap");
   if (doneWrap) {
-    doneWrap.style.minHeight     = "";
-    doneWrap.style.display       = "none";
+    doneWrap.style.minHeight = "";
+    doneWrap.style.display = "none";
     doneWrap.style.flexDirection = "";
-    doneWrap.style.alignItems    = "";
+    doneWrap.style.alignItems = "";
     doneWrap.style.justifyContent = "";
   }
 
   // Update counter — tampilkan kartu yang sudah di-rate dari total unik
-  const ratedCount  = fcCards.filter((c, i) => i < fcIdx && c._srsQuality !== null).length;
+  const ratedCount = fcCards.filter(
+    (c, i) => i < fcIdx && c._srsQuality !== null,
+  ).length;
   const uniqueTotal = _fcUniqueTotal || fcCards.length;
-  document.getElementById("fc-cur").textContent  = Math.min(fcIdx + 1, uniqueTotal);
-  document.getElementById("fc-prog").style.width = (fcIdx / fcCards.length) * 100 + "%";
-}
-
-/* ── Badge SRS level kecil di kartu ── */
-function _renderSRSBadge(card) {
-  const el = document.getElementById("fc-card");
-  let badge = el.querySelector(".fc-srs-badge");
-  if (!badge) {
-    badge = document.createElement("div");
-    badge.className = "fc-srs-badge";
-    badge.style.cssText = [
-      "position:absolute",
-      "top:10px",
-      "left:12px",
-      "font-size:9px",
-      "font-weight:700",
-      "padding:2px 7px",
-      "border-radius:20px",
-      "z-index:10",
-      "pointer-events:none",
-      "opacity:0.75",
-    ].join(";");
-    el.querySelector(".fc-front").appendChild(badge);
-  }
-
-  if (!card._srs) {
-    badge.textContent    = "BARU";
-    badge.style.background = "rgba(96,165,250,0.18)";
-    badge.style.color      = "#60a5fa";
-    badge.style.border     = "1px solid rgba(96,165,250,0.3)";
-  } else {
-    const lvl = card._srs.srs_level;
-    const colors = [
-      { bg:"rgba(248,113,113,0.15)", c:"#f87171", b:"rgba(248,113,113,0.3)", lbl:"LV 0" },
-      { bg:"rgba(251,146,60,0.15)",  c:"#fb923c", b:"rgba(251,146,60,0.3)",  lbl:"LV 1" },
-      { bg:"rgba(250,204,21,0.15)",  c:"#facc15", b:"rgba(250,204,21,0.3)",  lbl:"LV 2" },
-      { bg:"rgba(74,222,128,0.15)",  c:"#4ade80", b:"rgba(74,222,128,0.3)",  lbl:"LV 3" },
-      { bg:"rgba(232,201,109,0.18)", c:"var(--gold)", b:"rgba(232,201,109,0.35)", lbl:`LV ${lvl}` },
-    ];
-    const ci = Math.min(lvl, colors.length - 1);
-    badge.textContent      = colors[ci].lbl;
-    badge.style.background = colors[ci].bg;
-    badge.style.color      = colors[ci].c;
-    badge.style.border     = `1px solid ${colors[ci].b}`;
-  }
+  document.getElementById("fc-cur").textContent = Math.min(
+    fcIdx + 1,
+    uniqueTotal,
+  );
+  document.getElementById("fc-prog").style.width =
+    (fcIdx / fcCards.length) * 100 + "%";
 }
 
 /* ── Flip Card — Tap 1x = pinyin, Tap 2x = arti, no Tap 3x ── */
@@ -308,7 +310,8 @@ function flipFC() {
 
   if (fcFlipState === 0) {
     // Tap 1x → tampilkan pinyin
-    b1.style.display = ""; b2.style.display = "none";
+    b1.style.display = "";
+    b2.style.display = "none";
     el.classList.add("flipped-once");
     fcFlipState = 1;
 
@@ -317,28 +320,36 @@ function flipFC() {
     if (card?.hz) {
       speechSynthesis.cancel();
       const utt = new SpeechSynthesisUtterance(card.hz);
-      utt.lang = "zh-CN"; utt.rate = 0.85;
+      utt.lang = "zh-CN";
+      utt.rate = 0.85;
       speechSynthesis.speak(utt);
     }
-
   } else if (fcFlipState === 1) {
     // Tap 2x → tampilkan arti (wajib swipe untuk lanjut)
     fcFlipState = -1;
-    b1.style.display = "none"; b2.style.display = "";
+    b1.style.display = "none";
+    b2.style.display = "";
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
-    const done = () => { if (fcFlipState === -1) fcFlipState = 2; };
+    const done = () => {
+      if (fcFlipState === -1) fcFlipState = 2;
+    };
     const flipTimeout = setTimeout(done, 600);
-    el.addEventListener("transitionend", () => { clearTimeout(flipTimeout); done(); }, { once: true });
+    el.addEventListener(
+      "transitionend",
+      () => {
+        clearTimeout(flipTimeout);
+        done();
+      },
+      { once: true },
+    );
 
     // Update hint jadi swipe hint
     const hint = document.getElementById("fc-swipe-hint");
     if (hint) hint.textContent = "← lupa  ·  hafal →";
-
   } else if (fcFlipState === -1) {
     return; // Sedang animasi, abaikan
-
   } else {
     // fcFlipState === 2: sudah di sisi arti — tap tidak melakukan apa-apa, harus swipe
     return;
@@ -356,7 +367,10 @@ let _fcUniqueTotal = 0;
 function fcNavHafal() {
   // Maju, kartu tidak muncul lagi di sesi ini
   fcIdx += 1;
-  if (fcIdx >= fcCards.length) { showFCDone(); return; }
+  if (fcIdx >= fcCards.length) {
+    showFCDone();
+    return;
+  }
   renderFCCard();
 }
 
@@ -365,7 +379,10 @@ function fcNavLupa() {
   const card = fcCards.splice(fcIdx, 1)[0];
   fcCards.push(card);
   // fcIdx tetap sama (kartu berikutnya sudah geser ke posisi fcIdx)
-  if (fcIdx >= fcCards.length) { showFCDone(); return; }
+  if (fcIdx >= fcCards.length) {
+    showFCDone();
+    return;
+  }
   renderFCCard();
 }
 
@@ -376,21 +393,22 @@ function showFCDone() {
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
-  const screen   = document.getElementById("fc-screen");
-  const screenH  = screen ? screen.clientHeight : window.innerHeight;
-  const hdEl     = document.querySelector("#fc-screen .fc-hd");
-  const hdH      = hdEl ? hdEl.offsetHeight : 72;
-  const progEl   = document.querySelector("#fc-screen .fc-prog");
-  const progH    = progEl ? progEl.offsetHeight : 4;
+  const screen = document.getElementById("fc-screen");
+  const screenH = screen ? screen.clientHeight : window.innerHeight;
+  const hdEl = document.querySelector("#fc-screen .fc-hd");
+  const hdH = hdEl ? hdEl.offsetHeight : 72;
+  const progEl = document.querySelector("#fc-screen .fc-prog");
+  const progH = progEl ? progEl.offsetHeight : 4;
 
-  doneWrap.style.minHeight      = (screenH - hdH - progH) + "px";
-  doneWrap.style.display        = "flex";
-  doneWrap.style.flexDirection  = "column";
-  doneWrap.style.alignItems     = "center";
+  doneWrap.style.minHeight = screenH - hdH - progH + "px";
+  doneWrap.style.display = "flex";
+  doneWrap.style.flexDirection = "column";
+  doneWrap.style.alignItems = "center";
   doneWrap.style.justifyContent = "center";
 
   document.getElementById("fc-prog").style.width = "100%";
-  document.getElementById("fc-cur").textContent  = _fcUniqueTotal || fcCards.length;
+  document.getElementById("fc-cur").textContent =
+    _fcUniqueTotal || fcCards.length;
 
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) hint.style.display = "none";
@@ -399,10 +417,10 @@ function showFCDone() {
 }
 
 function _renderDoneStats() {
-  const hafal  = fcCards.filter((c) => c._srsQuality === 5).length;
-  const lupa   = fcCards.filter((c) => c._srsQuality === 0).length;
-  const total  = (_fcUniqueTotal || fcCards.length);
-  const pct    = total > 0 ? Math.round((hafal / total) * 100) : 0;
+  const hafal = fcCards.filter((c) => c._srsQuality === 5).length;
+  const lupa = fcCards.filter((c) => c._srsQuality === 0).length;
+  const total = _fcUniqueTotal || fcCards.length;
+  const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
   let statsEl = document.getElementById("fc-done-stats");
   if (!statsEl) {
@@ -427,48 +445,26 @@ function _renderDoneStats() {
   ].join(";");
 
   statsEl.innerHTML = `
-    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:14px;">
-      ${_statChip("✅", hafal, "#4ade80", "rgba(74,222,128,0.12)", "rgba(74,222,128,0.25)", "Hafal")}
-      ${_statChip("🔁", lupa,  "#f87171", "rgba(248,113,113,0.12)", "rgba(248,113,113,0.25)", "Lupa")}
-      <div style="
-        display:flex;flex-direction:column;align-items:center;justify-content:center;
-        padding:8px 14px;border-radius:12px;
-        background:rgba(232,201,109,0.08);border:1px solid rgba(232,201,109,0.2);
-        color:var(--gold);font-size:18px;font-weight:700;min-width:52px;
-      ">
-        ${pct}%
-        <span style="font-size:10px;font-weight:500;opacity:0.7;margin-top:2px;">hafal</span>
+    <div class="fc-done-chips">
+      ${_statChip("✅", hafal, "hafal")}
+      ${_statChip("❌", lupa, "lupa")}
+      <div class="fc-done-chip fc-done-chip--pct">
+        <span class="fc-done-chip-num">${pct}%</span>
+        <span class="fc-done-chip-lbl">hafal</span>
       </div>
     </div>
-    <div style="height:1px;background:var(--bdr);margin:0 -4px 14px;"></div>
-    <div style="display:flex;gap:10px;justify-content:center;">
-      <button onclick="restartFC()" style="
-        flex:1;padding:10px 0;border-radius:10px;
-        border:1px solid var(--bdr);background:var(--sur2);
-        color:var(--txt);font-size:13px;font-weight:600;
-        cursor:pointer;font-family:var(--font-ui);
-        display:flex;align-items:center;justify-content:center;gap:6px;
-      ">🔀 Ulangi</button>
-      <button onclick="closeFC()" style="
-        flex:1;padding:10px 0;border-radius:10px;
-        border:1px solid var(--bdr);background:var(--sur2);
-        color:var(--txt);font-size:13px;font-weight:600;
-        cursor:pointer;font-family:var(--font-ui);
-        display:flex;align-items:center;justify-content:center;gap:6px;
-      ">← Kembali</button>
+    <div class="fc-done-divider"></div>
+    <div class="fc-done-actions">
+      <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
+      <button class="fc-done-btn" onclick="closeFC()">← Kembali</button>
     </div>
   `;
 }
 
-function _statChip(icon, count, color, bg, border, label) {
-  return `<div style="
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:8px 14px;border-radius:12px;
-    background:${bg};border:1px solid ${border};
-    color:${color};font-size:18px;font-weight:700;min-width:52px;gap:2px;
-  ">
-    ${count}
-    <span style="font-size:10px;font-weight:500;opacity:0.75;margin-top:2px;">${label}</span>
+function _statChip(icon, count, type) {
+  return `<div class="fc-done-chip fc-done-chip--${type}">
+    <span class="fc-done-chip-num">${count}</span>
+    <span class="fc-done-chip-lbl">${type === "hafal" ? "Hafal" : "Lupa"}</span>
   </div>`;
 }
 
@@ -482,8 +478,9 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
-  if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`) backToLayer("layer-kos-deck");
-  else                                                              backToLayer("layer-fc");
+  if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
+    backToLayer("layer-kos-deck");
+  else backToLayer("layer-fc");
 }
 
 function isFCDone(dayIdx) {
@@ -504,13 +501,16 @@ async function renderFCGrid() {
     .order("id", { ascending: true });
 
   if (error || !sets) {
-    grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat data</div>';
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat data</div>';
     return;
   }
 
   const todayStr = new Date().toISOString().split("T")[0];
-  const user     = supa.auth.getUser ? (await supa.auth.getUser()).data?.user : null;
-  let dueMap     = new Map();
+  const user = supa.auth.getUser
+    ? (await supa.auth.getUser()).data?.user
+    : null;
+  let dueMap = new Map();
 
   if (user) {
     const { data: allProgress } = await supa
@@ -523,7 +523,7 @@ async function renderFCGrid() {
       .select("id, set_id");
 
     if (allProgress && allCards) {
-      const cardToSet  = new Map(allCards.map((c) => [c.id, c.set_id]));
+      const cardToSet = new Map(allCards.map((c) => [c.id, c.set_id]));
       const reviewedIds = new Set(allProgress.map((p) => p.card_id));
 
       allCards.forEach((c) => {
@@ -541,58 +541,87 @@ async function renderFCGrid() {
     }
   }
 
-  grid.innerHTML = sets.map((s) => {
-    const key      = `fc${s.id}`;
-    const desc     = s.description || "20 kata baru";
-    const dueCount = dueMap.get(s.id);
-    const dueTag   = dueCount != null
-      ? `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(232,201,109,0.12);border:1px solid rgba(232,201,109,0.25);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--gold);font-weight:600;">⏰ ${dueCount} due</span>`
-      : `<span class="item-date">20 kartu</span>`;
+  grid.innerHTML = sets
+    .map((s) => {
+      const key = `fc${s.id}`;
+      const desc = s.description || "20 kata baru";
+      const dueCount = dueMap.get(s.id);
+      const dueTag =
+        dueCount != null
+          ? `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(232,201,109,0.12);border:1px solid rgba(232,201,109,0.25);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--gold);font-weight:600;">⏰ ${dueCount} due</span>`
+          : `<span class="item-date">20 kartu</span>`;
 
-    return `<div class="item-card" onclick="startFC('${key}', ${s.id})">
-      <div class="item-card-top"><span class="day-badge">${s.badge || ((s.hsk_level||"hsk1")==="hsk1"?"HSK 1":"HSK 2")}</span></div>
-      <div class="item-title">${s.title.replace("Flashcard","Daftar Kata")}</div>
+      return `<div class="item-card" onclick="startFC('${key}', ${s.id})">
+      <div class="item-card-top"><span class="day-badge">${s.badge || ((s.hsk_level || "hsk1") === "hsk1" ? "HSK 1" : "HSK 2")}</span></div>
+      <div class="item-title">${s.title.replace("Flashcard", "Daftar Kata")}</div>
       <div class="item-desc">${desc}</div>
       <div class="item-meta">${dueTag}<button class="btn-open" onclick="event.stopPropagation();startFC('${key}', ${s.id})">Mulai →</button></div>
     </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
-function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
+function openKosvok() {
+  openLayer("layer-fc");
+  renderFCGrid();
+}
 
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE (Touch + Mouse + Keyboard)
    Kanan = Hafal, Kiri = Lupa (recycle ke belakang antrian)
 ══════════════════════════════════════════════════════════════ */
 (function () {
-  let sx=0, sy=0, sTime=0, dragging=false, curX=0;
-  const MIN_SWIPE    = 60;
+  let sx = 0,
+    sy = 0,
+    sTime = 0,
+    dragging = false,
+    curX = 0;
+  const MIN_SWIPE = 60;
   const MAX_TAP_MOVE = 10;
-  const MAX_TAP_MS   = 300;
-  let _lastTouchEnd  = 0;
-  let _animating     = false;
+  const MAX_TAP_MS = 300;
+  let _lastTouchEnd = 0;
+  let _animating = false;
 
-  function isFC()    { return document.getElementById("fc-screen")?.classList.contains("active"); }
-  function getCard() { return document.getElementById("fc-card"); }
-  function getOvR()  { return document.getElementById("fc-ov-right"); }
-  function getOvL()  { return document.getElementById("fc-ov-left"); }
-  function getWrap() { return document.getElementById("fc-card-wrap"); }
+  function isFC() {
+    return document.getElementById("fc-screen")?.classList.contains("active");
+  }
+  function getCard() {
+    return document.getElementById("fc-card");
+  }
+  function getOvR() {
+    return document.getElementById("fc-ov-right");
+  }
+  function getOvL() {
+    return document.getElementById("fc-ov-left");
+  }
+  function getWrap() {
+    return document.getElementById("fc-card-wrap");
+  }
 
   function resetCardPos() {
-    const el = getCard(); if (!el) return;
+    const el = getCard();
+    if (!el) return;
     el.classList.remove("is-dragging");
-    el.style.transform = ""; el.style.opacity = "";
-    const r = getOvR(); if (r) r.style.opacity = "0";
-    const l = getOvL(); if (l) l.style.opacity = "0";
+    el.style.transform = "";
+    el.style.opacity = "";
+    const r = getOvR();
+    if (r) r.style.opacity = "0";
+    const l = getOvL();
+    if (l) l.style.opacity = "0";
   }
 
   function dismissCard(dir) {
-    if (_animating) return; _animating = true;
-    const el = getCard(); if (!el) { _animating = false; return; }
+    if (_animating) return;
+    _animating = true;
+    const el = getCard();
+    if (!el) {
+      _animating = false;
+      return;
+    }
 
     // Kanan = hafal (q=5), Kiri = lupa (q=0)
     const quality = dir > 0 ? 5 : 0;
-    const card    = fcCards[fcIdx];
+    const card = fcCards[fcIdx];
     if (card) {
       card._srsQuality = quality;
       // Hanya simpan ke DB jika Hafal (atau Lupa tapi belum pernah muncul lagi)
@@ -600,41 +629,53 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
       srsSaveReview(card._id, quality).catch(console.error);
     }
 
-    el.style.setProperty("--fc-tx",  dir > 0 ? "130%" : "-130%");
+    el.style.setProperty("--fc-tx", dir > 0 ? "130%" : "-130%");
     el.style.setProperty("--fc-rot", dir > 0 ? "18deg" : "-18deg");
     el.style.animation = "fcSwipeOut .32s cubic-bezier(.4,0,.6,1) forwards";
-    el.addEventListener("animationend", () => {
-      el.style.animation = "";
-      resetCardPos();
-      _animating = false;
+    el.addEventListener(
+      "animationend",
+      () => {
+        el.style.animation = "";
+        resetCardPos();
+        _animating = false;
 
-      // Reset hint teks untuk kartu berikutnya
-      const hint = document.getElementById("fc-swipe-hint");
-      if (hint) hint.textContent = "← geser · ketuk kartu untuk flip · geser →";
+        // Reset hint teks untuk kartu berikutnya
+        const hint = document.getElementById("fc-swipe-hint");
+        if (hint)
+          hint.textContent = "← geser · ketuk kartu untuk flip · geser →";
 
-      // Opsi A: kanan = maju, kiri = recycle
-      if (dir > 0) {
-        fcNavHafal();
-      } else {
-        fcNavLupa();
-      }
-    }, { once: true });
+        // Opsi A: kanan = maju, kiri = recycle
+        if (dir > 0) {
+          fcNavHafal();
+        } else {
+          fcNavLupa();
+        }
+      },
+      { once: true },
+    );
   }
 
   function applyDrag(dx) {
-    const el  = getCard(); if (!el) return;
+    const el = getCard();
+    if (!el) return;
     const rot = dx * 0.07;
     el.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
     const ratio = Math.min(Math.abs(dx) / 90, 1);
-    const r = getOvR(); const l = getOvL();
+    const r = getOvR();
+    const l = getOvL();
     if (r) r.style.opacity = dx > 0 ? ratio : "0";
     if (l) l.style.opacity = dx < 0 ? ratio : "0";
   }
 
   function handleStart(clientX, clientY) {
     if (!isFC() || _animating) return false;
-    sx = clientX; sy = clientY; sTime = Date.now(); curX = 0; dragging = true;
-    const el = getCard(); if (el) el.classList.add("is-dragging");
+    sx = clientX;
+    sy = clientY;
+    sTime = Date.now();
+    curX = 0;
+    dragging = true;
+    const el = getCard();
+    if (el) el.classList.add("is-dragging");
     return true;
   }
 
@@ -648,52 +689,105 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
   function handleEnd(clientX, clientY) {
     if (!dragging || !isFC()) return;
     dragging = false;
-    const dx   = clientX - sx, dy = clientY - sy;
+    const dx = clientX - sx,
+      dy = clientY - sy;
     const dist = Math.sqrt(dx * dx + dy * dy);
-    const dt   = Date.now() - sTime;
+    const dt = Date.now() - sTime;
 
-    if (dist < MAX_TAP_MOVE && dt < MAX_TAP_MS) { resetCardPos(); flipFC(); return; }
+    if (dist < MAX_TAP_MOVE && dt < MAX_TAP_MS) {
+      resetCardPos();
+      flipFC();
+      return;
+    }
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= MIN_SWIPE) {
       dismissCard(dx > 0 ? 1 : -1);
     } else {
       const el = getCard();
-      if (el) { el.classList.remove("is-dragging"); el.style.transition = "transform .25s ease, opacity .25s ease"; }
+      if (el) {
+        el.classList.remove("is-dragging");
+        el.style.transition = "transform .25s ease, opacity .25s ease";
+      }
       resetCardPos();
-      setTimeout(() => { const c = getCard(); if (c) c.style.transition = ""; }, 260);
+      setTimeout(() => {
+        const c = getCard();
+        if (c) c.style.transition = "";
+      }, 260);
     }
   }
 
   function attachListeners() {
-    const wrap = getWrap(); if (!wrap) return;
-    wrap.addEventListener("touchstart",  (e) => { handleStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    wrap.addEventListener("touchmove",   (e) => {
-      if (!dragging || !isFC()) return;
-      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (Math.abs(dx) > Math.abs(dy) + 5) e.preventDefault();
-      handleMove(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: false });
-    wrap.addEventListener("touchend",    (e) => { _lastTouchEnd = Date.now(); handleEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
-    wrap.addEventListener("touchcancel", ()  => { dragging = false; resetCardPos(); }, { passive: true });
+    const wrap = getWrap();
+    if (!wrap) return;
+    wrap.addEventListener(
+      "touchstart",
+      (e) => {
+        handleStart(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: true },
+    );
+    wrap.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!dragging || !isFC()) return;
+        const dx = e.touches[0].clientX - sx,
+          dy = e.touches[0].clientY - sy;
+        if (Math.abs(dx) > Math.abs(dy) + 5) e.preventDefault();
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: false },
+    );
+    wrap.addEventListener(
+      "touchend",
+      (e) => {
+        _lastTouchEnd = Date.now();
+        handleEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      },
+      { passive: true },
+    );
+    wrap.addEventListener(
+      "touchcancel",
+      () => {
+        dragging = false;
+        resetCardPos();
+      },
+      { passive: true },
+    );
   }
 
   // Mouse (desktop)
   document.addEventListener("mousedown", (e) => {
     if (!isFC() || e.button !== 0 || _animating) return;
     if (Date.now() - _lastTouchEnd < 500) return;
-    const wrap = getWrap(); if (!wrap || !wrap.contains(e.target)) return;
+    const wrap = getWrap();
+    if (!wrap || !wrap.contains(e.target)) return;
     handleStart(e.clientX, e.clientY);
   });
-  document.addEventListener("mousemove", (e) => { if (!dragging || !isFC()) return; handleMove(e.clientX, e.clientY); });
-  document.addEventListener("mouseup",   (e) => { if (!dragging || !isFC() || e.button !== 0) return; if (Date.now() - _lastTouchEnd < 500) return; handleEnd(e.clientX, e.clientY); });
+  document.addEventListener("mousemove", (e) => {
+    if (!dragging || !isFC()) return;
+    handleMove(e.clientX, e.clientY);
+  });
+  document.addEventListener("mouseup", (e) => {
+    if (!dragging || !isFC() || e.button !== 0) return;
+    if (Date.now() - _lastTouchEnd < 500) return;
+    handleEnd(e.clientX, e.clientY);
+  });
 
   // Keyboard: → = Hafal, ← = Lupa, Space/Enter = flip
   document.addEventListener("keydown", (e) => {
     if (!isFC()) return;
-    if      (e.key === "ArrowRight")             { e.preventDefault(); dismissCard(1);  }
-    else if (e.key === "ArrowLeft")              { e.preventDefault(); dismissCard(-1); }
-    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipFC();        }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      dismissCard(1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      dismissCard(-1);
+    } else if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      flipFC();
+    }
   });
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attachListeners);
-  else                                   attachListeners();
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", attachListeners);
+  else attachListeners();
 })();
