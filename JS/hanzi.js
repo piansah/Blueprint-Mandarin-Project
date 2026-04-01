@@ -380,13 +380,14 @@ async function renderHanziList() {
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
       const doneTag = isDone && !isLocked ? `<span class="item-done-tag">✓ Selesai</span>` : "";
 
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startHanzi('${s.key}')`}">
+      const lockedOnclick = `showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">
   <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
     <span class="item-date">100 Kalimat Kumulatif</span>
-    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka →"}</button>
+    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka →"}</button>
   </div>
 </div>`;
     })

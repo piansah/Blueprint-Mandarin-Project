@@ -261,7 +261,6 @@
 .item-card.locked {
   opacity: 0.45;
   cursor: not-allowed;
-  pointer-events: none;
   position: relative;
   filter: grayscale(0.4);
 }
