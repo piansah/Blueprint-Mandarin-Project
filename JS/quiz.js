@@ -414,6 +414,9 @@ function submitQuiz(silent = false) {
       const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
       showXPToast(xp, "Quiz selesai");
     }
+
+    // Tandai checklist onboarding
+    if (typeof markObQuiz === "function") markObQuiz();
   }
 
   const badge = document.getElementById("qs-" + currentQuizKey);
@@ -494,7 +497,7 @@ function _renderQuizGrid() {
     </div>`;
     })
     .join("");
-    
+
   const activePill = document.querySelector(
     "#hsk-filter-quiz .hsk-pill.active",
   );

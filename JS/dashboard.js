@@ -4,8 +4,8 @@
 
 /* ── Score Objects ── */
 const quizScores = {};
-const quizMeta   = {}; // { [key]: { allQ, answered } } — dari Supabase
-const kalMeta    = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
+const quizMeta = {}; // { [key]: { allQ, answered } } — dari Supabase
+const kalMeta = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
 const kalScores = {};
 
 /* ── Cache for DB sets ── */
@@ -351,8 +351,14 @@ async function loadScores() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
   data.forEach((row) => {
-    if (row.type === "quiz") { quizScores[row.key] = row.score; if (row.meta) quizMeta[row.key] = row.meta; }
-    if (row.type === "kal")  { kalScores[row.key]  = row.score; if (row.meta) kalMeta[row.key]  = row.meta; }
+    if (row.type === "quiz") {
+      quizScores[row.key] = row.score;
+      if (row.meta) quizMeta[row.key] = row.meta;
+    }
+    if (row.type === "kal") {
+      kalScores[row.key] = row.score;
+      if (row.meta) kalMeta[row.key] = row.meta;
+    }
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
@@ -382,7 +388,9 @@ async function upsertScore(type, key, score, meta = null) {
     updated_at: new Date().toISOString(),
   };
   if (meta !== null) payload.meta = meta;
-  await supa.from("user_scores").upsert(payload, { onConflict: "user_id,type,key" });
+  await supa
+    .from("user_scores")
+    .upsert(payload, { onConflict: "user_id,type,key" });
   _recordDailyStreak(); // catat aktivitas hari ini
 }
 
@@ -434,7 +442,8 @@ function renderStats() {
       ? quizScores[lastKey]
       : null;
   const statBest = document.getElementById("stat-best");
-  if (statBest) statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
+  if (statBest)
+    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
   if (!currentUser) renderHeatmap();
 }
 
@@ -709,6 +718,7 @@ function updateDailyProgress() {
   if (hanziCountEl)
     hanziCountEl.textContent = `${HANZI_KEYS.length} Set tersedia`;
   updateHanziDashboard();
+  renderObChecklist();
 }
 
 /* ── Load Dashboard Counts from DB ── */
@@ -806,4 +816,106 @@ function filterHSK(type, level, pillEl) {
     card.style.display =
       level === "all" || card.dataset.hsk === level ? "" : "none";
   });
+}
+/* ============================================================
+   ONBOARDING CHECKLIST BANNER
+   LS key: "hsk_ob_checklist" — object { fc: bool, quiz: bool }
+   Tampil di dashboard selama belum semua item selesai.
+   ============================================================ */
+
+const LS_OB_CHECK = "hsk_ob_checklist";
+
+function _getObCheck() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_OB_CHECK) || "{}");
+  } catch {
+    return {};
+  }
+}
+function _setObCheck(key) {
+  const c = _getObCheck();
+  c[key] = true;
+  localStorage.setItem(LS_OB_CHECK, JSON.stringify(c));
+}
+
+/* Panggil ini setiap kali dashboard tampil */
+function renderObChecklist() {
+  const container = document.getElementById("ob-checklist-banner");
+  if (!container) return;
+
+  // Onboarding belum pernah selesai → jangan tampil checklist
+  if (!localStorage.getItem("hsk_onboarding_done")) {
+    container.style.display = "none";
+    return;
+  }
+
+  const c = _getObCheck();
+  // Tandai onboarding sebagai done otomatis (sudah pasti selesai kalau sampai sini)
+  c.ob = true;
+
+  // Cek flashcard: pernah buka layer flashcard (ditandai saat startFC)
+  const fcDone = !!c.fc;
+  // Cek quiz: ada entry di quizScores
+  const quizDone = Object.keys(quizScores).length > 0 || !!c.quiz;
+
+  // Kalau sudah keduanya selesai, sembunyikan banner permanen
+  if (fcDone && quizDone) {
+    container.style.display = "none";
+    localStorage.setItem(
+      LS_OB_CHECK,
+      JSON.stringify({ ob: true, fc: true, quiz: true }),
+    );
+    return;
+  }
+
+  const items = [
+    { key: "ob", done: true, label: "Selesaikan onboarding" },
+    { key: "fc", done: fcDone, label: "Coba 1 sesi Flashcard" },
+    { key: "quiz", done: quizDone, label: "Jawab 1 Quiz" },
+  ];
+
+  const doneCount = items.filter((i) => i.done).length;
+  const pct = Math.round((doneCount / items.length) * 100);
+
+  container.style.display = "";
+  container.innerHTML = `
+    <div class="ob-check-inner">
+      <div class="ob-check-header">
+        <span class="ob-check-title">Mulai perjalananmu</span>
+        <span class="ob-check-pct">${doneCount} / ${items.length}</span>
+      </div>
+      <div class="ob-check-items">
+        ${items
+          .map(
+            (item) => `
+          <div class="ob-check-item ${item.done ? "done" : ""}">
+            <div class="ob-check-dot">
+              ${
+                item.done
+                  ? `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2.5 2.5L8 3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>`
+                  : `<div class="ob-check-dot-inner"></div>`
+              }
+            </div>
+            <span>${item.label}</span>
+          </div>`,
+          )
+          .join("")}
+      </div>
+      <div class="ob-check-bar-wrap">
+        <div class="ob-check-bar-fill" style="width:${pct}%"></div>
+      </div>
+    </div>`;
+  container.style.display = "";
+}
+
+/* Tandai flashcard sudah dibuka (dipanggil dari startFC) */
+function markObFC() {
+  _setObCheck("fc");
+  renderObChecklist();
+}
+
+/* Tandai quiz sudah selesai (dipanggil dari submitQuiz) */
+function markObQuiz() {
+  _setObCheck("quiz");
+  renderObChecklist();
 }

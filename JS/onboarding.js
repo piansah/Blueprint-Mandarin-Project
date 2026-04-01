@@ -71,7 +71,40 @@ function _finishOnboarding() {
   setTimeout(() => {
     el.style.display = "none";
     el.classList.remove("hiding");
+    _showFirstActionPopup();
   }, 420);
+}
+
+/* ── Pop-up "Mulai dari mana?" setelah onboarding ── */
+function _showFirstActionPopup() {
+  // Hanya tampil sekali — kalau sudah pernah buka flashcard/quiz, skip
+  if (localStorage.getItem("hsk_first_action_shown")) return;
+  localStorage.setItem("hsk_first_action_shown", "1");
+
+  const overlay = document.createElement("div");
+  overlay.id = "first-action-overlay";
+  overlay.innerHTML = `
+    <div class="fa-modal">
+      <div class="fa-icon">汉</div>
+      <div class="fa-title">Mulai dari mana?</div>
+      <div class="fa-sub">Rekomendasi: mulai dengan Flashcard untuk hafal kosakata dasar dulu</div>
+      <button class="fa-btn-primary" onclick="_closeFirstAction(); openKosvok();">
+        🃏 Mulai Flashcard HSK 1
+      </button>
+      <button class="fa-btn-skip" onclick="_closeFirstAction();">Lihat dashboard dulu</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => overlay.classList.add("active")),
+  );
+}
+
+function _closeFirstAction() {
+  const el = document.getElementById("first-action-overlay");
+  if (!el) return;
+  el.classList.remove("active");
+  el.classList.add("hiding");
+  setTimeout(() => el.remove(), 320);
 }
 
 /* ── Navigation ── */
@@ -120,7 +153,10 @@ function _obGoTo(n) {
 let _obFcTimer = null;
 
 function _obStopFlashcard() {
-  if (_obFcTimer) { clearTimeout(_obFcTimer); _obFcTimer = null; }
+  if (_obFcTimer) {
+    clearTimeout(_obFcTimer);
+    _obFcTimer = null;
+  }
 }
 
 function _obStartFlashcard() {
@@ -134,7 +170,10 @@ function _obStartFlashcard() {
   // Reset: sembunyikan semua kartu di luar layar bawah
   const reset = (el, delay, finalStyle) => {
     el.style.transition = "none";
-    el.style.transform = finalStyle.replace(/rotate\(([^)]+)\)/, "rotate($1) translateY(120px)");
+    el.style.transform = finalStyle.replace(
+      /rotate\(([^)]+)\)/,
+      "rotate($1) translateY(120px)",
+    );
     el.style.opacity = "0";
     _obFcTimer = setTimeout(() => {
       el.style.transition = `transform 0.55s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms, opacity 0.4s ease ${delay}ms`;
@@ -143,22 +182,27 @@ function _obStartFlashcard() {
     }, 80);
   };
 
-  if (sw) { sw.style.opacity = "0"; }
+  if (sw) {
+    sw.style.opacity = "0";
+  }
 
-  reset(c3, 0,  "rotate(-8deg) translateY(0)");
+  reset(c3, 0, "rotate(-8deg) translateY(0)");
   reset(c2, 150, "rotate(-4deg) translateY(0)");
   reset(c1, 300, "rotate(0deg) translateY(0)");
 
   // swipe arrows muncul terakhir
   _obFcTimer = setTimeout(() => {
-    if (sw) { sw.style.transition = "opacity 0.4s ease"; sw.style.opacity = "1"; }
+    if (sw) {
+      sw.style.transition = "opacity 0.4s ease";
+      sw.style.opacity = "1";
+    }
   }, 800);
 }
 /* ── Slide 2: Quiz — opsi masuk satu-satu → A highlight ── */
 let _obQuizTimers = [];
 
 function _obStopQuiz() {
-  _obQuizTimers.forEach(t => clearTimeout(t));
+  _obQuizTimers.forEach((t) => clearTimeout(t));
   _obQuizTimers = [];
 }
 
@@ -173,7 +217,7 @@ function _obStartQuiz() {
   if (!opts[0]) return;
 
   // reset semua: tersembunyi, hilangkan state correct
-  opts.forEach(el => {
+  opts.forEach((el) => {
     if (!el) return;
     el.style.transition = "none";
     el.style.opacity = "0";
@@ -184,12 +228,15 @@ function _obStartQuiz() {
   // Tahap 1: opsi masuk satu per satu
   opts.forEach((el, i) => {
     if (!el) return;
-    const t = setTimeout(() => {
-      if (_obCur !== 2) return;
-      el.style.transition = `opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.3,0.64,1)`;
-      el.style.opacity = "1";
-      el.style.transform = "translateY(0)";
-    }, 300 + i * 140);
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 2) return;
+        el.style.transition = `opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.3,0.64,1)`;
+        el.style.opacity = "1";
+        el.style.transform = "translateY(0)";
+      },
+      300 + i * 140,
+    );
     _obQuizTimers.push(t);
   });
 
@@ -208,7 +255,7 @@ function _obStartQuiz() {
 let _obGramTimers = [];
 
 function _obStopGrammar() {
-  _obGramTimers.forEach(t => clearTimeout(t));
+  _obGramTimers.forEach((t) => clearTimeout(t));
   _obGramTimers = [];
 }
 
@@ -217,17 +264,18 @@ function _obStartGrammar() {
 
   // Reset drop zone
   const dropZone = document.getElementById("ob-gram-drop");
-  const bankEl   = document.getElementById("ob-gram-bank");
-  const fb       = document.getElementById("ob-gram-fb");
+  const bankEl = document.getElementById("ob-gram-bank");
+  const fb = document.getElementById("ob-gram-fb");
   if (!dropZone || !bankEl) return;
 
   // Reset state
-  dropZone.innerHTML = '<span class="ob-gram-placeholder">susun di sini...</span>';
+  dropZone.innerHTML =
+    '<span class="ob-gram-placeholder">susun di sini...</span>';
   fb.style.opacity = "0";
   fb.textContent = "";
 
   const chips = bankEl.querySelectorAll(".ob-gram-chip");
-  chips.forEach(c => {
+  chips.forEach((c) => {
     c.style.transition = "none";
     c.style.opacity = "0";
     c.style.transform = "translateY(10px)";
@@ -239,40 +287,48 @@ function _obStartGrammar() {
 
   // Chip bank muncul satu per satu
   chips.forEach((c, i) => {
-    const t = setTimeout(() => {
-      if (_obCur !== 3) return;
-      c.style.transition = "opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.3,0.64,1)";
-      c.style.opacity = "1";
-      c.style.transform = "translateY(0)";
-    }, 300 + i * 130);
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 3) return;
+        c.style.transition =
+          "opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.3,0.64,1)";
+        c.style.opacity = "1";
+        c.style.transform = "translateY(0)";
+      },
+      300 + i * 130,
+    );
     _obGramTimers.push(t);
   });
 
   // Chip dipindah ke drop zone satu per satu
   const startDrop = 300 + chips.length * 130 + 300;
   order.forEach((id, i) => {
-    const t = setTimeout(() => {
-      if (_obCur !== 3) return;
-      const chip = document.getElementById(id);
-      if (!chip) return;
-      chip.classList.add("ob-gram-used");
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 3) return;
+        const chip = document.getElementById(id);
+        if (!chip) return;
+        chip.classList.add("ob-gram-used");
 
-      // Tambah chip clone ke drop zone
-      const clone = document.createElement("div");
-      clone.className = "ob-gram-chip ob-gram-dropped";
-      clone.innerHTML = chip.innerHTML;
-      clone.style.opacity = "0";
-      clone.style.transform = "scale(0.8) translateY(6px)";
-      // Hapus placeholder
-      const ph = dropZone.querySelector(".ob-gram-placeholder");
-      if (ph) ph.remove();
-      dropZone.appendChild(clone);
-      requestAnimationFrame(() => {
-        clone.style.transition = "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1)";
-        clone.style.opacity = "1";
-        clone.style.transform = "scale(1) translateY(0)";
-      });
-    }, startDrop + i * 500);
+        // Tambah chip clone ke drop zone
+        const clone = document.createElement("div");
+        clone.className = "ob-gram-chip ob-gram-dropped";
+        clone.innerHTML = chip.innerHTML;
+        clone.style.opacity = "0";
+        clone.style.transform = "scale(0.8) translateY(6px)";
+        // Hapus placeholder
+        const ph = dropZone.querySelector(".ob-gram-placeholder");
+        if (ph) ph.remove();
+        dropZone.appendChild(clone);
+        requestAnimationFrame(() => {
+          clone.style.transition =
+            "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1)";
+          clone.style.opacity = "1";
+          clone.style.transform = "scale(1) translateY(0)";
+        });
+      },
+      startDrop + i * 500,
+    );
     _obGramTimers.push(t);
   });
 
@@ -297,8 +353,14 @@ function _obStartKalFC() {
   // reset: semua tersembunyi
   card.classList.remove("revealed", "revealed-py");
   if (prog) prog.style.width = "0%";
-  if (pyEl) { pyEl.style.opacity = "0"; pyEl.style.transform = "translateY(4px)"; }
-  if (idEl) { idEl.style.opacity = "0"; idEl.style.transform = "translateY(4px)"; }
+  if (pyEl) {
+    pyEl.style.opacity = "0";
+    pyEl.style.transform = "translateY(4px)";
+  }
+  if (idEl) {
+    idEl.style.opacity = "0";
+    idEl.style.transform = "translateY(4px)";
+  }
 
   // Tahap 1: pinyin muncul setelah 1s
   setTimeout(() => {
@@ -313,7 +375,8 @@ function _obStartKalFC() {
     setTimeout(() => {
       if (_obCur !== 4) return;
       if (idEl) {
-        idEl.style.transition = "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
+        idEl.style.transition =
+          "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
         idEl.style.opacity = "1";
         idEl.style.transform = "translateY(0)";
       }
@@ -390,7 +453,7 @@ function _obStartPath() {
 
   const totalLen = 750;
   const duration = 2200; // ms untuk draw garis
-  const dotAt = [0, 0.25, 0.50, 0.75, 1.0];
+  const dotAt = [0, 0.25, 0.5, 0.75, 1.0];
   const triggered = [false, false, false, false, false];
   let start = null;
 

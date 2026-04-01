@@ -740,3 +740,202 @@ body.ob-open {
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   }
 }
+
+/* ============================================================
+   FIRST ACTION POP-UP (muncul setelah onboarding selesai)
+   ============================================================ */
+
+#first-action-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+#first-action-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+#first-action-overlay.hiding {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fa-modal {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  padding: 32px 28px 24px;
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform: translateY(16px);
+  transition: transform 0.3s ease;
+}
+#first-action-overlay.active .fa-modal {
+  transform: translateY(0);
+}
+
+.fa-icon {
+  font-family: var(--font-hanzi);
+  font-size: 48px;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 14px;
+}
+.fa-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.fa-sub {
+  font-size: 13px;
+  color: var(--dim2);
+  line-height: 1.7;
+  margin-bottom: 24px;
+  max-width: 280px;
+}
+.fa-btn-primary {
+  width: 100%;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  padding: 13px 20px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: opacity 0.2s;
+  margin-bottom: 8px;
+}
+.fa-btn-primary:hover {
+  opacity: 0.85;
+}
+.fa-btn-skip {
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 6px 12px;
+  font-family: var(--font-ui);
+  transition: color 0.15s;
+}
+.fa-btn-skip:hover {
+  color: var(--dim2);
+}
+
+/* ============================================================
+   ONBOARDING CHECKLIST BANNER (di dashboard)
+   ============================================================ */
+
+#ob-checklist-banner {
+  margin: 14px 32px 0;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  #ob-checklist-banner {
+    margin: 12px 16px 0;
+  }
+}
+
+.ob-check-inner {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+
+.ob-check-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ob-check-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ob-check-pct {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.ob-check-items {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.ob-check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--dim2);
+}
+.ob-check-item.done {
+  color: var(--dim);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.ob-check-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bdr);
+  background: var(--sur2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--dim);
+  transition: all 0.2s;
+}
+.ob-check-item.done .ob-check-dot {
+  background: rgba(74, 222, 128, 0.12);
+  border-color: #4ade80;
+  color: #4ade80;
+}
+.ob-check-item:not(.done) .ob-check-dot {
+  border-color: rgba(232, 201, 109, 0.4);
+}
+
+.ob-check-dot-inner {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(232, 201, 109, 0.5);
+}
+
+.ob-check-bar-wrap {
+  height: 3px;
+  background: var(--bdr);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.ob-check-bar-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
