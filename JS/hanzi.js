@@ -371,7 +371,7 @@ async function renderHanziList() {
   }
 
   grid.innerHTML = _hanziSetsCache
-    .map((s, i) => {
+    .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "100 Kalimat Kumulatif";
@@ -379,10 +379,9 @@ async function renderHanziList() {
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
       const doneTag = isDone && !isLocked ? `<span class="item-done-tag">✓ Selesai</span>` : "";
-      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
 
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startHanzi('${s.key}')`}">
-  <div class="item-card-top"><span class="day-badge">${badge}</span>${isLocked ? lockIcon : doneTag}</div>
+  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
