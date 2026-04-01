@@ -15,7 +15,7 @@ let fcFlipState    = 0;
 /**
  * Hitung interval SRS berikutnya pakai algoritma SM-2.
  * @param {object} p  - progress saat ini { srs_level, interval_days, ease_factor }
- * @param {number} q  - kualitas jawaban: 0=Lupa, 3=Sulit, 5=Hafal
+ * @param {number} q  - kualitas jawaban: 0=Lupa, 5=Hafal
  * @returns {object}  - { srs_level, interval_days, ease_factor, next_review }
  */
 function srsCalc(p, q) {
@@ -48,13 +48,12 @@ function srsCalc(p, q) {
 /**
  * Simpan hasil review satu kartu ke Supabase.
  * @param {number} cardId  - id dari flashcard_cards
- * @param {number} quality - 0=Lupa, 3=Sulit, 5=Hafal
+ * @param {number} quality - 0=Lupa, 5=Hafal
  */
 async function srsSaveReview(cardId, quality) {
   const user = supa.auth.getUser ? (await supa.auth.getUser()).data?.user : null;
-  if (!user) return; // Tidak login → skip
+  if (!user) return;
 
-  // Ambil progress sebelumnya (kalau ada)
   const { data: existing } = await supa
     .from("user_card_progress")
     .select("*")
@@ -96,79 +95,6 @@ async function srsFetchProgress(cardIds) {
   return map;
 }
 
-/* ── Tampilkan tombol SRS setelah kartu di-flip ke sisi arti ── */
-function showSRSButtons() {
-  const existing = document.getElementById("fc-srs-btns");
-  if (existing) { existing.style.display = "flex"; return; }
-
-  const wrap = document.createElement("div");
-  wrap.id = "fc-srs-btns";
-  wrap.style.cssText = [
-    "display:flex",
-    "gap:10px",
-    "justify-content:center",
-    "padding:0 20px 8px",
-    "flex-shrink:0",
-    "animation:fcSwipeIn .25s ease",
-  ].join(";");
-
-  const btns = [
-    { label: "🔁 Lupa",  q: 0, color: "#f87171", bg: "rgba(248,113,113,0.12)", border: "rgba(248,113,113,0.35)" },
-    { label: "😅 Sulit", q: 3, color: "#fb923c", bg: "rgba(251,146,60,0.12)",  border: "rgba(251,146,60,0.35)" },
-    { label: "✅ Hafal", q: 5, color: "#4ade80", bg: "rgba(74,222,128,0.12)",  border: "rgba(74,222,128,0.35)" },
-  ];
-
-  btns.forEach(({ label, q, color, bg, border }) => {
-    const btn = document.createElement("button");
-    btn.textContent = label;
-    btn.style.cssText = [
-      "flex:1",
-      "max-width:110px",
-      "padding:10px 6px",
-      "border-radius:12px",
-      `border:1px solid ${border}`,
-      `background:${bg}`,
-      `color:${color}`,
-      "font-size:12px",
-      "font-weight:700",
-      "cursor:pointer",
-      "font-family:var(--font-ui)",
-      "transition:all .15s",
-      "-webkit-tap-highlight-color:transparent",
-    ].join(";");
-    btn.addEventListener("click", () => srsRate(q));
-    wrap.appendChild(btn);
-  });
-
-  // Sisipkan setelah fc-card-wrap
-  const cardWrap = document.getElementById("fc-card-wrap");
-  cardWrap.parentNode.insertBefore(wrap, cardWrap.nextSibling);
-}
-
-function hideSRSButtons() {
-  const el = document.getElementById("fc-srs-btns");
-  if (el) el.style.display = "none";
-}
-
-/**
- * Dipanggil saat user tekan tombol Lupa/Sulit/Hafal.
- * Simpan ke DB lalu maju ke kartu berikutnya.
- */
-async function srsRate(quality) {
-  const card = fcCards[fcIdx];
-  if (!card) return;
-
-  hideSRSButtons();
-
-  // Simpan async (tidak await supaya UI tetap responsif)
-  srsSaveReview(card._id, quality).catch(console.error);
-
-  // Update label SRS di kartu ini (in-memory)
-  card._srsQuality = quality;
-
-  fcNav(1);
-}
-
 /* ══════════════════════════════════════════════════════════════
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
@@ -179,7 +105,6 @@ async function startFC(key, setId) {
 
   // Reset state sebelum await
   fcCards = []; fcIdx = 0; fcFlipState = 0;
-  hideSRSButtons();
 
   closeLayer("layer-fc", true);
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
@@ -241,31 +166,27 @@ async function startFC(key, setId) {
   const srsMap    = await srsFetchProgress(cardIds);
   const todayStr  = new Date().toISOString().split("T")[0];
 
-  // Pisah: kartu yang due hari ini vs belum due
   const allCards = data.map((c) => ({
     hz: c.hanzi, py: c.pinyin, id: c.arti,
     _personal: !!c.added_by, _id: c.id,
     _srs: srsMap.get(c.id) || null,
+    _srsQuality: null,
   }));
 
   const dueCards  = allCards.filter((c) => !c._srs || c._srs.next_review <= todayStr);
-  const newCards  = allCards.filter((c) => !c._srs); // belum pernah direview
   const doneCards = allCards.filter((c) =>  c._srs && c._srs.next_review > todayStr);
 
-  // Prioritas: due dulu (di-shuffle), baru kartu baru (jika due kosong)
-  // Kalau semua sudah selesai untuk hari ini → tampilkan semua (review mode)
+  // Prioritas: due dulu (di-shuffle), kalau semua sudah selesai → review ulang semua
   let queue;
   if (dueCards.length > 0) {
     queue = shuffle(dueCards);
   } else {
-    // Semua sudah review hari ini → mode review ulang semua
     queue = shuffle(allCards);
   }
 
   fcCards = queue;
   fcIdx   = 0; fcFlipState = 0;
 
-  // Label subtitle
   const personalCount = data.filter((c) => c.added_by).length;
   const defaultCount  = data.length - personalCount;
   const dueLabel      = dueCards.length < allCards.length
@@ -290,7 +211,6 @@ function renderFCCard() {
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   const card = fcCards[fcIdx];
   fcFlipState = 0;
-  hideSRSButtons();
 
   const el = document.getElementById("fc-card");
   el.style.transition = "none";
@@ -305,7 +225,6 @@ function renderFCCard() {
   document.getElementById("fc-pinyin2").innerHTML  = colorPy(card.py);
   document.getElementById("fc-arti").textContent   = card.id;
 
-  // SRS badge kecil di sudut kartu (level)
   _renderSRSBadge(card);
 
   const ovR = document.getElementById("fc-ov-right");
@@ -330,7 +249,10 @@ function renderFCCard() {
     doneWrap.style.justifyContent = "";
   }
 
-  document.getElementById("fc-cur").textContent  = fcIdx + 1;
+  // Update counter — tampilkan kartu yang sudah di-rate dari total unik
+  const ratedCount  = fcCards.filter((c, i) => i < fcIdx && c._srsQuality !== null).length;
+  const uniqueTotal = _fcUniqueTotal || fcCards.length;
+  document.getElementById("fc-cur").textContent  = Math.min(fcIdx + 1, uniqueTotal);
   document.getElementById("fc-prog").style.width = (fcIdx / fcCards.length) * 100 + "%";
 }
 
@@ -378,14 +300,14 @@ function _renderSRSBadge(card) {
   }
 }
 
-/* ── Flip Card ── */
+/* ── Flip Card — Tap 1x = pinyin, Tap 2x = arti, no Tap 3x ── */
 function flipFC() {
   const el = document.getElementById("fc-card");
   const b1 = el.querySelector(".fc-back1");
   const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
-    // Flip pertama → tampilkan pinyin
+    // Tap 1x → tampilkan pinyin
     b1.style.display = ""; b2.style.display = "none";
     el.classList.add("flipped-once");
     fcFlipState = 1;
@@ -400,42 +322,57 @@ function flipFC() {
     }
 
   } else if (fcFlipState === 1) {
-    // Flip kedua → tampilkan arti + tombol SRS
+    // Tap 2x → tampilkan arti (wajib swipe untuk lanjut)
     fcFlipState = -1;
     b1.style.display = "none"; b2.style.display = "";
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
-    const flipTimeout = setTimeout(() => {
-      if (fcFlipState === -1) { fcFlipState = 2; showSRSButtons(); }
-    }, 600);
-    el.addEventListener("transitionend", () => {
-      clearTimeout(flipTimeout);
-      if (fcFlipState === -1) { fcFlipState = 2; showSRSButtons(); }
-    }, { once: true });
+    const done = () => { if (fcFlipState === -1) fcFlipState = 2; };
+    const flipTimeout = setTimeout(done, 600);
+    el.addEventListener("transitionend", () => { clearTimeout(flipTimeout); done(); }, { once: true });
+
+    // Update hint jadi swipe hint
+    const hint = document.getElementById("fc-swipe-hint");
+    if (hint) hint.textContent = "← lupa  ·  hafal →";
 
   } else if (fcFlipState === -1) {
     return; // Sedang animasi, abaikan
 
   } else {
-    // Sudah di sisi arti dan tidak ada tombol SRS (fallback)
-    fcNav(1);
+    // fcFlipState === 2: sudah di sisi arti — tap tidak melakukan apa-apa, harus swipe
+    return;
   }
 }
 
 /* ══════════════════════════════════════════════════════════════
    NAVIGATE & DONE
+   Opsi A: Lupa = recycle kartu ke belakang antrian
 ══════════════════════════════════════════════════════════════ */
-function fcNav(dir) {
-  hideSRSButtons();
-  fcIdx += dir;
-  if (fcIdx < 0) fcIdx = 0;
+
+// Simpan jumlah kartu unik (sebelum ada recycle) untuk progress bar
+let _fcUniqueTotal = 0;
+
+function fcNavHafal() {
+  // Maju, kartu tidak muncul lagi di sesi ini
+  fcIdx += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
 
+function fcNavLupa() {
+  // Kartu saat ini dibuang ke belakang antrian (recycle)
+  const card = fcCards.splice(fcIdx, 1)[0];
+  fcCards.push(card);
+  // fcIdx tetap sama (kartu berikutnya sudah geser ke posisi fcIdx)
+  if (fcIdx >= fcCards.length) { showFCDone(); return; }
+  renderFCCard();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DONE SCREEN
+══════════════════════════════════════════════════════════════ */
 function showFCDone() {
-  hideSRSButtons();
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -453,45 +390,86 @@ function showFCDone() {
   doneWrap.style.justifyContent = "center";
 
   document.getElementById("fc-prog").style.width = "100%";
-  document.getElementById("fc-cur").textContent  = fcCards.length;
+  document.getElementById("fc-cur").textContent  = _fcUniqueTotal || fcCards.length;
 
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) hint.style.display = "none";
 
-  // Statistik sesi
   _renderDoneStats();
 }
 
 function _renderDoneStats() {
   const hafal  = fcCards.filter((c) => c._srsQuality === 5).length;
-  const sulit  = fcCards.filter((c) => c._srsQuality === 3).length;
   const lupa   = fcCards.filter((c) => c._srsQuality === 0).length;
-  const total  = fcCards.length;
+  const total  = (_fcUniqueTotal || fcCards.length);
+  const pct    = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
   let statsEl = document.getElementById("fc-done-stats");
   if (!statsEl) {
     statsEl = document.createElement("div");
     statsEl.id = "fc-done-stats";
-    statsEl.style.cssText = "margin-top:12px;display:flex;gap:12px;justify-content:center;";
     const doneWrap = document.getElementById("fc-done-wrap");
-    // Sisipkan setelah .fc-done-sub
     const sub = doneWrap.querySelector(".fc-done-sub");
     if (sub) sub.insertAdjacentElement("afterend", statsEl);
     else doneWrap.appendChild(statsEl);
   }
 
-  const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
+  // Card wrapper — gaya seperti gambar 3
+  statsEl.style.cssText = [
+    "margin-top:20px",
+    "background:var(--sur)",
+    "border:1px solid var(--bdr)",
+    "border-radius:16px",
+    "padding:20px 24px",
+    "width:100%",
+    "max-width:320px",
+    "box-sizing:border-box",
+  ].join(";");
 
-  statsEl.innerHTML = [
-    _statChip("✅", hafal, "#4ade80", "rgba(74,222,128,0.12)"),
-    _statChip("😅", sulit, "#fb923c", "rgba(251,146,60,0.12)"),
-    _statChip("🔁", lupa,  "#f87171", "rgba(248,113,113,0.12)"),
-    `<div style="font-size:11px;color:var(--dim2);align-self:center;margin-left:4px;">${pct}% hafal</div>`,
-  ].join("");
+  statsEl.innerHTML = `
+    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:14px;">
+      ${_statChip("✅", hafal, "#4ade80", "rgba(74,222,128,0.12)", "rgba(74,222,128,0.25)", "Hafal")}
+      ${_statChip("🔁", lupa,  "#f87171", "rgba(248,113,113,0.12)", "rgba(248,113,113,0.25)", "Lupa")}
+      <div style="
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        padding:8px 14px;border-radius:12px;
+        background:rgba(232,201,109,0.08);border:1px solid rgba(232,201,109,0.2);
+        color:var(--gold);font-size:18px;font-weight:700;min-width:52px;
+      ">
+        ${pct}%
+        <span style="font-size:10px;font-weight:500;opacity:0.7;margin-top:2px;">hafal</span>
+      </div>
+    </div>
+    <div style="height:1px;background:var(--bdr);margin:0 -4px 14px;"></div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button onclick="restartFC()" style="
+        flex:1;padding:10px 0;border-radius:10px;
+        border:1px solid var(--bdr);background:var(--sur2);
+        color:var(--txt);font-size:13px;font-weight:600;
+        cursor:pointer;font-family:var(--font-ui);
+        display:flex;align-items:center;justify-content:center;gap:6px;
+      ">🔀 Ulangi</button>
+      <button onclick="closeFC()" style="
+        flex:1;padding:10px 0;border-radius:10px;
+        border:1px solid var(--bdr);background:var(--sur2);
+        color:var(--txt);font-size:13px;font-weight:600;
+        cursor:pointer;font-family:var(--font-ui);
+        display:flex;align-items:center;justify-content:center;gap:6px;
+      ">← Kembali</button>
+    </div>
+  `;
 }
 
-function _statChip(icon, count, color, bg) {
-  return `<div style="display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;background:${bg};color:${color};font-size:12px;font-weight:700;">${icon} ${count}</div>`;
+function _statChip(icon, count, color, bg, border, label) {
+  return `<div style="
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:8px 14px;border-radius:12px;
+    background:${bg};border:1px solid ${border};
+    color:${color};font-size:18px;font-weight:700;min-width:52px;gap:2px;
+  ">
+    ${count}
+    <span style="font-size:10px;font-weight:500;opacity:0.75;margin-top:2px;">${label}</span>
+  </div>`;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -499,13 +477,11 @@ function _statChip(icon, count, color, bg) {
 ══════════════════════════════════════════════════════════════ */
 function restartFC() {
   speechSynthesis.cancel();
-  hideSRSButtons();
   startFC(currentFCKey, currentFCSetId);
 }
 
 function closeFC() {
   speechSynthesis.cancel();
-  hideSRSButtons();
   if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`) backToLayer("layer-kos-deck");
   else                                                              backToLayer("layer-fc");
 }
@@ -532,35 +508,30 @@ async function renderFCGrid() {
     return;
   }
 
-  // Ambil jumlah kartu yang due hari ini per set (kalau user sudah login)
   const todayStr = new Date().toISOString().split("T")[0];
   const user     = supa.auth.getUser ? (await supa.auth.getUser()).data?.user : null;
-  let dueMap     = new Map(); // setId → dueCount
+  let dueMap     = new Map();
 
   if (user) {
-    // Ambil semua progress sekaligus
     const { data: allProgress } = await supa
       .from("user_card_progress")
       .select("card_id, next_review")
       .eq("user_id", user.id);
 
-    // Ambil mapping card_id → set_id
     const { data: allCards } = await supa
       .from("flashcard_cards")
       .select("id, set_id");
 
     if (allProgress && allCards) {
-      const cardToSet = new Map(allCards.map((c) => [c.id, c.set_id]));
+      const cardToSet  = new Map(allCards.map((c) => [c.id, c.set_id]));
       const reviewedIds = new Set(allProgress.map((p) => p.card_id));
 
-      // Hitung kartu baru (belum pernah direview) per set
       allCards.forEach((c) => {
         if (!reviewedIds.has(c.id)) {
           dueMap.set(c.set_id, (dueMap.get(c.set_id) || 0) + 1);
         }
       });
 
-      // Tambah kartu yang due hari ini (sudah pernah review tapi jadwal sudah tiba)
       allProgress.forEach((p) => {
         if (p.next_review <= todayStr) {
           const sid = cardToSet.get(p.card_id);
@@ -591,6 +562,7 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
 
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE (Touch + Mouse + Keyboard)
+   Kanan = Hafal, Kiri = Lupa (recycle ke belakang antrian)
 ══════════════════════════════════════════════════════════════ */
 (function () {
   let sx=0, sy=0, sTime=0, dragging=false, curX=0;
@@ -615,7 +587,6 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
   }
 
   function dismissCard(dir) {
-    // Swipe tanpa rating SRS → otomatis "Sulit" (q=3) supaya tetap tercatat
     if (_animating) return; _animating = true;
     const el = getCard(); if (!el) { _animating = false; return; }
 
@@ -624,6 +595,8 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
     const card    = fcCards[fcIdx];
     if (card) {
       card._srsQuality = quality;
+      // Hanya simpan ke DB jika Hafal (atau Lupa tapi belum pernah muncul lagi)
+      // Untuk Lupa, simpan SRS reset sekarang
       srsSaveReview(card._id, quality).catch(console.error);
     }
 
@@ -634,8 +607,17 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
       el.style.animation = "";
       resetCardPos();
       _animating = false;
-      hideSRSButtons();
-      fcNav(dir);
+
+      // Reset hint teks untuk kartu berikutnya
+      const hint = document.getElementById("fc-swipe-hint");
+      if (hint) hint.textContent = "← geser · ketuk kartu untuk flip · geser →";
+
+      // Opsi A: kanan = maju, kiri = recycle
+      if (dir > 0) {
+        fcNavHafal();
+      } else {
+        fcNavLupa();
+      }
     }, { once: true });
   }
 
@@ -704,16 +686,12 @@ function openKosvok() { openLayer("layer-fc"); renderFCGrid(); }
   document.addEventListener("mousemove", (e) => { if (!dragging || !isFC()) return; handleMove(e.clientX, e.clientY); });
   document.addEventListener("mouseup",   (e) => { if (!dragging || !isFC() || e.button !== 0) return; if (Date.now() - _lastTouchEnd < 500) return; handleEnd(e.clientX, e.clientY); });
 
-  // Keyboard
+  // Keyboard: → = Hafal, ← = Lupa, Space/Enter = flip
   document.addEventListener("keydown", (e) => {
     if (!isFC()) return;
-    if      (e.key === "ArrowRight")              { e.preventDefault(); dismissCard(1);  }
-    else if (e.key === "ArrowLeft")               { e.preventDefault(); dismissCard(-1); }
-    else if (e.key === " " || e.key === "Enter")  { e.preventDefault(); flipFC();        }
-    // Shortcut SRS: 1=Lupa, 2=Sulit, 3=Hafal (hanya saat tombol SRS tampil)
-    else if (e.key === "1") { const b = document.getElementById("fc-srs-btns"); if (b && b.style.display !== "none") srsRate(0); }
-    else if (e.key === "2") { const b = document.getElementById("fc-srs-btns"); if (b && b.style.display !== "none") srsRate(3); }
-    else if (e.key === "3") { const b = document.getElementById("fc-srs-btns"); if (b && b.style.display !== "none") srsRate(5); }
+    if      (e.key === "ArrowRight")             { e.preventDefault(); dismissCard(1);  }
+    else if (e.key === "ArrowLeft")              { e.preventDefault(); dismissCard(-1); }
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); flipFC();        }
   });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attachListeners);
