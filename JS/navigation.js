@@ -149,6 +149,14 @@ function backToLayer(id) {
   document.body.style.overflow = "hidden";
   _navStack = [{ type: "layer", id }];
   _pushAppHistory();
+  // Trigger render sama seperti openLayer — penting saat kembali dari screen
+  // (misal: closeQuiz/closeKalimat setelah refresh, _*SetsCache bisa belum terisi)
+  if (id === "layer-quiz") renderQuizList();
+  if (id === "layer-kalimat") renderKalList();
+  if (id === "layer-hanzi") renderHanziList();
+  if (id === "layer-kos") renderKosDeckGrid();
+  if (id === "layer-grammar") renderGrammarList();
+  if (id === "layer-cerita") renderCeritaList();
 }
 
 /* ── Browser Back/Forward ── */
