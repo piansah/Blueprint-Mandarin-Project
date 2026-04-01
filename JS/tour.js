@@ -317,11 +317,6 @@ function endTour() {
   document.getElementById("tour-ring")?.classList.remove("visible");
   document.getElementById("tour-tooltip")?.classList.remove("visible");
   window.scrollTo({ top: 0, behavior: "smooth" });
-  // Re-render heatmap setelah tour overlay hilang — posisi label bulan
-  // bisa salah karena dirender saat container ter-overlap overlay tour
-  setTimeout(() => {
-    if (typeof renderHeatmap === "function") renderHeatmap();
-  }, 350);
 }
 
 /* ── Resize ── */

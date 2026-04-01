@@ -71,9 +71,17 @@ function _finishOnboarding() {
   setTimeout(() => {
     el.style.display = "none";
     el.classList.remove("hiding");
-    // Pastikan sudah di dash sebelum tour dimulai
+    // Pastikan sudah di dash sebelum heatmap & tour dimulai
     if (typeof showScreen === "function") showScreen("dash");
-    if (typeof checkTour === "function") checkTour();
+    // Re-render heatmap sekarang — container sudah visible, posisi label bulan benar
+    // Harus sebelum checkTour() supaya saat tour berjalan heatmap sudah benar
+    if (typeof renderHeatmap === "function") {
+      renderHeatmap().then(() => {
+        if (typeof checkTour === "function") checkTour();
+      });
+    } else {
+      if (typeof checkTour === "function") checkTour();
+    }
   }, 420);
 }
 
