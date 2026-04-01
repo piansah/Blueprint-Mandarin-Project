@@ -162,7 +162,7 @@ function _applyPosition(idx, target) {
 
   _updateHoleRing(rect, PAD);
 
-  // Konten tooltip
+  // Isi konten dulu sebelum mengukur tinggi tooltip
   const inner = document.getElementById("tour-tooltip-inner");
   if (inner) {
     inner.style.animation = "none";
@@ -185,7 +185,14 @@ function _applyPosition(idx, target) {
   btnNext.innerHTML = isLast ? "Mulai Belajar 🎉" : "Lanjut <span>→</span>";
   btnNext.classList.toggle("finish", isLast);
 
-  _updateTooltipPos(rect, PAD);
+  // Ukur tinggi tooltip secara aktual (bukan hardcoded)
+  const tooltip = document.getElementById("tour-tooltip");
+  tooltip.style.visibility = "hidden";
+  tooltip.classList.add("visible"); // harus visible agar offsetHeight akurat
+  const actualH = tooltip.offsetHeight;
+  tooltip.style.visibility = "";
+
+  _updateTooltipPos(rect, PAD, actualH);
 
   // Pasang scroll listener agar posisi update real-time
   _attachScrollListener(idx, target);
@@ -209,13 +216,15 @@ function _updateHoleRing(rect, PAD) {
   }
 }
 
-function _updateTooltipPos(rect, PAD) {
+function _updateTooltipPos(rect, PAD, TOOLTIP_H = 220) {
   const TOOLTIP_W = 280;
-  const TOOLTIP_H = 185;
   const MARGIN = 16;
   const GAP = 12;
-  const viewW = window.innerWidth;
-  const viewH = window.innerHeight;
+
+  // Gunakan visualViewport untuk mobile — sudah exclude virtual keyboard & safe area
+  const viewW = window.visualViewport?.width ?? window.innerWidth;
+  const viewH = window.visualViewport?.height ?? window.innerHeight;
+
   const spaceBelow = viewH - rect.bottom - PAD;
   const spaceAbove = rect.top - PAD;
 
@@ -227,7 +236,7 @@ function _updateTooltipPos(rect, PAD) {
     arrowDir = "bottom";
     tooltipTop = rect.top - PAD - GAP - TOOLTIP_H;
   } else {
-    // Tidak ada ruang cukup — overlay di bawah, clamp ke layar
+    // Tidak ada ruang cukup — tempatkan di bawah, clamp ke layar
     arrowDir = "top";
     tooltipTop = rect.bottom + PAD + GAP;
   }
@@ -259,8 +268,10 @@ function _attachScrollListener(idx, target) {
     _scrollRAF = requestAnimationFrame(() => {
       const PAD = 10;
       const rect = target.getBoundingClientRect();
+      const tooltip = document.getElementById("tour-tooltip");
+      const actualH = tooltip?.offsetHeight ?? 220;
       _updateHoleRing(rect, PAD);
-      _updateTooltipPos(rect, PAD);
+      _updateTooltipPos(rect, PAD, actualH);
     });
   };
   window.addEventListener("scroll", _scrollListener, { passive: true });
