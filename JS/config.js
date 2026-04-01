@@ -83,5 +83,6 @@ async function initKeys() {
 /* ── App Entry Point ── */
 async function initApp() {
   await initKeys();
+  checkOnboarding(); // tampilkan onboarding jika belum pernah (cek localStorage)
   await initAuth();
 }
