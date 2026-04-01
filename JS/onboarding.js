@@ -5,7 +5,7 @@
    ============================================================ */
 
 const LS_ONBOARDING = "hsk_onboarding_done";
-const OB_TOTAL = 6;
+const OB_TOTAL = 7;
 let _obCur = 0;
 let _obReadTimer = null;
 let _obReadStep = 0;
@@ -107,10 +107,12 @@ function _obGoTo(n) {
   if (n === 1) _obStartFlashcard();
   else _obStopFlashcard();
   if (n === 2) _obStartQuiz();
-  if (n === 3) _obStartKalFC();
-  if (n === 4) _obStartRead();
+  if (n === 3) _obStartGrammar();
+  else _obStopGrammar();
+  if (n === 4) _obStartKalFC();
+  if (n === 5) _obStartRead();
   else _obStopRead();
-  if (n === 5) _obStartPath();
+  if (n === 6) _obStartPath();
   else _obStopPath();
 }
 
@@ -202,6 +204,89 @@ function _obStartQuiz() {
   _obQuizTimers.push(t2);
 }
 
+/* ── Slide 3: Grammar — susun kalimat chip by chip ── */
+let _obGramTimers = [];
+
+function _obStopGrammar() {
+  _obGramTimers.forEach(t => clearTimeout(t));
+  _obGramTimers = [];
+}
+
+function _obStartGrammar() {
+  _obStopGrammar();
+
+  // Reset drop zone
+  const dropZone = document.getElementById("ob-gram-drop");
+  const bankEl   = document.getElementById("ob-gram-bank");
+  const fb       = document.getElementById("ob-gram-fb");
+  if (!dropZone || !bankEl) return;
+
+  // Reset state
+  dropZone.innerHTML = '<span class="ob-gram-placeholder">susun di sini...</span>';
+  fb.style.opacity = "0";
+  fb.textContent = "";
+
+  const chips = bankEl.querySelectorAll(".ob-gram-chip");
+  chips.forEach(c => {
+    c.style.transition = "none";
+    c.style.opacity = "0";
+    c.style.transform = "translateY(10px)";
+    c.classList.remove("ob-gram-used");
+  });
+
+  // Urutan chip yang "dipilih": 我 → 吃 → 饭
+  const order = ["ob-gc-wo", "ob-gc-chi", "ob-gc-fan"];
+
+  // Chip bank muncul satu per satu
+  chips.forEach((c, i) => {
+    const t = setTimeout(() => {
+      if (_obCur !== 3) return;
+      c.style.transition = "opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.3,0.64,1)";
+      c.style.opacity = "1";
+      c.style.transform = "translateY(0)";
+    }, 300 + i * 130);
+    _obGramTimers.push(t);
+  });
+
+  // Chip dipindah ke drop zone satu per satu
+  const startDrop = 300 + chips.length * 130 + 300;
+  order.forEach((id, i) => {
+    const t = setTimeout(() => {
+      if (_obCur !== 3) return;
+      const chip = document.getElementById(id);
+      if (!chip) return;
+      chip.classList.add("ob-gram-used");
+
+      // Tambah chip clone ke drop zone
+      const clone = document.createElement("div");
+      clone.className = "ob-gram-chip ob-gram-dropped";
+      clone.innerHTML = chip.innerHTML;
+      clone.style.opacity = "0";
+      clone.style.transform = "scale(0.8) translateY(6px)";
+      // Hapus placeholder
+      const ph = dropZone.querySelector(".ob-gram-placeholder");
+      if (ph) ph.remove();
+      dropZone.appendChild(clone);
+      requestAnimationFrame(() => {
+        clone.style.transition = "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1)";
+        clone.style.opacity = "1";
+        clone.style.transform = "scale(1) translateY(0)";
+      });
+    }, startDrop + i * 500);
+    _obGramTimers.push(t);
+  });
+
+  // Setelah semua chip masuk → tampil feedback benar
+  const fbDelay = startDrop + order.length * 500 + 200;
+  const t3 = setTimeout(() => {
+    if (_obCur !== 3) return;
+    fb.textContent = "✓ Benar! 我吃饭 = Saya makan nasi.";
+    fb.style.transition = "opacity 0.4s ease";
+    fb.style.opacity = "1";
+  }, fbDelay);
+  _obGramTimers.push(t3);
+}
+
 function _obStartKalFC() {
   const card = document.getElementById("ob-kalfc");
   const prog = document.getElementById("ob-reveal-fill");
@@ -217,7 +302,7 @@ function _obStartKalFC() {
 
   // Tahap 1: pinyin muncul setelah 1s
   setTimeout(() => {
-    if (_obCur !== 3) return;
+    if (_obCur !== 4) return;
     if (pyEl) {
       pyEl.style.transition = "opacity 0.45s ease, transform 0.45s ease";
       pyEl.style.opacity = "1";
@@ -226,7 +311,7 @@ function _obStartKalFC() {
     if (prog) prog.style.width = "50%";
     // Tahap 2: arti muncul setelah 1s lagi
     setTimeout(() => {
-      if (_obCur !== 3) return;
+      if (_obCur !== 4) return;
       if (idEl) {
         idEl.style.transition = "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
         idEl.style.opacity = "1";
@@ -257,7 +342,7 @@ function _obStartRead() {
   if (p3) p3.classList.add("dim");
 
   _obReadTimer = setInterval(() => {
-    if (_obCur !== 4) {
+    if (_obCur !== 5) {
       _obStopRead();
       return;
     }
@@ -290,7 +375,7 @@ function _obStopPath() {
   // reset
   const line = document.getElementById("ob-path-line");
   if (line) line.style.strokeDashoffset = "600";
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const dot = document.getElementById("ob-pd-" + i);
     if (dot) dot.classList.remove("show");
     const lbl = document.getElementById("ob-pl-" + i);
@@ -306,12 +391,12 @@ function _obStartPath() {
   const totalLen = 600;
   const duration = 2200; // ms untuk draw garis
   // Titik-titik muncul saat garis mencapai ~25%, 50%, 75%, 100%
-  const dotAt = [0, 0.28, 0.62, 0.95];
-  const triggered = [false, false, false, false];
+  const dotAt = [0, 0.22, 0.46, 0.70, 0.95];
+  const triggered = [false, false, false, false, false];
   let start = null;
 
   function step(ts) {
-    if (_obCur !== 5) return;
+    if (_obCur !== 6) return;
     if (!start) start = ts;
     const progress = Math.min((ts - start) / duration, 1);
     line.style.strokeDashoffset = String(totalLen * (1 - progress));
@@ -331,7 +416,7 @@ function _obStartPath() {
     } else {
       // Setelah selesai, loop ulang setelah jeda 1.5s
       _obPathTimer = setTimeout(() => {
-        if (_obCur === 5) _obStartPath();
+        if (_obCur === 6) _obStartPath();
       }, 1500);
     }
   }

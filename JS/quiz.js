@@ -473,19 +473,32 @@ function closeQuiz() {
 async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
-  if (!_quizSetsCache) {
+
+  // Kalau scores belum ada (baru refresh), reset cache supaya re-render
+  // pakai skor yang benar setelah auth selesai
+  const scoresReady = Object.keys(quizScores).length > 0 || !currentUser;
+
+  if (!_quizSetsCache || !scoresReady) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-    const { data, error } = await supa
-      .from("quiz_sets")
-      .select("key, title, sub, badge, hsk_level")
-      .order("sort_order", { ascending: true });
-    if (error || !data) {
-      grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-      return;
+
+    // Tunggu scores siap jika user sudah login tapi scores belum terisi
+    if (currentUser && !scoresReady) {
+      await Promise.race([scoresLoaded, new Promise(r => setTimeout(r, 3000))]);
     }
-    _quizSetsCache = data;
+
+    if (!_quizSetsCache) {
+      const { data, error } = await supa
+        .from("quiz_sets")
+        .select("key, title, sub, badge, hsk_level")
+        .order("sort_order", { ascending: true });
+      if (error || !data) {
+        grid.innerHTML =
+          '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+        return;
+      }
+      _quizSetsCache = data;
+    }
   }
   grid.innerHTML = _quizSetsCache
     .map((s, i) => {

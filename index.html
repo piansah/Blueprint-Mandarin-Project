@@ -41,8 +41,20 @@
       </button> -->
 
       <!-- Arrow nav — desktop only -->
-      <button class="ob-arrow-nav ob-arrow-prev" id="ob-arrow-prev" onclick="_obGoTo(_obCur - 1)">&#8592;</button>
-      <button class="ob-arrow-nav ob-arrow-next" id="ob-arrow-next" onclick="_obGoTo(_obCur + 1)">&#8594;</button>
+      <button
+        class="ob-arrow-nav ob-arrow-prev"
+        id="ob-arrow-prev"
+        onclick="_obGoTo(_obCur - 1)"
+      >
+        &#8592;
+      </button>
+      <button
+        class="ob-arrow-nav ob-arrow-next"
+        id="ob-arrow-next"
+        onclick="_obGoTo(_obCur + 1)"
+      >
+        &#8594;
+      </button>
 
       <div class="ob-track" id="ob-track">
         <!-- ── Slide 0: Welcome ── -->
@@ -96,19 +108,35 @@
                 <div class="ob-quiz-hz">我喜欢学习</div>
               </div>
               <div class="ob-quiz-opts">
-                <div class="ob-opt" id="ob-qopt-a" style="opacity:0;transform:translateY(18px)">
+                <div
+                  class="ob-opt"
+                  id="ob-qopt-a"
+                  style="opacity: 0; transform: translateY(18px)"
+                >
                   <div class="ob-opt-lbl">A</div>
                   Saya suka belajar
                 </div>
-                <div class="ob-opt faded" id="ob-qopt-b" style="opacity:0;transform:translateY(18px)">
+                <div
+                  class="ob-opt faded"
+                  id="ob-qopt-b"
+                  style="opacity: 0; transform: translateY(18px)"
+                >
                   <div class="ob-opt-lbl">B</div>
                   Dia makan nasi
                 </div>
-                <div class="ob-opt faded" id="ob-qopt-c" style="opacity:0;transform:translateY(18px)">
+                <div
+                  class="ob-opt faded"
+                  id="ob-qopt-c"
+                  style="opacity: 0; transform: translateY(18px)"
+                >
                   <div class="ob-opt-lbl">C</div>
                   Kamu tidur siang
                 </div>
-                <div class="ob-opt faded" id="ob-qopt-d" style="opacity:0;transform:translateY(18px)">
+                <div
+                  class="ob-opt faded"
+                  id="ob-qopt-d"
+                  style="opacity: 0; transform: translateY(18px)"
+                >
                   <div class="ob-opt-lbl">D</div>
                   Kami pergi ke sana
                 </div>
@@ -123,7 +151,47 @@
           </div>
         </div>
 
-        <!-- ── Slide 3: Flashcard Kalimat ── -->
+        <!-- ── Slide 3: Tata Bahasa (Grammar) ── -->
+        <div class="ob-slide">
+          <div class="ob-vis">
+            <div class="ob-gram-wrap">
+              <!-- Soal -->
+              <div class="ob-gram-q">
+                <div class="ob-gram-qlbl">Susun menjadi kalimat yang benar</div>
+                <div class="ob-gram-qtxt">Saya makan nasi.</div>
+              </div>
+              <!-- Drop zone -->
+              <div class="ob-gram-drop" id="ob-gram-drop">
+                <span class="ob-gram-placeholder">susun di sini...</span>
+              </div>
+              <!-- Feedback -->
+              <div class="ob-gram-fb" id="ob-gram-fb"></div>
+              <!-- Chip bank -->
+              <div class="ob-gram-bank" id="ob-gram-bank">
+                <div class="ob-gram-chip" id="ob-gc-fan">
+                  <span class="ob-gc-hz">饭</span>
+                  <span class="ob-gc-py">fàn</span>
+                </div>
+                <div class="ob-gram-chip" id="ob-gc-wo">
+                  <span class="ob-gc-hz">我</span>
+                  <span class="ob-gc-py">wǒ</span>
+                </div>
+                <div class="ob-gram-chip" id="ob-gc-chi">
+                  <span class="ob-gc-hz">吃</span>
+                  <span class="ob-gc-py">chī</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ob-bottom">
+            <div class="ob-title">Latih pola<br />tata bahasa</div>
+            <div class="ob-sub">
+              Susun kata jadi kalimat,<br />pahami struktur Mandarin.
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Slide 4: Flashcard Kalimat ── -->
         <div class="ob-slide">
           <div class="ob-vis">
             <div class="ob-kalfc-wrap">
@@ -192,24 +260,93 @@
         <div class="ob-slide">
           <div class="ob-vis">
             <div class="ob-path-wrap" id="ob-path-wrap">
-              <svg class="ob-path-svg" viewBox="0 0 260 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <svg
+                class="ob-path-svg"
+                viewBox="0 0 260 320"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <!-- Track background -->
-                <path id="ob-path-bg" d="M 50 40 C 50 40 210 40 210 100 C 210 160 50 160 50 220 C 50 280 210 280 210 280" stroke="rgba(255,255,255,0.08)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                <path
+                  id="ob-path-bg"
+                  d="M 50 30 C 50 30 210 30 210 90 C 210 150 50 150 50 200 C 50 250 210 250 210 290"
+                  stroke="rgba(255,255,255,0.08)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  fill="none"
+                />
                 <!-- Animated track -->
-                <path id="ob-path-line" d="M 50 40 C 50 40 210 40 210 100 C 210 160 50 160 50 220 C 50 280 210 280 210 280" stroke="url(#ob-grad)" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-dasharray="600" stroke-dashoffset="600"/>
+                <path
+                  id="ob-path-line"
+                  d="M 50 30 C 50 30 210 30 210 90 C 210 150 50 150 50 200 C 50 250 210 250 210 290"
+                  stroke="url(#ob-grad)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  fill="none"
+                  stroke-dasharray="600"
+                  stroke-dashoffset="600"
+                />
                 <defs>
-                  <linearGradient id="ob-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#4ade80"/>
-                    <stop offset="33%" stop-color="#e8c96d"/>
-                    <stop offset="66%" stop-color="#60a5fa"/>
-                    <stop offset="100%" stop-color="#a78bfa"/>
+                  <linearGradient
+                    id="ob-grad"
+                    x1="0%"
+                    y1="0%"
+                    x2="0%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stop-color="#4ade80" />
+                    <stop offset="25%" stop-color="#e8c96d" />
+                    <stop offset="50%" stop-color="#f472b6" />
+                    <stop offset="75%" stop-color="#60a5fa" />
+                    <stop offset="100%" stop-color="#a78bfa" />
                   </linearGradient>
                 </defs>
                 <!-- Dot markers -->
-                <circle cx="50" cy="40" r="5" fill="#4ade80" opacity="0" class="ob-path-dot" id="ob-pd-0"/>
-                <circle cx="210" cy="100" r="5" fill="#e8c96d" opacity="0" class="ob-path-dot" id="ob-pd-1"/>
-                <circle cx="50" cy="220" r="5" fill="#60a5fa" opacity="0" class="ob-path-dot" id="ob-pd-2"/>
-                <circle cx="210" cy="280" r="5" fill="#a78bfa" opacity="0" class="ob-path-dot" id="ob-pd-3"/>
+                <circle
+                  cx="50"
+                  cy="30"
+                  r="5"
+                  fill="#4ade80"
+                  opacity="0"
+                  class="ob-path-dot"
+                  id="ob-pd-0"
+                />
+                <circle
+                  cx="210"
+                  cy="90"
+                  r="5"
+                  fill="#e8c96d"
+                  opacity="0"
+                  class="ob-path-dot"
+                  id="ob-pd-1"
+                />
+                <circle
+                  cx="50"
+                  cy="150"
+                  r="5"
+                  fill="#f472b6"
+                  opacity="0"
+                  class="ob-path-dot"
+                  id="ob-pd-2"
+                />
+                <circle
+                  cx="210"
+                  cy="250"
+                  r="5"
+                  fill="#60a5fa"
+                  opacity="0"
+                  class="ob-path-dot"
+                  id="ob-pd-3"
+                />
+                <circle
+                  cx="50"
+                  cy="290"
+                  r="5"
+                  fill="#a78bfa"
+                  opacity="0"
+                  class="ob-path-dot"
+                  id="ob-pd-4"
+                />
               </svg>
               <!-- Labels -->
               <div class="ob-path-labels">
@@ -222,12 +359,16 @@
                   <span>Quiz Harian</span>
                 </div>
                 <div class="ob-path-lbl ob-path-lbl-2" id="ob-pl-2">
-                  <span class="ob-path-icon">💬</span>
-                  <span>Flashcard Kalimat</span>
+                  <span class="ob-path-icon">🧩</span>
+                  <span>Tata Bahasa</span>
                 </div>
                 <div class="ob-path-lbl ob-path-lbl-3" id="ob-pl-3">
+                  <span class="ob-path-icon">💬</span>
+                  <span>Latihan Kalimat</span>
+                </div>
+                <div class="ob-path-lbl ob-path-lbl-4" id="ob-pl-4">
                   <span class="ob-path-icon">📖</span>
-                  <span>Mode Membaca</span>
+                  <span>Baca Cerita</span>
                 </div>
               </div>
             </div>

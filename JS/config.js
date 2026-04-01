@@ -80,6 +80,14 @@ async function initKeys() {
   return _initKeysPromise;
 }
 
+/* ── Scores ready promise — di-resolve oleh auth.js setelah fetch scores selesai ── */
+let _scoresLoadedResolve = null;
+const scoresLoaded = new Promise(resolve => { _scoresLoadedResolve = resolve; });
+
+function signalScoresLoaded() {
+  if (_scoresLoadedResolve) { _scoresLoadedResolve(); _scoresLoadedResolve = null; }
+}
+
 /* ── App Entry Point ── */
 async function initApp() {
   await initKeys();
