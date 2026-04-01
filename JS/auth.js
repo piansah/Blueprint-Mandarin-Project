@@ -25,18 +25,12 @@ async function initAuth() {
         // Tutup modal auth kalau masih terbuka
         const overlay = document.getElementById("auth-modal");
         if (overlay) overlay.classList.remove("active");
-        // Dari login-screen → cek onboarding dulu, baru ke dash
+        // SIGNED_IN setelah _authInitDone (re-login di session yang sama)
+        // langsung ke dash — onboarding sudah pernah tampil saat routing awal
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
-        if (onLoginScreen) {
-          const obShown = checkOnboarding(); // returns true kalau onboarding ditampilkan
-          if (!obShown) {
-            showScreen("dash");
-            if (typeof checkTour === "function") checkTour();
-          }
-          // Kalau onboarding tampil, _finishOnboarding() yang akan showScreen("dash")
-        }
+        if (onLoginScreen) showScreen("dash");
         loadKosvok();
         loadScores();
         loadDashboardCounts();
@@ -99,9 +93,14 @@ async function initAuth() {
   } else if (_activeKalKey && typeof _activeKalKey === "string") {
     await startKalimat(_activeKalKey);
   } else if (currentUser) {
-    // User sudah login → langsung ke dash
-    showScreen("dash");
-    if (typeof checkTour === "function") checkTour();
+    // User sudah login → cek onboarding dulu
+    const obShown = checkOnboarding();
+    if (!obShown) {
+      // Onboarding sudah pernah → langsung dash + tour
+      showScreen("dash");
+      if (typeof checkTour === "function") checkTour();
+    }
+    // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
   } else {
     // Guest → login screen dulu
     showScreen("login-screen");
