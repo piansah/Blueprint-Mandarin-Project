@@ -28,7 +28,7 @@ const LS_QUIZ_STATE = "hsk_quiz_state";
 const LS_KAL_STATE = "hsk_kal_state";
 const LS_GRAM_STATE = "hsk_gram_state";
 const LS_ACTIVE_QUIZ = "hsk_active_quiz";
-const LS_ACTIVE_KAL  = "hsk_active_kal";
+const LS_ACTIVE_KAL = "hsk_active_kal";
 
 /* ── Fetch All Keys from DB (parallel, idempoten) ── */
 let _initKeysPromise = null;
@@ -82,10 +82,17 @@ async function initKeys() {
 
 /* ── Scores ready promise — di-resolve oleh auth.js setelah fetch scores selesai ── */
 let _scoresLoadedResolve = null;
-const scoresLoaded = new Promise(resolve => { _scoresLoadedResolve = resolve; });
+let _scoresHaveLoaded = false; // flag permanen: true setelah scores pertama kali di-load
+const scoresLoaded = new Promise((resolve) => {
+  _scoresLoadedResolve = resolve;
+});
 
 function signalScoresLoaded() {
-  if (_scoresLoadedResolve) { _scoresLoadedResolve(); _scoresLoadedResolve = null; }
+  _scoresHaveLoaded = true;
+  if (_scoresLoadedResolve) {
+    _scoresLoadedResolve();
+    _scoresLoadedResolve = null;
+  }
 }
 
 /* ── App Entry Point ── */

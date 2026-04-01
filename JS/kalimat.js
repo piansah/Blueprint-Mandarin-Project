@@ -513,35 +513,29 @@ async function renderKalList() {
   const grid = document.getElementById("kal-list-grid");
   if (!grid) return;
 
-  // Kalau scores belum ada (baru refresh), reset cache supaya re-render
-  // pakai skor yang benar setelah auth selesai
-  const scoresReady = Object.keys(kalScores).length > 0 || !currentUser;
-
-  if (!_kalSetsCache || !scoresReady) {
+  // Step 1: Fetch sets data jika belum ada (terpisah dari scores)
+  if (!_kalSetsCache) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-
-    // Tunggu scores siap jika user sudah login tapi scores belum terisi
-    if (currentUser && !scoresReady) {
-      await Promise.race([scoresLoaded, new Promise(r => setTimeout(r, 3000))]);
+    const { data, error } = await supa
+      .from("kalimat_sets")
+      .select("key, title, sub, hsk_level, unlock_after")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (error || !data) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+      return;
     }
-
-    if (!_kalSetsCache) {
-      const { data, error } = await supa
-        .from("kalimat_sets")
-        .select("key, title, sub, hsk_level, unlock_after")
-        .order("hsk_level", { ascending: true })
-        .order("sort_order", { ascending: true });
-      if (error || !data) {
-        grid.innerHTML =
-          '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-        return;
-      }
-      _kalSetsCache = data;
-    }
+    _kalSetsCache = data;
   }
 
-  // Pastikan _quizSetsCache terisi — fetch jika belum ada
+  // Step 2: Tunggu scores hanya jika user login DAN scores benar-benar belum di-load
+  if (currentUser && !_scoresHaveLoaded) {
+    await Promise.race([scoresLoaded, new Promise((r) => setTimeout(r, 3000))]);
+  }
+
+  // Step 3: Pastikan _quizSetsCache terisi — fetch jika belum ada
   if (!_quizSetsCache) {
     const { data: qData } = await supa
       .from("quiz_sets")
