@@ -106,6 +106,7 @@ function _obGoTo(n) {
   // trigger slide-specific animations
   if (n === 1) _obStartFlashcard();
   else _obStopFlashcard();
+  if (n === 2) _obStartQuiz();
   if (n === 3) _obStartKalFC();
   if (n === 4) _obStartRead();
   else _obStopRead();
@@ -151,6 +152,56 @@ function _obStartFlashcard() {
     if (sw) { sw.style.transition = "opacity 0.4s ease"; sw.style.opacity = "1"; }
   }, 800);
 }
+/* ── Slide 2: Quiz — opsi masuk satu-satu → A highlight ── */
+let _obQuizTimers = [];
+
+function _obStopQuiz() {
+  _obQuizTimers.forEach(t => clearTimeout(t));
+  _obQuizTimers = [];
+}
+
+function _obStartQuiz() {
+  _obStopQuiz();
+  const opts = [
+    document.getElementById("ob-qopt-a"),
+    document.getElementById("ob-qopt-b"),
+    document.getElementById("ob-qopt-c"),
+    document.getElementById("ob-qopt-d"),
+  ];
+  if (!opts[0]) return;
+
+  // reset semua: tersembunyi, hilangkan state correct
+  opts.forEach(el => {
+    if (!el) return;
+    el.style.transition = "none";
+    el.style.opacity = "0";
+    el.style.transform = "translateY(18px)";
+    el.classList.remove("ob-opt-correct-anim");
+  });
+
+  // Tahap 1: opsi masuk satu per satu
+  opts.forEach((el, i) => {
+    if (!el) return;
+    const t = setTimeout(() => {
+      if (_obCur !== 2) return;
+      el.style.transition = `opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.3,0.64,1)`;
+      el.style.opacity = "1";
+      el.style.transform = "translateY(0)";
+    }, 300 + i * 140);
+    _obQuizTimers.push(t);
+  });
+
+  // Tahap 2: setelah semua masuk, highlight A
+  const highlightDelay = 300 + opts.length * 140 + 350;
+  const t2 = setTimeout(() => {
+    if (_obCur !== 2) return;
+    const a = opts[0];
+    if (!a) return;
+    a.classList.add("ob-opt-correct-anim");
+  }, highlightDelay);
+  _obQuizTimers.push(t2);
+}
+
 function _obStartKalFC() {
   const card = document.getElementById("ob-kalfc");
   const prog = document.getElementById("ob-reveal-fill");

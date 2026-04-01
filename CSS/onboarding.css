@@ -443,7 +443,21 @@ body.ob-open {
   color: #fff;
 }
 
-/* ── S3: Kalimat Flashcard ── */
+/* ── S2: Quiz option correct animation ── */
+@keyframes ob-opt-flash-green {
+  0%   { background: transparent; border-color: var(--bdr); color: var(--dim2); }
+  35%  { background: rgba(26,122,74,0.18); border-color: var(--green); color: var(--green); }
+  60%  { transform: scale(1.03); }
+  100% { background: rgba(26,122,74,0.12); border-color: var(--green); color: var(--green); transform: scale(1); }
+}
+.ob-opt-correct-anim {
+  animation: ob-opt-flash-green 0.65s ease forwards;
+}
+.ob-opt-correct-anim .ob-opt-lbl {
+  background: var(--ok) !important;
+  color: #fff !important;
+  transition: background 0.3s ease, color 0.3s ease;
+}
 .ob-kalfc-wrap {
   position: relative;
   width: 260px;
