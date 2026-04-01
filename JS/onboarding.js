@@ -72,8 +72,8 @@ function _obGoTo(n) {
   if (skip) skip.style.display = n === OB_TOTAL - 1 ? "none" : "";
 
   // Mulai Belajar button — hanya tampil di slide terakhir
-  const btn = document.querySelector(".ob-btn");
-  if (btn) btn.style.display = n === OB_TOTAL - 1 ? "" : "none";
+  const bar = document.getElementById("ob-finish-bar");
+  if (bar) bar.classList.toggle("visible", n === OB_TOTAL - 1);
 
   // trigger slide-specific animations
   if (n === 3) _obStartKalFC();
