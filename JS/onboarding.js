@@ -11,11 +11,13 @@ let _obReadTimer = null;
 let _obReadStep = 0;
 
 function _obUpdateDotIndicator(n) {
-  // Geser indicator ke posisi dot ke-n
-  // Setiap dot = 6px lebar + 6px gap, indicator mulai di dot pertama (offset 0)
+  // Setiap dot = 6px lebar + 6px gap
+  // Center indicator (22px lebar) di tengah dot ke-n
   const DOT_SIZE = 6;
   const DOT_GAP = 6;
-  const offset = n * (DOT_SIZE + DOT_GAP);
+  const dotCenter = n * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2;
+  const INDICATOR_W = 22;
+  const offset = dotCenter - INDICATOR_W / 2;
   const indicator = document.getElementById("ob-dot-indicator");
   if (indicator) indicator.style.transform = `translateX(${offset}px)`;
 }
@@ -43,7 +45,7 @@ function _obRenderDots() {
   container.innerHTML = "";
   // Wrapper relative supaya indicator bisa absolute tanpa ganggu flex dots
   const wrapper = document.createElement("div");
-  wrapper.style.cssText = "position:relative; display:flex; gap:6px; align-items:center;";
+  wrapper.style.cssText = "position:relative; display:flex; gap:6px; align-items:center; padding-right:16px;";
   // Dot items dulu
   for (let i = 0; i < OB_TOTAL; i++) {
     const d = document.createElement("div");
