@@ -292,6 +292,7 @@ body.ob-open {
   position: relative;
   width: 240px;
   height: 180px;
+  overflow: visible;
 }
 .ob-fc-card {
   position: absolute;
@@ -303,6 +304,7 @@ body.ob-open {
   justify-content: center;
   gap: 8px;
   padding: 24px;
+  will-change: transform, opacity;
 }
 .ob-fc-c3 {
   height: 140px;
@@ -477,9 +479,6 @@ body.ob-open {
   font-style: italic;
   opacity: 0;
   transform: translateY(4px);
-  transition:
-    opacity 0.4s ease,
-    transform 0.4s ease;
 }
 .ob-kalfc-id {
   font-size: 13px;
@@ -487,14 +486,10 @@ body.ob-open {
   font-weight: 500;
   opacity: 0;
   transform: translateY(4px);
-  transition:
-    opacity 0.4s ease 0.1s,
-    transform 0.4s ease 0.1s;
 }
 .ob-kalfc.revealed .ob-kalfc-py,
 .ob-kalfc.revealed .ob-kalfc-id {
-  opacity: 1;
-  transform: translateY(0);
+  /* JS controls opacity/transform via inline style now */
 }
 .ob-kalfc-tap {
   font-size: 10px;

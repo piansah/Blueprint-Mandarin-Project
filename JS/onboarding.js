@@ -104,6 +104,8 @@ function _obGoTo(n) {
   if (bar) bar.classList.toggle("visible", n === OB_TOTAL - 1);
 
   // trigger slide-specific animations
+  if (n === 1) _obStartFlashcard();
+  else _obStopFlashcard();
   if (n === 3) _obStartKalFC();
   if (n === 4) _obStartRead();
   else _obStopRead();
@@ -111,20 +113,78 @@ function _obGoTo(n) {
   else _obStopPath();
 }
 
-/* ── Slide 3: Kalimat Flashcard auto-reveal ── */
+/* ── Slide 1: Flashcard deck entry animation ── */
+let _obFcTimer = null;
+
+function _obStopFlashcard() {
+  if (_obFcTimer) { clearTimeout(_obFcTimer); _obFcTimer = null; }
+}
+
+function _obStartFlashcard() {
+  _obStopFlashcard();
+  const c1 = document.querySelector(".ob-fc-c1");
+  const c2 = document.querySelector(".ob-fc-c2");
+  const c3 = document.querySelector(".ob-fc-c3");
+  const sw = document.querySelector(".ob-swipe-row");
+  if (!c1) return;
+
+  // Reset: sembunyikan semua kartu di luar layar bawah
+  const reset = (el, delay, finalStyle) => {
+    el.style.transition = "none";
+    el.style.transform = finalStyle.replace(/rotate\(([^)]+)\)/, "rotate($1) translateY(120px)");
+    el.style.opacity = "0";
+    _obFcTimer = setTimeout(() => {
+      el.style.transition = `transform 0.55s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms, opacity 0.4s ease ${delay}ms`;
+      el.style.transform = finalStyle;
+      el.style.opacity = el === c3 ? "0.4" : el === c2 ? "0.65" : "1";
+    }, 80);
+  };
+
+  if (sw) { sw.style.opacity = "0"; }
+
+  reset(c3, 0,  "rotate(-8deg) translateY(0)");
+  reset(c2, 150, "rotate(-4deg) translateY(0)");
+  reset(c1, 300, "rotate(0deg) translateY(0)");
+
+  // swipe arrows muncul terakhir
+  _obFcTimer = setTimeout(() => {
+    if (sw) { sw.style.transition = "opacity 0.4s ease"; sw.style.opacity = "1"; }
+  }, 800);
+}
 function _obStartKalFC() {
   const card = document.getElementById("ob-kalfc");
   const prog = document.getElementById("ob-reveal-fill");
+  const pyEl = card ? card.querySelector(".ob-kalfc-py") : null;
+  const idEl = card ? card.querySelector(".ob-kalfc-id") : null;
   if (!card) return;
-  // reset
-  card.classList.remove("revealed");
+
+  // reset: semua tersembunyi
+  card.classList.remove("revealed", "revealed-py");
   if (prog) prog.style.width = "0%";
-  // auto-reveal setelah 1.2s
+  if (pyEl) { pyEl.style.opacity = "0"; pyEl.style.transform = "translateY(4px)"; }
+  if (idEl) { idEl.style.opacity = "0"; idEl.style.transform = "translateY(4px)"; }
+
+  // Tahap 1: pinyin muncul setelah 1s
   setTimeout(() => {
     if (_obCur !== 3) return;
-    card.classList.add("revealed");
-    if (prog) prog.style.width = "100%";
-  }, 1200);
+    if (pyEl) {
+      pyEl.style.transition = "opacity 0.45s ease, transform 0.45s ease";
+      pyEl.style.opacity = "1";
+      pyEl.style.transform = "translateY(0)";
+    }
+    if (prog) prog.style.width = "50%";
+    // Tahap 2: arti muncul setelah 1s lagi
+    setTimeout(() => {
+      if (_obCur !== 3) return;
+      if (idEl) {
+        idEl.style.transition = "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
+        idEl.style.opacity = "1";
+        idEl.style.transform = "translateY(0)";
+      }
+      if (prog) prog.style.width = "100%";
+      card.classList.add("revealed"); // supaya ob-kalfc-tap disembunyikan
+    }, 1000);
+  }, 1000);
 }
 
 /* ── Slide 4: Baca Cerita auto-scroll ── */
