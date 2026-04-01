@@ -4,6 +4,8 @@
 
 /* ── Score Objects ── */
 const quizScores = {};
+const quizMeta   = {}; // { [key]: { allQ, answered } } — dari Supabase
+const kalMeta    = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
 const kalScores = {};
 
 /* ── Cache for DB sets ── */
@@ -333,7 +335,7 @@ async function loadScores() {
   if (!currentUser) return;
   const { data, error } = await supa
     .from("user_scores")
-    .select("key, score, type")
+    .select("key, score, type, meta")
     .eq("user_id", currentUser.id);
   if (error) {
     console.error("loadScores error:", error);
@@ -342,13 +344,15 @@ async function loadScores() {
 
   Object.keys(quizScores).forEach((k) => delete quizScores[k]);
   Object.keys(kalScores).forEach((k) => delete kalScores[k]);
+  Object.keys(quizMeta).forEach((k) => delete quizMeta[k]);
+  Object.keys(kalMeta).forEach((k) => delete kalMeta[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
   data.forEach((row) => {
-    if (row.type === "quiz") quizScores[row.key] = row.score;
-    if (row.type === "kal") kalScores[row.key] = row.score;
+    if (row.type === "quiz") { quizScores[row.key] = row.score; if (row.meta) quizMeta[row.key] = row.meta; }
+    if (row.type === "kal")  { kalScores[row.key]  = row.score; if (row.meta) kalMeta[row.key]  = row.meta; }
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
@@ -368,18 +372,17 @@ async function loadScores() {
 }
 
 /* ── Upsert / Delete Score ── */
-async function upsertScore(type, key, score) {
+async function upsertScore(type, key, score, meta = null) {
   if (!currentUser) return;
-  await supa.from("user_scores").upsert(
-    {
-      user_id: currentUser.id,
-      type,
-      key,
-      score,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,type,key" },
-  );
+  const payload = {
+    user_id: currentUser.id,
+    type,
+    key,
+    score,
+    updated_at: new Date().toISOString(),
+  };
+  if (meta !== null) payload.meta = meta;
+  await supa.from("user_scores").upsert(payload, { onConflict: "user_id,type,key" });
   _recordDailyStreak(); // catat aktivitas hari ini
 }
 
@@ -393,28 +396,30 @@ async function deleteScore(type, key) {
     .eq("key", key);
 }
 
-async function saveScore(key, score) {
+async function saveScore(key, score, meta = null) {
   if (!currentUser) {
     showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
   quizScores[key] = score;
+  if (meta) quizMeta[key] = meta;
   lsSet("hsk_last_quiz_key", key);
   showXPToast(3, "Quiz selesai");
-  await upsertScore("quiz", key, score);
+  await upsertScore("quiz", key, score, meta);
   renderStats();
   await renderActList();
   updateDailyProgress();
 }
 
-async function saveKalScore(key, score) {
+async function saveKalScore(key, score, meta = null) {
   if (!currentUser) {
     showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
   kalScores[key] = score;
+  if (meta) kalMeta[key] = meta;
   showXPToast(3, "Kalimat selesai");
-  await upsertScore("kal", key, score);
+  await upsertScore("kal", key, score, meta);
   await renderActList();
   updateDailyProgress();
 }
@@ -429,8 +434,7 @@ function renderStats() {
       ? quizScores[lastKey]
       : null;
   const statBest = document.getElementById("stat-best");
-  if (statBest)
-    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
+  if (statBest) statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
   if (!currentUser) renderHeatmap();
 }
 
@@ -483,7 +487,7 @@ async function renderActList() {
     if (!error && data) _ceritaSetsCache = data;
   }
 
-  const quizMeta = _quizSetsCache
+  const quizSetsMeta = _quizSetsCache
     ? _quizSetsCache.map((s) => ({
         key: s.key,
         label: s.title,
@@ -497,7 +501,7 @@ async function renderActList() {
         hsk: "hsk1",
       }));
 
-  const kalMeta = _kalSetsCache
+  const kalSetsMeta = _kalSetsCache
     ? _kalSetsCache.map((s) => ({
         key: s.key,
         label: s.title,
@@ -552,8 +556,8 @@ async function renderActList() {
   };
 
   const allMeta = [
-    ...quizMeta,
-    ...kalMeta,
+    ...quizSetsMeta,
+    ...kalSetsMeta,
     ...gramMeta,
     ...hanziMeta,
     ...ceritaMeta,

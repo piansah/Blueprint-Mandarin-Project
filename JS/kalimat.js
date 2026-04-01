@@ -169,6 +169,7 @@ async function startKalimat(key) {
     savedState.kalQ.every((q) => VALID_FILTERS.has(q.filter));
 
   if (isValidSave) {
+    // Restore dari localStorage (device sama)
     kalQ = savedState.kalQ;
     kalAnswered = savedState.kalAnswered || {};
     kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
@@ -177,8 +178,24 @@ async function startKalimat(key) {
     renderKalimat("all");
     updateKalLive();
     if (savedState.submitted) {
-      submitKalimat(true); // true = silent (tanpa smooth scroll)
+      submitKalimat(true);
     }
+  } else if (currentUser && kalMeta[key]?.kalQ?.length === 100) {
+    // Restore dari Supabase (device lain — localStorage kosong tapi sudah submit di device lain)
+    const remote = kalMeta[key];
+    kalQ = remote.kalQ;
+    kalAnswered = remote.kalAnswered || {};
+    kalCorrect = Object.values(kalAnswered).filter((v) => v === true).length;
+    kalAnsweredN = Object.keys(kalAnswered).length;
+    // Simpan ke localStorage supaya refresh berikutnya tidak perlu fetch lagi
+    const ls = lsGet(LS_KAL_STATE);
+    ls[key] = { kalQ, kalAnswered, submitted: true };
+    lsSet(LS_KAL_STATE, ls);
+    lsSet(LS_ACTIVE_KAL, key);
+    renderKalimatTabs();
+    renderKalimat("all");
+    updateKalLive();
+    submitKalimat(true);
   } else {
     if (savedState) {
       delete saved[key];
@@ -419,7 +436,7 @@ function submitKalimat(silent = false) {
 
   // Simpan score & flag submitted ke localStorage
   if (currentKalKey) {
-    saveKalScore(currentKalKey, kalCorrect);
+    saveKalScore(currentKalKey, kalCorrect, { kalQ, kalAnswered });
 
     const savedSt = lsGet(LS_KAL_STATE);
     if (savedSt[currentKalKey]) {

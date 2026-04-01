@@ -114,6 +114,7 @@ async function startQuiz(key) {
     savedState && savedState.allQ && savedState.allQ.length === 100;
 
   if (isValidSave) {
+    // Restore dari localStorage (device sama)
     allQ = savedState.allQ;
     answered = savedState.answered || {};
     totalCorrect = Object.values(answered).filter((v) => v === true).length;
@@ -121,8 +122,23 @@ async function startQuiz(key) {
     renderQuiz();
     updateLive();
     if (savedState.submitted) {
-      submitQuiz(true); // true = silent (tanpa scroll paksa)
+      submitQuiz(true);
     }
+  } else if (currentUser && quizMeta[key]?.allQ?.length === 100) {
+    // Restore dari Supabase (device lain — localStorage kosong tapi sudah submit di device lain)
+    const remote = quizMeta[key];
+    allQ = remote.allQ;
+    answered = remote.answered || {};
+    totalCorrect = Object.values(answered).filter((v) => v === true).length;
+    totalAnswered = Object.keys(answered).length;
+    // Simpan ke localStorage supaya refresh berikutnya tidak perlu fetch lagi
+    const ls = lsGet(LS_QUIZ_STATE);
+    ls[key] = { allQ, answered, submitted: true };
+    lsSet(LS_QUIZ_STATE, ls);
+    lsSet(LS_ACTIVE_QUIZ, key);
+    renderQuiz();
+    updateLive();
+    submitQuiz(true);
   } else {
     buildQuiz();
     renderQuiz();
@@ -385,7 +401,7 @@ function submitQuiz(silent = false) {
 
   // Simpan score & flag submitted ke localStorage
   if (currentQuizKey) {
-    saveScore(currentQuizKey, totalCorrect);
+    saveScore(currentQuizKey, totalCorrect, { allQ, answered });
 
     const savedSt = lsGet(LS_QUIZ_STATE);
     if (savedSt[currentQuizKey]) {
@@ -478,11 +494,8 @@ async function renderQuizList() {
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
       const isLocked = i > 0 && !(quizScores[prevKey] >= 80);
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
-      const statusCls =
-        scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
-      const lockIcon = isLocked
-        ? `<span class="item-card-lock-icon">🔒</span>`
-        : "";
+      const statusCls = scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
+      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
