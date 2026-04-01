@@ -85,6 +85,7 @@ async function startQuiz(key) {
   currentQuizKey = key;
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
+  lsSet(LS_ACTIVE_QUIZ, key);
 
   // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
   document.getElementById("result-panel").classList.remove("show");
@@ -441,10 +442,14 @@ function retryQuiz() {
   buildQuiz();
   renderQuiz();
   updateLive();
+  // Set ulang active key supaya soal baru tetap ter-restore saat refresh
+  // (tanpa submitted flag → hasil tidak muncul, hanya soal)
+  if (currentQuizKey) lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
   window.scrollTo(0, 0);
 }
 
 function closeQuiz() {
+  localStorage.removeItem(LS_ACTIVE_QUIZ);
   backToLayer("layer-quiz");
 }
 

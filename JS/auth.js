@@ -74,7 +74,6 @@ async function initAuth() {
   currentUser = session?.user || null;
 
   if (currentUser) {
-    showScreen("dash");
     updateAuthUI();
     loadKosvok();
     loadScores();
@@ -82,13 +81,22 @@ async function initAuth() {
     loadGrammarCounts();
     updateHanziDashboard();
   } else {
-    // Guest: langsung ke dashboard, bisa coba semua fitur tanpa login
-    showScreen("dash");
     updateAuthUI();
     loadDashboardCounts();
     loadGrammarCounts();
     updateDailyProgress();
     updateCeritaDashboard();
+  }
+
+  // Restore layar aktif sebelum refresh — quiz atau kalimat
+  const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
+  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
+  if (_activeQuizKey && typeof _activeQuizKey === "string") {
+    await startQuiz(_activeQuizKey);
+  } else if (_activeKalKey && typeof _activeKalKey === "string") {
+    await startKalimat(_activeKalKey);
+  } else {
+    showScreen("dash");
   }
 
   _authInitDone = true;

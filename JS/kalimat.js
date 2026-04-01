@@ -136,6 +136,7 @@ async function startKalimat(key) {
   currentKalKey = key;
   closeLayer("layer-kalimat", true);
   showScreen("kalimat-screen");
+  lsSet(LS_ACTIVE_KAL, key);
 
   document.getElementById("kal-title").textContent = "Memuat soal...";
   document.getElementById("kal-sub").textContent = "";
@@ -472,10 +473,13 @@ function retryKalimat() {
   buildKalimat();
   renderKalimat(activeFilter);
   updateKalLive();
+  // Set ulang active key supaya soal baru tetap ter-restore saat refresh
+  if (currentKalKey) lsSet(LS_ACTIVE_KAL, currentKalKey);
   setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
 }
 
 function closeKalimat() {
+  localStorage.removeItem(LS_ACTIVE_KAL);
   backToLayer("layer-kalimat");
 }
 

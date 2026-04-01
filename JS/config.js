@@ -27,6 +27,8 @@ const LS_HAN = "hsk_han";
 const LS_QUIZ_STATE = "hsk_quiz_state";
 const LS_KAL_STATE = "hsk_kal_state";
 const LS_GRAM_STATE = "hsk_gram_state";
+const LS_ACTIVE_QUIZ = "hsk_active_quiz";
+const LS_ACTIVE_KAL  = "hsk_active_kal";
 
 /* ── Fetch All Keys from DB (parallel, idempoten) ── */
 let _initKeysPromise = null;
