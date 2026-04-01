@@ -7,20 +7,20 @@ const LS_TOUR = "hsk_tour_done";
 
 const TOUR_STEPS = [
   {
+    selector: ".mc-vok",
+    icon: "🃏",
+    title: "Daftar Kata (Flashcard)",
+    body: "Hafalkan kosakata dengan kartu. Geser kanan kalau sudah hafal, geser kiri kalau perlu belajar lagi.",
+  },
+  {
     selector: ".mc-quiz",
     icon: "📝",
     title: "Quiz Harian",
     body: "100 soal per sesi — uji pemahamanmu tentang kosakata, nada, dan arti kata Mandarin. Mulai dari sini!",
   },
   {
-    selector: ".mc-vok",
-    icon: "🗂️",
-    title: "Daftar Kata (Flashcard)",
-    body: "Hafalkan kosakata dengan kartu. Geser kanan kalau sudah hafal, geser kiri kalau perlu belajar lagi.",
-  },
-  {
     selector: ".mc-hanzi",
-    icon: "汉",
+    icon: ">坚",
     title: "Flashcard Kalimat",
     body: "Latih membaca kalimat Mandarin lengkap. Ketuk tiap kartu untuk membuka pinyin, lalu artinya.",
   },
@@ -32,7 +32,7 @@ const TOUR_STEPS = [
   },
   {
     selector: ".mc-grammar",
-    icon: "🧩",
+    icon: "🚀",
     title: "Tata Bahasa",
     body: "Susun kata-kata menjadi kalimat yang benar. Cara terbaik untuk memahami struktur bahasa Mandarin.",
   },
