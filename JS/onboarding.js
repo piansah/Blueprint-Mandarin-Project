@@ -11,17 +11,16 @@ let _obReadTimer = null;
 let _obReadStep = 0;
 
 function _obUpdateDotIndicator(n) {
-  // Setiap dot = 6px lebar + 6px gap
-  // Center indicator (22px lebar) di tengah dot ke-n
   const DOT_SIZE = 6;
   const DOT_GAP = 6;
-  const dotCenter = n * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2;
-  const INDICATOR_W = 22;
+  const INDICATOR_W = 14;
+  const PADDING_L = 4; // padding kiri wrapper
+  // Center indicator di atas dot ke-n
+  const dotCenter = PADDING_L + n * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2;
   const offset = dotCenter - INDICATOR_W / 2;
   const indicator = document.getElementById("ob-dot-indicator");
   if (indicator) indicator.style.transform = `translateX(${offset}px)`;
 }
-
 
 function checkOnboarding() {
   if (localStorage.getItem(LS_ONBOARDING)) return false;
@@ -45,7 +44,8 @@ function _obRenderDots() {
   container.innerHTML = "";
   // Wrapper relative supaya indicator bisa absolute tanpa ganggu flex dots
   const wrapper = document.createElement("div");
-  wrapper.style.cssText = "position:relative; display:flex; gap:6px; align-items:center; padding-right:16px;";
+  wrapper.style.cssText =
+    "position:relative; display:flex; gap:6px; align-items:center; padding:0 4px;";
   // Dot items dulu
   for (let i = 0; i < OB_TOTAL; i++) {
     const d = document.createElement("div");
@@ -76,7 +76,10 @@ function _finishOnboarding() {
 
 /* ── Navigation ── */
 function _obGoTo(n) {
-  if (n >= OB_TOTAL) { _finishOnboarding(); return; }
+  if (n >= OB_TOTAL) {
+    _finishOnboarding();
+    return;
+  }
   _obCur = n;
 
   // slide track
@@ -126,7 +129,10 @@ function _obStartKalFC() {
 
 /* ── Slide 4: Baca Cerita auto-scroll ── */
 function _obStopRead() {
-  if (_obReadTimer) { clearInterval(_obReadTimer); _obReadTimer = null; }
+  if (_obReadTimer) {
+    clearInterval(_obReadTimer);
+    _obReadTimer = null;
+  }
 }
 
 function _obStartRead() {
@@ -140,7 +146,10 @@ function _obStartRead() {
   if (p3) p3.classList.add("dim");
 
   _obReadTimer = setInterval(() => {
-    if (_obCur !== 4) { _obStopRead(); return; }
+    if (_obCur !== 4) {
+      _obStopRead();
+      return;
+    }
     _obReadStep++;
     if (_obReadStep === 1 && p2) {
       p2.classList.remove("dim");
@@ -159,8 +168,14 @@ let _obPathTimer = null;
 let _obPathFrame = null;
 
 function _obStopPath() {
-  if (_obPathTimer) { clearTimeout(_obPathTimer); _obPathTimer = null; }
-  if (_obPathFrame) { cancelAnimationFrame(_obPathFrame); _obPathFrame = null; }
+  if (_obPathTimer) {
+    clearTimeout(_obPathTimer);
+    _obPathTimer = null;
+  }
+  if (_obPathFrame) {
+    cancelAnimationFrame(_obPathFrame);
+    _obPathFrame = null;
+  }
   // reset
   const line = document.getElementById("ob-path-line");
   if (line) line.style.strokeDashoffset = "600";
@@ -215,7 +230,9 @@ function _obStartPath() {
 
 /* ── Swipe gesture on overlay ── */
 (function () {
-  let _sx = 0, _sy = 0, _sTime = 0;
+  let _sx = 0,
+    _sy = 0,
+    _sTime = 0;
   function _obTouchStart(e) {
     _sx = e.touches[0].clientX;
     _sy = e.touches[0].clientY;
