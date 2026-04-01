@@ -53,11 +53,14 @@ async function srsSaveReview(cardId, quality) {
     : null;
   if (!user) return;
 
+  const id = parseInt(cardId, 10);
+  if (isNaN(id)) return;
+
   const { data: existing } = await supa
     .from("user_card_progress")
     .select("*")
     .eq("user_id", user.id)
-    .eq("card_id", cardId)
+    .eq("card_id", id)
     .single();
 
   const prev = existing || { srs_level: 0, interval_days: 1, ease_factor: 2.5 };
@@ -67,7 +70,7 @@ async function srsSaveReview(cardId, quality) {
   await supa.from("user_card_progress").upsert(
     {
       user_id: user.id,
-      card_id: cardId,
+      card_id: id,
       srs_level: next.srs_level,
       interval_days: next.interval_days,
       ease_factor: next.ease_factor,
