@@ -71,6 +71,8 @@ function _finishOnboarding() {
   setTimeout(() => {
     el.style.display = "none";
     el.classList.remove("hiding");
+    // Pastikan sudah di dash sebelum tour dimulai
+    if (typeof showScreen === "function") showScreen("dash");
     if (typeof checkTour === "function") checkTour();
   }, 420);
 }

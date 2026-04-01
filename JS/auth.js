@@ -25,11 +25,18 @@ async function initAuth() {
         // Tutup modal auth kalau masih terbuka
         const overlay = document.getElementById("auth-modal");
         if (overlay) overlay.classList.remove("active");
-        // Kalau masih ada login-screen lama yang aktif, pindah ke dash
+        // Dari login-screen → cek onboarding dulu, baru ke dash
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
-        if (onLoginScreen) showScreen("dash");
+        if (onLoginScreen) {
+          const obShown = checkOnboarding(); // returns true kalau onboarding ditampilkan
+          if (!obShown) {
+            showScreen("dash");
+            if (typeof checkTour === "function") checkTour();
+          }
+          // Kalau onboarding tampil, _finishOnboarding() yang akan showScreen("dash")
+        }
         loadKosvok();
         loadScores();
         loadDashboardCounts();
@@ -41,8 +48,8 @@ async function initAuth() {
         if (overlay) overlay.classList.remove("active");
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
-        // Tetap di dashboard — guest bisa lanjut pakai tanpa login
-        showScreen("dash");
+        // Logout → kembali ke login screen
+        showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
         Object.keys(gramScores).forEach((k) => delete gramScores[k]);
@@ -82,10 +89,6 @@ async function initAuth() {
     updateHanziDashboard();
   } else {
     updateAuthUI();
-    loadDashboardCounts();
-    loadGrammarCounts();
-    updateDailyProgress();
-    updateCeritaDashboard();
   }
 
   // Restore layar aktif sebelum refresh — quiz atau kalimat
@@ -95,8 +98,13 @@ async function initAuth() {
     await startQuiz(_activeQuizKey);
   } else if (_activeKalKey && typeof _activeKalKey === "string") {
     await startKalimat(_activeKalKey);
-  } else {
+  } else if (currentUser) {
+    // User sudah login → langsung ke dash
     showScreen("dash");
+    if (typeof checkTour === "function") checkTour();
+  } else {
+    // Guest → login screen dulu
+    showScreen("login-screen");
   }
 
   _authInitDone = true;
