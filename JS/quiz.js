@@ -469,32 +469,10 @@ function closeQuiz() {
   backToLayer("layer-quiz");
 }
 
-/* ── Render Quiz List (layer) ── */
-async function renderQuizList() {
+/* ── Helper: render quiz cards ke grid (tanpa fetch) ── */
+function _renderQuizGrid() {
   const grid = document.getElementById("quiz-list-grid");
-  if (!grid) return;
-
-  // Step 1: Fetch sets data jika belum ada (terpisah dari scores)
-  if (!_quizSetsCache) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-    const { data, error } = await supa
-      .from("quiz_sets")
-      .select("key, title, sub, badge, hsk_level")
-      .order("sort_order", { ascending: true });
-    if (error || !data) {
-      grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-      return;
-    }
-    _quizSetsCache = data;
-  }
-
-  // Step 2: Tunggu scores hanya jika user login DAN scores benar-benar belum
-  // pernah di-load sama sekali (bukan sekadar kosong karena belum ada skor)
-  if (currentUser && !_scoresHaveLoaded) {
-    await Promise.race([scoresLoaded, new Promise((r) => setTimeout(r, 3000))]);
-  }
+  if (!grid || !_quizSetsCache) return;
   grid.innerHTML = _quizSetsCache
     .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
@@ -523,5 +501,35 @@ async function renderQuizList() {
       .toLowerCase()
       .replace(/\s+/g, "");
     filterHSK("quiz", level === "semua" ? "all" : level, activePill);
+  }
+}
+
+/* ── Render Quiz List (layer) ── */
+async function renderQuizList() {
+  const grid = document.getElementById("quiz-list-grid");
+  if (!grid) return;
+
+  // Step 1: Fetch sets data jika belum ada
+  if (!_quizSetsCache) {
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+    const { data, error } = await supa
+      .from("quiz_sets")
+      .select("key, title, sub, badge, hsk_level")
+      .order("sort_order", { ascending: true });
+    if (error || !data) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+      return;
+    }
+    _quizSetsCache = data;
+  }
+
+  // Step 2: Render langsung dengan data yang ada (scores mungkin belum ada — tidak masalah)
+  _renderQuizGrid();
+
+  // Step 3: Jika user login dan scores belum ready, patch grid setelah scores datang
+  if (currentUser && !_scoresHaveLoaded) {
+    scoresLoaded.then(() => _renderQuizGrid());
   }
 }

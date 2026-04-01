@@ -508,43 +508,10 @@ function _quizDoneCountByHSK(hskLevel) {
   ).length;
 }
 
-/* ── Render Kalimat List (layer) ── */
-async function renderKalList() {
+/* ── Helper: render kalimat cards ke grid (tanpa fetch) ── */
+function _renderKalGrid() {
   const grid = document.getElementById("kal-list-grid");
-  if (!grid) return;
-
-  // Step 1: Fetch sets data jika belum ada (terpisah dari scores)
-  if (!_kalSetsCache) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-    const { data, error } = await supa
-      .from("kalimat_sets")
-      .select("key, title, sub, hsk_level, unlock_after")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (error || !data) {
-      grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-      return;
-    }
-    _kalSetsCache = data;
-  }
-
-  // Step 2: Tunggu scores hanya jika user login DAN scores benar-benar belum di-load
-  if (currentUser && !_scoresHaveLoaded) {
-    await Promise.race([scoresLoaded, new Promise((r) => setTimeout(r, 3000))]);
-  }
-
-  // Step 3: Pastikan _quizSetsCache terisi — fetch jika belum ada
-  if (!_quizSetsCache) {
-    const { data: qData } = await supa
-      .from("quiz_sets")
-      .select("key, hsk_level")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (qData) _quizSetsCache = qData;
-  }
-
+  if (!grid || !_kalSetsCache) return;
   grid.innerHTML = _kalSetsCache
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
@@ -562,11 +529,53 @@ async function renderKalList() {
     </div>`;
     })
     .join("");
+    
   const activePill = document.querySelector(
     "#hsk-filter-kalimat .hsk-pill.active",
   );
   if (activePill) {
     const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
     filterHSK("kalimat", txt === "semua" ? "all" : txt, activePill);
+  }
+}
+
+/* ── Render Kalimat List (layer) ── */
+async function renderKalList() {
+  const grid = document.getElementById("kal-list-grid");
+  if (!grid) return;
+
+  // Step 1: Fetch sets data jika belum ada
+  if (!_kalSetsCache) {
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+    const { data, error } = await supa
+      .from("kalimat_sets")
+      .select("key, title, sub, hsk_level, unlock_after")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (error || !data) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+      return;
+    }
+    _kalSetsCache = data;
+  }
+
+  // Step 2: Pastikan _quizSetsCache terisi (untuk logika unlock_after)
+  if (!_quizSetsCache) {
+    const { data: qData } = await supa
+      .from("quiz_sets")
+      .select("key, hsk_level")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (qData) _quizSetsCache = qData;
+  }
+
+  // Step 3: Render langsung dengan data yang ada (scores mungkin belum ada — tidak masalah)
+  _renderKalGrid();
+
+  // Step 4: Jika user login dan scores belum ready, patch grid setelah scores datang
+  if (currentUser && !_scoresHaveLoaded) {
+    scoresLoaded.then(() => _renderKalGrid());
   }
 }
