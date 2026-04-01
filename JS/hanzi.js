@@ -294,7 +294,7 @@ function resetHanzi() {
       .then(() => updateHanziDashboard());
   }
   updateDailyProgress();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: "smooth" });
   renderHanzi();
   if (_hanziSetsCache) renderHanziList();
 }
@@ -322,6 +322,14 @@ async function updateHanziDashboard() {
 /* ── Progress helper (stub) ── */
 function renderHanziProgress() {}
 
+/* ── Hitung berapa quiz harian HSK tertentu yang sudah selesai ── */
+function _quizDoneCountByHSKHanzi(hskLevel) {
+  if (!_quizSetsCache) return 0;
+  return _quizSetsCache.filter(
+    (q) => q.hsk_level === hskLevel && quizScores[q.key] !== undefined,
+  ).length;
+}
+
 /* ── Render Hanzi List (layer) ── */
 async function renderHanziList() {
   const grid = document.getElementById("hanzi-list-grid");
@@ -336,7 +344,7 @@ async function renderHanziList() {
 
     const { data, error } = await supa
       .from("hanzi_sets")
-      .select("key, title, sub, description, badge, hsk_level, sort_order")
+      .select("key, title, sub, description, badge, hsk_level, sort_order, unlock_after")
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
 
@@ -352,19 +360,29 @@ async function renderHanziList() {
     _hanziSetsCache = data;
   }
 
+  // Pastikan _quizSetsCache terisi — fetch jika belum ada
+  if (!_quizSetsCache) {
+    const { data: qData } = await supa
+      .from("quiz_sets")
+      .select("key, hsk_level")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (qData) _quizSetsCache = qData;
+  }
+
   grid.innerHTML = _hanziSetsCache
     .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "100 Kalimat Kumulatif";
       const isDone = hanziScores[s.key] >= 100;
-      const prevKey = i > 0 ? _hanziSetsCache[i - 1].key : null;
-      const isLocked = i > 0 && !(hanziScores[prevKey] >= 80);
-      const doneTag = isDone ? `<span class="item-done-tag">✓ Selesai</span>` : "";
+      const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
+      const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
+      const doneTag = isDone && !isLocked ? `<span class="item-done-tag">✓ Selesai</span>` : "";
       const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
 
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startHanzi('${s.key}')`}">
-  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
+  <div class="item-card-top"><span class="day-badge">${badge}</span>${isLocked ? lockIcon : doneTag}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">

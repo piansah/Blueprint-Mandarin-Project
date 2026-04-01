@@ -380,12 +380,6 @@ function submitKalimat(silent = false) {
     warn.classList.remove("show");
   }
 
-  // Tambahkan XP toast
-  if (!silent) {
-    const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
-    showXPToast(xp, "Kalimat selesai");
-  }
-
   const pct = Math.round((kalCorrect / total) * 100);
   const rs = document.getElementById("kr-score");
   rs.textContent = `${kalCorrect} / ${total}`;
@@ -438,6 +432,7 @@ function submitKalimat(silent = false) {
     kb.textContent = `${kalCorrect}/${total}`;
     kb.className = "status " + (kalCorrect >= 80 ? "done" : "new");
   }
+
   if (!silent) {
     const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
     showXPToast(xp, "Kalimat selesai");
@@ -484,6 +479,14 @@ function closeKalimat() {
   backToLayer("layer-kalimat");
 }
 
+/* ── Hitung berapa quiz harian HSK tertentu yang sudah selesai ── */
+function _quizDoneCountByHSK(hskLevel) {
+  if (!_quizSetsCache) return 0;
+  return _quizSetsCache.filter(
+    (q) => q.hsk_level === hskLevel && quizScores[q.key] !== undefined,
+  ).length;
+}
+
 /* ── Render Kalimat List (layer) ── */
 async function renderKalList() {
   const grid = document.getElementById("kal-list-grid");
@@ -493,7 +496,7 @@ async function renderKalList() {
       '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
     const { data, error } = await supa
       .from("kalimat_sets")
-      .select("key, title, sub, hsk_level")
+      .select("key, title, sub, hsk_level, unlock_after")
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
     if (error || !data) {
@@ -503,12 +506,23 @@ async function renderKalList() {
     }
     _kalSetsCache = data;
   }
+
+  // Pastikan _quizSetsCache terisi — fetch jika belum ada
+  if (!_quizSetsCache) {
+    const { data: qData } = await supa
+      .from("quiz_sets")
+      .select("key, hsk_level")
+      .order("hsk_level", { ascending: true })
+      .order("sort_order", { ascending: true });
+    if (qData) _quizSetsCache = qData;
+  }
+
   grid.innerHTML = _kalSetsCache
     .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = kalScores[s.key];
-      const prevKey = i > 0 ? _kalSetsCache[i - 1].key : null;
-      const isLocked = i > 0 && !(kalScores[prevKey] >= 80);
+      const quizDone = _quizDoneCountByHSK(s.hsk_level);
+      const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
@@ -516,7 +530,7 @@ async function renderKalList() {
         ? `<span class="item-card-lock-icon">🔒</span>`
         : "";
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startKalimat('${s.key}')`}">
-      <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span><span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span></div>
+      <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${isLocked ? lockIcon : `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>`}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
       <div class="item-meta"><span class="item-date">100 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;
