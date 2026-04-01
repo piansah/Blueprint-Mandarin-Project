@@ -301,7 +301,8 @@
                     <stop offset="100%" stop-color="#a78bfa" />
                   </linearGradient>
                 </defs>
-                <!-- Dot markers -->
+
+                <!-- Dot 0: cx=50 cy=30 — label ke kanan -->
                 <circle
                   cx="50"
                   cy="30"
@@ -311,6 +312,20 @@
                   class="ob-path-dot"
                   id="ob-pd-0"
                 />
+                <g class="ob-path-lbl" id="ob-pl-0">
+                  <text
+                    x="64"
+                    y="34"
+                    fill="#4ade80"
+                    font-size="13"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    🃏 Kosakata
+                  </text>
+                </g>
+
+                <!-- Dot 1: cx=210 cy=90 — label ke kiri (text-anchor=end) -->
                 <circle
                   cx="210"
                   cy="90"
@@ -320,6 +335,21 @@
                   class="ob-path-dot"
                   id="ob-pd-1"
                 />
+                <g class="ob-path-lbl" id="ob-pl-1">
+                  <text
+                    x="196"
+                    y="94"
+                    fill="#e8c96d"
+                    font-size="13"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
+                  >
+                    Quiz Harian 📝
+                  </text>
+                </g>
+
+                <!-- Dot 2: cx=50 cy=150 — label ke kanan -->
                 <circle
                   cx="50"
                   cy="150"
@@ -329,6 +359,20 @@
                   class="ob-path-dot"
                   id="ob-pd-2"
                 />
+                <g class="ob-path-lbl" id="ob-pl-2">
+                  <text
+                    x="64"
+                    y="154"
+                    fill="#f472b6"
+                    font-size="13"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    🧩 Tata Bahasa
+                  </text>
+                </g>
+
+                <!-- Dot 3: cx=210 cy=250 — label ke kiri -->
                 <circle
                   cx="210"
                   cy="250"
@@ -338,6 +382,21 @@
                   class="ob-path-dot"
                   id="ob-pd-3"
                 />
+                <g class="ob-path-lbl" id="ob-pl-3">
+                  <text
+                    x="196"
+                    y="254"
+                    fill="#60a5fa"
+                    font-size="13"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
+                  >
+                    Latihan Kalimat 💬
+                  </text>
+                </g>
+
+                <!-- Dot 4: cx=50 cy=290 — label ke kanan -->
                 <circle
                   cx="50"
                   cy="290"
@@ -347,30 +406,19 @@
                   class="ob-path-dot"
                   id="ob-pd-4"
                 />
+                <g class="ob-path-lbl" id="ob-pl-4">
+                  <text
+                    x="64"
+                    y="294"
+                    fill="#a78bfa"
+                    font-size="13"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    📖 Baca Cerita
+                  </text>
+                </g>
               </svg>
-              <!-- Labels -->
-              <div class="ob-path-labels">
-                <div class="ob-path-lbl ob-path-lbl-0" id="ob-pl-0">
-                  <span class="ob-path-icon">🃏</span>
-                  <span>Kosakata</span>
-                </div>
-                <div class="ob-path-lbl ob-path-lbl-1" id="ob-pl-1">
-                  <span class="ob-path-icon">📝</span>
-                  <span>Quiz Harian</span>
-                </div>
-                <div class="ob-path-lbl ob-path-lbl-2" id="ob-pl-2">
-                  <span class="ob-path-icon">🧩</span>
-                  <span>Tata Bahasa</span>
-                </div>
-                <div class="ob-path-lbl ob-path-lbl-3" id="ob-pl-3">
-                  <span class="ob-path-icon">💬</span>
-                  <span>Latihan Kalimat</span>
-                </div>
-                <div class="ob-path-lbl ob-path-lbl-4" id="ob-pl-4">
-                  <span class="ob-path-icon">📖</span>
-                  <span>Baca Cerita</span>
-                </div>
-              </div>
             </div>
           </div>
           <div class="ob-bottom">
