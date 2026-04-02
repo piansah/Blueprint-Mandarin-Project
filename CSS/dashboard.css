@@ -7,6 +7,9 @@
 #dash {
   position: relative;
   z-index: 1;
+  min-height: unset;
+  height: auto;
+  overflow-y: auto;
 }
 #dash::before {
   content: "";
