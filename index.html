@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
+    <link rel="stylesheet" href="CSS/srs-dashboard.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
     <style>
@@ -540,6 +541,39 @@
           <div class="sc-n" id="stat-level">1</div>
           <div class="sc-l">Level ⭐</div>
           <div class="sc-sub" id="stat-level-sub">dari 100</div>
+        </div>
+      </div>
+
+      <!-- SRS KOSAKATA -->
+      <div class="srs-sec" id="srs-sec" style="display:none">
+        <div class="srs-header">
+          <span class="srs-title">Progress Kosakata</span>
+          <span class="srs-due-badge" id="srs-due-badge" style="display:none">
+            ⏰ <span id="srs-due-count">0</span> due hari ini
+          </span>
+        </div>
+        <div class="srs-chips">
+          <div class="srs-chip">
+            <div class="srs-chip-n" id="srs-total">—</div>
+            <div class="srs-chip-l">Total Kartu</div>
+          </div>
+          <div class="srs-chip srs-chip--mature">
+            <div class="srs-chip-n" id="srs-mature">—</div>
+            <div class="srs-chip-l">Sudah Hafal</div>
+          </div>
+          <div class="srs-chip srs-chip--due">
+            <div class="srs-chip-n" id="srs-due">—</div>
+            <div class="srs-chip-l">Due Hari Ini</div>
+          </div>
+        </div>
+        <div class="srs-bar-wrap">
+          <div class="srs-bar-track">
+            <div class="srs-bar-fill" id="srs-bar-fill" style="width:0%"></div>
+          </div>
+          <div class="srs-bar-label">
+            <span id="srs-bar-text">0 / 0 kartu mature</span>
+            <span id="srs-bar-pct" style="color:var(--gold);font-weight:600">0%</span>
+          </div>
         </div>
       </div>
 
