@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
    Urutan Tipe:
@@ -496,7 +496,7 @@ function _renderQuizGrid() {
     </div>`;
     })
     .join("");
-    
+
   const activePill = document.querySelector(
     "#hsk-filter-quiz .hsk-pill.active",
   );

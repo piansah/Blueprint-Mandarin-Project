@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    AUTH.JS — Auth State, Login, Logout, Auth Modal
    ============================================================ */
@@ -104,10 +104,12 @@ async function initAuth() {
   // Kalau key ada tapi user tidak login (atau key tidak valid), hapus key stale
   // supaya refresh berikutnya tidak terus-terusan redirect ke quiz/kalimat screen.
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
-  const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
+  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
 
-  const shouldRestoreQuiz = currentUser && typeof _activeQuizKey === "string" && _activeQuizKey;
-  const shouldRestoreKal  = currentUser && typeof _activeKalKey  === "string" && _activeKalKey;
+  const shouldRestoreQuiz =
+    currentUser && typeof _activeQuizKey === "string" && _activeQuizKey;
+  const shouldRestoreKal =
+    currentUser && typeof _activeKalKey === "string" && _activeKalKey;
 
   if (shouldRestoreQuiz) {
     await startQuiz(_activeQuizKey);

@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
    ============================================================ */
@@ -392,8 +392,6 @@ function openKosFlashcard() {
   startFC(`fc${kosCurrentSetId}`, kosCurrentSetId);
 }
 
-
-
 function refreshKosPersonal() {
   if (!kosInitialized || !kosCurrentSetId) return;
   const defaults = kosAllData.filter((c) => !c.added_by);
@@ -452,14 +450,6 @@ function renderFCPersonalList() {
     )
     .join("");
 }
-
-
-
-
-
-
-
-
 
 /* ══════════════════════════════════════════════════════════════
    LEVEL 3 — DETAIL KATA (contoh kalimat)

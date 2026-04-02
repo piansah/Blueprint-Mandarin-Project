@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
    v5 — title & sub diambil dari hanzi_sets saja (bukan hanzi_items)
@@ -345,7 +345,9 @@ async function renderHanziList() {
 
     const { data, error } = await supa
       .from("hanzi_sets")
-      .select("key, title, sub, description, badge, hsk_level, sort_order, unlock_after")
+      .select(
+        "key, title, sub, description, badge, hsk_level, sort_order, unlock_after",
+      )
       .order("hsk_level", { ascending: true })
       .order("sort_order", { ascending: true });
 
@@ -379,7 +381,10 @@ async function renderHanziList() {
       const isDone = hanziScores[s.key] >= 100;
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
-      const doneTag = isDone && !isLocked ? `<span class="item-done-tag">✓ Selesai</span>` : "";
+      const doneTag =
+        isDone && !isLocked
+          ? `<span class="item-done-tag">✓ Selesai</span>`
+          : "";
 
       const lockedOnclick = `showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">
@@ -395,14 +400,21 @@ async function renderHanziList() {
     .join("");
 
   // Support dropdown (baru) dan pill (lama)
-  const activeItem = document.querySelector("#hsk-filter-hanzi .hsk-dropdown-item.active");
+  const activeItem = document.querySelector(
+    "#hsk-filter-hanzi .hsk-dropdown-item.active",
+  );
   if (activeItem) {
     const level = activeItem.dataset.level || "all";
     filterHSK("hanzi", level, null);
   } else {
-    const activePill = document.querySelector("#hsk-filter-hanzi .hsk-pill.active");
+    const activePill = document.querySelector(
+      "#hsk-filter-hanzi .hsk-pill.active",
+    );
     if (activePill) {
-      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      const txt = activePill.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
       filterHSK("hanzi", txt === "semua" ? "all" : txt, activePill);
     }
   }

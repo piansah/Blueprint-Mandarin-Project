@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    CERITA.JS — Baca Cerita (Reading Mode)
    Fitur: Teks Hanzi tanpa pinyin, auto-scroll, zoom font,
@@ -521,13 +521,20 @@ async function renderCeritaList() {
     })
     .join("");
 
-  const activeItem = document.querySelector("#hsk-filter-cerita .hsk-dropdown-item.active");
+  const activeItem = document.querySelector(
+    "#hsk-filter-cerita .hsk-dropdown-item.active",
+  );
   if (activeItem) {
     filterHSK("cerita", activeItem.dataset.level || "all", null);
   } else {
-    const activePill = document.querySelector("#hsk-filter-cerita .hsk-pill.active");
+    const activePill = document.querySelector(
+      "#hsk-filter-cerita .hsk-pill.active",
+    );
     if (activePill) {
-      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      const txt = activePill.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
       filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
     }
   }

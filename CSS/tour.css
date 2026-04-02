@@ -1,3 +1,4 @@
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    TOUR.CSS — Dashboard Spotlight Tour
    ============================================================ */
@@ -51,8 +52,17 @@
   opacity: 1;
 }
 @keyframes tour-ring-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px rgba(232, 201, 109, 0.12), 0 0 32px rgba(232, 201, 109, 0.2); }
-  50%       { box-shadow: 0 0 0 6px rgba(232, 201, 109, 0.2),  0 0 48px rgba(232, 201, 109, 0.35); }
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px rgba(232, 201, 109, 0.12),
+      0 0 32px rgba(232, 201, 109, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(232, 201, 109, 0.2),
+      0 0 48px rgba(232, 201, 109, 0.35);
+  }
 }
 
 /* ── Tooltip Card ── */
@@ -118,7 +128,9 @@
   height: 5px;
   border-radius: 50%;
   background: var(--bdr);
-  transition: background 0.2s, width 0.2s;
+  transition:
+    background 0.2s,
+    width 0.2s;
 }
 .tour-step-dot.active {
   background: var(--gold);
@@ -201,8 +213,14 @@
 
 /* ── Entrance animation for each new step ── */
 @keyframes tour-step-in {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .tour-tooltip-inner {
   animation: tour-step-in 0.25s ease forwards;

@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    ONBOARDING.JS — First-time Onboarding (6 slides)
    Ditampilkan sekali saat user pertama kali membuka app.

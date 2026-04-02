@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
    v5 — fix: item-date pakai sub_title, header screen pakai sub_title
@@ -151,10 +151,13 @@ async function renderGrammarList() {
       const score = gramScores[p.slug];
       const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
       const isLocked = i > 0 && !(gramScores[prevSlug] >= 80);
-      const scoreHtml = score !== undefined
-        ? `<span class="status done">${score}%</span>`
-        : `<span class="status new">Belum</span>`;
-      const lockIcon = isLocked ? `<span class="item-card-lock-icon">🔒</span>` : "";
+      const scoreHtml =
+        score !== undefined
+          ? `<span class="status done">${score}%</span>`
+          : `<span class="status new">Belum</span>`;
+      const lockIcon = isLocked
+        ? `<span class="item-card-lock-icon">🔒</span>`
+        : "";
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
@@ -170,13 +173,20 @@ async function renderGrammarList() {
     })
     .join("");
 
-  const activeItem = document.querySelector("#hsk-filter-grammar .hsk-dropdown-item.active");
+  const activeItem = document.querySelector(
+    "#hsk-filter-grammar .hsk-dropdown-item.active",
+  );
   if (activeItem) {
     filterHSK("grammar", activeItem.dataset.level || "all", null);
   } else {
-    const activePill = document.querySelector("#hsk-filter-grammar .hsk-pill.active");
+    const activePill = document.querySelector(
+      "#hsk-filter-grammar .hsk-pill.active",
+    );
     if (activePill) {
-      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      const txt = activePill.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
       filterHSK("grammar", txt === "semua" ? "all" : txt, activePill);
     }
   }

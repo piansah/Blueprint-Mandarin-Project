@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    TOUR.JS — Dashboard Spotlight Tour
    Key localStorage: "hsk_tour_done" = "1"

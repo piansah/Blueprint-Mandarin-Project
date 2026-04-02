@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
 
@@ -31,8 +31,6 @@ let _fcLupaIds = new Set();
 /* Buffer review sementara — TIDAK disimpan ke DB sampai done screen.
    Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
 let _fcPendingReviews = new Map();
-
-
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -584,7 +582,10 @@ async function _flushPendingReviews() {
     .eq("id", currentFCSetId)
     .single();
 
-  if (!currentSet) { _fcPendingReviews = new Map(); return; }
+  if (!currentSet) {
+    _fcPendingReviews = new Map();
+    return;
+  }
 
   const dayN = currentSet.day_number;
 
@@ -601,7 +602,10 @@ async function _flushPendingReviews() {
     .eq("day_number", dayN - 1)
     .single();
 
-  if (!prevSet) { _fcPendingReviews = new Map(); return; }
+  if (!prevSet) {
+    _fcPendingReviews = new Map();
+    return;
+  }
 
   /* Ambil semua kartu dari deck N-1 */
   const { data: prevCards } = await supa
@@ -609,10 +613,16 @@ async function _flushPendingReviews() {
     .select("id")
     .eq("set_id", prevSet.id);
 
-  if (!prevCards || prevCards.length === 0) { _fcPendingReviews = new Map(); return; }
+  if (!prevCards || prevCards.length === 0) {
+    _fcPendingReviews = new Map();
+    return;
+  }
 
   const user = await _getUser();
-  if (!user) { _fcPendingReviews = new Map(); return; }
+  if (!user) {
+    _fcPendingReviews = new Map();
+    return;
+  }
 
   /* Cek apakah semua kartu deck N-1 ada di user_card_progress */
   const prevCardIds = prevCards.map((c) => c.id);

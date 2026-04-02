@@ -1,12 +1,12 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    DASHBOARD.JS — Scores, Stats, Progress, Activity List
    ============================================================ */
 
 /* ── Score Objects ── */
 const quizScores = {};
-const quizMeta   = {}; // { [key]: { allQ, answered } } — dari Supabase
-const kalMeta    = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
+const quizMeta = {}; // { [key]: { allQ, answered } } — dari Supabase
+const kalMeta = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
 const kalScores = {};
 
 /* ── Cache for DB sets ── */
@@ -370,8 +370,14 @@ async function loadScores() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
   data.forEach((row) => {
-    if (row.type === "quiz") { quizScores[row.key] = row.score; if (row.meta) quizMeta[row.key] = row.meta; }
-    if (row.type === "kal")  { kalScores[row.key]  = row.score; if (row.meta) kalMeta[row.key]  = row.meta; }
+    if (row.type === "quiz") {
+      quizScores[row.key] = row.score;
+      if (row.meta) quizMeta[row.key] = row.meta;
+    }
+    if (row.type === "kal") {
+      kalScores[row.key] = row.score;
+      if (row.meta) kalMeta[row.key] = row.meta;
+    }
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
@@ -402,7 +408,9 @@ async function upsertScore(type, key, score, meta = null) {
     updated_at: new Date().toISOString(),
   };
   if (meta !== null) payload.meta = meta;
-  await supa.from("user_scores").upsert(payload, { onConflict: "user_id,type,key" });
+  await supa
+    .from("user_scores")
+    .upsert(payload, { onConflict: "user_id,type,key" });
   _recordDailyStreak(); // catat aktivitas hari ini
 }
 
@@ -454,7 +462,8 @@ function renderStats() {
       ? quizScores[lastKey]
       : null;
   const statBest = document.getElementById("stat-best");
-  if (statBest) statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
+  if (statBest)
+    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
   if (!currentUser) renderHeatmap();
 }
 
@@ -719,7 +728,7 @@ async function updateSrsDashboard() {
     .eq("user_id", currentUser.id);
 
   const reviewed = progress ?? [];
-  const total    = reviewed.length;
+  const total = reviewed.length;
 
   /* Logika sama dengan result board flashcard:
      - Hafal  = direview hari ini DAN srs_level >= 1
@@ -727,22 +736,24 @@ async function updateSrsDashboard() {
      - Lupa   = direview hari ini DAN srs_level = 0
                (nilai pertama yang jujur — kartu lupa lalu hafal di recycle
                 tidak disimpan ulang ke DB, jadi srs_level tetap 0) */
-  const todayCards  = reviewed.filter((r) => r.last_reviewed === today);
-  const hafalToday  = todayCards.filter((r) => r.srs_level >= 1).length;
-  const lupaToday   = todayCards.filter((r) => r.srs_level === 0).length;
-  const totalToday  = hafalToday + lupaToday;
+  const todayCards = reviewed.filter((r) => r.last_reviewed === today);
+  const hafalToday = todayCards.filter((r) => r.srs_level >= 1).length;
+  const lupaToday = todayCards.filter((r) => r.srs_level === 0).length;
+  const totalToday = hafalToday + lupaToday;
 
   const dueCount = reviewed.filter((r) => r.next_review <= today).length;
-  const pct      = totalToday > 0 ? Math.round((hafalToday / totalToday) * 100) : 0;
+  const pct = totalToday > 0 ? Math.round((hafalToday / totalToday) * 100) : 0;
 
-  document.getElementById("srs-total").textContent    = totalToday || total;
-  document.getElementById("srs-mature").textContent   = hafalToday;
-  document.getElementById("srs-due").textContent      = dueCount;
+  document.getElementById("srs-total").textContent = totalToday || total;
+  document.getElementById("srs-mature").textContent = hafalToday;
+  document.getElementById("srs-due").textContent = dueCount;
   document.getElementById("srs-bar-fill").style.width = pct + "%";
-  document.getElementById("srs-bar-text").textContent = totalToday > 0
-    ? `${hafalToday} hafal · ${lupaToday} lupa hari ini`
-    : `${total} kartu total`;
-  document.getElementById("srs-bar-pct").textContent  = totalToday > 0 ? pct + "%" : "";
+  document.getElementById("srs-bar-text").textContent =
+    totalToday > 0
+      ? `${hafalToday} hafal · ${lupaToday} lupa hari ini`
+      : `${total} kartu total`;
+  document.getElementById("srs-bar-pct").textContent =
+    totalToday > 0 ? pct + "%" : "";
 
   const badge = document.getElementById("srs-due-badge");
   const badgeCount = document.getElementById("srs-due-count");
@@ -753,7 +764,6 @@ async function updateSrsDashboard() {
 
   sec.style.display = "";
 }
-
 
 function updateDailyProgress() {
   const quizDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
@@ -859,7 +869,9 @@ function filterHSK(type, level, pillEl) {
   if (pillEl) {
     const wrap = pillEl.closest(".hsk-filter-wrap");
     if (wrap) {
-      wrap.querySelectorAll(".hsk-pill").forEach((p) => p.classList.remove("active"));
+      wrap
+        .querySelectorAll(".hsk-pill")
+        .forEach((p) => p.classList.remove("active"));
       pillEl.classList.add("active");
     }
   }
@@ -886,7 +898,9 @@ function filterHSK(type, level, pillEl) {
 function toggleHSKDropdown(el) {
   const isOpen = el.classList.contains("open");
   // Tutup semua dropdown lain dulu
-  document.querySelectorAll(".hsk-dropdown.open").forEach((d) => d.classList.remove("open"));
+  document
+    .querySelectorAll(".hsk-dropdown.open")
+    .forEach((d) => d.classList.remove("open"));
   if (!isOpen) el.classList.add("open");
 }
 
@@ -896,7 +910,9 @@ function filterHSKDropdown(e, type, level, itemEl) {
   // Update label
   dropdown.querySelector(".hsk-dropdown-val").textContent = itemEl.textContent;
   // Update active item
-  dropdown.querySelectorAll(".hsk-dropdown-item").forEach((i) => i.classList.remove("active"));
+  dropdown
+    .querySelectorAll(".hsk-dropdown-item")
+    .forEach((i) => i.classList.remove("active"));
   itemEl.classList.add("active");
   // Tutup dropdown
   dropdown.classList.remove("open");
@@ -923,6 +939,8 @@ function filterHSKDropdown(e, type, level, itemEl) {
 // Tutup dropdown kalau klik di luar
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".hsk-dropdown")) {
-    document.querySelectorAll(".hsk-dropdown.open").forEach((d) => d.classList.remove("open"));
+    document
+      .querySelectorAll(".hsk-dropdown.open")
+      .forEach((d) => d.classList.remove("open"));
   }
 });

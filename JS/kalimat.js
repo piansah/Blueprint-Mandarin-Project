@@ -1,4 +1,4 @@
-/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
    Filter / Tipe:
@@ -144,7 +144,10 @@ async function startKalimat(key) {
   // Reset result panel & warn setiap kali kalimat dibuka — biar tidak ghost dari sesi lama
   document.getElementById("kal-res").classList.remove("show");
   const _kalWarnReset = document.getElementById("kal-warn");
-  if (_kalWarnReset) { _kalWarnReset.classList.remove("show"); _kalWarnReset.style.display = "none"; }
+  if (_kalWarnReset) {
+    _kalWarnReset.classList.remove("show");
+    _kalWarnReset.style.display = "none";
+  }
   document.getElementById("kal-prog").style.width = "0%";
   window.scrollTo(0, 0);
 
@@ -538,14 +541,21 @@ function _renderKalGrid() {
     </div>`;
     })
     .join("");
-    
-  const activeItem = document.querySelector("#hsk-filter-kalimat .hsk-dropdown-item.active");
+
+  const activeItem = document.querySelector(
+    "#hsk-filter-kalimat .hsk-dropdown-item.active",
+  );
   if (activeItem) {
     filterHSK("kalimat", activeItem.dataset.level || "all", null);
   } else {
-    const activePill = document.querySelector("#hsk-filter-kalimat .hsk-pill.active");
+    const activePill = document.querySelector(
+      "#hsk-filter-kalimat .hsk-pill.active",
+    );
     if (activePill) {
-      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      const txt = activePill.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
       filterHSK("kalimat", txt === "semua" ? "all" : txt, activePill);
     }
   }
