@@ -110,6 +110,7 @@ async function startFCDue() {
   _fcUniqueTotal = 0;
   _fcHafal       = 0;
   _fcLupa        = 0;
+  _fcHafalIds.clear();
 
   /* Navigasi ke fc-screen */
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
@@ -225,6 +226,7 @@ async function startFC(key, setId) {
   _fcUniqueTotal = 0;
   _fcHafal       = 0;
   _fcLupa        = 0;
+  _fcHafalIds.clear();
 
   /* Navigasi ke fc-screen */
   closeLayer("layer-fc", true);
@@ -321,15 +323,14 @@ async function startFC(key, setId) {
   /* Subtitle */
   const personalCount = data.filter((c) => c.added_by).length;
   const defaultCount  = data.length - personalCount;
-  const dueLabel =
-    dueCards.length < allCards.length
-      ? ` · ${dueCards.length} due, ${doneCards.length} selesai`
-      : "";
+  const dueLabel = dueCards.length < allCards.length
+    ? ` · ${dueCards.length} due, ${doneCards.length} selesai`
+    : ` · ${dueCards.length} due, 0 selesai`;
   if (subEl)
     subEl.textContent =
       (personalCount > 0
         ? `${defaultCount} bawaan + ${personalCount} personal`
-        : `${queue.length} kartu`) + dueLabel;
+        : `${allCards.length} kartu`) + dueLabel;
 
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -440,19 +441,26 @@ function flipFC() {
    Hafal (kanan) → maju, kartu tidak muncul lagi
    Lupa  (kiri)  → recycle ke belakang antrian
 ══════════════════════════════════════════════════════════════ */
+const _fcHafalIds = new Set();
+
 function fcNavHafal() {
   _fcHafal += 1;
-  fcIdx    += 1;
+  const card = fcCards[fcIdx];
+  if (card?._id) _fcHafalIds.add(card._id);
+  fcIdx += 1;
+  /* Selesai kalau semua kartu unik sudah hafal */
+  if (_fcHafalIds.size >= _fcUniqueTotal) { showFCDone(); return; }
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
 
 function fcNavLupa() {
   _fcLupa += 1;
-  /* Recycle kartu lupa ke belakang antrian */
   const missed = fcCards[fcIdx];
   fcIdx += 1;
   if (missed) fcCards.push(missed);
+  /* Selesai kalau semua kartu unik sudah hafal */
+  if (_fcHafalIds.size >= _fcUniqueTotal) { showFCDone(); return; }
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
