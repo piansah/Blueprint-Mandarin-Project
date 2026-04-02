@@ -27,6 +27,10 @@ let _fcLupa = 0;
    (supaya recycle tidak mengubah nilai pertama yang jujur) */
 let _fcLupaIds = new Set();
 
+/* Buffer review sesi ini — di-flush ke DB hanya saat done screen
+   Kalau user keluar sebelum selesai, tidak ada yang tersimpan */
+let _fcPendingReviews = new Map(); // card_id → quality
+
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -80,23 +84,39 @@ function srsCalc(prev, quality) {
   return { srs_level, interval_days, ease_factor, next_review };
 }
 
-/* Simpan hasil review satu kartu ke Supabase */
-async function srsSaveReview(cardId, quality) {
+/* Buffer hasil review ke memory — belum ke DB */
+function srsSaveReview(cardId, quality) {
+  if (!cardId) return;
+  // Hanya simpan quality pertama yang jujur (tidak overwrite kalau sudah ada)
+  if (!_fcPendingReviews.has(cardId)) {
+    _fcPendingReviews.set(cardId, quality);
+  }
+}
+
+/* Flush semua pending review ke Supabase — dipanggil hanya saat done screen */
+async function _fcFlushReviews() {
+  if (_fcPendingReviews.size === 0) return;
   const user = await _getUser();
-  if (!user || !cardId) return;
+  if (!user) return;
 
-  const { data: existing } = await supa
+  const cardIds = [..._fcPendingReviews.keys()];
+
+  // Ambil semua existing progress sekaligus
+  const { data: existingRows } = await supa
     .from("user_card_progress")
-    .select("srs_level, interval_days, ease_factor")
+    .select("card_id, srs_level, interval_days, ease_factor")
     .eq("user_id", user.id)
-    .eq("card_id", cardId)
-    .maybeSingle();
+    .in("card_id", cardIds);
 
-  const prev = existing ?? { srs_level: 0, interval_days: 1, ease_factor: 2.5 };
-  const next = srsCalc(prev, quality);
+  const existingMap = new Map(
+    (existingRows ?? []).map((r) => [r.card_id, r])
+  );
 
-  await supa.from("user_card_progress").upsert(
-    {
+  const upserts = cardIds.map((cardId) => {
+    const quality = _fcPendingReviews.get(cardId);
+    const prev = existingMap.get(cardId) ?? { srs_level: 0, interval_days: 1, ease_factor: 2.5 };
+    const next = srsCalc(prev, quality);
+    return {
       user_id: user.id,
       card_id: cardId,
       srs_level: next.srs_level,
@@ -104,9 +124,14 @@ async function srsSaveReview(cardId, quality) {
       ease_factor: next.ease_factor,
       last_reviewed: _todayStr(),
       next_review: next.next_review,
-    },
-    { onConflict: "user_id,card_id" },
-  );
+    };
+  });
+
+  await supa
+    .from("user_card_progress")
+    .upsert(upserts, { onConflict: "user_id,card_id" });
+
+  _fcPendingReviews.clear();
 }
 
 /* Ambil progress SRS user untuk daftar card_id */
@@ -142,6 +167,7 @@ async function startFCDue() {
   _fcHafal = 0;
   _fcLupa = 0;
   _fcLupaIds = new Set();
+  _fcPendingReviews = new Map();
 
   /* Navigasi ke fc-screen — tutup semua layer dulu */
   document
@@ -267,6 +293,7 @@ async function startFC(key, setId) {
   _fcHafal = 0;
   _fcLupa = 0;
   _fcLupaIds = new Set();
+  _fcPendingReviews = new Map();
 
   /* Navigasi ke fc-screen */
   closeLayer("layer-fc", true);
@@ -562,6 +589,7 @@ function showFCDone() {
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) hint.style.display = "none";
 
+  _fcFlushReviews().catch(console.error); // flush ke DB sekarang sesi selesai
   _renderDoneStats();
 }
 
