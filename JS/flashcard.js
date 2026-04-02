@@ -113,6 +113,10 @@ async function startFCDue() {
 
   /* Navigasi ke fc-screen */
   document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
+  document.body.style.overflow = "";
+  document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
