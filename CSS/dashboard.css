@@ -578,16 +578,13 @@ body.light .act-item {
   }
   .menu-sec {
     margin: 16px 16px 0;
-    /* FIX: padding bawah yang cukup agar card terakhir tidak terpotong
-       navbar Chrome mobile ~56px + safe area + breathing room = 100px */
-    padding-bottom: max(100px, calc(80px + env(safe-area-inset-bottom)));
+    padding-bottom: 16px;
   }
   .menu-grid {
     grid-template-columns: 1fr;
     gap: 8px;
   }
 }
-
 /* ── Progress Bar Colors — matched to card gradients ── */
 .mc-quiz .mc-prog-fill {
   background: var(--green); /* hijau */

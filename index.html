@@ -38,7 +38,6 @@
         display: block !important;
         min-height: 0 !important;
         height: auto !important;
-        padding-bottom: calc(env(safe-area-inset-bottom) + 80px) !important;
       }
       .screen {
         min-height: 0 !important;
@@ -772,7 +771,7 @@
           font-family: &quot;Poppins&quot;, sans-serif;
           font-size: 11px;
           color: rgba(255, 255, 255, 0.18);
-          padding: 8px 0 4px;
+          padding: 8px 0 max(80px, calc(60px + env(safe-area-inset-bottom)));
           letter-spacing: 0.3px;
         "
       >
