@@ -369,6 +369,7 @@ async function loadScores() {
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
   updateCeritaDashboard();
+  updateSrsDashboard();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -681,7 +682,51 @@ function switchProgTab(tab) {
   }
 }
 
-/* ── Update Daily Progress ── */
+/* ── Update SRS Kosakata Banner ── */
+async function updateSrsDashboard() {
+  const sec = document.getElementById("srs-sec");
+  if (!sec) return;
+
+  if (!currentUser) {
+    sec.style.display = "none";
+    return;
+  }
+
+  const today = _todayWIB();
+
+  const [{ data: allProgress }, { data: allCards }] = await Promise.all([
+    supa.from("user_card_progress")
+      .select("card_id, srs_level, next_review")
+      .eq("user_id", currentUser.id),
+    supa.from("flashcard_cards").select("id"),
+  ]);
+
+  const totalCards   = allCards?.length ?? 0;
+  const reviewedIds  = new Set((allProgress ?? []).map((p) => p.card_id));
+  const matureCards  = (allProgress ?? []).filter((p) => p.srs_level >= 3).length;
+  const dueCount     = (allProgress ?? []).filter((p) => p.next_review <= today).length
+                     + (totalCards - reviewedIds.size); // belum pernah review = due
+
+  const pct = totalCards > 0 ? Math.round((matureCards / totalCards) * 100) : 0;
+
+  document.getElementById("srs-total").textContent   = totalCards;
+  document.getElementById("srs-mature").textContent  = matureCards;
+  document.getElementById("srs-due").textContent     = dueCount;
+  document.getElementById("srs-bar-fill").style.width = pct + "%";
+  document.getElementById("srs-bar-text").textContent = `${matureCards} / ${totalCards} kartu mature`;
+  document.getElementById("srs-bar-pct").textContent  = pct + "%";
+
+  const badge = document.getElementById("srs-due-badge");
+  const badgeCount = document.getElementById("srs-due-count");
+  if (badge && badgeCount) {
+    badgeCount.textContent = dueCount;
+    badge.style.display = dueCount > 0 ? "" : "none";
+  }
+
+  sec.style.display = "";
+}
+
+
 function updateDailyProgress() {
   const quizDone = QUIZ_KEYS.filter((k) => quizScores[k] !== undefined).length;
   const kalDone = KALIMAT_KEYS.filter((k) => kalScores[k] !== undefined).length;
