@@ -42,7 +42,9 @@ body.ob-open {
   border: 1px solid var(--bdr);
   background: transparent;
   font-family: var(--font-ui);
-  transition: color 0.2s, border-color 0.2s;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
 .ob-skip:hover {
   color: var(--gold);
@@ -66,7 +68,10 @@ body.ob-open {
   z-index: 20;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
   line-height: 1;
 }
 .ob-arrow-nav:hover {
@@ -74,14 +79,20 @@ body.ob-open {
   border-color: var(--gold);
   color: var(--gold);
 }
-.ob-arrow-prev { left: 20px; }
-.ob-arrow-next { right: 20px; }
+.ob-arrow-prev {
+  left: 20px;
+}
+.ob-arrow-next {
+  right: 20px;
+}
 .ob-arrow-nav.hidden {
   opacity: 0;
   pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ob-arrow-nav { display: flex; }
+  .ob-arrow-nav {
+    display: flex;
+  }
 }
 
 /* ── Slide Track ── */
@@ -114,8 +125,8 @@ body.ob-open {
 /* ── Visual Area — fluid, fills available vertical space ── */
 .ob-vis {
   flex: 1 1 0;
-  min-height: 0;          /* allow shrink */
-  max-height: 360px;      /* cap on tall screens */
+  min-height: 0; /* allow shrink */
+  max-height: 360px; /* cap on tall screens */
   width: 100%;
   display: flex;
   align-items: center;
@@ -140,14 +151,14 @@ body.ob-open {
 }
 .ob-title {
   font-family: var(--font-serif);
-  font-size: clamp(20px, 5vw, 26px);
+  font-size: 26px;
   font-weight: 700;
   color: var(--txt);
   text-align: center;
   line-height: 1.3;
 }
 .ob-sub {
-  font-size: clamp(11px, 3vw, 13px);
+  font-size: 13px;
   color: var(--dim2);
   text-align: center;
   line-height: 1.7;
@@ -182,7 +193,9 @@ body.ob-open {
   cursor: pointer;
   flex-shrink: 0;
 }
-.ob-dots { display: none; }
+.ob-dots {
+  display: none;
+}
 
 /* ── Mulai Belajar button ── */
 .ob-btn {
@@ -196,12 +209,18 @@ body.ob-open {
   font-weight: 700;
   font-family: var(--font-ui);
   cursor: pointer;
-  transition: opacity 0.2s, transform 0.1s;
+  transition:
+    opacity 0.2s,
+    transform 0.1s;
   letter-spacing: 0.2px;
   display: block;
 }
-.ob-btn:hover { opacity: 0.88; }
-.ob-btn:active { transform: scale(0.98); }
+.ob-btn:hover {
+  opacity: 0.88;
+}
+.ob-btn:active {
+  transform: scale(0.98);
+}
 
 /* ── Finish bar ── */
 .ob-finish-bar {
@@ -263,12 +282,25 @@ body.ob-open {
   animation: ob-pulse 3s ease-in-out infinite 0.5s;
 }
 @keyframes ob-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50%       { transform: scale(1.05); opacity: 0.6; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.6;
+  }
 }
 @keyframes ob-fadeIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── S1: Flashcard stack ── */
@@ -276,8 +308,6 @@ body.ob-open {
   position: relative;
   width: 240px;
   height: 180px;
-  /* scale down the whole scene on very short screens */
-  scale: clamp(0.72, 0.18 * 100dvh / 100, 1);
   overflow: visible;
 }
 .ob-fc-card {
@@ -296,7 +326,8 @@ body.ob-open {
   height: 140px;
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  top: 32px; left: 30px;
+  top: 32px;
+  left: 30px;
   transform: rotate(-8deg);
   opacity: 0.4;
 }
@@ -304,7 +335,8 @@ body.ob-open {
   height: 140px;
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  top: 18px; left: 15px;
+  top: 18px;
+  left: 15px;
   transform: rotate(-4deg);
   opacity: 0.65;
 }
@@ -312,7 +344,8 @@ body.ob-open {
   height: 148px;
   background: var(--sur);
   border: 1px solid rgba(232, 201, 109, 0.4);
-  top: 4px; left: 0;
+  top: 4px;
+  left: 0;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 .ob-fc-hz {
@@ -333,20 +366,30 @@ body.ob-open {
 }
 .ob-swipe-row {
   position: absolute;
-  bottom: -8px; left: 0; right: 0;
+  bottom: -8px;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 8px;
 }
-.ob-arrow { font-size: 18px; color: var(--bdr); }
+.ob-arrow {
+  font-size: 18px;
+  color: var(--bdr);
+}
 .ob-arrow.lit {
   color: var(--gold);
   animation: ob-arrow-blink 1.8s ease-in-out infinite;
 }
 @keyframes ob-arrow-blink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* ── S2: Quiz ── */
@@ -355,8 +398,6 @@ body.ob-open {
   flex-direction: column;
   gap: 10px;
   width: min(260px, 88vw);
-  /* scale on very short screens */
-  scale: clamp(0.76, 0.18 * 100dvh / 100, 1);
 }
 .ob-quiz-q {
   background: var(--sur);
@@ -397,9 +438,12 @@ body.ob-open {
   border-color: var(--green);
   color: var(--green);
 }
-.ob-opt.faded { opacity: 0.45; }
+.ob-opt.faded {
+  opacity: 0.45;
+}
 .ob-opt-lbl {
-  width: 18px; height: 18px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--bdr);
   display: flex;
@@ -415,10 +459,25 @@ body.ob-open {
   color: #fff;
 }
 @keyframes ob-opt-flash-green {
-  0%   { background: transparent; border-color: var(--bdr); color: var(--dim2); }
-  35%  { background: rgba(26, 122, 74, 0.18); border-color: var(--green); color: var(--green); }
-  60%  { transform: scale(1.03); }
-  100% { background: rgba(26, 122, 74, 0.12); border-color: var(--green); color: var(--green); transform: scale(1); }
+  0% {
+    background: transparent;
+    border-color: var(--bdr);
+    color: var(--dim2);
+  }
+  35% {
+    background: rgba(26, 122, 74, 0.18);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    background: rgba(26, 122, 74, 0.12);
+    border-color: var(--green);
+    color: var(--green);
+    transform: scale(1);
+  }
 }
 .ob-opt-correct-anim {
   animation: ob-opt-flash-green 0.65s ease forwards;
@@ -426,7 +485,9 @@ body.ob-open {
 .ob-opt-correct-anim .ob-opt-lbl {
   background: var(--ok) !important;
   color: #fff !important;
-  transition: background 0.3s ease, color 0.3s ease;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
 }
 
 /* ── S3: Grammar — susun kalimat ── */
@@ -435,7 +496,6 @@ body.ob-open {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  scale: clamp(0.76, 0.18 * 100dvh / 100, 1);
 }
 .ob-gram-q {
   background: var(--sur);
@@ -495,7 +555,9 @@ body.ob-open {
   opacity: 0;
   transform: translateY(10px);
 }
-.ob-gram-chip.ob-gram-used { opacity: 0.25; }
+.ob-gram-chip.ob-gram-used {
+  opacity: 0.25;
+}
 .ob-gram-chip.ob-gram-dropped {
   border-color: rgba(232, 201, 109, 0.4);
   background: rgba(232, 201, 109, 0.08);
@@ -518,7 +580,6 @@ body.ob-open {
 .ob-kalfc-wrap {
   position: relative;
   width: min(260px, 88vw);
-  scale: clamp(0.76, 0.18 * 100dvh / 100, 1);
 }
 .ob-kalfc {
   background: var(--sur);
@@ -528,7 +589,9 @@ body.ob-open {
   text-align: center;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
 }
-.ob-kalfc.revealed { border-color: rgba(74, 222, 128, 0.3); }
+.ob-kalfc.revealed {
+  border-color: rgba(74, 222, 128, 0.3);
+}
 .ob-kalfc-hz {
   font-family: var(--font-hanzi);
   font-size: 19px;
@@ -563,7 +626,9 @@ body.ob-open {
   margin-top: 10px;
   letter-spacing: 0.3px;
 }
-.ob-kalfc.revealed .ob-kalfc-tap { display: none; }
+.ob-kalfc.revealed .ob-kalfc-tap {
+  display: none;
+}
 .ob-reveal-prog {
   height: 3px;
   background: var(--bdr);
@@ -585,7 +650,6 @@ body.ob-open {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  scale: clamp(0.76, 0.18 * 100dvh / 100, 1);
 }
 .ob-read-hd {
   background: var(--sur);
@@ -623,7 +687,9 @@ body.ob-open {
   line-height: 2.1;
   transition: opacity 0.4s;
 }
-.ob-read-para.dim { opacity: 0.35; }
+.ob-read-para.dim {
+  opacity: 0.35;
+}
 .ob-hl {
   background: rgba(232, 201, 109, 0.15);
   border-radius: 3px;
@@ -649,13 +715,17 @@ body.ob-open {
   position: relative;
   width: 260px;
   /* fluid height: fill available vis space, cap at 330px */
-  height: min(330px, calc(100dvh - clamp(44px, 8dvh, 72px) - clamp(100px, 18dvh, 140px) - 24px));
+  height: min(
+    330px,
+    calc(100dvh - clamp(44px, 8dvh, 72px) - clamp(100px, 18dvh, 140px) - 24px)
+  );
 }
 .ob-path-svg {
   width: 100%;
   height: 100%;
   position: absolute;
-  top: 0; left: 0;
+  top: 0;
+  left: 0;
 }
 #ob-path-line {
   transition: stroke-dashoffset 0.05s linear;
@@ -663,19 +733,27 @@ body.ob-open {
 .ob-path-dot {
   transition: opacity 0.3s ease;
 }
-.ob-path-dot.show { opacity: 1; }
+.ob-path-dot.show {
+  opacity: 1;
+}
 .ob-path-lbl {
   opacity: 0;
   transition: opacity 0.4s ease;
 }
-.ob-path-lbl.show { opacity: 1; }
+.ob-path-lbl.show {
+  opacity: 1;
+}
 
 /* ── Light mode tweaks ── */
-body.light .ob-s0-hz  { text-shadow: none; }
-body.light .ob-fc-c1  { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); }
+body.light .ob-s0-hz {
+  text-shadow: none;
+}
+body.light .ob-fc-c1 {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
 
 /* ── Extra-small screens (< 640px height) ──
-   Tighten padding further so nothing clips.   */
+   Tighten padding so nothing clips, teks tetap ukuran asli. */
 @media (max-height: 640px) {
   .ob-slide {
     padding-top: clamp(36px, 6dvh, 52px);
@@ -687,6 +765,4 @@ body.light .ob-fc-c1  { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); }
   .ob-dots-fixed {
     bottom: clamp(72px, 11dvh, 96px);
   }
-  .ob-title { font-size: clamp(17px, 4.5vw, 22px); }
-  .ob-sub   { font-size: 11px; }
 }
