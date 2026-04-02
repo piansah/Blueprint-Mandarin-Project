@@ -86,7 +86,7 @@ body {
   background: var(--bg);
   color: var(--txt);
   font-family: var(--font-ui);
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -96,7 +96,7 @@ body {
 /* ── Screen System ── */
 .screen {
   display: none;
-  min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
 }
 .screen.active {
@@ -159,7 +159,7 @@ body {
 
 /* ── Login Screen ── */
 .login-screen-wrap {
-  min-height: 100vh;
+  min-height: 100dvh;
   align-items: center;
   justify-content: center;
   background: var(--bg);
