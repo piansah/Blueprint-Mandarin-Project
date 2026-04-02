@@ -826,10 +826,8 @@ async function loadDashboardCounts() {
   const userId = currentUser?.id;
   let setsQuery = supa
     .from("flashcard_sets")
-    .select("id", { count: "exact", head: true });
-  setsQuery = userId
-    ? setsQuery.or(`is_default.eq.true,created_by.eq.${userId}`)
-    : setsQuery.eq("is_default", true);
+    .select("id", { count: "exact", head: true })
+    .eq("is_default", true);
   const { count: deckCount } = await setsQuery;
   const kosEl = document.getElementById("mc-kos-count");
   if (kosEl && deckCount !== null)

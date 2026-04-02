@@ -351,7 +351,6 @@ async function startFC(key, setId) {
     py: c.pinyin,
     id: c.arti,
     _id: c.id,
-    _personal: !!c.added_by,
     _srs: srsMap.get(c.id) ?? null,
   }));
 
