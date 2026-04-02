@@ -712,21 +712,34 @@ async function updateSrsDashboard() {
 
   const { data: progress } = await supa
     .from("user_card_progress")
-    .select("srs_level, next_review")
+    .select("srs_level, next_review, last_reviewed")
     .eq("user_id", currentUser.id);
 
-  const reviewed    = progress ?? [];
-  const total       = reviewed.length;
-  const matureCount = reviewed.filter((r) => r.srs_level >= 1).length;
-  const dueCount    = reviewed.filter((r) => r.next_review <= today).length;
-  const pct         = total > 0 ? Math.round((matureCount / total) * 100) : 0;
+  const reviewed = progress ?? [];
+  const total    = reviewed.length;
 
-  document.getElementById("srs-total").textContent    = total;
-  document.getElementById("srs-mature").textContent   = matureCount;
+  /* Logika sama dengan result board flashcard:
+     - Hafal  = direview hari ini DAN srs_level >= 1
+               (artinya hafal sejak pertama, bukan hasil recycle dari lupa)
+     - Lupa   = direview hari ini DAN srs_level = 0
+               (nilai pertama yang jujur — kartu lupa lalu hafal di recycle
+                tidak disimpan ulang ke DB, jadi srs_level tetap 0) */
+  const todayCards  = reviewed.filter((r) => r.last_reviewed === today);
+  const hafalToday  = todayCards.filter((r) => r.srs_level >= 1).length;
+  const lupaToday   = todayCards.filter((r) => r.srs_level === 0).length;
+  const totalToday  = hafalToday + lupaToday;
+
+  const dueCount = reviewed.filter((r) => r.next_review <= today).length;
+  const pct      = totalToday > 0 ? Math.round((hafalToday / totalToday) * 100) : 0;
+
+  document.getElementById("srs-total").textContent    = totalToday || total;
+  document.getElementById("srs-mature").textContent   = hafalToday;
   document.getElementById("srs-due").textContent      = dueCount;
   document.getElementById("srs-bar-fill").style.width = pct + "%";
-  document.getElementById("srs-bar-text").textContent = `${matureCount} / ${total} kartu mature`;
-  document.getElementById("srs-bar-pct").textContent  = pct + "%";
+  document.getElementById("srs-bar-text").textContent = totalToday > 0
+    ? `${hafalToday} hafal · ${lupaToday} lupa hari ini`
+    : `${total} kartu total`;
+  document.getElementById("srs-bar-pct").textContent  = totalToday > 0 ? pct + "%" : "";
 
   const badge = document.getElementById("srs-due-badge");
   const badgeCount = document.getElementById("srs-due-count");

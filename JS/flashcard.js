@@ -762,12 +762,15 @@ function openKosvok() {
     const card = fcCards[fcIdx];
 
     /* Simpan ke SRS:
-       - Hafal: selalu simpan
-       - Lupa: simpan hanya pertama kali (recycle berikutnya tidak menimpa DB) */
+       - Hafal langsung (belum pernah lupa di sesi ini): simpan
+       - Hafal setelah recycle (sudah lupa sebelumnya): TIDAK simpan,
+         biarkan DB tetap menyimpan data lupa → dashboard baca nilai jujur
+       - Lupa pertama kali: simpan
+       - Lupa recycle: tidak simpan (sudah ada di _fcLupaIds) */
     if (card) {
       const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
-      const isHafal = quality === 5;
-      if (isHafal || isFirstLupa) {
+      const isHafalBaru = quality === 5 && !_fcLupaIds.has(card._id);
+      if (isHafalBaru || isFirstLupa) {
         srsSaveReview(card._id, quality).catch(console.error);
       }
     }
