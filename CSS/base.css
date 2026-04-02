@@ -75,10 +75,6 @@ body.light .t0 {
 }
 
 /* ── Reset ── */
-html {
-  height: 100%;
-}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -103,6 +99,12 @@ body {
 }
 .screen.active {
   display: flex;
+}
+
+/* Dashboard tidak perlu flex column — konten mengikuti tinggi natural */
+#dash.screen.active {
+  display: block;
+  overflow-y: auto;
 }
 
 /* ── Pinyin Tone Colors ── */
