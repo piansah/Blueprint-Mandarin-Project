@@ -31,6 +31,8 @@ let _fcLupaIds = new Set();
    Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
 let _fcPendingReviews = new Map();
 
+
+
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -147,6 +149,7 @@ async function startFCDue() {
   _fcLupa = 0;
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
+  _fcCurrentDayNumber = null; // mode due = tidak ada batasan urutan deck
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -271,8 +274,7 @@ async function startFC(key, setId) {
   _fcLupa = 0;
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
-
-  /* Navigasi ke fc-screen */
+  _fcCurrentDayNumber = null; // akan diisi saat ambil metadata set
   closeLayer("layer-fc", true);
   document
     .querySelectorAll(".screen")
@@ -546,16 +548,90 @@ function fcNavLupa() {
    FLUSH PENDING REVIEWS — Kirim semua review ke DB saat done screen
    Dipanggil hanya dari showFCDone() supaya data tidak masuk DB
    sebelum sesi selesai.
+
+   Untuk startFC (deck spesifik):
+     Sebelum flush, cek apakah deck day_number N-1 sudah selesai.
+     "Selesai" = semua kartu dari set tersebut ada di user_card_progress.
+     Kalau N-1 belum selesai -> batalkan, tidak simpan apapun.
+
+   Untuk startFCDue (review lintas deck):
+     currentFCSetId = null -> selalu flush tanpa cek.
 ══════════════════════════════════════════════════════════════ */
 async function _flushPendingReviews() {
   if (_fcPendingReviews.size === 0) return;
-  const entries = Array.from(_fcPendingReviews.entries());
-  _fcPendingReviews = new Map(); // clear buffer sebelum async
-  await Promise.all(
-    entries.map(([cardId, quality]) =>
-      srsSaveReview(cardId, quality).catch(console.error),
-    ),
-  );
+
+  const _doFlush = async () => {
+    const entries = Array.from(_fcPendingReviews.entries());
+    _fcPendingReviews = new Map();
+    await Promise.all(
+      entries.map(([cardId, quality]) =>
+        srsSaveReview(cardId, quality).catch(console.error),
+      ),
+    );
+  };
+
+  /* startFCDue: tidak ada setId, langsung flush */
+  if (!currentFCSetId) {
+    await _doFlush();
+    return;
+  }
+
+  /* Ambil day_number deck saat ini */
+  const { data: currentSet } = await supa
+    .from("flashcard_sets")
+    .select("day_number")
+    .eq("id", currentFCSetId)
+    .single();
+
+  if (!currentSet) { _fcPendingReviews = new Map(); return; }
+
+  const dayN = currentSet.day_number;
+
+  /* Deck pertama (day 1): tidak ada deck sebelumnya, langsung flush */
+  if (dayN <= 1) {
+    await _doFlush();
+    return;
+  }
+
+  /* Ambil set dengan day_number = N-1 */
+  const { data: prevSet } = await supa
+    .from("flashcard_sets")
+    .select("id")
+    .eq("day_number", dayN - 1)
+    .single();
+
+  if (!prevSet) { _fcPendingReviews = new Map(); return; }
+
+  /* Ambil semua kartu dari deck N-1 */
+  const { data: prevCards } = await supa
+    .from("flashcard_cards")
+    .select("id")
+    .eq("set_id", prevSet.id);
+
+  if (!prevCards || prevCards.length === 0) { _fcPendingReviews = new Map(); return; }
+
+  const user = await _getUser();
+  if (!user) { _fcPendingReviews = new Map(); return; }
+
+  /* Cek apakah semua kartu deck N-1 ada di user_card_progress */
+  const prevCardIds = prevCards.map((c) => c.id);
+  const { data: progress } = await supa
+    .from("user_card_progress")
+    .select("card_id")
+    .eq("user_id", user.id)
+    .in("card_id", prevCardIds);
+
+  const doneIds = new Set((progress ?? []).map((p) => p.card_id));
+  const prevDeckDone = prevCardIds.every((id) => doneIds.has(id));
+
+  /* Kalau deck N-1 belum selesai -> batalkan, tidak simpan apapun */
+  if (!prevDeckDone) {
+    _fcPendingReviews = new Map();
+    return;
+  }
+
+  /* Semua aman -> flush */
+  await _doFlush();
 }
 
 /* ══════════════════════════════════════════════════════════════
