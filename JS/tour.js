@@ -28,7 +28,7 @@ const TOUR_STEPS = [
   {
     selector: ".mc-kalimat",
     icon: "💬",
-    title: "Quiz Kumulatif",
+    title: "Langkah keempat",
     body: "100 soal per sesi — dari kalimat Mandarin. Cocok untuk membangun intuisi membaca.",
   },
   {
