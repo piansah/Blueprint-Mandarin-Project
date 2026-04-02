@@ -33,10 +33,12 @@
         transition: opacity 0.15s ease;
       }
 
+      /* Fix konten terpotong navigation bar di mobile */
       #dash.screen.active {
         display: block !important;
         min-height: 0 !important;
         height: auto !important;
+        /* padding-bottom diatur oleh .dash-footer, tidak perlu inline style */
       }
     </style>
   </head>
@@ -45,10 +47,6 @@
          ONBOARDING OVERLAY
          ══════════════════════════════════════════════════════════ -->
     <div id="onboarding-overlay" style="display: none">
-      <!-- <button class="ob-skip" id="ob-skip" onclick="_finishOnboarding()">
-        Lewati
-      </button> -->
-
       <!-- Arrow nav — desktop only -->
       <button
         class="ob-arrow-nav ob-arrow-prev"
@@ -440,9 +438,7 @@
         </div>
       </div>
       <!-- /ob-track -->
-      <!-- Single dots container — di luar track, tidak ikut geser -->
       <div class="ob-dots-fixed" id="ob-dots-fixed"></div>
-      <!-- Tombol Mulai Belajar — di luar track, fixed di bawah overlay -->
       <div class="ob-finish-bar" id="ob-finish-bar">
         <button class="ob-btn" id="ob-btn" onclick="_finishOnboarding()">
           Mulai Belajar →
@@ -761,18 +757,11 @@
         </div>
       </div>
 
-      <div
-        style="
-          text-align: center;
-          font-family: &quot;Poppins&quot;, sans-serif;
-          font-size: 11px;
-          color: rgba(255, 255, 255, 0.18);
-          padding: 8px 0 max(80px, calc(64px + env(safe-area-inset-bottom)));
-          letter-spacing: 0.3px;
-        "
-      >
+      <!-- Footer Copyright (diperbaiki) -->
+      <div class="dash-footer">
         © 2026 Alpian — Mandarin Journey. All rights reserved.
       </div>
+
       <!-- LAYER: QUIZ LIST -->
       <div class="layer" id="layer-quiz">
         <div class="layer-hd">
@@ -831,19 +820,6 @@
                 "
               >
                 <span class="spinner"></span>Memuat...
-
-                <div
-                  style="
-                    text-align: center;
-                    font-family: &quot;Poppins&quot;, sans-serif;
-                    font-size: 11px;
-                    color: rgba(255, 255, 255, 0.18);
-                    padding: 8px 0 4px;
-                    letter-spacing: 0.3px;
-                  "
-                >
-                  © 2026 Alpian — Mandarin Journey. All rights reserved.
-                </div>
               </div>
             </div>
           </div>
@@ -877,19 +853,6 @@
             </div>
           </div>
         </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
-        </div>
       </div>
 
       <!-- LAYER: DAFTAR KATA — GRID DECK -->
@@ -902,16 +865,7 @@
               Pilih deck atau cari kata
             </div>
           </div>
-          <!-- [DINONAKTIFKAN] Tombol "+ Deck Baru" disembunyikan karena
-               konten deck sudah terstruktur & dikurasi. User tidak perlu
-               membuat deck sendiri. JS openAddDeckModal() tetap ada di bawah. -->
-          <!-- <button
-            class="btn-add-vok"
-            onclick="openAddDeckModal()"
-            id="btn-add-deck"
-          >
-            + Deck Baru
-          </button> -->
+          <!-- Tombol "+ Deck Baru" disembunyikan -->
         </div>
 
         <!-- Global Word Search Bar -->
@@ -945,7 +899,7 @@
           </div>
         </div>
 
-        <!-- HSK Filter Dropdown (hidden when searching) -->
+        <!-- HSK Filter Dropdown -->
         <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
           <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
             <span class="hsk-dropdown-val">Semua</span>
@@ -982,13 +936,13 @@
           </div>
         </div>
 
-        <!-- Global Search Results (shown when typing) -->
+        <!-- Global Search Results -->
         <div
           id="kos-global-results"
           style="display: none; flex: 1; overflow-y: auto"
         ></div>
 
-        <!-- Deck Grid (hidden when searching) -->
+        <!-- Deck Grid -->
         <div id="kos-deck-section" style="flex: 1; overflow-y: auto">
           <div class="layer-body" style="padding-top: 4px">
             <div class="layer-sec">
@@ -1042,12 +996,6 @@
           >
             Flashcard
           </button>
-          <!-- [DINONAKTIFKAN] Tombol "+ Tambah" kosakata disembunyikan karena
-               kosakata per deck sudah dikurasi sesuai HSK. JS openVokFormKos()
-               tetap ada di bawah. -->
-          <!-- <button class="btn-kos-add" onclick="openVokFormKos()">
-            + Tambah
-          </button> -->
         </div>
       </div>
 
@@ -1074,19 +1022,6 @@
           >
             <span class="spinner"></span>Memuat...
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
 
@@ -1151,19 +1086,6 @@
               </div>
             </div>
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
 
@@ -1232,7 +1154,7 @@
       </div>
     </div>
 
-    <!-- LAYER: KALIMAT LIST (outside #dash, same z-level) -->
+    <!-- LAYER: KALIMAT LIST (outside #dash) -->
     <div class="layer" id="layer-kalimat">
       <div class="layer-hd">
         <div class="btn-back" onclick="closeLayer('layer-kalimat')">←</div>
@@ -1292,19 +1214,6 @@
               <span class="spinner"></span>Memuat...
             </div>
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
     </div>
@@ -1369,19 +1278,6 @@
               <span class="spinner"></span>Memuat...
             </div>
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
     </div>
@@ -1568,9 +1464,11 @@
               ← geser · ketuk kartu untuk flip · geser →
             </p>
           </div>
-          <div id="fc-done-wrap" class="fc-done-wrap" style="display: none">
-            <!-- Content rendered by _renderDoneStats() in flashcard.js -->
-          </div>
+          <div
+            id="fc-done-wrap"
+            class="fc-done-wrap"
+            style="display: none"
+          ></div>
         </div>
       </div>
     </div>
@@ -1794,7 +1692,6 @@
 
     <!-- GRAMMAR / POLA KALIMAT SCREEN -->
     <div id="grammar-screen" class="screen">
-      <!-- Header -->
       <div class="gram-hd">
         <div>
           <h1 id="gram-title">Grammar</h1>
@@ -1816,15 +1713,11 @@
           <div class="btn-back" onclick="closeGrammar()">←</div>
         </div>
       </div>
-
-      <!-- Progress Bar -->
       <div class="gram-prog">
         <div class="gram-prog-fill" id="gram-prog-fill"></div>
       </div>
-
       <div style="flex: 1; overflow-y: auto">
         <div class="gram-wrap">
-          <!-- FASE 1: Teori -->
           <div id="gram-theory-phase">
             <div class="gram-theory">
               <div class="gram-theory-label">Teori pola</div>
@@ -1843,10 +1736,7 @@
               </div>
             </div>
           </div>
-
-          <!-- FASE 2: Soal -->
           <div id="gram-soal-phase" style="display: none">
-            <!-- Counter -->
             <div class="gram-counter">
               <span class="gram-counter-txt" id="gram-soal-label"
                 >Soal 1 dari 5 — susun kata</span
@@ -1860,29 +1750,19 @@
                 ↺
               </button>
             </div>
-
-            <!-- Soal Wrap -->
             <div id="gram-soal-wrap">
               <div class="gram-soal">
                 <div class="gram-soal-instr">
                   Susun menjadi kalimat yang benar
                 </div>
                 <div class="gram-soal-target" id="gram-soal-target"></div>
-
-                <!-- Answer Zone -->
                 <div class="gram-answer-zone" id="gram-answer-zone">
                   <span class="gram-answer-placeholder"
                     >Ketuk kata di bawah untuk menyusun...</span
                   >
                 </div>
-
-                <!-- Word Bank -->
                 <div class="gram-word-bank" id="gram-word-bank"></div>
-
-                <!-- Result -->
                 <div class="gram-result" id="gram-result"></div>
-
-                <!-- Action Buttons -->
                 <div class="gram-actions">
                   <button
                     class="gram-btn-check"
@@ -1894,11 +1774,7 @@
                 </div>
               </div>
             </div>
-            <!-- /gram-soal-wrap -->
           </div>
-          <!-- /gram-soal-phase -->
-
-          <!-- Done Screen -->
           <div class="gram-done" id="gram-done">
             <div class="gram-done-emoji">🎉</div>
             <div class="gram-done-title" id="gram-done-pct">0%</div>
@@ -1928,10 +1804,7 @@
           </div>
         </div>
       </div>
-
-      <!-- Sticky Footer Buttons -->
       <div class="gram-footer">
-        <!-- Fase Teori -->
         <div id="gram-footer-theory">
           <button
             class="gram-btn-nav primary"
@@ -1941,7 +1814,6 @@
             Mulai Latihan →
           </button>
         </div>
-        <!-- Fase Soal -->
         <div id="gram-footer-soal" style="display: none" class="gram-nav">
           <button class="gram-btn-nav" id="gram-btn-prev" onclick="gramPrev()">
             ← Teori
@@ -1958,9 +1830,8 @@
       </div>
     </div>
 
-    <!-- CERITA SCREEN (Reading Mode) -->
+    <!-- CERITA SCREEN -->
     <div id="cerita-screen" class="screen">
-      <!-- Header: title kiri, back button kanan -->
       <div class="cerita-hd">
         <div>
           <h1 id="cerita-title">Memuat...</h1>
@@ -1973,8 +1844,6 @@
         </div>
         <div class="btn-back" onclick="closeCerita()">←</div>
       </div>
-
-      <!-- Progress bar tipis -->
       <div class="cerita-progress-bar">
         <div
           class="cerita-progress-fill"
@@ -1982,8 +1851,6 @@
           style="width: 0%"
         ></div>
       </div>
-
-      <!-- Scroll area -->
       <div
         class="cerita-scroll-container"
         id="cerita-scroll-container"
@@ -1992,8 +1859,6 @@
         <div class="cerita-chapter-label">Cerita · Teks Hanzi</div>
         <div class="cerita-body" id="cerita-body"></div>
       </div>
-
-      <!-- Bottom bar: kiri = progress/reset badge, kanan = controls -->
       <div class="cerita-bottombar">
         <button
           class="cerita-prog-badge"
@@ -2117,18 +1982,6 @@
       </div>
     </div>
 
-    <!-- MODAL: TAMBAH/EDIT CONTOH KALIMAT -->
-    <div
-      class="modal-overlay"
-      id="contoh-form-modal"
-      onclick="if (event.target === this) closeContohForm();"
-    >
-      <div class="modal-wrap" style="position: relative">
-        <div class="modal-close" onclick="closeContohForm()">✕</div>
-        <div id="contoh-form-content"></div>
-      </div>
-    </div>
-
     <div
       class="modal-overlay"
       id="kos-del-modal"
@@ -2228,6 +2081,17 @@
       </div>
     </div>
 
+    <div
+      class="modal-overlay"
+      id="contoh-form-modal"
+      onclick="if (event.target === this) closeContohForm();"
+    >
+      <div class="modal-wrap" style="position: relative">
+        <div class="modal-close" onclick="closeContohForm()">✕</div>
+        <div id="contoh-form-content"></div>
+      </div>
+    </div>
+
     <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="JS/config.js"></script>
@@ -2245,7 +2109,6 @@
     <script src="JS/auth.js"></script>
     <script src="JS/tour.js"></script>
     <script>
-      /* ── Theme Toggle ── */
       (function () {
         const saved = localStorage.getItem("hsk_theme");
         if (saved === "light") {
