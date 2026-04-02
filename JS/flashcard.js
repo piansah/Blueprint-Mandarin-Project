@@ -323,14 +323,13 @@ async function startFC(key, setId) {
   /* Subtitle */
   const personalCount = data.filter((c) => c.added_by).length;
   const defaultCount  = data.length - personalCount;
-  const dueLabel = dueCards.length < allCards.length
-    ? ` · ${dueCards.length} due, ${doneCards.length} selesai`
-    : ` · ${dueCards.length} due, 0 selesai`;
-  if (subEl)
-    subEl.textContent =
-      (personalCount > 0
-        ? `${defaultCount} bawaan + ${personalCount} personal`
-        : `${allCards.length} kartu`) + dueLabel;
+  const baseLabel = personalCount > 0
+    ? `${defaultCount} bawaan + ${personalCount} personal`
+    : `${allCards.length} kartu`;
+  const dueLabel = dueCards.length === 0
+    ? ` · semua selesai, review ulang`
+    : ` · ${dueCards.length} due, ${doneCards.length} selesai`;
+  if (subEl) subEl.textContent = baseLabel + dueLabel;
 
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -447,10 +446,11 @@ function fcNavHafal() {
   _fcHafal += 1;
   const card = fcCards[fcIdx];
   if (card?._id) _fcHafalIds.add(card._id);
+  else _fcHafalIds.add(fcIdx); // fallback untuk kartu tanpa uuid
   fcIdx += 1;
-  /* Selesai kalau semua kartu unik sudah hafal */
-  if (_fcHafalIds.size >= _fcUniqueTotal) { showFCDone(); return; }
-  if (fcIdx >= fcCards.length) { showFCDone(); return; }
+  if (_fcHafalIds.size >= _fcUniqueTotal || fcIdx >= fcCards.length) {
+    showFCDone(); return;
+  }
   renderFCCard();
 }
 
@@ -459,8 +459,9 @@ function fcNavLupa() {
   const missed = fcCards[fcIdx];
   fcIdx += 1;
   if (missed) fcCards.push(missed);
-  /* Selesai kalau semua kartu unik sudah hafal */
-  if (_fcHafalIds.size >= _fcUniqueTotal) { showFCDone(); return; }
+  if (_fcHafalIds.size >= _fcUniqueTotal) {
+    showFCDone(); return;
+  }
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
