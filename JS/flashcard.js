@@ -502,12 +502,9 @@ function flipFC() {
 function fcNavHafal() {
   const card = fcCards[fcIdx];
 
-  /* Kalau kartu ini sebelumnya lupa di sesi ini dan sekarang hafal saat recycle,
-     kurangi counter lupa dan tambah hafal — koreksi nilai */
+  // Kalau kartu ini sebelumnya lupa → abaikan, tidak ubah counter
   if (card && _fcLupaIds.has(card._id)) {
-    _fcLupaIds.delete(card._id);
-    _fcLupa = Math.max(0, _fcLupa - 1);
-    _fcHafal += 1;
+    // tidak ada koreksi
   } else {
     _fcHafal += 1;
   }
