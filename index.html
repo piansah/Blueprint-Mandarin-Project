@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- © 2026 Alpian — Mandarin Journey. All rights reserved. -->
+<!-- © 2025 Alpian — Mandarin Journey. All rights reserved. -->
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -31,16 +31,6 @@
       }
       body.app-ready .screen {
         transition: opacity 0.15s ease;
-      }
-
-      /* Fix konten terpotong navigation bar di mobile */
-      #dash.screen.active {
-        display: block !important;
-        min-height: 0 !important;
-        height: auto !important;
-      }
-      .screen {
-        min-height: 0 !important;
       }
     </style>
   </head>
@@ -107,8 +97,7 @@
           <div class="ob-bottom">
             <div class="ob-title">Hafal kosakata<br />dengan Flashcard</div>
             <div class="ob-sub">
-              Geser kartu, hafal atau lupa.<br />SRS otomatis atur jadwal
-              reviewmu.
+              Geser kartu, hafal atau lupa.<br />SRS otomatis atur jadwal reviewmu.
             </div>
           </div>
         </div>
@@ -765,18 +754,6 @@
         </div>
       </div>
 
-      <div
-        style="
-          text-align: center;
-          font-family: &quot;Poppins&quot;, sans-serif;
-          font-size: 11px;
-          color: rgba(255, 255, 255, 0.18);
-          padding: 8px 0 max(20px, calc(16px + env(safe-area-inset-bottom)));
-          letter-spacing: 0.3px;
-        "
-      >
-        © 2026 Alpian — Mandarin Journey. All rights reserved.
-      </div>
       <!-- LAYER: QUIZ LIST -->
       <div class="layer" id="layer-quiz">
         <div class="layer-hd">
@@ -793,33 +770,11 @@
             <span class="hsk-dropdown-val">Semua</span>
             <span class="hsk-dropdown-arrow">▾</span>
             <div class="hsk-dropdown-menu">
-              <div
-                class="hsk-dropdown-item active"
-                data-level="all"
-                onclick="filterHSKDropdown(event, 'quiz', 'all', this)"
-              >
-                Semua
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk1"
-                onclick="filterHSKDropdown(event, 'quiz', 'hsk1', this)"
-              >
-                HSK 1
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk2"
-                onclick="filterHSKDropdown(event, 'quiz', 'hsk2', this)"
-              >
-                HSK 2
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk3">
-                HSK 3
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk4">
-                HSK 4
-              </div>
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'quiz','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'quiz','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'quiz','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
             </div>
           </div>
         </div>
@@ -835,19 +790,6 @@
                 "
               >
                 <span class="spinner"></span>Memuat...
-
-                <div
-                  style="
-                    text-align: center;
-                    font-family: &quot;Poppins&quot;, sans-serif;
-                    font-size: 11px;
-                    color: rgba(255, 255, 255, 0.18);
-                    padding: 8px 0 4px;
-                    letter-spacing: 0.3px;
-                  "
-                >
-                  © 2026 Alpian — Mandarin Journey. All rights reserved.
-                </div>
               </div>
             </div>
           </div>
@@ -880,19 +822,7 @@
               </div>
             </div>
           </div>
-        </div>
 
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
 
@@ -955,33 +885,11 @@
             <span class="hsk-dropdown-val">Semua</span>
             <span class="hsk-dropdown-arrow">▾</span>
             <div class="hsk-dropdown-menu">
-              <div
-                class="hsk-dropdown-item active"
-                data-level="all"
-                onclick="filterHSKDropdown(event, 'kos', 'all', this)"
-              >
-                Semua
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk1"
-                onclick="filterHSKDropdown(event, 'kos', 'hsk1', this)"
-              >
-                HSK 1
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk2"
-                onclick="filterHSKDropdown(event, 'kos', 'hsk2', this)"
-              >
-                HSK 2
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk3">
-                HSK 3
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk4">
-                HSK 4
-              </div>
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'kos','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'kos','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'kos','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
             </div>
           </div>
         </div>
@@ -1079,19 +987,6 @@
             <span class="spinner"></span>Memuat...
           </div>
         </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
-        </div>
       </div>
 
       <!-- LAYER: BACA HANZI LIST -->
@@ -1110,33 +1005,11 @@
             <span class="hsk-dropdown-val">Semua</span>
             <span class="hsk-dropdown-arrow">▾</span>
             <div class="hsk-dropdown-menu">
-              <div
-                class="hsk-dropdown-item active"
-                data-level="all"
-                onclick="filterHSKDropdown(event, 'hanzi', 'all', this)"
-              >
-                Semua
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk1"
-                onclick="filterHSKDropdown(event, 'hanzi', 'hsk1', this)"
-              >
-                HSK 1
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk2"
-                onclick="filterHSKDropdown(event, 'hanzi', 'hsk2', this)"
-              >
-                HSK 2
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk3">
-                HSK 3
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk4">
-                HSK 4
-              </div>
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'hanzi','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'hanzi','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'hanzi','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
             </div>
           </div>
         </div>
@@ -1156,19 +1029,6 @@
             </div>
           </div>
         </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
-        </div>
       </div>
 
       <!-- LAYER: POLA KALIMAT (GRAMMAR) -->
@@ -1187,33 +1047,11 @@
             <span class="hsk-dropdown-val">Semua</span>
             <span class="hsk-dropdown-arrow">▾</span>
             <div class="hsk-dropdown-menu">
-              <div
-                class="hsk-dropdown-item active"
-                data-level="all"
-                onclick="filterHSKDropdown(event, 'grammar', 'all', this)"
-              >
-                Semua
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk1"
-                onclick="filterHSKDropdown(event, 'grammar', 'hsk1', this)"
-              >
-                HSK 1
-              </div>
-              <div
-                class="hsk-dropdown-item"
-                data-level="hsk2"
-                onclick="filterHSKDropdown(event, 'grammar', 'hsk2', this)"
-              >
-                HSK 2
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk3">
-                HSK 3
-              </div>
-              <div class="hsk-dropdown-item disabled" data-level="hsk4">
-                HSK 4
-              </div>
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'grammar','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'grammar','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'grammar','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
             </div>
           </div>
         </div>
@@ -1252,33 +1090,11 @@
           <span class="hsk-dropdown-val">Semua</span>
           <span class="hsk-dropdown-arrow">▾</span>
           <div class="hsk-dropdown-menu">
-            <div
-              class="hsk-dropdown-item active"
-              data-level="all"
-              onclick="filterHSKDropdown(event, 'kalimat', 'all', this)"
-            >
-              Semua
-            </div>
-            <div
-              class="hsk-dropdown-item"
-              data-level="hsk1"
-              onclick="filterHSKDropdown(event, 'kalimat', 'hsk1', this)"
-            >
-              HSK 1
-            </div>
-            <div
-              class="hsk-dropdown-item"
-              data-level="hsk2"
-              onclick="filterHSKDropdown(event, 'kalimat', 'hsk2', this)"
-            >
-              HSK 2
-            </div>
-            <div class="hsk-dropdown-item disabled" data-level="hsk3">
-              HSK 3
-            </div>
-            <div class="hsk-dropdown-item disabled" data-level="hsk4">
-              HSK 4
-            </div>
+            <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'kalimat','all',this)">Semua</div>
+            <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'kalimat','hsk1',this)">HSK 1</div>
+            <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'kalimat','hsk2',this)">HSK 2</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
           </div>
         </div>
       </div>
@@ -1296,19 +1112,6 @@
               <span class="spinner"></span>Memuat...
             </div>
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
     </div>
@@ -1329,33 +1132,11 @@
           <span class="hsk-dropdown-val">Semua</span>
           <span class="hsk-dropdown-arrow">▾</span>
           <div class="hsk-dropdown-menu">
-            <div
-              class="hsk-dropdown-item active"
-              data-level="all"
-              onclick="filterHSKDropdown(event, 'cerita', 'all', this)"
-            >
-              Semua
-            </div>
-            <div
-              class="hsk-dropdown-item"
-              data-level="hsk1"
-              onclick="filterHSKDropdown(event, 'cerita', 'hsk1', this)"
-            >
-              HSK 1
-            </div>
-            <div
-              class="hsk-dropdown-item"
-              data-level="hsk2"
-              onclick="filterHSKDropdown(event, 'cerita', 'hsk2', this)"
-            >
-              HSK 2
-            </div>
-            <div class="hsk-dropdown-item disabled" data-level="hsk3">
-              HSK 3
-            </div>
-            <div class="hsk-dropdown-item disabled" data-level="hsk4">
-              HSK 4
-            </div>
+            <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'cerita','all',this)">Semua</div>
+            <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'cerita','hsk1',this)">HSK 1</div>
+            <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'cerita','hsk2',this)">HSK 2</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
           </div>
         </div>
       </div>
@@ -1373,19 +1154,6 @@
               <span class="spinner"></span>Memuat...
             </div>
           </div>
-        </div>
-
-        <div
-          style="
-            text-align: center;
-            font-family: &quot;Poppins&quot;, sans-serif;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.18);
-            padding: 8px 0 4px;
-            letter-spacing: 0.3px;
-          "
-        >
-          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
     </div>
