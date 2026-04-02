@@ -4,7 +4,6 @@
 
 let kosvokData = [];
 let kosvokSearchTerm = "";
-let editingVokId = null;
 let kosAllData = [];
 let kosFiltered = [];
 let kosInitialized = false;
@@ -252,13 +251,8 @@ function buildKosDeckGrid(sets) {
           : hskLevel === "hsk2"
             ? "HSK 2"
             : hskLevel.toUpperCase().replace("HSK", "HSK "));
-      const isOwned =
-        !s.is_default && currentUser && s.created_by === currentUser.id;
-      const delBtn = isOwned
-        ? `<button class="kos-deck-del" onclick="event.stopPropagation();confirmDeleteDeck(${s.id},'${title}')" title="Hapus deck">✕</button>`
-        : "";
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
-      <div class="item-card-top"><span class="day-badge">${badge}</span>${delBtn}</div>
+      <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
       <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka →</button></div>
     </div>`;
@@ -375,21 +369,14 @@ function renderKosItems() {
 
   listEl.innerHTML = kosFiltered
     .map((c, idx) => {
-      const isPersonal = !!c.added_by;
-      const editBtn = isPersonal
-        ? `<div class="kos-btn edit" onclick="event.stopPropagation();openVokForm('${c.id}')" title="Edit">✏️</div>`
-        : "";
-      const delBtn = isPersonal
-        ? `<div class="kos-btn del" onclick="event.stopPropagation();confirmDeleteKos('${c.id}','${(c.hanzi || "").replace(/'/g, "\\'")}','${(c.arti || "").replace(/'/g, "\\'")}')">−</div>`
-        : "";
       const hasContoh = c.contoh_hanzi || c.contoh_pinyin;
       const contohDot = hasContoh
         ? `<span class="kos-contoh-dot" title="Ada contoh kalimat">💬</span>`
         : "";
-      return `<div class="kos-item${isPersonal ? " personal" : ""}" onclick="openKosWord(_kosFilteredData[${idx}])" style="cursor:pointer;">
+      return `<div class="kos-item" onclick="openKosWord(_kosFilteredData[${idx}])" style="cursor:pointer;">
       <div class="kos-hz">${c.hanzi || ""}</div>
       <div class="kos-info"><div class="kos-py">${colorPy(c.pinyin || "")}</div><div class="kos-arti">${c.arti || ""}</div></div>
-      <div class="kos-meta">${isPersonal ? '<span class="kos-no">Personal</span>' : `<span class="kos-no">#${idx + 1}</span>`}${contohDot}<div class="kos-actions">${editBtn}${delBtn}</div></div>
+      <div class="kos-meta"><span class="kos-no">#${idx + 1}</span>${contohDot}</div>
     </div>`;
     })
     .join("");
@@ -404,13 +391,7 @@ function openKosFlashcard() {
   startFC(`fc${kosCurrentSetId}`, kosCurrentSetId);
 }
 
-function openVokFormKos() {
-  if (!currentUser) {
-    openAuthModal();
-    return;
-  }
-  openVokForm(null, false);
-}
+
 
 function refreshKosPersonal() {
   if (!kosInitialized || !kosCurrentSetId) return;
@@ -465,258 +446,19 @@ function renderFCPersonalList() {
         <div style="font-size:10px;color:var(--gold);margin-top:3px;">📌 Flashcard Set #${v.set_id}</div>
         ${v.catatan ? `<div class="vok-catatan">📝 ${v.catatan}</div>` : ""}
       </div>
-      <div class="vok-actions">
-        <div class="vok-btn edit" onclick="openVokForm('${v.id}')" title="Edit">✏️</div>
-        <div class="vok-btn del"  onclick="deleteVok('${v.id}')"  title="Hapus">🗑️</div>
-      </div>
+
     </div>`,
     )
     .join("");
 }
 
-function openVokFormFC() {
-  if (!currentUser) {
-    openAuthModal();
-    return;
-  }
-  openVokForm(null, true);
-}
 
-async function openVokForm(id = null, fromFC = false) {
-  editingVokId = id;
-  const vok = id ? kosvokData.find((v) => v.id === id) : null;
-  const vokDay = vok ? vok.set_id : null;
-  const overlay = document.getElementById("vok-form-modal");
-  const { data: sets } = await supa
-    .from("flashcard_sets")
-    .select("id, title, description, badge")
-    .order("id", { ascending: true });
-  const dayOpts = (sets || [])
-    .map((s) => {
-      const lbl = s.badge || s.title;
-      const desc = s.description ? ` · ${s.description}` : "";
-      return `<option value="${s.id}" ${vokDay === s.id ? "selected" : ""}>${lbl}${desc}</option>`;
-    })
-    .join("");
-  const autoSetId = kosCurrentSetId || null;
-  const autoSet = autoSetId
-    ? (sets || []).find((s) => s.id === autoSetId)
-    : null;
-  const autoLabel = autoSet
-    ? `${autoSet.badge || autoSet.title} · ${autoSet.description || ""}`
-    : null;
-  const sheetField = autoSetId
-    ? `<input type="hidden" id="vok-fcday" value="${autoSetId}">`
-    : `<div class="form-group"><label class="form-label">Masuk ke Flashcard Day *</label><select class="form-input" id="vok-fcday" style="cursor:pointer;max-height:200px;"><option value="">-- Flashcard Sheet --</option>${dayOpts}</select></div>`;
-  document.getElementById("vok-form-content").innerHTML = `
-    <div class="modal-title">${vok ? "Edit Kosakata" : "Tambah Kosakata"}</div>
-    <div class="modal-sub">${autoLabel ? `Menambah ke: <strong>${autoLabel}</strong>` : vok ? "Ubah data kosakata" : "Tambahkan kosakata baru ke flashcard"}</div>
-    <div class="auth-msg" id="vok-msg"></div>
-    ${sheetField}
-    <div class="form-group"><label class="form-label">Hanzi *</label><input class="form-input" id="vok-hanzi" placeholder="例: 你好" value="${vok?.hanzi || ""}" style="font-family:'Noto Sans SC',sans-serif;font-size:18px;"></div>
-    <div class="form-group"><label class="form-label">Pinyin *</label><input class="form-input" id="vok-pinyin" placeholder="例: nǐ hǎo" value="${vok?.pinyin || ""}"></div>
-    <div class="form-group"><label class="form-label">Arti *</label><input class="form-input" id="vok-arti" placeholder="例: Halo / Apa kabar" value="${vok?.arti || ""}"></div>
-    <div class="form-group"><label class="form-label">Catatan <span style="color:var(--dim)">(opsional)</span></label><input class="form-input" id="vok-catatan" placeholder="Tips, konteks, dll." value="${vok?.catatan || ""}"></div>
-    <button class="btn-primary" id="vok-save-btn" onclick="saveVok()">${vok ? "Simpan Perubahan" : "+ Simpan Kosakata"}</button>`;
-  overlay.classList.add("active");
-  document.getElementById("vok-hanzi").focus();
-}
 
-function closeVokForm() {
-  document.getElementById("vok-form-modal").classList.remove("active");
-  editingVokId = null;
-}
 
-async function saveVok() {
-  const fcDay = document.getElementById("vok-fcday")?.value;
-  const hanzi = document.getElementById("vok-hanzi")?.value?.trim();
-  const pinyin = document.getElementById("vok-pinyin")?.value?.trim();
-  const arti = document.getElementById("vok-arti")?.value?.trim();
-  const catatan = document.getElementById("vok-catatan")?.value?.trim() || null;
-  if (!fcDay || !hanzi || !pinyin || !arti) {
-    const msg = document.getElementById("vok-msg");
-    msg.className = "auth-msg err";
-    msg.textContent = "Semua field wajib diisi termasuk hari.";
-    return;
-  }
-  const btn = document.getElementById("vok-save-btn");
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
-  const setId = parseInt(fcDay);
-  const payload = {
-    set_id: setId,
-    hanzi,
-    pinyin,
-    arti,
-    catatan,
-    added_by: currentUser.id,
-  };
-  let error;
-  if (editingVokId) {
-    ({ error } = await supa
-      .from("flashcard_cards")
-      .update({ hanzi, pinyin, arti, catatan })
-      .eq("id", editingVokId)
-      .eq("added_by", currentUser.id));
-  } else {
-    ({ error } = await supa.from("flashcard_cards").insert(payload));
-  }
-  if (error) {
-    btn.disabled = false;
-    btn.textContent = editingVokId ? "Simpan Perubahan" : "+ Simpan Kosakata";
-    const msg = document.getElementById("vok-msg");
-    msg.className = "auth-msg err";
-    msg.textContent = "Gagal menyimpan: " + error.message;
-    return;
-  }
-  closeVokForm();
-  await loadKosvok();
-}
 
-async function deleteVok(id) {
-  if (!currentUser) return;
-  if (!confirm("Hapus kosakata ini?")) return;
-  const { error } = await supa
-    .from("flashcard_cards")
-    .delete()
-    .eq("id", id)
-    .eq("added_by", currentUser.id);
-  if (error) {
-    showToast("Gagal hapus. Coba lagi.", "err");
-    return;
-  }
-  await loadKosvok();
-}
 
-/* ── Delete Kos Item ── */
-function confirmDeleteKos(id, hanzi, arti) {
-  const desc = document.getElementById("kos-del-desc");
-  if (desc)
-    desc.innerHTML = `<span style="font-size:18px;font-family:'Noto Sans SC',sans-serif;">${hanzi}</span> <span style="color:var(--dim2);">— ${arti}</span>`;
-  const btn = document.getElementById("kos-del-confirm");
-  if (btn) btn.onclick = () => executeDeleteKos(id);
-  document.getElementById("kos-del-modal").classList.add("active");
-}
-function closeKosDelModal() {
-  document.getElementById("kos-del-modal").classList.remove("active");
-}
 
-async function executeDeleteKos(id) {
-  if (!currentUser) return;
-  const btn = document.getElementById("kos-del-confirm");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Menghapus...";
-  }
-  const { error } = await supa
-    .from("flashcard_cards")
-    .delete()
-    .eq("id", id)
-    .eq("added_by", currentUser.id);
-  if (error) {
-    showToast("Gagal hapus. Coba lagi.", "err");
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Hapus";
-    }
-    return;
-  }
-  kosvokData = kosvokData.filter((c) => c.id !== id);
-  kosAllData = kosAllData.filter((c) => c.id !== id);
-  renderFCPersonalList();
-  closeKosDelModal();
-  filterKos();
-}
 
-/* ── Add/Delete Deck ── */
-function openAddDeckModal() {
-  if (!currentUser) {
-    openAuthModal();
-    return;
-  }
-  const overlay = document.getElementById("deck-form-modal");
-  document.getElementById("deck-form-content").innerHTML = `
-    <div class="modal-title">Tambah Deck Baru</div>
-    <div class="modal-sub">Deck baru akan ditambahkan ke Daftar Kata</div>
-    <div class="auth-msg" id="deck-msg"></div>
-    <div class="form-group"><label class="form-label">Nama Deck *</label><input class="form-input" id="deck-title-inp" type="text" placeholder="contoh: Daftar Kata Day 26" maxlength="60"/></div>
-    <div class="form-group"><label class="form-label">HSK Level *</label><select class="form-input" id="deck-hsk-inp" style="cursor:pointer;"><option value="">-- Pilih Level --</option><option value="hsk1">HSK 1</option><option value="hsk2">HSK 2</option><option value="hsk3">HSK 3</option><option value="hsk4">HSK 4</option></select></div>
-    <div class="form-group"><label class="form-label">Deskripsi</label><input class="form-input" id="deck-desc-inp" type="text" placeholder="contoh: Kata Benda Lanjutan · Kata Kerja Baru" maxlength="100"/></div>
-    <button class="btn-submit" onclick="submitAddDeck()" style="width:100%;margin-top:8px;">Simpan Deck</button>`;
-  overlay.classList.add("active");
-  setTimeout(() => document.getElementById("deck-title-inp")?.focus(), 100);
-}
-function closeDeckModal() {
-  document.getElementById("deck-form-modal").classList.remove("active");
-}
-
-async function submitAddDeck() {
-  const title = document.getElementById("deck-title-inp")?.value.trim();
-  const hskInp = document.getElementById("deck-hsk-inp")?.value;
-  const desc = document.getElementById("deck-desc-inp")?.value.trim();
-  const msg = document.getElementById("deck-msg");
-  if (!title) {
-    msg.className = "auth-msg err";
-    msg.textContent = "Nama deck wajib diisi.";
-    return;
-  }
-  if (!hskInp) {
-    msg.className = "auth-msg err";
-    msg.textContent = "HSK level wajib dipilih.";
-    return;
-  }
-  const badgeMap = {
-    hsk1: "HSK 1",
-    hsk2: "HSK 2",
-    hsk3: "HSK 3",
-    hsk4: "HSK 4",
-  };
-  msg.className = "auth-msg";
-  msg.textContent = "";
-  const btn = document.querySelector("#deck-form-content .btn-submit");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Menyimpan...";
-  }
-  const { error } = await supa.from("flashcard_sets").insert({
-    title,
-    description: desc || null,
-    hsk_level: hskInp,
-    badge: badgeMap[hskInp] || hskInp.toUpperCase(),
-    is_default: false,
-    created_by: currentUser.id,
-  });
-  if (error) {
-    msg.className = "auth-msg err";
-    msg.textContent = "Gagal: " + error.message;
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Simpan Deck";
-    }
-    return;
-  }
-  kosSetsCache = null;
-  closeDeckModal();
-  await renderKosDeckGrid();
-}
-
-let _deckDelId = null;
-function confirmDeleteDeck(setId, title) {
-  if (!currentUser) {
-    openAuthModal();
-    return;
-  }
-  _deckDelId = setId;
-  const desc = document.getElementById("deck-del-desc");
-  if (desc) desc.textContent = `Deck "${title}" akan dihapus permanen.`;
-  const btn = document.getElementById("deck-del-confirm");
-  if (btn) btn.onclick = () => executeDeleteDeck(setId);
-  document.getElementById("deck-del-modal").classList.add("active");
-}
-function closeDeckDelModal() {
-  document.getElementById("deck-del-modal").classList.remove("active");
-  _deckDelId = null;
-}
 
 /* ══════════════════════════════════════════════════════════════
    LEVEL 3 — DETAIL KATA (contoh kalimat)
@@ -973,59 +715,4 @@ async function deleteContoh(id) {
     return;
   }
   await _loadKosWordExamples(_currentKosWord?.hanzi);
-}
-
-async function executeDeleteDeck(setId) {
-  const btn = document.getElementById("deck-del-confirm");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Menghapus...";
-  }
-  const { data: deckData, error: deckErr } = await supa
-    .from("flashcard_sets")
-    .select("created_by, is_default")
-    .eq("id", setId)
-    .single();
-  if (deckErr || !deckData) {
-    showToast("Gagal memverifikasi deck.", "err");
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Hapus";
-    }
-    return;
-  }
-  if (deckData.is_default || deckData.created_by !== currentUser?.id) {
-    showToast("Kamu tidak bisa menghapus deck ini.", "warn");
-    closeDeckDelModal();
-    return;
-  }
-  const { error: e1 } = await supa
-    .from("flashcard_cards")
-    .delete()
-    .eq("set_id", setId)
-    .eq("added_by", currentUser.id);
-  if (e1) {
-    showToast("Gagal hapus kartu. Coba lagi.", "err");
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Hapus";
-    }
-    return;
-  }
-  const { error: e2 } = await supa
-    .from("flashcard_sets")
-    .delete()
-    .eq("id", setId)
-    .eq("created_by", currentUser.id);
-  if (e2) {
-    showToast("Gagal hapus deck. Coba lagi.", "err");
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Hapus";
-    }
-    return;
-  }
-  kosSetsCache = null;
-  closeDeckDelModal();
-  await renderKosDeckGrid();
 }
