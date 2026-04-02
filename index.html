@@ -32,6 +32,23 @@
       body.app-ready .screen {
         transition: opacity 0.15s ease;
       }
+
+      /* Fix blank hitam di bawah dashboard di mobile */
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+      }
+      body {
+        display: block !important;
+      }
+      #dash.screen.active {
+        display: block !important;
+        min-height: 0 !important;
+        height: auto !important;
+      }
+      .screen {
+        min-height: 0 !important;
+      }
     </style>
   </head>
   <body>
@@ -767,10 +784,8 @@
       >
         © 2026 Alpian — Mandarin Journey. All rights reserved.
       </div>
-    </div>
-    <!-- /#dash -->
-    <!-- LAYER: QUIZ LIST -->
-    <div class="layer" id="layer-quiz">
+      <!-- LAYER: QUIZ LIST -->
+      <div class="layer" id="layer-quiz">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-quiz')">←</div>
           <div>
@@ -846,8 +861,8 @@
         </div>
       </div>
 
-    <!-- LAYER: FLASHCARD KOSAKATA -->
-    <div class="layer" id="layer-fc">
+      <!-- LAYER: FLASHCARD KOSAKATA -->
+      <div class="layer" id="layer-fc">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-fc')">←</div>
           <div style="flex: 1">
@@ -888,8 +903,8 @@
         </div>
       </div>
 
-    <!-- LAYER: DAFTAR KATA — GRID DECK -->
-    <div class="layer" id="layer-kos">
+      <!-- LAYER: DAFTAR KATA — GRID DECK -->
+      <div class="layer" id="layer-kos">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-kos')">←</div>
           <div style="flex: 1">
@@ -1005,8 +1020,8 @@
         </div>
       </div>
 
-    <!-- LAYER: DAFTAR KATA — ISI DECK -->
-    <div class="layer" id="layer-kos-deck">
+      <!-- LAYER: DAFTAR KATA — ISI DECK -->
+      <div class="layer" id="layer-kos-deck">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeKosDeck()">←</div>
           <div style="flex: 1">
@@ -1047,8 +1062,8 @@
         </div>
       </div>
 
-    <!-- LAYER: DAFTAR KATA — DETAIL KATA -->
-    <div class="layer" id="layer-kos-word">
+      <!-- LAYER: DAFTAR KATA — DETAIL KATA -->
+      <div class="layer" id="layer-kos-word">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeKosWord()">←</div>
           <div style="flex: 1">
@@ -1086,8 +1101,8 @@
         </div>
       </div>
 
-    <!-- LAYER: BACA HANZI LIST -->
-    <div class="layer" id="layer-hanzi">
+      <!-- LAYER: BACA HANZI LIST -->
+      <div class="layer" id="layer-hanzi">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-hanzi')">←</div>
           <div>
@@ -1163,8 +1178,8 @@
         </div>
       </div>
 
-    <!-- LAYER: POLA KALIMAT (GRAMMAR) -->
-    <div class="layer" id="layer-grammar">
+      <!-- LAYER: POLA KALIMAT (GRAMMAR) -->
+      <div class="layer" id="layer-grammar">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-grammar')">←</div>
           <div>
@@ -1226,6 +1241,7 @@
           </div>
         </div>
       </div>
+    </div>
 
     <!-- LAYER: KALIMAT LIST (outside #dash, same z-level) -->
     <div class="layer" id="layer-kalimat">
