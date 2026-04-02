@@ -19,6 +19,7 @@ const hanziScores = {};
 
 /* ── Streak Cache ── */
 let _currentStreak = 0;
+let _streakLoading = false; // guard: cegah race condition loadStreak paralel
 
 /* ── Ambil tanggal hari ini dalam WIB (UTC+7) ── */
 function _todayWIB() {
@@ -174,56 +175,71 @@ async function renderHeatmap() {
 
 /* ── Load Streak dari daily_streaks ── */
 async function loadStreak() {
-  if (!currentUser) return;
-  const { data, error } = await supa
-    .from("daily_streaks")
-    .select("date")
-    .eq("user_id", currentUser.id)
-    .order("date", { ascending: false });
+  if (!currentUser || _streakLoading) return;
+  _streakLoading = true;
+  try {
+    // Batasi 400 hari — streak tidak perlu data lebih dari ~1 tahun
+    const since = (() => {
+      const d = new Date();
+      d.setDate(d.getDate() - 400);
+      return d.toISOString().slice(0, 10);
+    })();
 
-  if (error) {
-    console.error("loadStreak:", error);
-    return;
-  }
-  if (!data || data.length === 0) {
-    _currentStreak = 0;
+    const { data, error } = await supa
+      .from("daily_streaks")
+      .select("date")
+      .eq("user_id", currentUser.id)
+      .gte("date", since)
+      .order("date", { ascending: false })
+      .limit(400);
+
+    if (error) {
+      console.error("loadStreak:", error);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      _currentStreak = 0;
+      _renderStreak();
+      renderHeatmap();
+      return;
+    }
+
+    const dates = new Set(data.map((r) => r.date));
+    const today = _todayWIB();
+    const yesterday = (() => {
+      const d = new Date(today);
+      d.setDate(d.getDate() - 1);
+      return d.toISOString().slice(0, 10);
+    })();
+    const startFrom = dates.has(today)
+      ? today
+      : dates.has(yesterday)
+        ? yesterday
+        : null;
+
+    if (!startFrom) {
+      _currentStreak = 0;
+      _renderStreak();
+      renderHeatmap();
+      return;
+    }
+
+    let streak = 0;
+    const cur = new Date(startFrom);
+    while (true) {
+      const dateStr = cur.toISOString().slice(0, 10);
+      if (dates.has(dateStr)) {
+        streak++;
+        cur.setDate(cur.getDate() - 1);
+      } else break;
+    }
+    _currentStreak = streak;
     _renderStreak();
     renderHeatmap();
-    return;
+  } finally {
+    _streakLoading = false;
   }
-
-  const dates = new Set(data.map((r) => r.date));
-  const today = _todayWIB();
-  const yesterday = (() => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - 1);
-    return d.toISOString().slice(0, 10);
-  })();
-  const startFrom = dates.has(today)
-    ? today
-    : dates.has(yesterday)
-      ? yesterday
-      : null;
-
-  if (!startFrom) {
-    _currentStreak = 0;
-    _renderStreak();
-    renderHeatmap();
-    return;
-  }
-
-  let streak = 0;
-  const cur = new Date(startFrom);
-  while (true) {
-    const dateStr = cur.toISOString().slice(0, 10);
-    if (dates.has(dateStr)) {
-      streak++;
-      cur.setDate(cur.getDate() - 1);
-    } else break;
-  }
-  _currentStreak = streak;
-  _renderStreak();
-  renderHeatmap();
 }
 
 /* ── Intensity tracker via localStorage ── */
@@ -359,7 +375,7 @@ async function loadScores() {
   });
 
   renderStats();
-  loadStreak();
+  await loadStreak(); // ← await supaya tidak race condition
   if (_quizSetsCache) renderQuizList();
   if (_kalSetsCache) renderKalList();
   await renderActList();
