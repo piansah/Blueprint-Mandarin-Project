@@ -249,6 +249,15 @@
 }
 
 /* ── Login Required State ── */
+.login-logo {
+  font-family: var(--font-hanzi);
+}
+
+.login-sub {
+  font-family: var(--font-hanzi);
+}
+
+
 .login-required {
   text-align: center;
   padding: 60px 24px;
