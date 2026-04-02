@@ -8,7 +8,9 @@ let currentFCSetId = null;
 let fcCards        = [];
 let fcIdx          = 0;
 let fcFlipState    = 0;
-let _fcUniqueTotal = 0;   // jumlah kartu unik sebelum recycle
+let _fcUniqueTotal = 0;
+let _fcHafal       = 0;   // counter sesi
+let _fcLupa        = 0;   // counter sesi
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -106,6 +108,8 @@ async function startFC(key, setId) {
   fcIdx          = 0;
   fcFlipState    = 0;
   _fcUniqueTotal = 0;
+  _fcHafal       = 0;
+  _fcLupa        = 0;
 
   /* Navigasi ke fc-screen */
   closeLayer("layer-fc", true);
@@ -180,13 +184,12 @@ async function startFC(key, setId) {
   const today   = _todayStr();
 
   const allCards = data.map((c) => ({
-    hz:          c.hanzi,
-    py:          c.pinyin,
-    id:          c.arti,
-    _id:         c.id,
-    _personal:   !!c.added_by,
-    _srs:        srsMap.get(c.id) ?? null,
-    _srsQuality: null,
+    hz:        c.hanzi,
+    py:        c.pinyin,
+    id:        c.arti,
+    _id:       c.id,
+    _personal: !!c.added_by,
+    _srs:      srsMap.get(c.id) ?? null,
   }));
 
   /* Kartu jatuh tempo: belum pernah review, atau next_review <= hari ini */
@@ -325,14 +328,15 @@ function flipFC() {
    Lupa  (kiri)  → recycle ke belakang antrian
 ══════════════════════════════════════════════════════════════ */
 function fcNavHafal() {
-  fcIdx += 1;
+  _fcHafal += 1;
+  fcIdx    += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
 
 function fcNavLupa() {
-  const card = fcCards.splice(fcIdx, 1)[0];
-  fcCards.push(card);
+  _fcLupa += 1;
+  fcIdx   += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
@@ -364,16 +368,9 @@ function showFCDone() {
 }
 
 function _renderDoneStats() {
-  /* Hitung berdasarkan kartu unik saja (first-occurrence per _id) */
-  const seen = new Set();
-  let hafal = 0, lupa = 0;
-  for (const c of fcCards) {
-    if (seen.has(c._id)) continue;
-    seen.add(c._id);
-    if      (c._srsQuality === 5) hafal++;
-    else if (c._srsQuality === 0) lupa++;
-  }
-  const total = _fcUniqueTotal || seen.size;
+  const total = _fcUniqueTotal || fcCards.length;
+  const hafal = _fcHafal;
+  const lupa  = _fcLupa;
   const pct   = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
   document.getElementById("fc-done-wrap").innerHTML = `
@@ -390,7 +387,7 @@ function _renderDoneStats() {
     ">
       <div style="font-size:44px;line-height:1;margin-bottom:10px;">🎉</div>
       <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">Selesai!</div>
-      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Semua kosakata sudah dipelajari hari ini.</div>
+      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Kartu yang lupa akan muncul lagi besok.</div>
       <div class="fc-done-chips">
         <div class="fc-done-chip fc-done-chip--hafal">
           <span class="fc-done-chip-num">${hafal}</span>
@@ -550,7 +547,6 @@ function openKosvok() {
     const quality = dir > 0 ? 5 : 0;
     const card    = fcCards[fcIdx];
     if (card) {
-      card._srsQuality = quality;
       srsSaveReview(card._id, quality).catch(console.error);
     }
 
