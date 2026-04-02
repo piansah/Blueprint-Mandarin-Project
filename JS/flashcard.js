@@ -216,11 +216,49 @@ async function startFC(key, setId) {
       .filter(Boolean)
       .sort();
     const nextDate = nextReviewDates[0] ?? "besok";
-    if (subEl)
-      subEl.textContent = `Semua kartu sudah direview · kembali ${nextDate}`;
-    if (hzEl) hzEl.textContent = "✅";
-    document.getElementById("fc-card-wrap").style.display = "";
-    document.getElementById("fc-done-wrap").style.display = "none";
+
+    document.getElementById("fc-card-wrap").style.display = "none";
+
+    const doneWrap = document.getElementById("fc-done-wrap");
+    const screen = document.getElementById("fc-screen");
+    const hdH = document.querySelector("#fc-screen .fc-hd")?.offsetHeight ?? 72;
+    const progH =
+      document.querySelector("#fc-screen .fc-prog-bar")?.offsetHeight ?? 4;
+    doneWrap.style.minHeight =
+      (screen?.clientHeight ?? window.innerHeight) - hdH - progH + "px";
+    doneWrap.style.display = "flex";
+    doneWrap.style.flexDirection = "column";
+    doneWrap.style.alignItems = "center";
+    doneWrap.style.justifyContent = "center";
+    document.getElementById("fc-prog").style.width = "100%";
+
+    const hint = document.getElementById("fc-swipe-hint");
+    if (hint) hint.style.display = "none";
+
+    doneWrap.innerHTML = `
+      <div style="
+        margin: 0 20px;
+        background: var(--sur);
+        border: 1px solid var(--bdr);
+        border-radius: 20px;
+        padding: 28px 24px 24px;
+        width: 100%;
+        max-width: 320px;
+        box-sizing: border-box;
+        text-align: center;
+      ">
+        <div style="font-size:44px;line-height:1;margin-bottom:10px;">✅</div>
+        <div style="font-family:var(--font-serif);font-size:22px;font-weight:700;color:var(--gold);margin-bottom:8px;">Semua Kartu Selesai!</div>
+        <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">
+          ${doneCards.length} kartu sudah direview.<br>Kembali review pada: <strong>${nextDate}</strong>
+        </div>
+        <div class="fc-done-divider"></div>
+        <div class="fc-done-actions">
+          <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi Semua</button>
+          <button class="fc-done-btn" onclick="closeFC()">← Kembali</button>
+        </div>
+      </div>
+    `;
     return;
   }
 

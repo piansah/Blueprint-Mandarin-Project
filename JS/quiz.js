@@ -9,6 +9,7 @@
 
 let currentQuizData = null;
 let currentQuizKey = null;
+let currentQuizDayNumber = null;
 let allQ = [];
 let answered = {};
 let totalCorrect = 0;
@@ -43,7 +44,11 @@ async function loadQuizFromDB(key) {
   if (_quizCache[key]) return _quizCache[key];
 
   const [metaRes, questRes] = await Promise.all([
-    supa.from("quiz_sets").select("title, sub").eq("key", key).single(),
+    supa
+      .from("quiz_sets")
+      .select("title, sub, day_number")
+      .eq("key", key)
+      .single(),
     supa
       .from("quiz_questions")
       .select("section, sort_order, question, options, answer_index")
@@ -64,6 +69,7 @@ async function loadQuizFromDB(key) {
   const result = {
     title: metaRes.data.title,
     sub: metaRes.data.sub,
+    day_number: metaRes.data.day_number ?? null,
     A: [],
     B: [],
     C: [],
@@ -83,6 +89,7 @@ async function loadQuizFromDB(key) {
 /* ── Start Quiz ── */
 async function startQuiz(key) {
   currentQuizKey = key;
+  currentQuizDayNumber = null;
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
   lsSet(LS_ACTIVE_QUIZ, key);
@@ -108,6 +115,8 @@ async function startQuiz(key) {
   document.getElementById("quiz-sub").textContent = currentQuizData.sub;
   document.getElementById("r-title").textContent =
     "Hasil " + currentQuizData.title.split("—")[0].trim();
+  if (currentQuizData.day_number)
+    currentQuizDayNumber = currentQuizData.day_number;
 
   const saved = lsGet(LS_QUIZ_STATE);
   const savedState = saved[key];
@@ -406,6 +415,11 @@ function submitQuiz(silent = false) {
     if (!silent) {
       saveScore(currentQuizKey, totalCorrect, { allQ, answered });
 
+      // Catat quiz selesai ke sistem progress silabus
+      if (currentQuizDayNumber && typeof recordQuizDone === "function") {
+        recordQuizDone(currentQuizDayNumber).catch(console.error);
+      }
+
       const savedSt = lsGet(LS_QUIZ_STATE);
       if (savedSt[currentQuizKey]) {
         savedSt[currentQuizKey].submitted = true;
@@ -495,7 +509,7 @@ function _renderQuizGrid() {
     </div>`;
     })
     .join("");
-    
+
   const activePill = document.querySelector(
     "#hsk-filter-quiz .hsk-pill.active",
   );

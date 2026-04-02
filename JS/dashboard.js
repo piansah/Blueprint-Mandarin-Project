@@ -4,8 +4,8 @@
 
 /* ── Score Objects ── */
 const quizScores = {};
-const quizMeta   = {}; // { [key]: { allQ, answered } } — dari Supabase
-const kalMeta    = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
+const quizMeta = {}; // { [key]: { allQ, answered } } — dari Supabase
+const kalMeta = {}; // { [key]: { kalQ, kalAnswered } } — dari Supabase
 const kalScores = {};
 
 /* ── Cache for DB sets ── */
@@ -287,9 +287,15 @@ const XP_WEIGHT = {
 /* ── Hitung XP user saat ini ── */
 function _calcUserXP() {
   let xp = 0;
-  Object.keys(quizScores).forEach(() => (xp += XP_WEIGHT.quiz));
-  Object.keys(kalScores).forEach(() => (xp += XP_WEIGHT.kal));
-  Object.keys(gramScores).forEach(() => (xp += XP_WEIGHT.grammar));
+  Object.keys(quizScores).forEach((k) => {
+    if (quizScores[k] > 0) xp += XP_WEIGHT.quiz;
+  });
+  Object.keys(kalScores).forEach((k) => {
+    if (kalScores[k] > 0) xp += XP_WEIGHT.kal;
+  });
+  Object.keys(gramScores).forEach((k) => {
+    if (gramScores[k] > 0) xp += XP_WEIGHT.grammar;
+  });
   Object.keys(hanziScores).forEach((k) => {
     if (hanziScores[k] >= 100) xp += XP_WEIGHT.hanzi;
   });
@@ -351,8 +357,14 @@ async function loadScores() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
 
   data.forEach((row) => {
-    if (row.type === "quiz") { quizScores[row.key] = row.score; if (row.meta) quizMeta[row.key] = row.meta; }
-    if (row.type === "kal")  { kalScores[row.key]  = row.score; if (row.meta) kalMeta[row.key]  = row.meta; }
+    if (row.type === "quiz") {
+      quizScores[row.key] = row.score;
+      if (row.meta) quizMeta[row.key] = row.meta;
+    }
+    if (row.type === "kal") {
+      kalScores[row.key] = row.score;
+      if (row.meta) kalMeta[row.key] = row.meta;
+    }
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
@@ -371,7 +383,7 @@ async function loadScores() {
   updateCeritaDashboard();
 
   /* Inisialisasi sistem progress silabus & banner onboarding */
-  if (typeof initProgressSystem === "function") initProgressSystem();
+  if (typeof initProgressSystem === "function") await initProgressSystem();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -385,7 +397,9 @@ async function upsertScore(type, key, score, meta = null) {
     updated_at: new Date().toISOString(),
   };
   if (meta !== null) payload.meta = meta;
-  await supa.from("user_scores").upsert(payload, { onConflict: "user_id,type,key" });
+  await supa
+    .from("user_scores")
+    .upsert(payload, { onConflict: "user_id,type,key" });
   _recordDailyStreak(); // catat aktivitas hari ini
 }
 
@@ -437,7 +451,8 @@ function renderStats() {
       ? quizScores[lastKey]
       : null;
   const statBest = document.getElementById("stat-best");
-  if (statBest) statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
+  if (statBest)
+    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
   if (!currentUser) renderHeatmap();
 }
 
