@@ -9,7 +9,7 @@
   z-index: 1;
   min-height: unset;
   height: auto;
-  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 #dash::before {
   content: "";
@@ -578,7 +578,7 @@ body.light .act-item {
   }
   .menu-sec {
     margin: 16px 16px 0;
-    padding-bottom: 32px;
+    padding-bottom: 16px;
   }
   .menu-grid {
     grid-template-columns: 1fr;
