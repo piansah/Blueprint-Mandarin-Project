@@ -9,7 +9,7 @@
   z-index: 1;
   min-height: unset;
   height: auto;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: 0; /* diatur oleh footer */
 }
 #dash::before {
   content: "";
@@ -578,26 +578,54 @@ body.light .act-item {
   }
   .menu-sec {
     margin: 16px 16px 0;
-    padding-bottom: 16px;
+    padding-bottom: 20px; /* berkurang, ruang diberikan oleh footer */
   }
   .menu-grid {
     grid-template-columns: 1fr;
     gap: 8px;
   }
 }
+
 /* ── Progress Bar Colors — matched to card gradients ── */
 .mc-quiz .mc-prog-fill {
-  background: var(--green); /* hijau */
+  background: var(--green);
 }
 .mc-grammar .mc-prog-fill {
-  background: var(--gold); /* kuning */
+  background: var(--gold);
 }
 .mc-hanzi .mc-prog-fill {
-  background: var(--blue); /* biru muda */
+  background: var(--blue);
 }
 .mc-kalimat .mc-prog-fill {
-  background: var(--hanzi-blue); /* biru tua */
+  background: var(--hanzi-blue);
 }
 .mc-cerita .mc-prog-fill {
-  background: var(--purple); /* ungu */
+  background: var(--purple);
+}
+
+/* ── Footer Copyright (Baru) ── */
+.dash-footer {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.3px;
+  padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+  margin-top: 24px;
+  border-top: 1px solid var(--bdr);
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .dash-footer {
+    margin-top: 16px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Pastikan #dash tidak memiliki padding-bottom berlebih */
+#dash.screen.active {
+  display: block;
+  padding-bottom: 0 !important;
 }
