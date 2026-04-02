@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="CSS/grammar.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
-    <link rel="stylesheet" href="CSS/progress.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
     <style>
       body:not(.app-ready) .screen {
@@ -269,11 +268,17 @@
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <defs>
-                  <linearGradient id="ob-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%"   stop-color="#4ade80" />
-                    <stop offset="25%"  stop-color="#e8c96d" />
-                    <stop offset="50%"  stop-color="#f472b6" />
-                    <stop offset="75%"  stop-color="#60a5fa" />
+                  <linearGradient
+                    id="ob-grad"
+                    x1="0%"
+                    y1="0%"
+                    x2="0%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stop-color="#4ade80" />
+                    <stop offset="25%" stop-color="#e8c96d" />
+                    <stop offset="50%" stop-color="#f472b6" />
+                    <stop offset="75%" stop-color="#60a5fa" />
                     <stop offset="100%" stop-color="#a78bfa" />
                   </linearGradient>
                 </defs>
@@ -282,44 +287,136 @@
                   id="ob-path-bg"
                   d="M 50 20 C 50 60 210 40 210 80 C 210 130 50 110 50 160 C 50 210 210 200 210 250 C 210 295 50 280 50 310"
                   stroke="rgba(255,255,255,0.08)"
-                  stroke-width="2.5" stroke-linecap="round" fill="none"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  fill="none"
                 />
                 <path
                   id="ob-path-line"
                   d="M 50 20 C 50 60 210 40 210 80 C 210 130 50 110 50 160 C 50 210 210 200 210 250 C 210 295 50 280 50 310"
                   stroke="url(#ob-grad)"
-                  stroke-width="2.5" stroke-linecap="round" fill="none"
-                  stroke-dasharray="750" stroke-dashoffset="750"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  fill="none"
+                  stroke-dasharray="750"
+                  stroke-dashoffset="750"
                 />
 
                 <!-- Dot 0 @ (50,20) — kiri atas, label ke kanan -->
-                <circle id="ob-pd-0" class="ob-path-dot" cx="50" cy="20" r="5" fill="#4ade80" opacity="0"/>
+                <circle
+                  id="ob-pd-0"
+                  class="ob-path-dot"
+                  cx="50"
+                  cy="20"
+                  r="5"
+                  fill="#4ade80"
+                  opacity="0"
+                />
                 <g id="ob-pl-0" class="ob-path-lbl">
-                  <text x="64" y="25" fill="#4ade80" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">🃏 Flashcard</text>
+                  <text
+                    x="64"
+                    y="25"
+                    fill="#4ade80"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    🃏 Flashcard
+                  </text>
                 </g>
 
                 <!-- Dot 1 @ (210,80) — kanan, label ke kiri -->
-                <circle id="ob-pd-1" class="ob-path-dot" cx="210" cy="80" r="5" fill="#e8c96d" opacity="0"/>
+                <circle
+                  id="ob-pd-1"
+                  class="ob-path-dot"
+                  cx="210"
+                  cy="80"
+                  r="5"
+                  fill="#e8c96d"
+                  opacity="0"
+                />
                 <g id="ob-pl-1" class="ob-path-lbl">
-                  <text x="196" y="85" fill="#e8c96d" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif" text-anchor="end">Quiz Harian 📝</text>
+                  <text
+                    x="196"
+                    y="85"
+                    fill="#e8c96d"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
+                  >
+                    Quiz Harian 📝
+                  </text>
                 </g>
 
                 <!-- Dot 2 @ (50,160) — kiri, label ke kanan -->
-                <circle id="ob-pd-2" class="ob-path-dot" cx="50" cy="160" r="5" fill="#f472b6" opacity="0"/>
+                <circle
+                  id="ob-pd-2"
+                  class="ob-path-dot"
+                  cx="50"
+                  cy="160"
+                  r="5"
+                  fill="#f472b6"
+                  opacity="0"
+                />
                 <g id="ob-pl-2" class="ob-path-lbl">
-                  <text x="64" y="165" fill="#f472b6" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">🚀 Tata Bahasa</text>
+                  <text
+                    x="64"
+                    y="165"
+                    fill="#f472b6"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    🚀 Tata Bahasa
+                  </text>
                 </g>
 
                 <!-- Dot 3 @ (210,250) — kanan, label ke kiri -->
-                <circle id="ob-pd-3" class="ob-path-dot" cx="210" cy="250" r="5" fill="#60a5fa" opacity="0"/>
+                <circle
+                  id="ob-pd-3"
+                  class="ob-path-dot"
+                  cx="210"
+                  cy="250"
+                  r="5"
+                  fill="#60a5fa"
+                  opacity="0"
+                />
                 <g id="ob-pl-3" class="ob-path-lbl">
-                  <text x="196" y="255" fill="#60a5fa" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif" text-anchor="end">Latihan Kalimat 💬</text>
+                  <text
+                    x="196"
+                    y="255"
+                    fill="#60a5fa"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
+                  >
+                    Latihan Kalimat 💬
+                  </text>
                 </g>
 
                 <!-- Dot 4 @ (50,310) — kiri bawah, label ke kanan -->
-                <circle id="ob-pd-4" class="ob-path-dot" cx="50" cy="310" r="5" fill="#a78bfa" opacity="0"/>
+                <circle
+                  id="ob-pd-4"
+                  class="ob-path-dot"
+                  cx="50"
+                  cy="310"
+                  r="5"
+                  fill="#a78bfa"
+                  opacity="0"
+                />
                 <g id="ob-pl-4" class="ob-path-lbl">
-                  <text x="64" y="315" fill="#a78bfa" font-size="12.5" font-weight="700" font-family="system-ui,sans-serif">📖 Mode Membaca</text>
+                  <text
+                    x="64"
+                    y="315"
+                    fill="#a78bfa"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                  >
+                    📖 Mode Membaca
+                  </text>
                 </g>
               </svg>
             </div>
@@ -463,9 +560,6 @@
         </div>
       </div>
 
-      <!-- ONBOARDING DAY BANNER — progress silabus harian -->
-      <div id="onboarding-day-banner" style="display:none"></div>
-
       <div class="menu-sec">
         <div class="menu-sec-title">Menu Latihan</div>
         <div class="menu-grid">
@@ -518,12 +612,11 @@
             <div class="mc-arrow">→</div>
           </div>
 
-          <div class="menu-card mc-quiz" id="menu-card-quiz" onclick="openLayer('layer-quiz')">
+          <div class="menu-card mc-quiz" onclick="openLayer('layer-quiz')">
             <div class="mc-icon">📝</div>
             <div class="mc-title">Quiz Harian</div>
             <div class="mc-sub">100 soal per day · 4 bagian · diacak</div>
             <div class="mc-count" id="mc-quiz-count">memuat...</div>
-            <div class="mc-status-badge badge-lock" id="mc-quiz-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -540,14 +633,13 @@
             <div class="mc-arrow">→</div>
           </div>
 
-          <div class="menu-card mc-hanzi" id="menu-card-hanzi" onclick="openLayer('layer-hanzi')">
+          <div class="menu-card mc-hanzi" onclick="openLayer('layer-hanzi')">
             <div class="mc-icon">👁️</div>
             <div class="mc-title">Flashcard Kalimat</div>
             <div class="mc-sub">
               Kalimat kumulatif · Ketuk reveal Pinyin &amp; Arti · Bisa diulang
             </div>
             <div class="mc-count" id="mc-hanzi-count">16 Set tersedia</div>
-            <div class="mc-status-badge badge-lock" id="mc-hanzi-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -566,14 +658,12 @@
 
           <div
             class="menu-card mc-kalimat"
-            id="menu-card-kal"
             onclick="openLayer('layer-kalimat')"
           >
             <div class="mc-icon">💬</div>
             <div class="mc-title">Quiz Kumulatif</div>
             <div class="mc-sub">Gabungan kalimat utuh · kumulatif Day</div>
             <div class="mc-count" id="mc-kal-count">memuat...</div>
-            <div class="mc-status-badge badge-lock" id="mc-kal-badge"></div>
             <div class="mc-prog-wrap">
               <div class="mc-prog-top">
                 <span>Selesai</span
@@ -1923,7 +2013,6 @@
     <script src="JS/kalimat.js"></script>
     <script src="JS/hanzi.js"></script>
     <script src="JS/flashcard.js"></script>
-    <script src="JS/progress.js"></script>
     <script src="JS/kosakata.js"></script>
     <script src="JS/grammar.js"></script>
     <script src="JS/cerita.js"></script>
