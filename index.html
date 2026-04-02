@@ -38,6 +38,20 @@
         min-height: 0 !important;
         height: auto !important;
       }
+
+      /* Fix: layer di dalam #dash tidak boleh nambah tinggi halaman */
+      .layer {
+        display: none !important;
+      }
+      .layer.active {
+        display: flex !important;
+      }
+
+      /* Fix: tidak ada scroll horizontal */
+      html, body {
+        overflow-x: hidden;
+        max-width: 100%;
+      }
     </style>
   </head>
   <body>
