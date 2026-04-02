@@ -336,10 +336,7 @@ function fcNavHafal() {
 
 function fcNavLupa() {
   _fcLupa += 1;
-  /* Recycle kartu lupa ke belakang antrian supaya muncul lagi */
-  const missed = fcCards[fcIdx];
-  fcIdx += 1;
-  if (missed) fcCards.push(missed);
+  fcIdx   += 1;
   if (fcIdx >= fcCards.length) { showFCDone(); return; }
   renderFCCard();
 }
