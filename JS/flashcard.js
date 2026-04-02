@@ -31,10 +31,6 @@ let _fcLupaIds = new Set();
    Kalau user keluar sebelum selesai, tidak ada yang tersimpan */
 let _fcPendingReviews = new Map(); // card_id → quality
 
-/* Preview mode: progress tidak disimpan ke DB sama sekali.
-   Aktif otomatis kalau deck sebelumnya belum pernah selesai. */
-let _fcPreviewMode = false;
-
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -99,7 +95,6 @@ function srsSaveReview(cardId, quality) {
 
 /* Flush semua pending review ke Supabase — dipanggil hanya saat done screen */
 async function _fcFlushReviews() {
-  if (_fcPreviewMode) return; // Preview mode: tidak simpan progress sama sekali
   if (_fcPendingReviews.size === 0) return;
   const user = await _getUser();
   if (!user) return;
@@ -113,15 +108,13 @@ async function _fcFlushReviews() {
     .eq("user_id", user.id)
     .in("card_id", cardIds);
 
-  const existingMap = new Map((existingRows ?? []).map((r) => [r.card_id, r]));
+  const existingMap = new Map(
+    (existingRows ?? []).map((r) => [r.card_id, r])
+  );
 
   const upserts = cardIds.map((cardId) => {
     const quality = _fcPendingReviews.get(cardId);
-    const prev = existingMap.get(cardId) ?? {
-      srs_level: 0,
-      interval_days: 1,
-      ease_factor: 2.5,
-    };
+    const prev = existingMap.get(cardId) ?? { srs_level: 0, interval_days: 1, ease_factor: 2.5 };
     const next = srsCalc(prev, quality);
     return {
       user_id: user.id,
@@ -286,63 +279,11 @@ async function startFCDue() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   CEK KELAYAKAN DECK — deck ke-N hanya simpan progress kalau
-   deck ke-(N-1) sudah pernah selesai (ada last_reviewed di DB)
-══════════════════════════════════════════════════════════════ */
-async function _isPrevDeckDone(setId) {
-  if (!setId) return true; // tidak ada setId → biarkan normal
-
-  const user = await _getUser();
-  if (!user) return true; // tidak login → tidak ada progress sama sekali, biarkan
-
-  // Ambil semua sets urut by id untuk tahu posisi set ini
-  const { data: sets } = await supa
-    .from("flashcard_sets")
-    .select("id")
-    .order("id", { ascending: true });
-
-  if (!sets || sets.length === 0) return true;
-
-  const idx = sets.findIndex((s) => s.id === setId);
-
-  // Deck pertama (idx 0 atau tidak ditemukan) → selalu boleh
-  if (idx <= 0) return true;
-
-  const prevSetId = sets[idx - 1].id;
-
-  // Ambil card_id dari deck sebelumnya
-  const { data: prevCards } = await supa
-    .from("flashcard_cards")
-    .select("id")
-    .eq("set_id", prevSetId)
-    .limit(1);
-
-  if (!prevCards || prevCards.length === 0) return true; // deck sebelumnya kosong → izinkan
-
-  const prevCardIds = prevCards.map((c) => c.id);
-
-  // Cek apakah ada minimal 1 kartu dari deck sebelumnya yang punya last_reviewed
-  const { data: progress } = await supa
-    .from("user_card_progress")
-    .select("card_id")
-    .eq("user_id", user.id)
-    .in("card_id", prevCardIds)
-    .not("last_reviewed", "is", null)
-    .limit(1);
-
-  return !!(progress && progress.length > 0);
-}
-
-/* ══════════════════════════════════════════════════════════════
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId) {
   currentFCKey = key;
   currentFCSetId = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
-
-  /* Cek deck sebelumnya — kalau belum selesai, aktifkan preview mode */
-  const prevDone = await _isPrevDeckDone(currentFCSetId);
-  _fcPreviewMode = !prevDone;
 
   /* Reset state */
   fcCards = [];
@@ -393,30 +334,6 @@ async function startFC(key, setId) {
     if (meta && titleEl)
       titleEl.textContent = meta.title.replace("Flashcard", "Daftar Kata");
     if (meta?.description && subEl) subEl.textContent = meta.description;
-  }
-
-  /* Banner preview mode */
-  let previewBanner = document.getElementById("fc-preview-banner");
-  if (_fcPreviewMode) {
-    if (!previewBanner) {
-      previewBanner = document.createElement("div");
-      previewBanner.id = "fc-preview-banner";
-      previewBanner.style.cssText =
-        "text-align:center;padding:6px 16px;font-size:11px;font-weight:600;" +
-        "color:#b8860b;background:rgba(232,201,109,0.12);border-bottom:1px solid rgba(232,201,109,0.2);";
-      previewBanner.textContent =
-        "👁 Mode Pratinjau — selesaikan deck sebelumnya agar progress tersimpan";
-      document
-        .getElementById("fc-screen")
-        .insertBefore(
-          previewBanner,
-          document.querySelector(".fc-wrap") ??
-            document.getElementById("fc-screen").firstChild,
-        );
-    }
-    previewBanner.style.display = "";
-  } else if (previewBanner) {
-    previewBanner.style.display = "none";
   }
 
   /* Loading indicator */
@@ -694,15 +611,9 @@ function _renderDoneStats() {
       box-sizing: border-box;
       text-align: center;
     ">
-      <div style="font-size:44px;line-height:1;margin-bottom:10px;">${_fcPreviewMode ? "👁" : "🎉"}</div>
-      <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">${_fcPreviewMode ? "Pratinjau Selesai" : "Selesai!"}</div>
-      ${
-        _fcPreviewMode
-          ? `<div style="font-size:12px;color:#b8860b;background:rgba(232,201,109,0.1);border:1px solid rgba(232,201,109,0.25);border-radius:10px;padding:8px 12px;margin-bottom:16px;">
-            Progress tidak disimpan.<br>Selesaikan deck sebelumnya terlebih dahulu.
-           </div>`
-          : `<div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Kartu yang lupa akan muncul lagi besok.</div>`
-      }
+      <div style="font-size:44px;line-height:1;margin-bottom:10px;">🎉</div>
+      <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">Selesai!</div>
+      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Kartu yang lupa akan muncul lagi besok.</div>
       <div class="fc-done-chips">
         <div class="fc-done-chip fc-done-chip--hafal">
           <span class="fc-done-chip-num">${hafal}</span>
