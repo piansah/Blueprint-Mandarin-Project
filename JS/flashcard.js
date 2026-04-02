@@ -97,6 +97,121 @@ async function srsFetchProgress(cardIds) {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   START FC DUE — Review semua kartu due lintas semua deck
+══════════════════════════════════════════════════════════════ */
+async function startFCDue() {
+  currentFCKey   = "due";
+  currentFCSetId = null;
+
+  /* Reset state */
+  fcCards        = [];
+  fcIdx          = 0;
+  fcFlipState    = 0;
+  _fcUniqueTotal = 0;
+  _fcHafal       = 0;
+  _fcLupa        = 0;
+
+  /* Navigasi ke fc-screen */
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document.getElementById("fc-screen").classList.add("active");
+  _navStack = [{ type: "screen", id: "fc-screen" }];
+  _pushAppHistory();
+  setFabVisible(false);
+
+  /* Reset UI */
+  const titleEl = document.getElementById("fc-title");
+  const subEl   = document.getElementById("fc-sub");
+  if (titleEl) titleEl.textContent = "Review Due";
+  if (subEl)   subEl.textContent   = "Memuat kartu...";
+
+  document.getElementById("fc-card-wrap").style.display = "none";
+  document.getElementById("fc-done-wrap").style.display = "none";
+
+  const cardEl = document.getElementById("fc-card");
+  if (cardEl) {
+    cardEl.style.transition = "none";
+    cardEl.classList.remove("flipped-once", "flipped-twice");
+    void cardEl.offsetWidth;
+    cardEl.style.transition = "";
+  }
+  const hzEl = document.getElementById("fc-hanzi");
+  if (hzEl) hzEl.textContent = "";
+
+  /* Loading */
+  const wrap   = document.querySelector(".fc-wrap");
+  let   loadEl = document.getElementById("fc-loading");
+  if (!loadEl) {
+    loadEl               = document.createElement("div");
+    loadEl.id            = "fc-loading";
+    loadEl.style.cssText = "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
+    loadEl.innerHTML     = '<span class="spinner"></span>Memuat kartu...';
+    wrap.insertBefore(loadEl, wrap.firstChild);
+  }
+  loadEl.style.display = "";
+
+  const today = _todayStr();
+  const user  = await _getUser();
+
+  if (!user) {
+    loadEl.style.display = "none";
+    if (subEl) subEl.textContent = "Login dulu untuk review due";
+    return;
+  }
+
+  /* Ambil semua progress due milik user */
+  const { data: dueProgress } = await supa
+    .from("user_card_progress")
+    .select("card_id")
+    .eq("user_id", user.id)
+    .lte("next_review", today);
+
+  const dueIds = (dueProgress ?? []).map((p) => p.card_id);
+
+  if (dueIds.length === 0) {
+    loadEl.style.display = "none";
+    if (subEl) subEl.textContent = "Tidak ada kartu due hari ini 🎉";
+    document.getElementById("fc-card-wrap").style.display = "";
+    if (hzEl) hzEl.textContent = "🎉";
+    return;
+  }
+
+  /* Ambil data kartu */
+  const { data: cards, error } = await supa
+    .from("flashcard_cards")
+    .select("*")
+    .in("id", dueIds);
+
+  loadEl.style.display = "none";
+
+  if (error || !cards || cards.length === 0) {
+    if (subEl) subEl.textContent = "Gagal memuat kartu";
+    return;
+  }
+
+  const srsMap = await srsFetchProgress(dueIds);
+
+  const queue = shuffle(cards.map((c) => ({
+    hz:   c.hanzi,
+    py:   c.pinyin,
+    id:   c.arti,
+    _id:  c.id,
+    _srs: srsMap.get(c.id) ?? null,
+  })));
+
+  fcCards        = queue;
+  fcIdx          = 0;
+  fcFlipState    = 0;
+  _fcUniqueTotal = queue.length;
+
+  if (subEl) subEl.textContent = `${queue.length} kartu due hari ini`;
+
+  document.getElementById("fc-done-wrap").style.display = "none";
+  document.getElementById("fc-card-wrap").style.display = "none";
+  renderFCCard();
+  document.getElementById("fc-card-wrap").style.display = "";
+}
+
+/* ══════════════════════════════════════════════════════════════
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId) {

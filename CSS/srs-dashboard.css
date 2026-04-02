@@ -36,6 +36,11 @@
   font-size: 10px;
   color: var(--gold);
   font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.srs-due-badge:hover {
+  background: rgba(232, 201, 109, 0.22);
 }
 
 /* 3 angka chips */
