@@ -1,752 +1,288 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   AUTH.CSS — Modals, Auth Forms, Kosakata Personal, Daftar Kata
+   AUTH.JS — Auth State, Login, Logout, Auth Modal
    ============================================================ */
 
-/* ── Auth Btn Wrap (hidden) ── */
-.auth-btn-wrap {
-  display: none;
+let currentUser = null;
+let _authInitDone = false;
+
+// Listener didaftarkan di dalam initAuth() — SETELAH initKeys() selesai —
+// supaya onAuthStateChange tidak pernah fire dengan QUIZ_KEYS kosong.
+let _authListener = null;
+
+// Throttle timestamp untuk TOKEN_REFRESHED — cegah double loadScores()
+let _lastBackgroundLoad = 0;
+
+/* ── Init Auth ── */
+async function initAuth() {
+  // Pastikan keys sudah siap sebelum listener apapun berjalan
+  if (!QUIZ_KEYS.length) await initKeys();
+
+  // Daftarkan listener di sini, bukan di top-level
+  if (!_authListener) {
+    const { data } = supa.auth.onAuthStateChange(async (event, session) => {
+      currentUser = session?.user || null;
+      updateAuthUI();
+
+      if (event === "SIGNED_IN") {
+        if (!_authInitDone) return;
+        // Tutup modal auth kalau masih terbuka
+        const overlay = document.getElementById("auth-modal");
+        if (overlay) overlay.classList.remove("active");
+        // SIGNED_IN setelah _authInitDone (re-login di session yang sama)
+        // langsung ke dash — onboarding sudah pernah tampil saat routing awal
+        // Guard: hanya pindah ke dash kalau user memang di login-screen atau
+        // tidak ada screen aktif sama sekali — cegah override screen quiz/kalimat
+        // yang menyebabkan blank karena race condition SIGNED_IN
+        const onLoginScreen = document
+          .getElementById("login-screen")
+          ?.classList.contains("active");
+        const anyScreenActive = !!document.querySelector(".screen.active");
+        if (onLoginScreen || !anyScreenActive) showScreen("dash");
+        loadKosvok();
+        loadScores();
+        loadDashboardCounts();
+        loadGrammarCounts();
+        updateHanziDashboard();
+      } else if (event === "SIGNED_OUT") {
+        // Tutup dan reset modal auth supaya panel user lama tidak muncul lagi
+        const overlay = document.getElementById("auth-modal");
+        if (overlay) overlay.classList.remove("active");
+        const content = document.getElementById("auth-content");
+        if (content) content.innerHTML = "";
+        // Bersihkan active-session keys supaya tidak ada restore stale saat login berikutnya
+        localStorage.removeItem(LS_ACTIVE_QUIZ);
+        localStorage.removeItem(LS_ACTIVE_KAL);
+        // Logout → kembali ke login screen
+        showScreen("login-screen");
+        Object.keys(quizScores).forEach((k) => delete quizScores[k]);
+        Object.keys(kalScores).forEach((k) => delete kalScores[k]);
+        Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+        Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
+        _gramSetsCache = null;
+        _ceritaSetsCache = null;
+        void renderActList();
+        updateDailyProgress();
+        renderStats();
+        updateCeritaDashboard();
+      } else if (
+        ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
+      ) {
+        // Throttle 30 detik — cegah double loadScores() dari TOKEN_REFRESHED
+        // yang kadang fire bersamaan dengan loadScores() eksplisit di initAuth()
+        if (currentUser && _authInitDone) {
+          const now = Date.now();
+          if (now - _lastBackgroundLoad > 30_000) {
+            _lastBackgroundLoad = now;
+            loadKosvok();
+            loadScores();
+            loadGrammarCounts();
+            updateHanziDashboard();
+          }
+        }
+      }
+    });
+    _authListener = data;
+  }
+
+  // Routing awal: getSession() adalah sumber kebenaran
+  const {
+    data: { session },
+  } = await supa.auth.getSession();
+  currentUser = session?.user || null;
+
+  if (currentUser) {
+    _lastBackgroundLoad = Date.now(); // tandai supaya TOKEN_REFRESHED awal tidak double-load
+    updateAuthUI();
+    loadKosvok();
+    loadScores();
+    loadDashboardCounts();
+    loadGrammarCounts();
+    updateHanziDashboard();
+  } else {
+    updateAuthUI();
+  }
+
+  // Restore layar aktif sebelum refresh — quiz atau kalimat
+  // Guard: hanya restore jika user login — guest tidak punya state quiz.
+  // Kalau key ada tapi user tidak login (atau key tidak valid), hapus key stale
+  // supaya refresh berikutnya tidak terus-terusan redirect ke quiz/kalimat screen.
+  const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
+  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
+
+  const shouldRestoreQuiz =
+    currentUser && typeof _activeQuizKey === "string" && _activeQuizKey;
+  const shouldRestoreKal =
+    currentUser && typeof _activeKalKey === "string" && _activeKalKey;
+
+  try {
+    if (shouldRestoreQuiz) {
+      await startQuiz(_activeQuizKey);
+    } else if (shouldRestoreKal) {
+      await startKalimat(_activeKalKey);
+    } else {
+      // Bersihkan key stale supaya tidak ada restore saat refresh berikutnya
+      localStorage.removeItem(LS_ACTIVE_QUIZ);
+      localStorage.removeItem(LS_ACTIVE_KAL);
+
+      if (currentUser) {
+        // User sudah login → cek onboarding dulu
+        const obShown = checkOnboarding();
+        if (!obShown) {
+          // Onboarding sudah pernah → langsung dash + tour
+          showScreen("dash");
+          if (typeof checkTour === "function") checkTour();
+        }
+        // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
+      } else {
+        // Guest → login screen dulu
+        showScreen("login-screen");
+      }
+    }
+  } catch (err) {
+    // Kalau startQuiz / startKalimat gagal (error jaringan, data kosong, dll)
+    // → hapus key stale dan fallback ke dash/login supaya tidak blank selamanya
+    console.error("initAuth restore error:", err);
+    localStorage.removeItem(LS_ACTIVE_QUIZ);
+    localStorage.removeItem(LS_ACTIVE_KAL);
+    if (currentUser) {
+      showScreen("dash");
+    } else {
+      showScreen("login-screen");
+    }
+  } finally {
+    // app-ready HARUS selalu dipasang di sini — finally menjamin tidak ada
+    // code path yang melewatinya, termasuk saat exception di atas
+    _authInitDone = true;
+    document.body.classList.add("app-ready");
+  }
 }
 
-/* ── Modal Overlay ── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  z-index: 500;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.modal-overlay.active {
-  display: flex;
-}
-
-.modal-wrap {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 16px;
-  padding: 28px 24px;
-  width: 100%;
-  max-width: 440px;
-  box-sizing: border-box;
-}
-.modal {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 32px;
-  width: 100%;
-  max-width: 400px;
-  position: relative;
-}
-.modal-title {
-  font-family: var(--font-serif);
-  font-size: 24px;
-  color: var(--gold);
-  margin-bottom: 4px;
-}
-.modal-sub {
-  font-size: 12px;
-  color: var(--dim2);
-  margin-bottom: 24px;
-}
-.modal-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--dim2);
-}
-.modal-close:hover {
-  background: rgba(192, 57, 43, 0.2);
-  color: #f87171;
-  border-color: rgba(192, 57, 43, 0.4);
+/* ── Update Auth UI ── */
+function updateAuthUI() {
+  const fab = document.getElementById("auth-fab");
+  if (!fab) return;
+  if (currentUser) {
+    const avatar = currentUser.user_metadata?.avatar_url;
+    if (avatar) {
+      fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
+    } else {
+      fab.textContent = "👤";
+    }
+    fab.classList.add("logged-in");
+    document.body.classList.add("user-logged-in");
+    renderFCPersonalList();
+  } else {
+    fab.textContent = "🔒";
+    fab.classList.remove("logged-in");
+    document.body.classList.remove("user-logged-in");
+    renderFCPersonalList();
+  }
 }
 
-/* ── Form Components ── */
-.form-group {
-  margin-bottom: 16px;
-}
-.form-label {
-  font-size: 11px;
-  color: var(--dim2);
-  margin-bottom: 6px;
-  display: block;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-.form-input {
-  width: 100%;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 9px;
-  padding: 10px 14px;
-  color: var(--txt);
-  font-size: 14px;
-  font-family: var(--font-ui);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.form-input:focus {
-  border-color: var(--gold);
-}
-.form-input::placeholder {
-  color: var(--dim);
+/* ── Auth Modal ── */
+function openAuthModal() {
+  const overlay = document.getElementById("auth-modal");
+  overlay.classList.add("active");
+  if (currentUser) showUserPanel();
+  else showGoogleLogin();
 }
 
-.btn-primary {
-  width: 100%;
-  background: var(--gold);
-  color: #000;
-  border: none;
-  padding: 11px;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: opacity 0.2s;
-  margin-top: 4px;
-}
-.btn-primary:hover:not(:disabled) {
-  opacity: 0.85;
-}
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: default;
+function closeAuthModal() {
+  document.getElementById("auth-modal").classList.remove("active");
 }
 
-/* ── Auth Messages ── */
-.auth-msg {
-  font-size: 12px;
-  padding: 8px 12px;
-  border-radius: 7px;
-  margin-bottom: 14px;
-  display: none;
-}
-.auth-msg.err {
-  background: rgba(192, 57, 43, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(192, 57, 43, 0.3);
-  display: block;
-}
-.auth-msg.ok {
-  background: rgba(74, 222, 128, 0.1);
-  color: #4ade80;
-  border: 1px solid rgba(74, 222, 128, 0.2);
-  display: block;
+function showGoogleLogin() {
+  document.getElementById("auth-content").innerHTML = `
+    <div style="text-align:center;">
+      <div style="font-size:36px;margin-bottom:12px;">坚</div>
+      <div class="modal-title">Mandarin Journey</div>
+      <div class="modal-sub" style="margin-bottom:28px;">Login untuk menyimpan & sinkronisasi Progress</div>
+      <div class="auth-msg" id="auth-msg"></div>
+      <button class="btn-google" id="btn-google-login" onclick="doGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+        Masuk dengan Google
+      </button>
+      <div style="font-size:11px;color:var(--dim);margin-top:16px;line-height:1.6;">Dengan masuk, kamu menyetujui penyimpanan<br>data kosakata di akun kamu.</div>
+    </div>`;
 }
 
-.auth-toggle {
-  text-align: center;
-  font-size: 12px;
-  color: var(--dim2);
-  margin-top: 16px;
-}
-.auth-toggle a {
-  color: var(--gold);
-  cursor: pointer;
-}
-.auth-toggle a:hover {
-  text-decoration: underline;
-}
-
-/* ── User Panel (logged-in state) ── */
-.user-panel {
-  text-align: center;
-}
-.user-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--gold), var(--t3));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  font-weight: 700;
-  color: #000;
-  margin: 0 auto 12px;
-}
-.user-email {
-  font-size: 12px;
-  color: var(--dim2);
-  margin-bottom: 20px;
-  word-break: break-all;
-}
-.btn-logout {
-  width: 100%;
-  background: transparent;
-  color: var(--dim2);
-  border: 1px solid var(--bdr);
-  padding: 9px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.2s;
-}
-.btn-logout:hover {
-  background: rgba(192, 57, 43, 0.15);
-  color: #f87171;
-  border-color: rgba(192, 57, 43, 0.4);
+function showUserPanel() {
+  const email = currentUser.email;
+  const name =
+    currentUser.user_metadata?.full_name ||
+    currentUser.user_metadata?.name ||
+    email.split("@")[0];
+  const avatar = currentUser.user_metadata?.avatar_url;
+  const initials = name.substring(0, 2).toUpperCase();
+  document.getElementById("auth-content").innerHTML = `
+    <div class="user-panel">
+      ${
+        avatar
+          ? `<img src="${avatar}" style="width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:block;border:2px solid var(--gold);">`
+          : `<div class="user-avatar">${initials}</div>`
+      }
+      <div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px;">${name}</div>
+      <div class="user-email" style="margin-bottom:24px;">${email}</div>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>`;
 }
 
-/* ── Google Login Button ── */
-.btn-google {
-  width: 100%;
-  background: #fff;
-  color: #1f1f1f;
-  border: 1px solid #dadce0;
-  padding: 11px 16px;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  transition: box-shadow 0.2s;
-}
-.btn-google:hover:not(:disabled) {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-.btn-google:disabled {
-  opacity: 0.6;
-  cursor: default;
+/* ── Google Login (from login screen) ── */
+async function doGoogleLoginScreen() {
+  const btn = document.getElementById("btn-login");
+  const msg = document.getElementById("login-msg");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
+  const { error } = await supa.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+  });
+  if (error) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
+    if (msg) msg.textContent = "Gagal: " + error.message;
+  }
 }
 
-/* ── Add Vok Button ── */
-.btn-add-vok {
-  background: var(--gold);
-  color: #000;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 9px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: opacity 0.2s;
-}
-.btn-add-vok:hover {
-  opacity: 0.85;
-}
-
-/* ── Login Required State ── */
-.login-logo {
-  font-family: var(--font-hanzi);
+/* ── Google Login (from auth modal) ── */
+async function doGoogleLogin() {
+  const btn = document.getElementById("btn-google-login");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
+  const { error } = await supa.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+  });
+  if (error) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
+    const msg = document.getElementById("auth-msg");
+    if (msg) {
+      msg.className = "auth-msg err";
+      msg.textContent = "Gagal: " + error.message;
+    }
+  }
 }
 
-.login-sub {
-  font-family: var(--font-hanzi);
-}
+/* ── Logout ── */
+async function doLogout() {
+  // Jangan sentuh DOM di sini — biarkan listener SIGNED_OUT yang handle UI.
+  // Cukup clear state in-memory, lalu panggil signOut().
+  kosvokData = [];
+  kosInitialized = false;
+  kosSetsCache = null;
+  _quizSetsCache = null;
+  _kalSetsCache = null;
+  _hanziSetsCache = null;
+  _hanziCache && Object.keys(_hanziCache).forEach((k) => delete _hanziCache[k]);
+  _gramSetsCache = null;
+  _ceritaSetsCache = null;
+  Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
+  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
+  Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
+  lsSet(LS_GRAM_STATE, {});
 
-.login-required {
-  text-align: center;
-  padding: 60px 24px;
-}
-.login-required-icon {
-  font-size: 44px;
-  margin-bottom: 16px;
-}
-.login-required-txt {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--txt);
-  margin-bottom: 8px;
-}
-.login-required-sub {
-  font-size: 12px;
-  color: var(--dim2);
-  margin-bottom: 24px;
-  line-height: 1.7;
-}
-.btn-login-now {
-  background: var(--gold);
-  color: #000;
-  border: none;
-  padding: 10px 28px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: var(--font-ui);
-}
-
-/* ── Kosvok Toolbar ── */
-.kosvok-toolbar {
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid var(--bdr);
-  flex-shrink: 0;
-  background: var(--sur);
-}
-.kosvok-search {
-  flex: 1;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 9px;
-  padding: 8px 14px;
-  color: var(--txt);
-  font-size: 13px;
-  font-family: var(--font-ui);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.kosvok-search:focus {
-  border-color: var(--gold);
-}
-.kosvok-search::placeholder {
-  color: var(--dim);
-}
-.kosvok-list {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.kosvok-empty {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--dim);
-}
-.kosvok-empty-icon {
-  font-size: 40px;
-  margin-bottom: 12px;
-}
-.kosvok-empty-txt {
-  font-size: 14px;
-  color: var(--dim2);
-  margin-bottom: 4px;
-}
-.kosvok-empty-sub {
-  font-size: 12px;
-}
-
-/* ── Daftar Kata (Kos) ── */
-.kos-toolbar {
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-bottom: 1px solid var(--bdr);
-  flex-shrink: 0;
-  background: var(--sur);
-}
-.kos-search {
-  flex: 1;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 9px;
-  padding: 8px 14px;
-  color: var(--txt);
-  font-size: 13px;
-  font-family: var(--font-ui);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.kos-search:focus {
-  border-color: var(--gold);
-}
-.kos-search::placeholder {
-  color: var(--dim);
-}
-.kos-day-select {
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 9px;
-  padding: 8px 12px;
-  color: var(--txt);
-  font-size: 12px;
-  font-family: var(--font-ui);
-  outline: none;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-.kos-day-select:focus {
-  border-color: var(--gold);
-}
-.kos-list {
-  padding: 12px 20px 80px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  overflow-y: auto;
-  flex: 1;
-}
-.kos-item {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 11px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  transition: border-color 0.15s;
-}
-.kos-item:hover {
-  border-color: rgba(232, 201, 109, 0.3);
-}
-.kos-item.personal {
-  border-left: 3px solid var(--gold);
-}
-.kos-hz {
-  font-family: var(--font-hanzi);
-  font-size: 22px;
-  color: var(--txt);
-  min-width: 48px;
-  text-align: center;
-  flex-shrink: 0;
-  line-height: 1.1;
-}
-.kos-info {
-  flex: 1;
-  min-width: 0;
-}
-.kos-py {
-  font-size: 12px;
-  color: var(--gold);
-  font-style: italic;
-  margin-bottom: 2px;
-}
-.kos-arti {
-  font-size: 13px;
-  color: var(--txt);
-  font-weight: 500;
-}
-.kos-contoh {
-  font-size: 11px;
-  color: var(--dim2);
-  margin-top: 3px;
-  line-height: 1.5;
-}
-.kos-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.kos-no {
-  font-size: 10px;
-  color: var(--dim);
-  background: var(--sur2);
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-.kos-day-tag {
-  font-size: 10px;
-  color: var(--gold);
-  background: rgba(232, 201, 109, 0.12);
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-.kos-actions {
-  display: flex;
-  gap: 5px;
-  margin-top: 4px;
-}
-.kos-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--bdr);
-  background: var(--sur2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 11px;
-  transition: all 0.15s;
-}
-.kos-btn.edit:hover {
-  background: rgba(232, 201, 109, 0.12);
-  border-color: var(--gold);
-}
-.kos-btn.del {
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1;
-}
-.kos-btn.del:hover {
-  background: rgba(192, 57, 43, 0.12);
-  border-color: rgba(192, 57, 43, 0.5);
-  color: #f87171;
-}
-.kos-empty {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--dim);
-}
-.kos-count {
-  font-size: 11px;
-  color: var(--dim2);
-  padding: 8px 20px 4px;
-  flex-shrink: 0;
-}
-
-/* ── Kos Bottom Bar ── */
-.kos-bottom-bar {
-  position: sticky;
-  bottom: 0;
-  padding: 10px 16px;
-  display: flex;
-  gap: 8px;
-  background: var(--sur);
-  border-top: 1px solid var(--bdr);
-  flex-shrink: 0;
-  z-index: 10;
-}
-.btn-kos-fc {
-  flex: 1;
-  background: var(--sur2);
-  color: var(--gold);
-  border: 1px solid rgba(232, 201, 109, 0.4);
-  padding: 9px 14px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.2s;
-}
-.btn-kos-fc:hover {
-  background: rgba(232, 201, 109, 0.12);
-}
-.btn-kos-add {
-  flex: 1;
-  background: var(--gold);
-  color: #000;
-  border: none;
-  padding: 9px 14px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: opacity 0.2s;
-}
-.btn-kos-add:hover {
-  opacity: 0.85;
-}
-
-/* ── Deck Delete Button ── */
-.kos-deck-del {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  color: var(--dim);
-  opacity: 0;
-  transition:
-    opacity 0.15s,
-    background 0.15s;
-  flex-shrink: 0;
-}
-.item-card:hover .kos-deck-del {
-  opacity: 1;
-}
-.kos-deck-del:hover {
-  background: rgba(192, 57, 43, 0.15);
-  color: #f87171;
-}
-
-/* ══════════════════════════════════════════════════════════════
-   KOS WORD DETAIL — layer-kos-word
-══════════════════════════════════════════════════════════════ */
-
-.kos-word-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 0 40px;
-}
-
-/* Hero Card */
-.kwd-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: linear-gradient(
-    135deg,
-    var(--sur2) 0%,
-    rgba(232, 201, 109, 0.06) 100%
-  );
-  border-bottom: 1px solid var(--bdr);
-  padding: 32px 24px 28px;
-  text-align: center;
-}
-.kwd-hz {
-  font-family: var(--font-hanzi);
-  font-size: 72px;
-  line-height: 1;
-  color: var(--txt);
-  margin-bottom: 12px;
-}
-.kwd-py {
-  font-size: 22px;
-  font-family: var(--font-serif);
-  margin-bottom: 10px;
-  letter-spacing: 1px;
-}
-.kwd-arti {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--gold);
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.kwd-catatan {
-  font-size: 12px;
-  color: var(--dim2);
-  background: rgba(232, 201, 109, 0.06);
-  border: 1px solid rgba(232, 201, 109, 0.15);
-  border-radius: 8px;
-  padding: 6px 14px;
-  display: inline-block;
-  margin-top: 8px;
-  line-height: 1.5;
-}
-
-/* Section Title */
-.kwd-sec-title {
-  font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--dim);
-  padding: 20px 20px 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.kwd-sec-title::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--bdr);
-}
-
-/* Example Cards */
-.kwd-example-card {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 12px;
-  padding: 16px 18px;
-  margin: 0 16px 10px;
-  transition: border-color 0.15s;
-}
-.kwd-example-card:hover {
-  border-color: rgba(232, 201, 109, 0.3);
-}
-
-.kwd-ex-source {
-  font-size: 9px;
-  color: var(--dim);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-.kwd-ex-hz {
-  font-family: var(--font-hanzi);
-  font-size: 20px;
-  line-height: 1.5;
-  color: var(--txt);
-  margin-bottom: 4px;
-}
-.kwd-ex-py {
-  font-size: 13px;
-  margin-bottom: 5px;
-  line-height: 1.6;
-}
-.kwd-ex-id {
-  font-size: 13px;
-  color: var(--dim2);
-  line-height: 1.5;
-  border-top: 1px solid var(--bdr);
-  padding-top: 6px;
-  margin-top: 4px;
-}
-
-.kwd-empty {
-  text-align: center;
-  padding: 32px 24px;
-  color: var(--dim);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-/* Contoh dot badge on list item */
-.kos-contoh-dot {
-  font-size: 12px;
-  opacity: 0.6;
-}
-
-/* Hover indicator on kos-item */
-.kos-item {
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.kos-item:hover {
-  border-color: rgba(232, 201, 109, 0.35);
-  background: rgba(232, 201, 109, 0.03);
-}
-
-#fc-personal-screen {
-  background: var(--bg);
-}
-
-/* ── Contoh example action buttons ── */
-.kwd-ex-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--bdr);
-}
-.kwd-ex-btn {
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 11px;
-  color: var(--dim2);
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.15s;
-}
-.kwd-ex-btn:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-.kwd-ex-btn.del {
-  margin-left: auto;
-}
-.kwd-ex-btn.del:hover {
-  border-color: rgba(192, 57, 43, 0.5);
-  color: #f87171;
-  background: rgba(192, 57, 43, 0.1);
+  // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen + DOM cleanup
+  await supa.auth.signOut();
 }
