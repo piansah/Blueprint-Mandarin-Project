@@ -538,12 +538,15 @@ function _renderKalGrid() {
     })
     .join("");
     
-  const activePill = document.querySelector(
-    "#hsk-filter-kalimat .hsk-pill.active",
-  );
-  if (activePill) {
-    const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
-    filterHSK("kalimat", txt === "semua" ? "all" : txt, activePill);
+  const activeItem = document.querySelector("#hsk-filter-kalimat .hsk-dropdown-item.active");
+  if (activeItem) {
+    filterHSK("kalimat", activeItem.dataset.level || "all", null);
+  } else {
+    const activePill = document.querySelector("#hsk-filter-kalimat .hsk-pill.active");
+    if (activePill) {
+      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      filterHSK("kalimat", txt === "semua" ? "all" : txt, activePill);
+    }
   }
 }
 

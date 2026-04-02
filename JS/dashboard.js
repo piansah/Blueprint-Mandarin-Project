@@ -349,6 +349,8 @@ function _renderLevel() {
 /* ── Load Scores from Supabase ── */
 async function loadScores() {
   if (!currentUser) return;
+  // Catat timestamp load ini — digunakan auth.js untuk throttle TOKEN_REFRESHED
+  _lastBackgroundLoad = Date.now();
   const { data, error } = await supa
     .from("user_scores")
     .select("key, score, type, meta")
@@ -852,11 +854,14 @@ function getDaysDone() {
 
 /* ── HSK Filter ── */
 function filterHSK(type, level, pillEl) {
-  const wrap = pillEl.closest(".hsk-filter-wrap");
-  wrap
-    .querySelectorAll(".hsk-pill")
-    .forEach((p) => p.classList.remove("active"));
-  pillEl.classList.add("active");
+  // Support dropdown (pillEl bisa null kalau dipanggil dari restore)
+  if (pillEl) {
+    const wrap = pillEl.closest(".hsk-filter-wrap");
+    if (wrap) {
+      wrap.querySelectorAll(".hsk-pill").forEach((p) => p.classList.remove("active"));
+      pillEl.classList.add("active");
+    }
+  }
   if (type === "kos") {
     filterKosHSK(level);
     return;
@@ -875,3 +880,48 @@ function filterHSK(type, level, pillEl) {
       level === "all" || card.dataset.hsk === level ? "" : "none";
   });
 }
+
+/* ── HSK Dropdown helpers ── */
+function toggleHSKDropdown(el) {
+  const isOpen = el.classList.contains("open");
+  // Tutup semua dropdown lain dulu
+  document.querySelectorAll(".hsk-dropdown.open").forEach((d) => d.classList.remove("open"));
+  if (!isOpen) el.classList.add("open");
+}
+
+function filterHSKDropdown(e, type, level, itemEl) {
+  e.stopPropagation();
+  const dropdown = itemEl.closest(".hsk-dropdown");
+  // Update label
+  dropdown.querySelector(".hsk-dropdown-val").textContent = itemEl.textContent;
+  // Update active item
+  dropdown.querySelectorAll(".hsk-dropdown-item").forEach((i) => i.classList.remove("active"));
+  itemEl.classList.add("active");
+  // Tutup dropdown
+  dropdown.classList.remove("open");
+  // Jalankan filter (reuse logic filterHSK)
+  if (type === "kos") {
+    filterKosHSK(level);
+    return;
+  }
+  const layerMap = {
+    quiz: "layer-quiz",
+    hanzi: "layer-hanzi",
+    kalimat: "layer-kalimat",
+    grammar: "layer-grammar",
+    cerita: "layer-cerita",
+  };
+  const layer = document.getElementById(layerMap[type]);
+  if (!layer) return;
+  layer.querySelectorAll(".item-card[data-hsk]").forEach((card) => {
+    card.style.display =
+      level === "all" || card.dataset.hsk === level ? "" : "none";
+  });
+}
+
+// Tutup dropdown kalau klik di luar
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".hsk-dropdown")) {
+    document.querySelectorAll(".hsk-dropdown.open").forEach((d) => d.classList.remove("open"));
+  }
+});

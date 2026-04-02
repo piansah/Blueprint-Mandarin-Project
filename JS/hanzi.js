@@ -393,11 +393,16 @@ async function renderHanziList() {
     })
     .join("");
 
-  const activePill = document.querySelector(
-    "#hsk-filter-hanzi .hsk-pill.active",
-  );
-  if (activePill) {
-    const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
-    filterHSK("hanzi", txt === "semua" ? "all" : txt, activePill);
+  // Support dropdown (baru) dan pill (lama)
+  const activeItem = document.querySelector("#hsk-filter-hanzi .hsk-dropdown-item.active");
+  if (activeItem) {
+    const level = activeItem.dataset.level || "all";
+    filterHSK("hanzi", level, null);
+  } else {
+    const activePill = document.querySelector("#hsk-filter-hanzi .hsk-pill.active");
+    if (activePill) {
+      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      filterHSK("hanzi", txt === "semua" ? "all" : txt, activePill);
+    }
   }
 }

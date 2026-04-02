@@ -520,12 +520,15 @@ async function renderCeritaList() {
     })
     .join("");
 
-  const activePill = document.querySelector(
-    "#hsk-filter-cerita .hsk-pill.active",
-  );
-  if (activePill) {
-    const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
-    filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
+  const activeItem = document.querySelector("#hsk-filter-cerita .hsk-dropdown-item.active");
+  if (activeItem) {
+    filterHSK("cerita", activeItem.dataset.level || "all", null);
+  } else {
+    const activePill = document.querySelector("#hsk-filter-cerita .hsk-pill.active");
+    if (activePill) {
+      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      filterHSK("cerita", txt === "semua" ? "all" : txt, activePill);
+    }
   }
 }
 

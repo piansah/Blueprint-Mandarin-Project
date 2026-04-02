@@ -764,18 +764,18 @@
             </div>
           </div>
         </div>
-        <div class="hsk-filter-wrap" id="hsk-filter-quiz">
-          <span class="hsk-pill active" onclick="filterHSK('quiz', 'all', this)"
-            >Semua</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('quiz', 'hsk1', this)"
-            >HSK 1</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('quiz', 'hsk2', this)"
-            >HSK 2</span
-          >
-          <span class="hsk-pill disabled">HSK 3</span>
-          <span class="hsk-pill disabled">HSK 4</span>
+        <div class="hsk-dropdown-wrap" id="hsk-filter-quiz">
+          <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+            <span class="hsk-dropdown-val">Semua</span>
+            <span class="hsk-dropdown-arrow">▾</span>
+            <div class="hsk-dropdown-menu">
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'quiz','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'quiz','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'quiz','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+            </div>
+          </div>
         </div>
         <div class="layer-body">
           <div class="layer-sec">
@@ -878,19 +878,19 @@
           </div>
         </div>
 
-        <!-- HSK Filter Pills (hidden when searching) -->
-        <div class="hsk-filter-wrap" id="hsk-filter-kos">
-          <span class="hsk-pill active" onclick="filterHSK('kos', 'all', this)"
-            >Semua</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk1', this)"
-            >HSK 1</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('kos', 'hsk2', this)"
-            >HSK 2</span
-          >
-          <span class="hsk-pill disabled">HSK 3</span>
-          <span class="hsk-pill disabled">HSK 4</span>
+        <!-- HSK Filter Dropdown (hidden when searching) -->
+        <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
+          <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+            <span class="hsk-dropdown-val">Semua</span>
+            <span class="hsk-dropdown-arrow">▾</span>
+            <div class="hsk-dropdown-menu">
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'kos','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'kos','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'kos','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+            </div>
+          </div>
         </div>
 
         <!-- Global Search Results (shown when typing) -->
@@ -999,20 +999,18 @@
             </div>
           </div>
         </div>
-        <div class="hsk-filter-wrap" id="hsk-filter-hanzi">
-          <span
-            class="hsk-pill active"
-            onclick="filterHSK('hanzi', 'all', this)"
-            >Semua</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('hanzi', 'hsk1', this)"
-            >HSK 1</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('hanzi', 'hsk2', this)"
-            >HSK 2</span
-          >
-          <span class="hsk-pill disabled">HSK 3</span>
-          <span class="hsk-pill disabled">HSK 4</span>
+        <div class="hsk-dropdown-wrap" id="hsk-filter-hanzi">
+          <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+            <span class="hsk-dropdown-val">Semua</span>
+            <span class="hsk-dropdown-arrow">▾</span>
+            <div class="hsk-dropdown-menu">
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'hanzi','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'hanzi','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'hanzi','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+            </div>
+          </div>
         </div>
         <div class="layer-body">
           <div class="layer-sec">
@@ -1043,20 +1041,18 @@
             </div>
           </div>
         </div>
-        <div class="hsk-filter-wrap" id="hsk-filter-grammar">
-          <span
-            class="hsk-pill active"
-            onclick="filterHSK('grammar', 'all', this)"
-            >Semua</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('grammar', 'hsk1', this)"
-            >HSK 1</span
-          >
-          <span class="hsk-pill" onclick="filterHSK('grammar', 'hsk2', this)"
-            >HSK 2</span
-          >
-          <span class="hsk-pill disabled">HSK 3</span>
-          <span class="hsk-pill disabled">HSK 4</span>
+        <div class="hsk-dropdown-wrap" id="hsk-filter-grammar">
+          <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+            <span class="hsk-dropdown-val">Semua</span>
+            <span class="hsk-dropdown-arrow">▾</span>
+            <div class="hsk-dropdown-menu">
+              <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'grammar','all',this)">Semua</div>
+              <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'grammar','hsk1',this)">HSK 1</div>
+              <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'grammar','hsk2',this)">HSK 2</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+              <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+            </div>
+          </div>
         </div>
         <div class="layer-body">
           <div class="layer-sec">
@@ -1088,20 +1084,18 @@
           </div>
         </div>
       </div>
-      <div class="hsk-filter-wrap" id="hsk-filter-kalimat">
-        <span
-          class="hsk-pill active"
-          onclick="filterHSK('kalimat', 'all', this)"
-          >Semua</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('kalimat', 'hsk1', this)"
-          >HSK 1</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('kalimat', 'hsk2', this)"
-          >HSK 2</span
-        >
-        <span class="hsk-pill disabled">HSK 3</span>
-        <span class="hsk-pill disabled">HSK 4</span>
+      <div class="hsk-dropdown-wrap" id="hsk-filter-kalimat">
+        <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+          <span class="hsk-dropdown-val">Semua</span>
+          <span class="hsk-dropdown-arrow">▾</span>
+          <div class="hsk-dropdown-menu">
+            <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'kalimat','all',this)">Semua</div>
+            <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'kalimat','hsk1',this)">HSK 1</div>
+            <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'kalimat','hsk2',this)">HSK 2</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+          </div>
+        </div>
       </div>
       <div class="layer-body">
         <div class="layer-sec">
@@ -1132,18 +1126,18 @@
           </div>
         </div>
       </div>
-      <div class="hsk-filter-wrap" id="hsk-filter-cerita">
-        <span class="hsk-pill active" onclick="filterHSK('cerita', 'all', this)"
-          >Semua</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('cerita', 'hsk1', this)"
-          >HSK 1</span
-        >
-        <span class="hsk-pill" onclick="filterHSK('cerita', 'hsk2', this)"
-          >HSK 2</span
-        >
-        <span class="hsk-pill disabled">HSK 3</span>
-        <span class="hsk-pill disabled">HSK 4</span>
+      <div class="hsk-dropdown-wrap" id="hsk-filter-cerita">
+        <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
+          <span class="hsk-dropdown-val">Semua</span>
+          <span class="hsk-dropdown-arrow">▾</span>
+          <div class="hsk-dropdown-menu">
+            <div class="hsk-dropdown-item active" data-level="all" onclick="filterHSKDropdown(event,'cerita','all',this)">Semua</div>
+            <div class="hsk-dropdown-item" data-level="hsk1" onclick="filterHSKDropdown(event,'cerita','hsk1',this)">HSK 1</div>
+            <div class="hsk-dropdown-item" data-level="hsk2" onclick="filterHSKDropdown(event,'cerita','hsk2',this)">HSK 2</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk3">HSK 3</div>
+            <div class="hsk-dropdown-item disabled" data-level="hsk4">HSK 4</div>
+          </div>
+        </div>
       </div>
       <div class="layer-body">
         <div class="layer-sec">

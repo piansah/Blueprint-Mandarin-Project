@@ -169,12 +169,15 @@ async function renderGrammarList() {
     })
     .join("");
 
-  const activePill = document.querySelector(
-    "#hsk-filter-grammar .hsk-pill.active",
-  );
-  if (activePill) {
-    const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
-    filterHSK("grammar", txt === "semua" ? "all" : txt, activePill);
+  const activeItem = document.querySelector("#hsk-filter-grammar .hsk-dropdown-item.active");
+  if (activeItem) {
+    filterHSK("grammar", activeItem.dataset.level || "all", null);
+  } else {
+    const activePill = document.querySelector("#hsk-filter-grammar .hsk-pill.active");
+    if (activePill) {
+      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      filterHSK("grammar", txt === "semua" ? "all" : txt, activePill);
+    }
   }
 }
 

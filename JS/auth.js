@@ -9,6 +9,9 @@ let _authInitDone = false;
 // supaya onAuthStateChange tidak pernah fire dengan QUIZ_KEYS kosong.
 let _authListener = null;
 
+// Throttle timestamp untuk TOKEN_REFRESHED — cegah double loadScores()
+let _lastBackgroundLoad = 0;
+
 /* ── Init Auth ── */
 async function initAuth() {
   // Pastikan keys sudah siap sebelum listener apapun berjalan
@@ -42,6 +45,9 @@ async function initAuth() {
         if (overlay) overlay.classList.remove("active");
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
+        // Bersihkan active-session keys supaya tidak ada restore stale saat login berikutnya
+        localStorage.removeItem(LS_ACTIVE_QUIZ);
+        localStorage.removeItem(LS_ACTIVE_KAL);
         // Logout → kembali ke login screen
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
@@ -57,11 +63,17 @@ async function initAuth() {
       } else if (
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
+        // Throttle 30 detik — cegah double loadScores() dari TOKEN_REFRESHED
+        // yang kadang fire bersamaan dengan loadScores() eksplisit di initAuth()
         if (currentUser && _authInitDone) {
-          loadKosvok();
-          loadScores();
-          loadGrammarCounts();
-          updateHanziDashboard();
+          const now = Date.now();
+          if (now - _lastBackgroundLoad > 30_000) {
+            _lastBackgroundLoad = now;
+            loadKosvok();
+            loadScores();
+            loadGrammarCounts();
+            updateHanziDashboard();
+          }
         }
       }
     });
@@ -75,6 +87,7 @@ async function initAuth() {
   currentUser = session?.user || null;
 
   if (currentUser) {
+    _lastBackgroundLoad = Date.now(); // tandai supaya TOKEN_REFRESHED awal tidak double-load
     updateAuthUI();
     loadKosvok();
     loadScores();
@@ -86,24 +99,37 @@ async function initAuth() {
   }
 
   // Restore layar aktif sebelum refresh — quiz atau kalimat
+  // Guard: hanya restore jika user login — guest tidak punya state quiz.
+  // Kalau key ada tapi user tidak login (atau key tidak valid), hapus key stale
+  // supaya refresh berikutnya tidak terus-terusan redirect ke quiz/kalimat screen.
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
-  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
-  if (_activeQuizKey && typeof _activeQuizKey === "string") {
+  const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
+
+  const shouldRestoreQuiz = currentUser && typeof _activeQuizKey === "string" && _activeQuizKey;
+  const shouldRestoreKal  = currentUser && typeof _activeKalKey  === "string" && _activeKalKey;
+
+  if (shouldRestoreQuiz) {
     await startQuiz(_activeQuizKey);
-  } else if (_activeKalKey && typeof _activeKalKey === "string") {
+  } else if (shouldRestoreKal) {
     await startKalimat(_activeKalKey);
-  } else if (currentUser) {
-    // User sudah login → cek onboarding dulu
-    const obShown = checkOnboarding();
-    if (!obShown) {
-      // Onboarding sudah pernah → langsung dash + tour
-      showScreen("dash");
-      if (typeof checkTour === "function") checkTour();
-    }
-    // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
   } else {
-    // Guest → login screen dulu
-    showScreen("login-screen");
+    // Bersihkan key stale supaya tidak ada restore saat refresh berikutnya
+    localStorage.removeItem(LS_ACTIVE_QUIZ);
+    localStorage.removeItem(LS_ACTIVE_KAL);
+
+    if (currentUser) {
+      // User sudah login → cek onboarding dulu
+      const obShown = checkOnboarding();
+      if (!obShown) {
+        // Onboarding sudah pernah → langsung dash + tour
+        showScreen("dash");
+        if (typeof checkTour === "function") checkTour();
+      }
+      // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
+    } else {
+      // Guest → login screen dulu
+      showScreen("login-screen");
+    }
   }
 
   _authInitDone = true;
