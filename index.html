@@ -33,24 +33,14 @@
         transition: opacity 0.15s ease;
       }
 
+      /* Fix konten terpotong navigation bar di mobile */
       #dash.screen.active {
         display: block !important;
         min-height: 0 !important;
         height: auto !important;
       }
-
-      /* Fix: layer di dalam #dash tidak boleh nambah tinggi halaman */
-      .layer {
-        display: none !important;
-      }
-      .layer.active {
-        display: flex !important;
-      }
-
-      /* Fix: tidak ada scroll horizontal */
-      html, body {
-        overflow-x: hidden;
-        max-width: 100%;
+      .screen {
+        min-height: 0 !important;
       }
     </style>
   </head>
@@ -775,6 +765,18 @@
         </div>
       </div>
 
+      <div
+        style="
+          text-align: center;
+          font-family: &quot;Poppins&quot;, sans-serif;
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.18);
+          padding: 8px 0 max(80px, calc(60px + env(safe-area-inset-bottom)));
+          letter-spacing: 0.3px;
+        "
+      >
+        © 2026 Alpian — Mandarin Journey. All rights reserved.
+      </div>
       <!-- LAYER: QUIZ LIST -->
       <div class="layer" id="layer-quiz">
         <div class="layer-hd">
