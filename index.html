@@ -1,29 +1,29 @@
 <!doctype html>
-
 <!-- © 2026 Alpian — Mandarin Journey. All rights reserved. -->
 <html lang="id">
   <head>
-    <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mandarin Journey · Program Intensif Mandarin</title>
     <link
-      href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'&gt;&lt;rect width='100' height='100' rx='20' fill='%230a0a0d'/&gt;&lt;text y='.9em' font-size='72' x='50%' dominant-baseline='auto' text-anchor='middle' font-family='Noto Sans SC,sans-serif' fill='%23e8c96d'&gt;坚&lt;/text&gt;&lt;/svg&gt;"
       rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0a0d'/><text y='.9em' font-size='72' x='50%' dominant-baseline='auto' text-anchor='middle' font-family='Noto Sans SC,sans-serif' fill='%23e8c96d'>坚</text></svg>"
     />
+
     <!-- CSS Modules -->
-    <link href="CSS/base.css" rel="stylesheet" />
-    <link href="CSS/dashboard.css" rel="stylesheet" />
-    <link href="CSS/layers.css" rel="stylesheet" />
-    <link href="CSS/quiz.css" rel="stylesheet" />
-    <link href="CSS/hanzi.css" rel="stylesheet" />
-    <link href="CSS/kalimat.css" rel="stylesheet" />
-    <link href="CSS/flashcard.css" rel="stylesheet" />
-    <link href="CSS/auth.css" rel="stylesheet" />
-    <link href="CSS/grammar.css" rel="stylesheet" />
-    <link href="CSS/cerita.css" rel="stylesheet" />
-    <link href="CSS/srs-dashboard.css" rel="stylesheet" />
-    <link href="CSS/onboarding.css" rel="stylesheet" />
-    <link href="CSS/tour.css" rel="stylesheet" />
+    <link rel="stylesheet" href="CSS/base.css" />
+    <link rel="stylesheet" href="CSS/dashboard.css" />
+    <link rel="stylesheet" href="CSS/layers.css" />
+    <link rel="stylesheet" href="CSS/quiz.css" />
+    <link rel="stylesheet" href="CSS/hanzi.css" />
+    <link rel="stylesheet" href="CSS/kalimat.css" />
+    <link rel="stylesheet" href="CSS/flashcard.css" />
+    <link rel="stylesheet" href="CSS/auth.css" />
+    <link rel="stylesheet" href="CSS/grammar.css" />
+    <link rel="stylesheet" href="CSS/cerita.css" />
+    <link rel="stylesheet" href="CSS/srs-dashboard.css" />
+    <link rel="stylesheet" href="CSS/onboarding.css" />
+    <link rel="stylesheet" href="CSS/tour.css" />
     <style>
       body:not(.app-ready) .screen {
         opacity: 0 !important;
@@ -42,21 +42,23 @@
       <!-- <button class="ob-skip" id="ob-skip" onclick="_finishOnboarding()">
         Lewati
       </button> -->
+
       <!-- Arrow nav — desktop only -->
       <button
         class="ob-arrow-nav ob-arrow-prev"
         id="ob-arrow-prev"
         onclick="_obGoTo(_obCur - 1)"
       >
-        ←
+        &#8592;
       </button>
       <button
         class="ob-arrow-nav ob-arrow-next"
         id="ob-arrow-next"
         onclick="_obGoTo(_obCur + 1)"
       >
-        →
+        &#8594;
       </button>
+
       <div class="ob-track" id="ob-track">
         <!-- ── Slide 0: Welcome ── -->
         <div class="ob-slide">
@@ -74,6 +76,7 @@
             </div>
           </div>
         </div>
+
         <!-- ── Slide 1: Flashcard ── -->
         <div class="ob-slide">
           <div class="ob-vis">
@@ -99,6 +102,7 @@
             </div>
           </div>
         </div>
+
         <!-- ── Slide 2: Quiz ── -->
         <div class="ob-slide">
           <div class="ob-vis">
@@ -146,11 +150,11 @@
           <div class="ob-bottom">
             <div class="ob-title">Uji hafalan dengan<br />Quiz Harian</div>
             <div class="ob-sub">
-              Pilihan ganda &amp; susun kalimat<br />untuk memastikan kamu
-              paham.
+              Pilihan ganda & susun kalimat<br />untuk memastikan kamu paham.
             </div>
           </div>
         </div>
+
         <!-- ── Slide 3: Tata Bahasa (Grammar) ── -->
         <div class="ob-slide">
           <div class="ob-vis">
@@ -190,6 +194,7 @@
             </div>
           </div>
         </div>
+
         <!-- ── Slide 4: Flashcard Kalimat ── -->
         <div class="ob-slide">
           <div class="ob-vis">
@@ -216,6 +221,7 @@
             </div>
           </div>
         </div>
+
         <!-- ── Slide 4: Baca Cerita ── -->
         <div class="ob-slide">
           <div class="ob-vis">
@@ -253,158 +259,164 @@
             </div>
           </div>
         </div>
+
         <!-- ── Slide 5: Done ── -->
         <div class="ob-slide">
           <div class="ob-vis">
             <div class="ob-path-wrap" id="ob-path-wrap">
               <svg
                 class="ob-path-svg"
+                viewBox="0 0 260 330"
                 fill="none"
-                viewbox="0 0 260 330"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <defs>
-                  <lineargradient
+                  <linearGradient
                     id="ob-grad"
                     x1="0%"
-                    x2="0%"
                     y1="0%"
+                    x2="0%"
                     y2="100%"
                   >
-                    <stop offset="0%" stop-color="#4ade80"></stop>
-                    <stop offset="25%" stop-color="#e8c96d"></stop>
-                    <stop offset="50%" stop-color="#f472b6"></stop>
-                    <stop offset="75%" stop-color="#60a5fa"></stop>
-                    <stop offset="100%" stop-color="#a78bfa"></stop>
-                  </lineargradient>
+                    <stop offset="0%" stop-color="#4ade80" />
+                    <stop offset="25%" stop-color="#e8c96d" />
+                    <stop offset="50%" stop-color="#f472b6" />
+                    <stop offset="75%" stop-color="#60a5fa" />
+                    <stop offset="100%" stop-color="#a78bfa" />
+                  </linearGradient>
                 </defs>
                 <!-- 4-segmen smooth S-curve: endpoint di (50,20),(210,80),(50,160),(210,250),(50,310) -->
                 <path
-                  d="M 50 20 C 50 60 210 40 210 80 C 210 130 50 110 50 160 C 50 210 210 200 210 250 C 210 295 50 280 50 310"
-                  fill="none"
                   id="ob-path-bg"
-                  stroke="rgba(255,255,255,0.08)"
-                  stroke-linecap="round"
-                  stroke-width="2.5"
-                ></path>
-                <path
                   d="M 50 20 C 50 60 210 40 210 80 C 210 130 50 110 50 160 C 50 210 210 200 210 250 C 210 295 50 280 50 310"
+                  stroke="rgba(255,255,255,0.08)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
                   fill="none"
+                />
+                <path
                   id="ob-path-line"
+                  d="M 50 20 C 50 60 210 40 210 80 C 210 130 50 110 50 160 C 50 210 210 200 210 250 C 210 295 50 280 50 310"
                   stroke="url(#ob-grad)"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  fill="none"
                   stroke-dasharray="750"
                   stroke-dashoffset="750"
-                  stroke-linecap="round"
-                  stroke-width="2.5"
-                ></path>
+                />
+
                 <!-- Dot 0 @ (50,20) — kiri atas, label ke kanan -->
                 <circle
+                  id="ob-pd-0"
                   class="ob-path-dot"
                   cx="50"
                   cy="20"
-                  fill="#4ade80"
-                  id="ob-pd-0"
-                  opacity="0"
                   r="5"
-                ></circle>
-                <g class="ob-path-lbl" id="ob-pl-0">
+                  fill="#4ade80"
+                  opacity="0"
+                />
+                <g id="ob-pl-0" class="ob-path-lbl">
                   <text
-                    fill="#4ade80"
-                    font-family="system-ui,sans-serif"
-                    font-size="12.5"
-                    font-weight="700"
                     x="64"
                     y="25"
+                    fill="#4ade80"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
                   >
                     🃏 Flashcard
                   </text>
                 </g>
+
                 <!-- Dot 1 @ (210,80) — kanan, label ke kiri -->
                 <circle
+                  id="ob-pd-1"
                   class="ob-path-dot"
                   cx="210"
                   cy="80"
-                  fill="#e8c96d"
-                  id="ob-pd-1"
-                  opacity="0"
                   r="5"
-                ></circle>
-                <g class="ob-path-lbl" id="ob-pl-1">
+                  fill="#e8c96d"
+                  opacity="0"
+                />
+                <g id="ob-pl-1" class="ob-path-lbl">
                   <text
-                    fill="#e8c96d"
-                    font-family="system-ui,sans-serif"
-                    font-size="12.5"
-                    font-weight="700"
-                    text-anchor="end"
                     x="196"
                     y="85"
+                    fill="#e8c96d"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
                   >
                     Quiz Harian 📝
                   </text>
                 </g>
+
                 <!-- Dot 2 @ (50,160) — kiri, label ke kanan -->
                 <circle
+                  id="ob-pd-2"
                   class="ob-path-dot"
                   cx="50"
                   cy="160"
-                  fill="#f472b6"
-                  id="ob-pd-2"
-                  opacity="0"
                   r="5"
-                ></circle>
-                <g class="ob-path-lbl" id="ob-pl-2">
+                  fill="#f472b6"
+                  opacity="0"
+                />
+                <g id="ob-pl-2" class="ob-path-lbl">
                   <text
-                    fill="#f472b6"
-                    font-family="system-ui,sans-serif"
-                    font-size="12.5"
-                    font-weight="700"
                     x="64"
                     y="165"
+                    fill="#f472b6"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
                   >
                     🚀 Tata Bahasa
                   </text>
                 </g>
+
                 <!-- Dot 3 @ (210,250) — kanan, label ke kiri -->
                 <circle
+                  id="ob-pd-3"
                   class="ob-path-dot"
                   cx="210"
                   cy="250"
-                  fill="#60a5fa"
-                  id="ob-pd-3"
-                  opacity="0"
                   r="5"
-                ></circle>
-                <g class="ob-path-lbl" id="ob-pl-3">
+                  fill="#60a5fa"
+                  opacity="0"
+                />
+                <g id="ob-pl-3" class="ob-path-lbl">
                   <text
-                    fill="#60a5fa"
-                    font-family="system-ui,sans-serif"
-                    font-size="12.5"
-                    font-weight="700"
-                    text-anchor="end"
                     x="196"
                     y="255"
+                    fill="#60a5fa"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
+                    text-anchor="end"
                   >
                     Latihan Kalimat 💬
                   </text>
                 </g>
+
                 <!-- Dot 4 @ (50,310) — kiri bawah, label ke kanan -->
                 <circle
+                  id="ob-pd-4"
                   class="ob-path-dot"
                   cx="50"
                   cy="310"
-                  fill="#a78bfa"
-                  id="ob-pd-4"
-                  opacity="0"
                   r="5"
-                ></circle>
-                <g class="ob-path-lbl" id="ob-pl-4">
+                  fill="#a78bfa"
+                  opacity="0"
+                />
+                <g id="ob-pl-4" class="ob-path-lbl">
                   <text
-                    fill="#a78bfa"
-                    font-family="system-ui,sans-serif"
-                    font-size="12.5"
-                    font-weight="700"
                     x="64"
                     y="315"
+                    fill="#a78bfa"
+                    font-size="12.5"
+                    font-weight="700"
+                    font-family="system-ui,sans-serif"
                   >
                     📖 Mode Membaca
                   </text>
@@ -432,8 +444,9 @@
       </div>
     </div>
     <!-- /onboarding-overlay -->
+
     <!-- LOGIN SCREEN -->
-    <div class="screen login-screen-wrap" id="login-screen">
+    <div id="login-screen" class="screen login-screen-wrap">
       <div class="login-center">
         <div class="login-logo">坚</div>
         <div class="login-title">Mandarin Journey</div>
@@ -442,34 +455,34 @@
           Program intensif belajar Mandarin.<br />
           Login untuk menyimpan &amp; sinkronisasi progress kamu.
         </div>
-        <div class="login-msg" id="login-msg"></div>
+        <div id="login-msg" class="login-msg"></div>
         <button
-          class="btn-google"
           id="btn-login"
+          class="btn-google"
           onclick="doGoogleLoginScreen()"
         >
           <svg
-            height="18"
-            viewbox="0 0 18 18"
             width="18"
+            height="18"
+            viewBox="0 0 18 18"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
               d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
               fill="#4285F4"
-            ></path>
+            />
             <path
               d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
               fill="#34A853"
-            ></path>
+            />
             <path
               d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
               fill="#FBBC05"
-            ></path>
+            />
             <path
               d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"
               fill="#EA4335"
-            ></path>
+            />
           </svg>
           Masuk dengan Google
         </button>
@@ -479,8 +492,9 @@
         </div>
       </div>
     </div>
+
     <!-- DASHBOARD -->
-    <div class="screen" id="dash">
+    <div id="dash" class="screen">
       <div class="dash-header">
         <div>
           <div class="brand-tag">Program Intensif</div>
@@ -513,6 +527,7 @@
           </div>
         </div>
       </div>
+
       <div class="stats-row">
         <div class="stat-card">
           <div class="sc-n" id="stat-total-days">0</div>
@@ -530,6 +545,7 @@
           <div class="sc-sub" id="stat-level-sub">dari 100</div>
         </div>
       </div>
+
       <!-- HEATMAP AKTIVITAS -->
       <div class="heatmap-sec">
         <div class="heatmap-header">
@@ -546,6 +562,7 @@
           </div>
         </div>
       </div>
+
       <!-- SRS KOSAKATA -->
       <div class="srs-sec" id="srs-sec" style="display: none">
         <div class="srs-header">
@@ -553,8 +570,8 @@
           <span
             class="srs-due-badge"
             id="srs-due-badge"
-            onclick="startFCDue()"
             style="display: none; cursor: pointer"
+            onclick="startFCDue()"
           >
             ⏰ <span id="srs-due-count">0</span> due — Review
           </span>
@@ -585,6 +602,7 @@
           </div>
         </div>
       </div>
+
       <div class="menu-sec">
         <div class="menu-sec-title">Menu Latihan</div>
         <div class="menu-grid">
@@ -595,7 +613,7 @@
               clearKosGlobalSearch();
               document
                 .querySelectorAll('#hsk-filter-kos .hsk-pill')
-                .forEach((p) =&gt; p.classList.remove('active'));
+                .forEach((p) => p.classList.remove('active'));
               document
                 .querySelector('#hsk-filter-kos .hsk-pill')
                 ?.classList.add('active');
@@ -612,6 +630,7 @@
             <div class="mc-count" id="mc-kos-count">25 Deck tersedia</div>
             <div class="mc-arrow">→</div>
           </div>
+
           <div
             class="menu-card mc-grammar"
             onclick="openLayer('layer-grammar')"
@@ -635,6 +654,7 @@
             </div>
             <div class="mc-arrow">→</div>
           </div>
+
           <div class="menu-card mc-quiz" onclick="openLayer('layer-quiz')">
             <div class="mc-icon">📝</div>
             <div class="mc-title">Quiz Harian</div>
@@ -655,6 +675,7 @@
             </div>
             <div class="mc-arrow">→</div>
           </div>
+
           <div class="menu-card mc-hanzi" onclick="openLayer('layer-hanzi')">
             <div class="mc-icon">👁️</div>
             <div class="mc-title">Flashcard Kalimat</div>
@@ -677,6 +698,7 @@
             </div>
             <div class="mc-arrow">→</div>
           </div>
+
           <div
             class="menu-card mc-kalimat"
             onclick="openLayer('layer-kalimat')"
@@ -700,6 +722,7 @@
             </div>
             <div class="mc-arrow">→</div>
           </div>
+
           <!-- MENU CARD: BACA CERITA -->
           <div
             class="menu-card mc-cerita"
@@ -731,17 +754,15 @@
           </div>
         </div>
       </div>
-      <!-- COPYRIGHT -->
+
       <div
         style="
           text-align: center;
           font-family: &quot;Poppins&quot;, sans-serif;
           font-size: 11px;
           color: rgba(255, 255, 255, 0.18);
-          padding: 0 0 32px;
+          padding: 24px 0 16px;
           letter-spacing: 0.3px;
-          position: relative;
-          z-index: 1;
         "
       >
         © 2026 Alpian — Mandarin Journey. All rights reserved.
@@ -804,23 +825,25 @@
                 "
               >
                 <span class="spinner"></span>Memuat...
+
+                <div
+                  style="
+                    text-align: center;
+                    font-family: &quot;Poppins&quot;, sans-serif;
+                    font-size: 11px;
+                    color: rgba(255, 255, 255, 0.18);
+                    padding: 24px 0 16px;
+                    letter-spacing: 0.3px;
+                  "
+                >
+                  © 2026 Alpian — Mandarin Journey. All rights reserved.
+                </div>
               </div>
             </div>
           </div>
-          <div
-            style="
-              text-align: center;
-              font-family: &quot;Poppins&quot;, sans-serif;
-              font-size: 11px;
-              color: rgba(255, 255, 255, 0.18);
-              padding: 24px 0 16px;
-              letter-spacing: 0.3px;
-            "
-          >
-            © 2026 Alpian — Mandarin Journey. All rights reserved.
-          </div>
         </div>
       </div>
+
       <!-- LAYER: FLASHCARD KOSAKATA -->
       <div class="layer" id="layer-fc">
         <div class="layer-hd">
@@ -835,20 +858,34 @@
             <div class="layer-sec-title">Flashcard Harian</div>
             <div class="content-grid" id="fc-grid">
               <div
-                id="fc-grid-loading"
                 style="
                   text-align: center;
                   padding: 40px;
                   color: var(--dim);
                   font-size: 13px;
                 "
+                id="fc-grid-loading"
               >
                 <span class="spinner"></span>Memuat...
               </div>
             </div>
           </div>
         </div>
+
+        <div
+          style="
+            text-align: center;
+            font-family: &quot;Poppins&quot;, sans-serif;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.18);
+            padding: 24px 0 16px;
+            letter-spacing: 0.3px;
+          "
+        >
+          © 2026 Alpian — Mandarin Journey. All rights reserved.
+        </div>
       </div>
+
       <!-- LAYER: DAFTAR KATA — GRID DECK -->
       <div class="layer" id="layer-kos">
         <div class="layer-hd">
@@ -870,17 +907,18 @@
             + Deck Baru
           </button> -->
         </div>
+
         <!-- Global Word Search Bar -->
         <div style="padding: 12px 16px 0; flex-shrink: 0">
           <div style="position: relative">
             <input
-              autocomplete="off"
-              class="kosvok-search"
-              id="kos-global-search"
-              oninput="onKosGlobalSearch()"
-              placeholder="🔍  Cari kata dari semua deck..."
-              style="width: 100%; padding-right: 36px"
               type="text"
+              id="kos-global-search"
+              class="kosvok-search"
+              placeholder="🔍  Cari kata dari semua deck..."
+              oninput="onKosGlobalSearch()"
+              autocomplete="off"
+              style="width: 100%; padding-right: 36px"
             />
             <span
               id="kos-global-clear"
@@ -900,6 +938,7 @@
             >
           </div>
         </div>
+
         <!-- HSK Filter Dropdown (hidden when searching) -->
         <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
           <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
@@ -936,11 +975,13 @@
             </div>
           </div>
         </div>
+
         <!-- Global Search Results (shown when typing) -->
         <div
           id="kos-global-results"
           style="display: none; flex: 1; overflow-y: auto"
         ></div>
+
         <!-- Deck Grid (hidden when searching) -->
         <div id="kos-deck-section" style="flex: 1; overflow-y: auto">
           <div class="layer-body" style="padding-top: 4px">
@@ -958,21 +999,10 @@
                 </div>
               </div>
             </div>
-            <div
-              style="
-                text-align: center;
-                font-family: &quot;Poppins&quot;, sans-serif;
-                font-size: 11px;
-                color: rgba(255, 255, 255, 0.18);
-                padding: 24px 0 16px;
-                letter-spacing: 0.3px;
-              "
-            >
-              © 2026 Alpian — Mandarin Journey. All rights reserved.
-            </div>
           </div>
         </div>
       </div>
+
       <!-- LAYER: DAFTAR KATA — ISI DECK -->
       <div class="layer" id="layer-kos-deck">
         <div class="layer-hd">
@@ -984,12 +1014,12 @@
         </div>
         <div class="kos-toolbar">
           <input
-            autocomplete="off"
             class="kos-search"
             id="kos-search"
-            oninput="filterKos()"
-            placeholder="🔍  Cari Hanzi, Pinyin, atau Arti..."
             type="text"
+            placeholder="🔍  Cari Hanzi, Pinyin, atau Arti..."
+            oninput="filterKos()"
+            autocomplete="off"
           />
         </div>
         <div class="kos-list" id="kos-list">
@@ -1001,8 +1031,8 @@
         <div class="kos-bottom-bar">
           <button
             class="btn-kos-fc"
-            id="btn-kos-fc"
             onclick="openKosFlashcard()"
+            id="btn-kos-fc"
           >
             Flashcard
           </button>
@@ -1014,6 +1044,7 @@
           </button> -->
         </div>
       </div>
+
       <!-- LAYER: DAFTAR KATA — DETAIL KATA -->
       <div class="layer" id="layer-kos-word">
         <div class="layer-hd">
@@ -1038,7 +1069,21 @@
             <span class="spinner"></span>Memuat...
           </div>
         </div>
+
+        <div
+          style="
+            text-align: center;
+            font-family: &quot;Poppins&quot;, sans-serif;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.18);
+            padding: 24px 0 16px;
+            letter-spacing: 0.3px;
+          "
+        >
+          © 2026 Alpian — Mandarin Journey. All rights reserved.
+        </div>
       </div>
+
       <!-- LAYER: BACA HANZI LIST -->
       <div class="layer" id="layer-hanzi">
         <div class="layer-hd">
@@ -1100,20 +1145,22 @@
               </div>
             </div>
           </div>
-          <div
-            style="
-              text-align: center;
-              font-family: &quot;Poppins&quot;, sans-serif;
-              font-size: 11px;
-              color: rgba(255, 255, 255, 0.18);
-              padding: 24px 0 16px;
-              letter-spacing: 0.3px;
-            "
-          >
-            © 2026 Alpian — Mandarin Journey. All rights reserved.
-          </div>
+        </div>
+
+        <div
+          style="
+            text-align: center;
+            font-family: &quot;Poppins&quot;, sans-serif;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.18);
+            padding: 24px 0 16px;
+            letter-spacing: 0.3px;
+          "
+        >
+          © 2026 Alpian — Mandarin Journey. All rights reserved.
         </div>
       </div>
+
       <!-- LAYER: POLA KALIMAT (GRAMMAR) -->
       <div class="layer" id="layer-grammar">
         <div class="layer-hd">
@@ -1175,21 +1222,10 @@
               </div>
             </div>
           </div>
-          <div
-            style="
-              text-align: center;
-              font-family: &quot;Poppins&quot;, sans-serif;
-              font-size: 11px;
-              color: rgba(255, 255, 255, 0.18);
-              padding: 24px 0 16px;
-              letter-spacing: 0.3px;
-            "
-          >
-            © 2026 Alpian — Mandarin Journey. All rights reserved.
-          </div>
         </div>
       </div>
     </div>
+
     <!-- LAYER: KALIMAT LIST (outside #dash, same z-level) -->
     <div class="layer" id="layer-kalimat">
       <div class="layer-hd">
@@ -1251,6 +1287,7 @@
             </div>
           </div>
         </div>
+
         <div
           style="
             text-align: center;
@@ -1265,6 +1302,7 @@
         </div>
       </div>
     </div>
+
     <!-- LAYER: BACA CERITA -->
     <div class="layer" id="layer-cerita">
       <div class="layer-hd">
@@ -1326,6 +1364,7 @@
             </div>
           </div>
         </div>
+
         <div
           style="
             text-align: center;
@@ -1340,8 +1379,9 @@
         </div>
       </div>
     </div>
+
     <!-- QUIZ SCREEN -->
-    <div class="screen" id="quiz-screen">
+    <div id="quiz-screen" class="screen">
       <div class="quiz-hd">
         <div class="quiz-hd-left">
           <h1 id="quiz-title">Quiz</h1>
@@ -1375,36 +1415,36 @@
           >
             <button
               class="quiz-tab active"
-              id="qtab-all"
               onclick="filterQuizTab('all', true)"
+              id="qtab-all"
             >
               Semua
             </button>
             <button
               class="quiz-tab"
-              id="qtab-0"
               onclick="filterQuizTab(0, true)"
+              id="qtab-0"
             >
               Tipe 1
             </button>
             <button
               class="quiz-tab"
-              id="qtab-1"
               onclick="filterQuizTab(1, true)"
+              id="qtab-1"
             >
               Tipe 2
             </button>
             <button
               class="quiz-tab"
-              id="qtab-2"
               onclick="filterQuizTab(2, true)"
+              id="qtab-2"
             >
               Tipe 3
             </button>
             <button
               class="quiz-tab"
-              id="qtab-3"
               onclick="filterQuizTab(3, true)"
+              id="qtab-3"
             >
               Tipe 4
             </button>
@@ -1446,7 +1486,7 @@
         </div>
       </div>
       <div class="sticky-pill">
-        <div class="sticky-inner" id="sticky">
+        <div id="sticky" class="sticky-inner">
           <div class="sticky-dot"></div>
           <span id="sticky-txt">0 / 100 dijawab</span>
         </div>
@@ -1459,8 +1499,9 @@
         </button>
       </div>
     </div>
+
     <!-- FLASHCARD SCREEN -->
-    <div class="screen" id="fc-screen">
+    <div id="fc-screen" class="screen">
       <div class="fc-hd">
         <div
           style="
@@ -1507,12 +1548,12 @@
               <div class="fc-back2" style="display: none">
                 <div class="fc-hz-small" id="fc-hanzi3">字</div>
                 <div
-                  id="fc-pinyin2"
                   style="
                     font-size: 13px;
                     color: var(--dim2);
                     text-align: center;
                   "
+                  id="fc-pinyin2"
                 ></div>
                 <div class="fc-arti" id="fc-arti"></div>
               </div>
@@ -1521,14 +1562,15 @@
               ← geser · ketuk kartu untuk flip · geser →
             </p>
           </div>
-          <div class="fc-done-wrap" id="fc-done-wrap" style="display: none">
+          <div id="fc-done-wrap" class="fc-done-wrap" style="display: none">
             <!-- Content rendered by _renderDoneStats() in flashcard.js -->
           </div>
         </div>
       </div>
     </div>
+
     <!-- BACA HANZI SCREEN -->
-    <div class="screen" id="hanzi-screen">
+    <div id="hanzi-screen" class="screen">
       <div class="hanzi-hd">
         <div
           style="
@@ -1608,8 +1650,9 @@
         </button>
       </div>
     </div>
+
     <!-- LATIHAN KALIMAT SCREEN -->
-    <div class="screen" id="kalimat-screen">
+    <div id="kalimat-screen" class="screen">
       <div class="kal-hd">
         <div style="display: flex; align-items: center; gap: 10px">
           <div>
@@ -1653,36 +1696,36 @@
           >
             <button
               class="quiz-tab active"
-              id="ktab-all"
               onclick="filterKalTab('all', true)"
+              id="ktab-all"
             >
               Semua
             </button>
             <button
               class="quiz-tab"
-              id="ktab-0"
               onclick="filterKalTab(0, true)"
+              id="ktab-0"
             >
               Tipe 1
             </button>
             <button
               class="quiz-tab"
-              id="ktab-1"
               onclick="filterKalTab(1, true)"
+              id="ktab-1"
             >
               Tipe 2
             </button>
             <button
               class="quiz-tab"
-              id="ktab-2"
               onclick="filterKalTab(2, true)"
+              id="ktab-2"
             >
               Tipe 3
             </button>
             <button
               class="quiz-tab"
-              id="ktab-3"
               onclick="filterKalTab(3, true)"
+              id="ktab-3"
             >
               Tipe 4
             </button>
@@ -1725,8 +1768,8 @@
       </div>
       <div class="sticky-pill">
         <div
-          class="sticky-inner"
           id="kal-sticky"
+          class="sticky-inner"
           style="border-color: #f0c040; color: #f0c040; background: #18181f"
         >
           <div class="kal-sdot"></div>
@@ -1735,15 +1778,16 @@
         <button
           class="sticky-scroll-btn"
           onclick="window.scrollTo({ top: 999999, behavior: 'smooth' })"
-          style="border-color: #f0c040; color: #f0c040; background: #18181f"
           title="Ke tombol Lihat Hasil"
+          style="border-color: #f0c040; color: #f0c040; background: #18181f"
         >
           ↓
         </button>
       </div>
     </div>
+
     <!-- GRAMMAR / POLA KALIMAT SCREEN -->
-    <div class="screen" id="grammar-screen">
+    <div id="grammar-screen" class="screen">
       <!-- Header -->
       <div class="gram-hd">
         <div>
@@ -1766,10 +1810,12 @@
           <div class="btn-back" onclick="closeGrammar()">←</div>
         </div>
       </div>
+
       <!-- Progress Bar -->
       <div class="gram-prog">
         <div class="gram-prog-fill" id="gram-prog-fill"></div>
       </div>
+
       <div style="flex: 1; overflow-y: auto">
         <div class="gram-wrap">
           <!-- FASE 1: Teori -->
@@ -1791,6 +1837,7 @@
               </div>
             </div>
           </div>
+
           <!-- FASE 2: Soal -->
           <div id="gram-soal-phase" style="display: none">
             <!-- Counter -->
@@ -1807,6 +1854,7 @@
                 ↺
               </button>
             </div>
+
             <!-- Soal Wrap -->
             <div id="gram-soal-wrap">
               <div class="gram-soal">
@@ -1814,16 +1862,20 @@
                   Susun menjadi kalimat yang benar
                 </div>
                 <div class="gram-soal-target" id="gram-soal-target"></div>
+
                 <!-- Answer Zone -->
                 <div class="gram-answer-zone" id="gram-answer-zone">
                   <span class="gram-answer-placeholder"
                     >Ketuk kata di bawah untuk menyusun...</span
                   >
                 </div>
+
                 <!-- Word Bank -->
                 <div class="gram-word-bank" id="gram-word-bank"></div>
+
                 <!-- Result -->
                 <div class="gram-result" id="gram-result"></div>
+
                 <!-- Action Buttons -->
                 <div class="gram-actions">
                   <button
@@ -1839,6 +1891,7 @@
             <!-- /gram-soal-wrap -->
           </div>
           <!-- /gram-soal-phase -->
+
           <!-- Done Screen -->
           <div class="gram-done" id="gram-done">
             <div class="gram-done-emoji">🎉</div>
@@ -1869,20 +1922,21 @@
           </div>
         </div>
       </div>
+
       <!-- Sticky Footer Buttons -->
       <div class="gram-footer">
         <!-- Fase Teori -->
         <div id="gram-footer-theory">
           <button
             class="gram-btn-nav primary"
-            onclick="gramStartSoal()"
             style="width: 100%"
+            onclick="gramStartSoal()"
           >
             Mulai Latihan →
           </button>
         </div>
         <!-- Fase Soal -->
-        <div class="gram-nav" id="gram-footer-soal" style="display: none">
+        <div id="gram-footer-soal" style="display: none" class="gram-nav">
           <button class="gram-btn-nav" id="gram-btn-prev" onclick="gramPrev()">
             ← Teori
           </button>
@@ -1897,8 +1951,9 @@
         </div>
       </div>
     </div>
+
     <!-- CERITA SCREEN (Reading Mode) -->
-    <div class="screen" id="cerita-screen">
+    <div id="cerita-screen" class="screen">
       <!-- Header: title kiri, back button kanan -->
       <div class="cerita-hd">
         <div>
@@ -1912,6 +1967,7 @@
         </div>
         <div class="btn-back" onclick="closeCerita()">←</div>
       </div>
+
       <!-- Progress bar tipis -->
       <div class="cerita-progress-bar">
         <div
@@ -1920,6 +1976,7 @@
           style="width: 0%"
         ></div>
       </div>
+
       <!-- Scroll area -->
       <div
         class="cerita-scroll-container"
@@ -1929,6 +1986,7 @@
         <div class="cerita-chapter-label">Cerita · Teks Hanzi</div>
         <div class="cerita-body" id="cerita-body"></div>
       </div>
+
       <!-- Bottom bar: kiri = progress/reset badge, kanan = controls -->
       <div class="cerita-bottombar">
         <button
@@ -1943,25 +2001,26 @@
             <button class="cerita-btn" onclick="changeCeritaFont(-2)">
               A−
             </button>
-            <span class="cerita-ctrl-val" id="cerita-font-label">22px</span>
+            <span id="cerita-font-label" class="cerita-ctrl-val">22px</span>
             <button class="cerita-btn" onclick="changeCeritaFont(2)">A+</button>
           </div>
           <div class="cerita-ctrl-group">
             <button class="cerita-btn" onclick="changeCeritaSpeed(-0.5)">
               −
             </button>
-            <span class="cerita-ctrl-val" id="cerita-speed-val">1×</span>
+            <span id="cerita-speed-val" class="cerita-ctrl-val">1×</span>
             <button class="cerita-btn" onclick="changeCeritaSpeed(0.5)">
               +
             </button>
           </div>
           <button class="cerita-play-btn" onclick="toggleCeritaScroll()">
             <span id="cerita-play-icon">▶</span>
-            <span class="play-label" id="cerita-play-label">Auto-scroll</span>
+            <span id="cerita-play-label" class="play-label">Auto-scroll</span>
           </button>
         </div>
       </div>
     </div>
+
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -1973,6 +2032,7 @@
         <div id="auth-content"></div>
       </div>
     </div>
+
     <div
       class="modal-overlay"
       id="vok-form-modal"
@@ -1983,6 +2043,7 @@
         <div id="vok-form-content"></div>
       </div>
     </div>
+
     <div
       class="modal-overlay"
       id="deck-form-modal"
@@ -1993,6 +2054,7 @@
         <div id="deck-form-content"></div>
       </div>
     </div>
+
     <div
       class="modal-overlay"
       id="deck-del-modal"
@@ -2048,6 +2110,7 @@
         </div>
       </div>
     </div>
+
     <!-- MODAL: TAMBAH/EDIT CONTOH KALIMAT -->
     <div
       class="modal-overlay"
@@ -2059,6 +2122,7 @@
         <div id="contoh-form-content"></div>
       </div>
     </div>
+
     <div
       class="modal-overlay"
       id="kos-del-modal"
@@ -2100,6 +2164,7 @@
         </div>
       </div>
     </div>
+
     <div
       class="modal-overlay"
       id="retry-confirm-modal"
@@ -2110,8 +2175,8 @@
         <div class="modal-title">Acak Ulang &amp; Coba Lagi?</div>
         <div
           class="modal-sub"
-          id="retry-confirm-desc"
           style="margin-bottom: 20px"
+          id="retry-confirm-desc"
         ></div>
         <div
           id="retry-confirm-warning"
@@ -2156,6 +2221,7 @@
         </div>
       </div>
     </div>
+
     <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="JS/config.js"></script>
