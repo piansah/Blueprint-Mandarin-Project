@@ -86,7 +86,6 @@ body {
   background: var(--bg);
   color: var(--txt);
   font-family: var(--font-ui);
-  min-height: 100vh;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -96,7 +95,6 @@ body {
 /* ── Screen System ── */
 .screen {
   display: none;
-  min-height: 100vh;
   flex-direction: column;
 }
 .screen.active {
