@@ -563,7 +563,8 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
-  if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
+  if (currentFCKey === "due") backToDash();
+  else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
     backToLayer("layer-kos-deck");
   else backToLayer("layer-fc");
 }
