@@ -31,10 +31,14 @@ async function initAuth() {
         if (overlay) overlay.classList.remove("active");
         // SIGNED_IN setelah _authInitDone (re-login di session yang sama)
         // langsung ke dash — onboarding sudah pernah tampil saat routing awal
+        // Guard: hanya pindah ke dash kalau user memang di login-screen atau
+        // tidak ada screen aktif sama sekali — cegah override screen quiz/kalimat
+        // yang menyebabkan blank karena race condition SIGNED_IN
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
-        if (onLoginScreen) showScreen("dash");
+        const anyScreenActive = !!document.querySelector(".screen.active");
+        if (onLoginScreen || !anyScreenActive) showScreen("dash");
         loadKosvok();
         loadScores();
         loadDashboardCounts();
@@ -111,33 +115,47 @@ async function initAuth() {
   const shouldRestoreKal =
     currentUser && typeof _activeKalKey === "string" && _activeKalKey;
 
-  if (shouldRestoreQuiz) {
-    await startQuiz(_activeQuizKey);
-  } else if (shouldRestoreKal) {
-    await startKalimat(_activeKalKey);
-  } else {
-    // Bersihkan key stale supaya tidak ada restore saat refresh berikutnya
+  try {
+    if (shouldRestoreQuiz) {
+      await startQuiz(_activeQuizKey);
+    } else if (shouldRestoreKal) {
+      await startKalimat(_activeKalKey);
+    } else {
+      // Bersihkan key stale supaya tidak ada restore saat refresh berikutnya
+      localStorage.removeItem(LS_ACTIVE_QUIZ);
+      localStorage.removeItem(LS_ACTIVE_KAL);
+
+      if (currentUser) {
+        // User sudah login → cek onboarding dulu
+        const obShown = checkOnboarding();
+        if (!obShown) {
+          // Onboarding sudah pernah → langsung dash + tour
+          showScreen("dash");
+          if (typeof checkTour === "function") checkTour();
+        }
+        // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
+      } else {
+        // Guest → login screen dulu
+        showScreen("login-screen");
+      }
+    }
+  } catch (err) {
+    // Kalau startQuiz / startKalimat gagal (error jaringan, data kosong, dll)
+    // → hapus key stale dan fallback ke dash/login supaya tidak blank selamanya
+    console.error("initAuth restore error:", err);
     localStorage.removeItem(LS_ACTIVE_QUIZ);
     localStorage.removeItem(LS_ACTIVE_KAL);
-
     if (currentUser) {
-      // User sudah login → cek onboarding dulu
-      const obShown = checkOnboarding();
-      if (!obShown) {
-        // Onboarding sudah pernah → langsung dash + tour
-        showScreen("dash");
-        if (typeof checkTour === "function") checkTour();
-      }
-      // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
+      showScreen("dash");
     } else {
-      // Guest → login screen dulu
       showScreen("login-screen");
     }
+  } finally {
+    // app-ready HARUS selalu dipasang di sini — finally menjamin tidak ada
+    // code path yang melewatinya, termasuk saat exception di atas
+    _authInitDone = true;
+    document.body.classList.add("app-ready");
   }
-
-  _authInitDone = true;
-  // Tandai app siap → hilangkan anti-flicker, screen mulai terlihat
-  document.body.classList.add("app-ready");
 }
 
 /* ── Update Auth UI ── */
