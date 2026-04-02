@@ -1,5 +1,16 @@
 /* ============================================================
-   FLASHCARD.JS — Flashcard Engine + SRS (SM-2) + Swipe/Touch/Mouse/Keyboard
+   FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
+
+   SRS Rules:
+   - Hafal (quality=5):
+       srs_level 0 → interval 1 hari
+       srs_level 1 → interval 6 hari
+       srs_level 2+ → interval = round(interval × ease_factor)
+       ease_factor naik: min(3.5, ef + 0.1)
+   - Lupa (quality=0):
+       interval = 1, srs_level = 0
+       ease_factor turun: max(1.3, ef - 0.2)
+   - Recycle: kartu lupa masuk ulang di akhir antrian sesi (nilai tetap jujur)
    ============================================================ */
 
 /* ── State ── */
@@ -11,6 +22,10 @@ let fcFlipState = 0;
 let _fcUniqueTotal = 0;
 let _fcHafal = 0;
 let _fcLupa = 0;
+
+/* Set untuk lacak kartu yang sudah dicatat lupa di sesi ini
+   (supaya recycle tidak mengubah nilai pertama yang jujur) */
+let _fcLupaIds = new Set();
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -26,22 +41,36 @@ async function _getUser() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   SRS ENGINE — Simplified SM-2
-   Hafal : interval = max(1, round(interval x ease)),  srs_level++
-   Lupa  : interval = 1, srs_level = 0, ease = max(1.3, ease - 0.2)
+   SRS ENGINE — SM-2 Full
+   Hafal:
+     srs_level 0 → interval 1
+     srs_level 1 → interval 6
+     srs_level 2+ → interval = round(prev_interval × ease_factor)
+     ease_factor = min(3.5, ef + 0.1)
+   Lupa:
+     interval = 1, srs_level = 0
+     ease_factor = max(1.3, ef - 0.2)
 ══════════════════════════════════════════════════════════════ */
 function srsCalc(prev, quality) {
   let { srs_level, interval_days, ease_factor } = prev;
 
   if (quality < 3) {
-    // Lupa: reset ke awal, muncul lagi besok
+    /* Lupa: reset sepenuhnya */
     srs_level = 0;
     interval_days = 1;
     ease_factor = Math.max(1.3, ease_factor - 0.2);
   } else {
-    // Hafal: perpanjang interval
-    interval_days = Math.max(1, Math.round(interval_days * ease_factor));
+    /* Hafal: bootstrap interval untuk 2 review pertama */
+    if (srs_level === 0) {
+      interval_days = 1;
+    } else if (srs_level === 1) {
+      interval_days = 6;
+    } else {
+      interval_days = Math.max(1, Math.round(interval_days * ease_factor));
+    }
     srs_level += 1;
+    /* Ease factor naik setiap hafal, cap di 3.5 */
+    ease_factor = Math.min(3.5, ease_factor + 0.1);
   }
 
   const next = new Date();
@@ -112,6 +141,7 @@ async function startFCDue() {
   _fcUniqueTotal = 0;
   _fcHafal = 0;
   _fcLupa = 0;
+  _fcLupaIds = new Set();
 
   /* Navigasi ke fc-screen — tutup semua layer dulu */
   document
@@ -236,6 +266,7 @@ async function startFC(key, setId) {
   _fcUniqueTotal = 0;
   _fcHafal = 0;
   _fcLupa = 0;
+  _fcLupaIds = new Set();
 
   /* Navigasi ke fc-screen */
   closeLayer("layer-fc", true);
@@ -384,11 +415,11 @@ function renderFCCard() {
     { once: true },
   );
 
-  /* Hint awal: hanya suruh flip, belum tunjuk arah swipe */
+  /* Hint awal: suruh flip dulu */
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) {
     hint.style.display = "";
-    hint.textContent = "Ketuk kartu untuk lihat jawabannya";
+    hint.textContent = "← Lupa · Ketuk kartu · Hafal →";
   }
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -400,17 +431,19 @@ function renderFCCard() {
     doneWrap.style.justifyContent = "";
   }
 
-  const uniqueTotal = _fcUniqueTotal || fcCards.length;
-  const progress = Math.min(fcIdx, uniqueTotal);
+  /* Progress bar bergerak berdasarkan kartu unik yang sudah diputuskan
+     (hafal atau lupa pertama kali), tidak terhitung recycle */
+  const uniqueTotal = _fcUniqueTotal;
+  const uniqueDone = _fcHafal + _fcLupa;
   document.getElementById("fc-prog").style.width =
-    (progress / uniqueTotal) * 100 + "%";
+    uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
 }
 
 /* ══════════════════════════════════════════════════════════════
    FLIP
-   Tap 1x → tampil pinyin + TTS
-   Tap 2x → tampil arti, hint berubah ke "← Lupa · Hafal →"
-   Setelah flip 2x user wajib swipe untuk lanjut
+   Tap 1x → pinyin + TTS
+   Tap 2x → arti, hint berubah ke "← Lupa · Hafal →"
+   Setelah flip 2x wajib swipe
 ══════════════════════════════════════════════════════════════ */
 function flipFC() {
   const el = document.getElementById("fc-card");
@@ -418,7 +451,6 @@ function flipFC() {
   const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
-    /* Flip 1: tampil pinyin + putar TTS */
     b1.style.display = "";
     b2.style.display = "none";
     el.classList.add("flipped-once");
@@ -433,7 +465,6 @@ function flipFC() {
       speechSynthesis.speak(utt);
     }
   } else if (fcFlipState === 1) {
-    /* Flip 2: tampil arti, hint berubah ke pilihan lupa/hafal */
     fcFlipState = -1;
     b1.style.display = "none";
     b2.style.display = "";
@@ -453,24 +484,36 @@ function flipFC() {
       { once: true },
     );
 
-    /* Baru sekarang hint tunjuk arah — user sudah lihat jawabannya */
+    /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "← Lupa  ·  Hafal →";
+    if (hint) hint.textContent = "← Lupa · Hafal →";
   } else if (fcFlipState === -1) {
-    return; // animasi belum selesai
+    return;
   }
   // fcFlipState === 2: wajib swipe, tap diabaikan
 }
 
 /* ══════════════════════════════════════════════════════════════
    NAVIGASI
-   Hafal (kanan) → SRS interval diperpanjang
-   Lupa  (kiri)  → SRS interval direset, muncul lagi besok
+   Hafal (kanan) → SRS interval SM-2 penuh, lanjut kartu berikutnya
+   Lupa  (kiri)  → SRS direset, recycle ke akhir antrian
+                   nilai lupa dicatat SEKALI saja (jujur)
 ══════════════════════════════════════════════════════════════ */
 function fcNavHafal() {
-  _fcHafal += 1;
+  const card = fcCards[fcIdx];
+
+  /* Kalau kartu ini sebelumnya lupa di sesi ini dan sekarang hafal saat recycle,
+     kurangi counter lupa dan tambah hafal — koreksi nilai */
+  if (card && _fcLupaIds.has(card._id)) {
+    _fcLupaIds.delete(card._id);
+    _fcLupa = Math.max(0, _fcLupa - 1);
+    _fcHafal += 1;
+  } else {
+    _fcHafal += 1;
+  }
+
   fcIdx += 1;
-  if (fcIdx >= _fcUniqueTotal) {
+  if (fcIdx >= fcCards.length) {
     showFCDone();
     return;
   }
@@ -478,9 +521,21 @@ function fcNavHafal() {
 }
 
 function fcNavLupa() {
-  _fcLupa += 1;
+  const card = fcCards[fcIdx];
+
+  /* Catat lupa hanya jika PERTAMA KALI kartu ini lupa di sesi ini */
+  if (card && !_fcLupaIds.has(card._id)) {
+    _fcLupaIds.add(card._id);
+    _fcLupa += 1;
+  }
+
+  /* Recycle: masukkan kembali di akhir antrian */
+  if (card) {
+    fcCards.push({ ...card });
+  }
+
   fcIdx += 1;
-  if (fcIdx >= _fcUniqueTotal) {
+  if (fcIdx >= fcCards.length) {
     showFCDone();
     return;
   }
@@ -515,9 +570,9 @@ function showFCDone() {
 }
 
 function _renderDoneStats() {
-  const total = _fcUniqueTotal || fcCards.length;
+  const total = _fcUniqueTotal;
   const hafal = Math.min(_fcHafal, total);
-  const lupa = total - hafal;
+  const lupa = Math.min(_fcLupa, total);
   const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
 
   document.getElementById("fc-done-wrap").innerHTML = `
@@ -617,12 +672,10 @@ async function renderFCGrid() {
       const cardToSet = new Map(allCards.map((c) => [c.id, c.set_id]));
       const reviewedIds = new Set(allProgress.map((p) => p.card_id));
 
-      /* Kartu belum pernah review → due */
       allCards.forEach((c) => {
         if (!reviewedIds.has(c.id))
           dueMap.set(c.set_id, (dueMap.get(c.set_id) ?? 0) + 1);
       });
-      /* Kartu sudah review tapi next_review <= hari ini → due */
       allProgress.forEach((p) => {
         if (p.next_review <= today) {
           const sid = cardToSet.get(p.card_id);
@@ -666,7 +719,7 @@ function openKosvok() {
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE — Touch + Mouse + Keyboard
    Kanan → Hafal (q=5)
-   Kiri  → Lupa  (q=0, muncul lagi besok)
+   Kiri  → Lupa  (q=0, recycle ke akhir antrian, nilai tetap jujur)
 ══════════════════════════════════════════════════════════════ */
 (function () {
   let sx = 0,
@@ -708,11 +761,18 @@ function openKosvok() {
       return;
     }
 
-    /* dir > 0 = kanan = Hafal, dir < 0 = kiri = Lupa */
     const quality = dir > 0 ? 5 : 0;
     const card = fcCards[fcIdx];
+
+    /* Simpan ke SRS:
+       - Hafal: selalu simpan
+       - Lupa: simpan hanya pertama kali (recycle berikutnya tidak menimpa DB) */
     if (card) {
-      srsSaveReview(card._id, quality).catch(console.error);
+      const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
+      const isHafal = quality === 5;
+      if (isHafal || isFirstLupa) {
+        srsSaveReview(card._id, quality).catch(console.error);
+      }
     }
 
     el.style.setProperty("--fc-tx", dir > 0 ? "130%" : "-130%");
