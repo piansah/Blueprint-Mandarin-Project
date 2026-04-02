@@ -434,7 +434,7 @@ function renderFCCard() {
   /* Progress bar bergerak berdasarkan kartu unik yang sudah diputuskan
      (hafal atau lupa pertama kali), tidak terhitung recycle */
   const uniqueTotal = _fcUniqueTotal;
-  const uniqueDone = _fcHafal + _fcLupa;
+  const uniqueDone = _fcHafal;
   document.getElementById("fc-prog").style.width =
     uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
 }
