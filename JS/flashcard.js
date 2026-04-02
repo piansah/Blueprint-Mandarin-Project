@@ -27,6 +27,10 @@ let _fcLupa = 0;
    (supaya recycle tidak mengubah nilai pertama yang jujur) */
 let _fcLupaIds = new Set();
 
+/* Buffer review sementara — TIDAK disimpan ke DB sampai done screen.
+   Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
+let _fcPendingReviews = new Map();
+
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -142,8 +146,7 @@ async function startFCDue() {
   _fcHafal = 0;
   _fcLupa = 0;
   _fcLupaIds = new Set();
-
-  /* Navigasi ke fc-screen — tutup semua layer dulu */
+  _fcPendingReviews = new Map();
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -267,6 +270,7 @@ async function startFC(key, setId) {
   _fcHafal = 0;
   _fcLupa = 0;
   _fcLupaIds = new Set();
+  _fcPendingReviews = new Map();
 
   /* Navigasi ke fc-screen */
   closeLayer("layer-fc", true);
@@ -539,9 +543,28 @@ function fcNavLupa() {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   FLUSH PENDING REVIEWS — Kirim semua review ke DB saat done screen
+   Dipanggil hanya dari showFCDone() supaya data tidak masuk DB
+   sebelum sesi selesai.
+══════════════════════════════════════════════════════════════ */
+async function _flushPendingReviews() {
+  if (_fcPendingReviews.size === 0) return;
+  const entries = Array.from(_fcPendingReviews.entries());
+  _fcPendingReviews = new Map(); // clear buffer sebelum async
+  await Promise.all(
+    entries.map(([cardId, quality]) =>
+      srsSaveReview(cardId, quality).catch(console.error),
+    ),
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 function showFCDone() {
+  /* Flush semua review ke DB — baru disimpan setelah sesi selesai */
+  _flushPendingReviews().catch(console.error);
+
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -760,17 +783,14 @@ function openKosvok() {
     const quality = dir > 0 ? 5 : 0;
     const card = fcCards[fcIdx];
 
-    /* Simpan ke SRS:
-       - Hafal langsung (belum pernah lupa di sesi ini): simpan
-       - Hafal setelah recycle (sudah lupa sebelumnya): TIDAK simpan,
-         biarkan DB tetap menyimpan data lupa → dashboard baca nilai jujur
-       - Lupa pertama kali: simpan
-       - Lupa recycle: tidak simpan (sudah ada di _fcLupaIds) */
+    /* Buffer review — TIDAK simpan ke DB sekarang.
+       Hanya catat review pertama yang jujur per kartu (hafal baru atau lupa pertama).
+       Flush ke DB dilakukan saat done screen ditampilkan. */
     if (card) {
       const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
       const isHafalBaru = quality === 5 && !_fcLupaIds.has(card._id);
-      if (isHafalBaru || isFirstLupa) {
-        srsSaveReview(card._id, quality).catch(console.error);
+      if ((isHafalBaru || isFirstLupa) && !_fcPendingReviews.has(card._id)) {
+        _fcPendingReviews.set(card._id, quality);
       }
     }
 
