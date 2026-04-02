@@ -33,18 +33,12 @@
         transition: opacity 0.15s ease;
       }
 
-      /* Fix blank hitam di bawah dashboard di mobile */
-      html, body {
-        height: auto !important;
-        min-height: 0 !important;
-      }
-      body {
-        display: block !important;
-      }
+      /* Fix konten terpotong navigation bar di mobile */
       #dash.screen.active {
         display: block !important;
         min-height: 0 !important;
         height: auto !important;
+        padding-bottom: calc(env(safe-area-inset-bottom) + 80px) !important;
       }
       .screen {
         min-height: 0 !important;
