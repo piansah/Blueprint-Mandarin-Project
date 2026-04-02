@@ -694,26 +694,22 @@ async function updateSrsDashboard() {
 
   const today = _todayWIB();
 
-  const [{ data: allProgress }, { data: allCards }] = await Promise.all([
-    supa.from("user_card_progress")
-      .select("card_id, srs_level, next_review")
-      .eq("user_id", currentUser.id),
-    supa.from("flashcard_cards").select("id"),
-  ]);
+  const { data: progress } = await supa
+    .from("user_card_progress")
+    .select("srs_level, next_review")
+    .eq("user_id", currentUser.id);
 
-  const totalCards   = allCards?.length ?? 0;
-  const reviewedIds  = new Set((allProgress ?? []).map((p) => p.card_id));
-  const matureCards  = (allProgress ?? []).filter((p) => p.srs_level >= 3).length;
-  const dueCount     = (allProgress ?? []).filter((p) => p.next_review <= today).length
-                     + (totalCards - reviewedIds.size); // belum pernah review = due
+  const reviewed    = progress ?? [];
+  const total       = reviewed.length;
+  const matureCount = reviewed.filter((r) => r.srs_level >= 2).length;
+  const dueCount    = reviewed.filter((r) => r.next_review <= today).length;
+  const pct         = total > 0 ? Math.round((matureCount / total) * 100) : 0;
 
-  const pct = totalCards > 0 ? Math.round((matureCards / totalCards) * 100) : 0;
-
-  document.getElementById("srs-total").textContent   = totalCards;
-  document.getElementById("srs-mature").textContent  = matureCards;
-  document.getElementById("srs-due").textContent     = dueCount;
+  document.getElementById("srs-total").textContent    = total;
+  document.getElementById("srs-mature").textContent   = matureCount;
+  document.getElementById("srs-due").textContent      = dueCount;
   document.getElementById("srs-bar-fill").style.width = pct + "%";
-  document.getElementById("srs-bar-text").textContent = `${matureCards} / ${totalCards} kartu mature`;
+  document.getElementById("srs-bar-text").textContent = `${matureCount} / ${total} kartu mature`;
   document.getElementById("srs-bar-pct").textContent  = pct + "%";
 
   const badge = document.getElementById("srs-due-badge");
