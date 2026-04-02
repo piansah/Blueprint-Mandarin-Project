@@ -38,7 +38,6 @@
         display: block !important;
         min-height: 0 !important;
         height: auto !important;
-        padding-bottom: max(72px, calc(56px + env(safe-area-inset-bottom))) !important;
       }
     </style>
   </head>
@@ -769,7 +768,7 @@
           font-family: &quot;Poppins&quot;, sans-serif;
           font-size: 11px;
           color: rgba(255, 255, 255, 0.18);
-          padding: 8px 0 16px;
+          padding: 8px 0 max(80px, calc(64px + env(safe-area-inset-bottom)));
           letter-spacing: 0.3px;
         "
       >
