@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
 

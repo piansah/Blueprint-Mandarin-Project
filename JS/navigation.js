@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    NAVIGATION.JS — Screen/Layer Routing & Browser History
    ============================================================ */

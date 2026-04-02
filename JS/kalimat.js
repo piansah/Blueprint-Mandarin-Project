@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
    Filter / Tipe:

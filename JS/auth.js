@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    AUTH.JS — Auth State, Login, Logout, Auth Modal
    ============================================================ */

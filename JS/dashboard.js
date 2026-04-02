@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    DASHBOARD.JS — Scores, Stats, Progress, Activity List
    ============================================================ */

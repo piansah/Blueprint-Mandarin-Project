@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ── Tone Map for colorPy ── */
 const TM = {
   ā: 1,

@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
    v5 — fix: item-date pakai sub_title, header screen pakai sub_title

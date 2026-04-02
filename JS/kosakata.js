@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
    ============================================================ */

@@ -1,3 +1,4 @@
+/* © 2025 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
    Urutan Tipe:
