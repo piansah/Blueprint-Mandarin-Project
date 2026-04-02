@@ -9,8 +9,8 @@ let fcCards = [];
 let fcIdx = 0;
 let fcFlipState = 0;
 let _fcUniqueTotal = 0;
-let _fcHafal = 0; // counter sesi
-let _fcLupa = 0; // counter sesi
+let _fcHafal = 0;
+let _fcLupa = 0;
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -34,10 +34,12 @@ function srsCalc(prev, quality) {
   let { srs_level, interval_days, ease_factor } = prev;
 
   if (quality < 3) {
+    // Lupa: reset ke awal, muncul lagi besok
     srs_level = 0;
     interval_days = 1;
     ease_factor = Math.max(1.3, ease_factor - 0.2);
   } else {
+    // Hafal: perpanjang interval
     interval_days = Math.max(1, Math.round(interval_days * ease_factor));
     srs_level += 1;
   }
@@ -49,7 +51,7 @@ function srsCalc(prev, quality) {
   return { srs_level, interval_days, ease_factor, next_review };
 }
 
-/* Simpan hasil review satu kartu ke Supabase (card_id = uuid string) */
+/* Simpan hasil review satu kartu ke Supabase */
 async function srsSaveReview(cardId, quality) {
   const user = await _getUser();
   if (!user || !cardId) return;
@@ -78,7 +80,7 @@ async function srsSaveReview(cardId, quality) {
   );
 }
 
-/* Ambil progress SRS user untuk daftar card_id (uuid[]) */
+/* Ambil progress SRS user untuk daftar card_id */
 async function srsFetchProgress(cardIds) {
   const user = await _getUser();
   if (!user || !cardIds.length) return new Map();
@@ -111,7 +113,7 @@ async function startFCDue() {
   _fcHafal = 0;
   _fcLupa = 0;
 
-  /* Navigasi ke fc-screen */
+  /* Navigasi ke fc-screen — tutup semua layer dulu */
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -165,7 +167,7 @@ async function startFCDue() {
     return;
   }
 
-  /* Ambil semua progress due milik user */
+  /* Ambil semua kartu due milik user */
   const { data: dueProgress } = await supa
     .from("user_card_progress")
     .select("card_id")
@@ -308,7 +310,7 @@ async function startFC(key, setId) {
     return;
   }
 
-  /* Ambil progress SRS — card_id adalah uuid */
+  /* Ambil progress SRS */
   const cardIds = data.map((c) => c.id);
   const srsMap = await srsFetchProgress(cardIds);
   const today = _todayStr();
@@ -322,15 +324,12 @@ async function startFC(key, setId) {
     _srs: srsMap.get(c.id) ?? null,
   }));
 
-  /* Kartu jatuh tempo: belum pernah review, atau next_review <= hari ini */
+  /* Kartu due: belum pernah review, atau next_review <= hari ini */
   const dueCards = allCards.filter(
     (c) => !c._srs || c._srs.next_review <= today,
   );
-  const doneCards = allCards.filter(
-    (c) => c._srs && c._srs.next_review > today,
-  );
 
-  /* Kalau semua selesai → review ulang semua */
+  /* Kalau semua sudah hafal → review ulang semua */
   const queue = shuffle(dueCards.length > 0 ? dueCards : allCards);
 
   fcCards = queue;
@@ -385,10 +384,11 @@ function renderFCCard() {
     { once: true },
   );
 
+  /* Hint awal: hanya suruh flip, belum tunjuk arah swipe */
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) {
     hint.style.display = "";
-    hint.textContent = "← geser · ketuk kartu untuk flip · geser →";
+    hint.textContent = "Ketuk kartu untuk lihat jawabannya";
   }
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -407,7 +407,10 @@ function renderFCCard() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   FLIP — Tap 1x = pinyin, Tap 2x = arti, wajib swipe untuk lanjut
+   FLIP
+   Tap 1x → tampil pinyin + TTS
+   Tap 2x → tampil arti, hint berubah ke "← Lupa · Hafal →"
+   Setelah flip 2x user wajib swipe untuk lanjut
 ══════════════════════════════════════════════════════════════ */
 function flipFC() {
   const el = document.getElementById("fc-card");
@@ -415,6 +418,7 @@ function flipFC() {
   const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
+    /* Flip 1: tampil pinyin + putar TTS */
     b1.style.display = "";
     b2.style.display = "none";
     el.classList.add("flipped-once");
@@ -429,6 +433,7 @@ function flipFC() {
       speechSynthesis.speak(utt);
     }
   } else if (fcFlipState === 1) {
+    /* Flip 2: tampil arti, hint berubah ke pilihan lupa/hafal */
     fcFlipState = -1;
     b1.style.display = "none";
     b2.style.display = "";
@@ -448,19 +453,19 @@ function flipFC() {
       { once: true },
     );
 
+    /* Baru sekarang hint tunjuk arah — user sudah lihat jawabannya */
     const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "← lupa  ·  hafal →";
+    if (hint) hint.textContent = "← Lupa  ·  Hafal →";
   } else if (fcFlipState === -1) {
     return; // animasi belum selesai
   }
-  // fcFlipState === 2: harus swipe, tap diabaikan
+  // fcFlipState === 2: wajib swipe, tap diabaikan
 }
 
 /* ══════════════════════════════════════════════════════════════
    NAVIGASI
-   Hafal (kanan) → interval panjang
-   Lupa  (kiri)  → interval pendek, muncul lagi besok
-   Keduanya lanjut ke kartu berikutnya — tidak ada recycle
+   Hafal (kanan) → SRS interval diperpanjang
+   Lupa  (kiri)  → SRS interval direset, muncul lagi besok
 ══════════════════════════════════════════════════════════════ */
 function fcNavHafal() {
   _fcHafal += 1;
@@ -660,7 +665,8 @@ function openKosvok() {
 
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE — Touch + Mouse + Keyboard
-   Kanan → Hafal (q=5),  Kiri → Lupa (q=0, recycle)
+   Kanan → Hafal (q=5)
+   Kiri  → Lupa  (q=0, muncul lagi besok)
 ══════════════════════════════════════════════════════════════ */
 (function () {
   let sx = 0,
@@ -702,6 +708,7 @@ function openKosvok() {
       return;
     }
 
+    /* dir > 0 = kanan = Hafal, dir < 0 = kiri = Lupa */
     const quality = dir > 0 ? 5 : 0;
     const card = fcCards[fcIdx];
     if (card) {
