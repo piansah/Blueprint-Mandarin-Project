@@ -701,7 +701,7 @@ async function updateSrsDashboard() {
 
   const reviewed    = progress ?? [];
   const total       = reviewed.length;
-  const matureCount = reviewed.filter((r) => r.srs_level >= 2).length;
+  const matureCount = reviewed.filter((r) => r.srs_level >= 1).length;
   const dueCount    = reviewed.filter((r) => r.next_review <= today).length;
   const pct         = total > 0 ? Math.round((matureCount / total) * 100) : 0;
 
