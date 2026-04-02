@@ -10,38 +10,38 @@ const TOUR_STEPS = [
   {
     selector: ".mc-vok",
     icon: "🃏",
-    title: "Daftar Kata (Flashcard)",
+    title: "Langkah pertama",
     body: "Hafalkan kosakata dengan kartu. Geser kanan kalau sudah hafal, geser kiri kalau perlu belajar lagi.",
   },
   {
     selector: ".mc-quiz",
     icon: "📝",
-    title: "Quiz Harian",
-    body: "100 soal per sesi — uji pemahamanmu tentang kosakata, nada, dan arti kata Mandarin. Mulai dari sini!",
+    title: "Langkah kedua",
+    body: "100 soal per sesi — uji pemahamanmu tentang kosakata, nada, dan arti kata Mandarin. Setelah belajar kosakata",
   },
   {
     selector: ".mc-hanzi",
     icon: "👁️",
-    title: "Flashcard Kalimat",
+    title: "Langkah ketiga",
     body: "Latih membaca kalimat Mandarin lengkap. Ketuk tiap kartu untuk membuka pinyin, lalu artinya.",
   },
   {
     selector: ".mc-kalimat",
     icon: "💬",
     title: "Quiz Kumulatif",
-    body: "Pilih terjemahan yang tepat dari kalimat Mandarin. Cocok untuk membangun intuisi membaca.",
+    body: "100 soal per sesi — dari kalimat Mandarin. Cocok untuk membangun intuisi membaca.",
   },
   {
     selector: ".mc-grammar",
     icon: "🚀",
-    title: "Tata Bahasa",
+    title: "Langkah kelima",
     body: "Susun kata-kata menjadi kalimat yang benar. Cara terbaik untuk memahami struktur bahasa Mandarin.",
   },
   {
     selector: ".mc-cerita",
     icon: "📖",
-    title: "Mode Membaca",
-    body: "Baca cerita pendek dalam Mandarin. Ketuk kata untuk melihat pinyin dan artinya langsung.",
+    title: "Langkah Terakhir",
+    body: "Mode membaca dalam Mandarin. uji pemahaman dalam membaca mandarin setelah menyeleselesaikan seluruh quiz",
   },
 ];
 
