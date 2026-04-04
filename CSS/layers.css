@@ -323,3 +323,9 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+.hsk-dropdown-item.disabled.active {
+  opacity: 1;
+  color: var(--gold);
+  background: rgba(232, 201, 109, 0.1);
+  font-weight: 700;
+}
