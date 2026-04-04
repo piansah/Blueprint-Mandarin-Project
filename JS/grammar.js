@@ -1,7 +1,7 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
-   v5 — fix: item-date pakai sub_title, header screen pakai sub_title
+   v6 — feat: explanation di bawah result banner (benar & salah)
    ============================================================ */
 
 let grammarPatterns = [];
@@ -439,15 +439,17 @@ function renderGramSoal(restoredWords) {
   if (gramChecked) {
     const userArr = gramAnswer.map((a) => a.word);
     const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
-    resultEl.className = isCorrect
-      ? "gram-result correct"
-      : "gram-result wrong";
-    resultEl.textContent = isCorrect
+    resultEl.className = isCorrect ? "gram-result correct" : "gram-result wrong";
+    const mainText = isCorrect
       ? `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`
       : `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
+    const explanationHtml = q.explanation
+      ? `<div class="gram-result-explanation">${q.explanation}</div>`
+      : "";
+    resultEl.innerHTML = `<div class="gram-result-main">${mainText}</div>${explanationHtml}`;
   } else {
     resultEl.className = "gram-result";
-    resultEl.textContent = "";
+    resultEl.innerHTML = "";
   }
 
   // Update buttons
@@ -552,7 +554,7 @@ function gramAddWord(idx, word, pinyin, el) {
   const resultEl = document.getElementById("gram-result");
   if (resultEl) {
     resultEl.className = "gram-result";
-    resultEl.textContent = "";
+    resultEl.innerHTML = "";
   }
 
   const nextBtn = document.getElementById("gram-btn-next");
@@ -584,7 +586,7 @@ function gramRemoveWord(ansIdx) {
   const resultEl = document.getElementById("gram-result");
   if (resultEl) {
     resultEl.className = "gram-result";
-    resultEl.textContent = "";
+    resultEl.innerHTML = "";
   }
 
   const nextBtn = document.getElementById("gram-btn-next");
@@ -605,11 +607,15 @@ function gramCheck() {
   const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
   const resultEl = document.getElementById("gram-result");
 
+  const _explanationHtml = q.explanation
+    ? `<div class="gram-result-explanation">${q.explanation}</div>`
+    : "";
+
   if (isCorrect) {
     gramCorrect++;
     if (resultEl) {
       resultEl.className = "gram-result correct";
-      resultEl.textContent = `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`;
+      resultEl.innerHTML = `<div class="gram-result-main">✓ Benar! ${q.correct_order.join("")} — ${q.translation}</div>${_explanationHtml}`;
     }
     setTimeout(() => speakMandarin(q.correct_order.join("")), 300);
   } else {
@@ -620,7 +626,7 @@ function gramCheck() {
     }
     if (resultEl) {
       resultEl.className = "gram-result wrong";
-      resultEl.textContent = `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
+      resultEl.innerHTML = `<div class="gram-result-main">✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}</div>${_explanationHtml}`;
     }
   }
 
