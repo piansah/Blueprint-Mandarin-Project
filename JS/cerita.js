@@ -336,7 +336,9 @@ function updateCeritaProgress() {
   const sc = document.getElementById("cerita-scroll-container");
   if (!sc) return;
   const max = sc.scrollHeight - sc.clientHeight;
-  const pct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+  // Guard: kalau max <= 0 artinya DOM belum selesai layout — jangan anggap selesai
+  if (max <= 0) return;
+  const pct = Math.round((sc.scrollTop / max) * 100);
 
   document.getElementById("cerita-progress-fill").style.width = pct + "%";
 
@@ -373,13 +375,22 @@ async function _saveCeritaScore(pct) {
 /* Restore posisi scroll dari ceritaScores saat buka cerita */
 function _restoreCeritaProgress(key) {
   const pct = ceritaScores[key];
+  // Kalau cerita ini belum pernah dibuka atau sudah di-reset, skip
   if (!pct || pct <= 0) return;
+  // Kalau cerita sudah selesai (100%), tidak perlu restore scroll ke bawah.
+  // Biarkan user mulai dari atas — ini juga mencegah auto-scroll ke bawah
+  // saat membuka ulang cerita yang sudah selesai, yang memicu XP toast lagi.
+  if (pct >= 100) return;
   const sc = document.getElementById("cerita-scroll-container");
   if (!sc) return;
   setTimeout(() => {
-    sc.scrollTop = ((sc.scrollHeight - sc.clientHeight) * pct) / 100;
+    // Guard: pastikan user masih di cerita yang sama saat setTimeout fire
+    if (currentCeritaKey !== key) return;
     const max = sc.scrollHeight - sc.clientHeight;
-    const realPct = max <= 0 ? 100 : Math.round((sc.scrollTop / max) * 100);
+    // Guard: DOM belum selesai layout — jangan set scroll supaya tidak salah hitung
+    if (max <= 0) return;
+    sc.scrollTop = (max * pct) / 100;
+    const realPct = Math.round((sc.scrollTop / max) * 100);
     document.getElementById("cerita-progress-fill").style.width = realPct + "%";
     const badge = document.getElementById("cerita-prog-badge");
     const label = document.getElementById("cerita-progress-label");
