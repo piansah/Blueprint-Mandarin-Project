@@ -212,7 +212,8 @@ function buildQuiz() {
     },
   ];
   secs.forEach((sec, si) => {
-    shuffle(sec.raw).forEach((q) => {
+    const shuffled = [...shuffle(sec.raw.slice(0, 20)), ...sec.raw.slice(20)];
+    shuffled.forEach((q) => {
       const idx = [0, 1, 2, 3].slice(0, q.opts.length);
       const si2 = shuffle(idx);
       allQ.push({
@@ -228,6 +229,7 @@ function buildQuiz() {
     });
   });
   answered = {};
+
   totalCorrect = 0;
   totalAnswered = 0;
   activeQuizTab = "all";
