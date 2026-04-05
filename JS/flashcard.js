@@ -531,6 +531,11 @@ function flipFC() {
     const raguBtn = document.getElementById("fc-ragu-btn");
     if (raguBtn) raguBtn.style.display = "block";
   } else if (fcFlipState === -1) {
+    /* Animasi flip masih berjalan — pastikan hint & Ragu tetap tampil */
+    const raguBtn = document.getElementById("fc-ragu-btn");
+    if (raguBtn) raguBtn.style.display = "block";
+    const hint = document.getElementById("fc-swipe-hint");
+    if (hint) hint.textContent = "← Lupa · Hafal →";
     return;
   }
   // fcFlipState === 2: wajib swipe, tap diabaikan
