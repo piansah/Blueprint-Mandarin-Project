@@ -13,6 +13,9 @@ let _authListener = null;
 // Throttle timestamp untuk TOKEN_REFRESHED — cegah double loadScores()
 let _lastBackgroundLoad = 0;
 
+// Flag: SIGNED_IN datang sebelum _authInitDone selesai (Google OAuth redirect)
+let _pendingSignedIn = false;
+
 /* ── Init Auth ── */
 async function initAuth() {
   // Pastikan keys sudah siap sebelum listener apapun berjalan
@@ -25,7 +28,10 @@ async function initAuth() {
       updateAuthUI();
 
       if (event === "SIGNED_IN") {
-        if (!_authInitDone) return;
+        if (!_authInitDone) {
+          _pendingSignedIn = true;
+          return;
+        }
         // Tutup modal auth kalau masih terbuka
         const overlay = document.getElementById("auth-modal");
         if (overlay) overlay.classList.remove("active");
@@ -59,7 +65,6 @@ async function initAuth() {
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
         Object.keys(gramScores).forEach((k) => delete gramScores[k]);
         Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
-        Object.keys(fcScores).forEach((k) => delete fcScores[k]);
         _gramSetsCache = null;
         _ceritaSetsCache = null;
         void renderActList();
@@ -156,6 +161,26 @@ async function initAuth() {
     // code path yang melewatinya, termasuk saat exception di atas
     _authInitDone = true;
     document.body.classList.add("app-ready");
+
+    // Flush SIGNED_IN yang datang sebelum initAuth selesai
+    // Ini terjadi saat Google OAuth redirect — event fire sebelum routing awal selesai
+    if (_pendingSignedIn && currentUser) {
+      _pendingSignedIn = false;
+      const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
+      const anyScreenActive = !!document.querySelector(".screen.active");
+      if (onLoginScreen || !anyScreenActive) {
+        const obShown = checkOnboarding();
+        if (!obShown) {
+          showScreen("dash");
+          if (typeof checkTour === "function") checkTour();
+        }
+      }
+      loadKosvok();
+      loadScores();
+      loadDashboardCounts();
+      loadGrammarCounts();
+      updateHanziDashboard();
+    }
   }
 }
 
@@ -282,7 +307,6 @@ async function doLogout() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
-  Object.keys(fcScores).forEach((k) => delete fcScores[k]);
   lsSet(LS_GRAM_STATE, {});
 
   // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen + DOM cleanup
