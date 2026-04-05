@@ -529,7 +529,7 @@ function flipFC() {
 
     /* Tampilkan button Ragu */
     const raguBtn = document.getElementById("fc-ragu-btn");
-    if (raguBtn) raguBtn.style.display = "";
+    if (raguBtn) raguBtn.style.display = "block";
   } else if (fcFlipState === -1) {
     return;
   }
