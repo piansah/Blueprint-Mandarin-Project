@@ -156,8 +156,9 @@ async function renderGrammarList() {
           ? `<span class="status done">${score}%</span>`
           : `<span class="status new">Belum</span>`;
       const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
-      const lockedOnclick = `_gramLockedToast(${JSON.stringify(prevTitle)})`;
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">
+      const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
+      const lockedOnclick = `_gramLockedToast(this)`;
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
           ${scoreHtml}
@@ -197,9 +198,10 @@ function _gramTruncate(str, maxLen) {
   return str.length > maxLen ? str.slice(0, maxLen).trimEnd() + "…" : str;
 }
 
-/* ── Locked deck toast — dipanggil via onclick, aman dari karakter kutip ── */
-function _gramLockedToast(prevTitle) {
-  showToast(`Selesaikan \u201C${prevTitle}\u201D dulu untuk membuka ini!`, "warn");
+/* ── Locked deck toast — baca judul dari data-prev-title, zero string injection ── */
+function _gramLockedToast(el) {
+  const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
+  showToast(`Selesaikan \u201C${title}\u201D dulu untuk membuka ini!`, "warn");
 }
 
 /* ── Start Grammar Session ── */
