@@ -235,6 +235,12 @@ async function startGrammar(patternId, slug) {
   gramRonde1Correct = 0;
   gramRonde1Total = 0;
 
+  // Reset header score UI langsung — jangan tunggu renderGramSoal
+  const scoreNEl = document.getElementById("gram-score-n");
+  const scoreLEl = document.getElementById("gram-score-l");
+  if (scoreNEl) scoreNEl.textContent = "0";
+  if (scoreLEl) scoreLEl.textContent = "0";
+
   // 5. Setup UI loading
   const soalWrap = document.getElementById("gram-soal-wrap");
   const soalPhase = document.getElementById("gram-soal-phase");
