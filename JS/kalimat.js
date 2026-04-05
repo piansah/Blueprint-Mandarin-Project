@@ -161,7 +161,7 @@ async function startKalimat(key) {
 
   document.getElementById("kal-title").textContent = currentKalData.title;
   document.getElementById("kal-sub").textContent =
-    "100 Soal · kalimat kumulatif";
+    "60 Soal · kalimat kumulatif";
 
   const saved = lsGet(LS_KAL_STATE);
   const VALID_FILTERS = new Set([
@@ -537,7 +537,7 @@ function _renderKalGrid() {
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${!isLocked ? `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>` : ""}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
+      <div class="item-meta"><span class="item-date">60 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;
     })
     .join("");
