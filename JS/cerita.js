@@ -143,11 +143,6 @@ async function startCerita(key) {
   _ceritaFontSize = 22;
   _ceritaLastSavedPct = -1;
 
-  // Reset scroll container ke 0 SEKARANG — sebelum render body baru,
-  // supaya _restoreCeritaProgress tidak mulai dari posisi cerita lama
-  const scEarly = document.getElementById("cerita-scroll-container");
-  if (scEarly) scEarly.scrollTop = 0;
-
   // Loading state
   document.getElementById("cerita-title").textContent = "Memuat...";
   document.getElementById("cerita-body").innerHTML =
@@ -182,6 +177,17 @@ async function startCerita(key) {
   }
 
   renderCeritaBody();
+
+  // Reset scroll ke 0 SETELAH konten di-render — cegah browser scroll anchoring
+  // mempertahankan posisi scroll dari cerita sebelumnya
+  const sc = document.getElementById("cerita-scroll-container");
+  if (sc) {
+    sc.style.overflowAnchor = "none"; // matikan scroll anchoring sementara
+    sc.scrollTop = 0;
+    // Kembalikan setelah satu frame supaya tidak mengganggu UX scroll normal
+    requestAnimationFrame(() => { sc.style.overflowAnchor = ""; });
+  }
+
   _restoreCeritaProgress(key);
 }
 
