@@ -5,7 +5,7 @@
    Permission diminta otomatis setelah onboarding selesai.
    ============================================================ */
 
-const VAPID_PUBLIC_KEY = "BK7XkGpeAATfcn2dIvNqnu9Km99VJ6bHWyr10_8b89Hm7WznT-6OCc-Dqhp10dhWOliLW72Hjv-W8VuE6O5SFRY";
+const VAPID_PUBLIC_KEY = "BAyy5q-KK31fQjMFfx0L_rhPlVXHdz0v-IkxiQpazdoZVPm4a0t8VelmVgwOVuwgk4t6dbUNQUVIeV1OdbSAX3k";
 
 /* ── Default jam notifikasi (WIB atau timezone lokal user) ── */
 const NOTIF_DEFAULTS = {
