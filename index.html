@@ -12,7 +12,8 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0a0a0d" />
+    <meta name="theme-color" content="#0a0a0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f4f8" media="(prefers-color-scheme: light)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2249,12 +2250,23 @@
 
     <script>
       /* ── Theme Toggle ── */
+      function _applyThemeColor(isLight) {
+        const color = isLight ? "#f4f4f8" : "#0a0a0d";
+        // Update meta theme-color untuk navigation bar Android
+        document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+          // Hanya update yang tidak punya media query (fallback universal)
+          // atau update semua kalau hanya ada satu
+          m.content = color;
+        });
+      }
+
       (function () {
         const saved = localStorage.getItem("hsk_theme");
         if (saved === "light") {
           document.body.classList.add("light");
           const btn = document.getElementById("theme-toggle-btn");
           if (btn) btn.textContent = "☀️";
+          _applyThemeColor(true);
         }
       })();
 
@@ -2263,6 +2275,7 @@
         const btn = document.getElementById("theme-toggle-btn");
         if (btn) btn.textContent = isLight ? "☀️" : "🌙";
         localStorage.setItem("hsk_theme", isLight ? "light" : "dark");
+        _applyThemeColor(isLight);
       }
 
       initApp();
