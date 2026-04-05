@@ -137,7 +137,8 @@ async function startKalimat(key) {
   currentKalKey = key;
   closeLayer("layer-kalimat", true);
   showScreen("kalimat-screen");
-  lsSet(LS_ACTIVE_KAL, key);
+  // lsSet(LS_ACTIVE_KAL) dipindah ke SETELAH load berhasil —
+  // supaya refresh di dashboard tidak restore ke kalimat screen secara paksa.
 
   document.getElementById("kal-title").textContent = "Memuat soal...";
   document.getElementById("kal-sub").textContent = "";
@@ -155,9 +156,13 @@ async function startKalimat(key) {
     currentKalData = await loadKalimatFromDB(key);
   } catch (err) {
     showToast("Gagal memuat latihan kalimat. Cek koneksi.", "err");
+    localStorage.removeItem(LS_ACTIVE_KAL);
     backToDash();
     return;
   }
+
+  // Set active key SETELAH data berhasil di-load
+  lsSet(LS_ACTIVE_KAL, key);
 
   document.getElementById("kal-title").textContent = currentKalData.title;
   document.getElementById("kal-sub").textContent =
@@ -200,7 +205,7 @@ async function startKalimat(key) {
     const ls = lsGet(LS_KAL_STATE);
     ls[key] = { kalQ, kalAnswered, submitted: true };
     lsSet(LS_KAL_STATE, ls);
-    lsSet(LS_ACTIVE_KAL, key);
+    // LS_ACTIVE_KAL sudah di-set di atas setelah load berhasil — tidak perlu duplikat
     renderKalimatTabs();
     renderKalimat("all");
     updateKalLive();

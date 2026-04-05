@@ -18,6 +18,9 @@ let _hanziSetsCache = null;
 // hanziScores: { [key]: score (0-100) } — diisi dari Supabase saat loadScores()
 const hanziScores = {};
 
+// fcScores: { [key]: xp } — XP per deck flashcard, type="fc_session"
+const fcScores = {};
+
 /* ── Streak Cache ── */
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
@@ -318,6 +321,7 @@ function _calcUserXP() {
   Object.keys(ceritaScores).forEach((k) => {
     if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
+  Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
   return xp;
 }
 
@@ -369,6 +373,7 @@ async function loadScores() {
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
+  Object.keys(fcScores).forEach((k) => delete fcScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") {
@@ -382,6 +387,7 @@ async function loadScores() {
     if (row.type === "grammar") gramScores[row.key] = row.score;
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
+    if (row.type === "fc_session") fcScores[row.key] = row.score;
   });
 
   renderStats();

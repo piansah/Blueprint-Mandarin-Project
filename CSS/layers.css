@@ -6,12 +6,21 @@
 /* ── Layer Container ── */
 .layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* dvh: dynamic viewport height — exclude URL bar & browser UI on mobile */
+  height: 100dvh;
   background: var(--bg);
   z-index: 100;
   display: none;
   flex-direction: column;
   overflow: hidden;
+  /* Safe-area untuk notch/dynamic island iOS */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
 }
 .layer.active {
   display: flex;

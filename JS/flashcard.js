@@ -531,15 +531,6 @@ function fcNavHafal() {
     // tidak ada koreksi
   } else {
     _fcHafal += 1;
-
-    /* XP per swipe hafal — hanya kartu baru (bukan recycle lupa) */
-    showXPToast(2, "Hafal!");
-
-    /* XP per mature card — interval >= 21 hari */
-    const srs = card?._srs;
-    if (srs && srs.interval_days >= 21) {
-      showXPToast(5, "Mature card 🌟");
-    }
   }
 
   fcIdx += 1;
@@ -675,7 +666,9 @@ async function _flushPendingReviews() {
 }
 
 /* ── XP Sesi Selesai ─────────────────────────────────────────
-   XP = % hafal × 50 (max 50 XP per sesi).
+   XP dihitung di akhir sesi dari kartu yang pertama kali hafal:
+   - +2 XP per kartu hafal pertama (bukan recycle)
+   - +5 XP per kartu mature (interval >= 21 hari) yang hafal pertama
    Anti-farming: hanya beri selisih dari skor terbaik sebelumnya.
    Simpan skor terbaru ke user_scores type="fc_session".
 ──────────────────────────────────────────────────────────── */
@@ -683,14 +676,28 @@ async function _grantSessionXP() {
   const total = _fcUniqueTotal;
   if (total === 0) return;
 
-  const hafal = Math.min(_fcHafal, total);
-  const pct = Math.round((hafal / total) * 100);
-  const xpNow = Math.round(pct * 0.5); // max 50 XP
+  /* Hitung XP dari pending reviews — hanya kartu hafal pertama kali */
+  let xpNow = 0;
+  for (const [cardId, quality] of _fcPendingReviews) {
+    if (quality !== 5) continue; // skip lupa
+    xpNow += 2; // base XP per card hafal
+
+    /* Bonus mature card — cari dari fcCards */
+    const card = fcCards.find((c) => c._id === cardId);
+    if (card?._srs && card._srs.interval_days >= 21) {
+      xpNow += 5;
+    }
+  }
+
+  if (xpNow === 0) return;
 
   const delta = xpNow - _fcPrevSessionXP;
   if (delta <= 0) return; // tidak ada improvement
 
-  /* Tampilkan XP toast */
+  const hafal = Math.min(_fcHafal, total);
+  const pct = Math.round((hafal / total) * 100);
+
+  /* Tampilkan XP toast di akhir sesi */
   setTimeout(() => showXPToast(delta, `Sesi selesai ${pct}% hafal`), 400);
 
   /* Simpan skor terbaru supaya sesi berikutnya pakai nilai ini */
@@ -709,6 +716,12 @@ async function _grantSessionXP() {
     { onConflict: "user_id,type,key" },
   );
   _fcPrevSessionXP = xpNow;
+
+  /* Update in-memory fcScores supaya dashboard XP langsung terupdate */
+  if (typeof fcScores !== "undefined") {
+    fcScores[`fc${currentFCSetId}`] = xpNow;
+    if (typeof _renderLevel === "function") _renderLevel();
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════

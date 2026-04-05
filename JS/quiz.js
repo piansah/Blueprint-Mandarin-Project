@@ -86,7 +86,8 @@ async function startQuiz(key) {
   currentQuizKey = key;
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
-  lsSet(LS_ACTIVE_QUIZ, key);
+  // lsSet(LS_ACTIVE_QUIZ) dipindah ke SETELAH load berhasil —
+  // supaya refresh di dashboard tidak restore ke quiz screen secara paksa.
 
   // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
   document.getElementById("result-panel").classList.remove("show");
@@ -101,9 +102,13 @@ async function startQuiz(key) {
     currentQuizData = await loadQuizFromDB(key);
   } catch (err) {
     showToast("Gagal memuat soal. Periksa koneksi kamu.", "err");
+    localStorage.removeItem(LS_ACTIVE_QUIZ);
     backToDash();
     return;
   }
+
+  // Set active key SETELAH data berhasil di-load
+  lsSet(LS_ACTIVE_QUIZ, key);
 
   document.getElementById("quiz-title").textContent = currentQuizData.title;
   document.getElementById("quiz-sub").textContent = currentQuizData.sub;
@@ -137,7 +142,7 @@ async function startQuiz(key) {
     const ls = lsGet(LS_QUIZ_STATE);
     ls[key] = { allQ, answered, submitted: true };
     lsSet(LS_QUIZ_STATE, ls);
-    lsSet(LS_ACTIVE_QUIZ, key);
+    // LS_ACTIVE_QUIZ sudah di-set di atas setelah load berhasil — tidak perlu duplikat
     renderQuiz();
     updateLive();
     submitQuiz(true);

@@ -5,7 +5,7 @@
 
 #fc-screen {
   background: var(--bg);
-  height: 100vh;
+  height: 100dvh;
   min-height: unset;
   overflow: hidden;
 }
