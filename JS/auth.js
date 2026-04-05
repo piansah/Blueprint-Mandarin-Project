@@ -35,11 +35,8 @@ async function initAuth() {
         // Tutup modal auth kalau masih terbuka
         const overlay = document.getElementById("auth-modal");
         if (overlay) overlay.classList.remove("active");
-        // SIGNED_IN setelah _authInitDone (re-login di session yang sama)
-        // langsung ke dash — onboarding sudah pernah tampil saat routing awal
         // Guard: hanya pindah ke dash kalau user memang di login-screen atau
-        // tidak ada screen aktif sama sekali — cegah override screen quiz/kalimat
-        // yang menyebabkan blank karena race condition SIGNED_IN
+        // tidak ada screen aktif sama sekali
         const onLoginScreen = document
           .getElementById("login-screen")
           ?.classList.contains("active");
@@ -75,7 +72,6 @@ async function initAuth() {
         ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
       ) {
         // Throttle 30 detik — cegah double loadScores() dari TOKEN_REFRESHED
-        // yang kadang fire bersamaan dengan loadScores() eksplisit di initAuth()
         if (currentUser && _authInitDone) {
           const now = Date.now();
           if (now - _lastBackgroundLoad > 30_000) {
@@ -98,7 +94,7 @@ async function initAuth() {
   currentUser = session?.user || null;
 
   if (currentUser) {
-    _lastBackgroundLoad = Date.now(); // tandai supaya TOKEN_REFRESHED awal tidak double-load
+    _lastBackgroundLoad = Date.now();
     updateAuthUI();
     loadKosvok();
     loadScores();
@@ -109,45 +105,51 @@ async function initAuth() {
     updateAuthUI();
   }
 
-  // Restore layar aktif sebelum refresh — quiz atau kalimat
-  // Guard: hanya restore jika user login — guest tidak punya state quiz.
-  // Kalau key ada tapi user tidak login (atau key tidak valid), hapus key stale
-  // supaya refresh berikutnya tidak terus-terusan redirect ke quiz/kalimat screen.
+  // ── Bersihkan LS_ACTIVE_QUIZ / LS_ACTIVE_KAL yang stale ──────────────────
+  // Key restore hanya valid jika:
+  //   1. User login
+  //   2. Ada state tersimpan di LS_QUIZ_STATE / LS_KAL_STATE untuk key tersebut
+  //   3. State tersebut belum "submitted" (quiz sudah selesai → tidak perlu restore)
+  // Kalau kondisi tidak terpenuhi → hapus key supaya tidak ada restore paksa.
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
-  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
+  const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
 
-  const shouldRestoreQuiz =
-    currentUser && typeof _activeQuizKey === "string" && _activeQuizKey;
-  const shouldRestoreKal =
-    currentUser && typeof _activeKalKey === "string" && _activeKalKey;
+  // lsGet(LS_ACTIVE_QUIZ) mengembalikan {} kalau tidak ada, string kalau ada
+  const rawQuizKey = typeof _activeQuizKey === "string" ? _activeQuizKey : null;
+  const rawKalKey  = typeof _activeKalKey  === "string" ? _activeKalKey  : null;
+
+  // Validasi: state harus ada dan belum submitted
+  const quizState   = rawQuizKey ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey] : null;
+  const kalState    = rawKalKey  ? (lsGet(LS_KAL_STATE)  || {})[rawKalKey]  : null;
+
+  const quizInProgress = rawQuizKey && quizState && !quizState.submitted;
+  const kalInProgress  = rawKalKey  && kalState  && !kalState.submitted;
+
+  const shouldRestoreQuiz = currentUser && quizInProgress;
+  const shouldRestoreKal  = currentUser && kalInProgress;
+
+  // Hapus key yang tidak valid agar tidak muncul kembali
+  if (!shouldRestoreQuiz) localStorage.removeItem(LS_ACTIVE_QUIZ);
+  if (!shouldRestoreKal)  localStorage.removeItem(LS_ACTIVE_KAL);
 
   try {
     if (shouldRestoreQuiz) {
-      await startQuiz(_activeQuizKey);
+      await startQuiz(rawQuizKey);
     } else if (shouldRestoreKal) {
-      await startKalimat(_activeKalKey);
+      await startKalimat(rawKalKey);
     } else {
-      // Bersihkan key stale supaya tidak ada restore saat refresh berikutnya
-      localStorage.removeItem(LS_ACTIVE_QUIZ);
-      localStorage.removeItem(LS_ACTIVE_KAL);
-
       if (currentUser) {
         // User sudah login → cek onboarding dulu
         const obShown = checkOnboarding();
         if (!obShown) {
-          // Onboarding sudah pernah → langsung dash + tour
           showScreen("dash");
           if (typeof checkTour === "function") checkTour();
         }
-        // Kalau onboarding tampil → _finishOnboarding() yang panggil showScreen("dash") + checkTour()
       } else {
-        // Guest → login screen dulu
         showScreen("login-screen");
       }
     }
   } catch (err) {
-    // Kalau startQuiz / startKalimat gagal (error jaringan, data kosong, dll)
-    // → hapus key stale dan fallback ke dash/login supaya tidak blank selamanya
     console.error("initAuth restore error:", err);
     localStorage.removeItem(LS_ACTIVE_QUIZ);
     localStorage.removeItem(LS_ACTIVE_KAL);
@@ -157,13 +159,10 @@ async function initAuth() {
       showScreen("login-screen");
     }
   } finally {
-    // app-ready HARUS selalu dipasang di sini — finally menjamin tidak ada
-    // code path yang melewatinya, termasuk saat exception di atas
     _authInitDone = true;
     document.body.classList.add("app-ready");
 
-    // Flush SIGNED_IN yang datang sebelum initAuth selesai
-    // Ini terjadi saat Google OAuth redirect — event fire sebelum routing awal selesai
+    // Flush SIGNED_IN yang datang sebelum initAuth selesai (Google OAuth redirect)
     if (_pendingSignedIn && currentUser) {
       _pendingSignedIn = false;
       const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
@@ -294,7 +293,6 @@ async function doGoogleLogin() {
 /* ── Logout ── */
 async function doLogout() {
   // Jangan sentuh DOM di sini — biarkan listener SIGNED_OUT yang handle UI.
-  // Cukup clear state in-memory, lalu panggil signOut().
   kosvokData = [];
   kosInitialized = false;
   kosSetsCache = null;
@@ -309,6 +307,5 @@ async function doLogout() {
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   lsSet(LS_GRAM_STATE, {});
 
-  // signOut memicu onAuthStateChange SIGNED_OUT yang akan handle showScreen + DOM cleanup
   await supa.auth.signOut();
 }

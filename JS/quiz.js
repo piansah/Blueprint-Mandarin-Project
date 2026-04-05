@@ -86,8 +86,8 @@ async function startQuiz(key) {
   currentQuizKey = key;
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
-  // lsSet(LS_ACTIVE_QUIZ) dipindah ke SETELAH load berhasil —
-  // supaya refresh di dashboard tidak restore ke quiz screen secara paksa.
+  // LS_ACTIVE_QUIZ di-set oleh selectAns() saat jawaban pertama masuk —
+  // bukan di startQuiz — supaya refresh tanpa menjawab tidak restore ke quiz screen.
 
   // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
   document.getElementById("result-panel").classList.remove("show");
@@ -107,8 +107,9 @@ async function startQuiz(key) {
     return;
   }
 
-  // Set active key SETELAH data berhasil di-load
-  lsSet(LS_ACTIVE_QUIZ, key);
+  // LS_ACTIVE_QUIZ tidak di-set di sini — akan di-set oleh selectAns() saat
+  // jawaban pertama masuk. Ini mencegah restore quiz saat user hanya membuka
+  // quiz lalu langsung refresh/back tanpa menjawab apapun.
 
   document.getElementById("quiz-title").textContent = currentQuizData.title;
   document.getElementById("quiz-sub").textContent = currentQuizData.sub;
@@ -142,7 +143,7 @@ async function startQuiz(key) {
     const ls = lsGet(LS_QUIZ_STATE);
     ls[key] = { allQ, answered, submitted: true };
     lsSet(LS_QUIZ_STATE, ls);
-    // LS_ACTIVE_QUIZ sudah di-set di atas setelah load berhasil — tidak perlu duplikat
+    // Restore dari Supabase: submitted=true → tidak perlu set LS_ACTIVE_QUIZ
     renderQuiz();
     updateLive();
     submitQuiz(true);
@@ -342,6 +343,9 @@ function selectAns(gi, sel, cor) {
   const saved = lsGet(LS_QUIZ_STATE);
   saved[currentQuizKey] = { allQ, answered, submitted: false };
   lsSet(LS_QUIZ_STATE, saved);
+  // Set active key saat pertama kali menjawab — bukan saat startQuiz —
+  // supaya restore hanya terjadi kalau user memang sedang mengerjakan
+  if (currentQuizKey) lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
 }
 
 /* ── Update Live Score ── */
@@ -422,6 +426,8 @@ function submitQuiz(silent = false) {
 
       const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Quiz selesai");
+      // Quiz selesai → hapus restore key supaya refresh berikutnya ke dash
+      localStorage.removeItem(LS_ACTIVE_QUIZ);
     }
   }
 
@@ -467,9 +473,9 @@ function retryQuiz() {
   buildQuiz();
   renderQuiz();
   updateLive();
-  // Set ulang active key supaya soal baru tetap ter-restore saat refresh
-  // (tanpa submitted flag → hasil tidak muncul, hanya soal)
-  if (currentQuizKey) lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
+  // TIDAK set LS_ACTIVE_QUIZ di sini — retryQuiz bukan "sedang mengerjakan baru",
+  // soal baru akan di-set oleh selectAns() saat jawaban pertama masuk.
+  // Ini mencegah restore paksa ke quiz screen saat refresh dari dashboard.
   window.scrollTo(0, 0);
 }
 
