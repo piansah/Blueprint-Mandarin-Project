@@ -155,10 +155,9 @@ async function renderGrammarList() {
         score !== undefined
           ? `<span class="status done">${score}%</span>`
           : `<span class="status new">Belum</span>`;
-      const lockIcon = isLocked
-        ? `<span class="item-card-lock-icon">🔒</span>`
-        : "";
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">
+      const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
+      const lockedOnclick = `showToast('Selesaikan "${prevTitle}" dulu untuk membuka ini!', 'warn')`;
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">
         <div class="item-card-top">
           <span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>
           ${scoreHtml}
@@ -167,7 +166,7 @@ async function renderGrammarList() {
         ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata — Grammar</span>
-          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai →"}</button>
+          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai →"}</button>
         </div>
       </div>`;
     })
