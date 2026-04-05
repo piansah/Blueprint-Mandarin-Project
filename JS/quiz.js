@@ -413,7 +413,7 @@ function submitQuiz(silent = false) {
         lsSet(LS_QUIZ_STATE, savedSt);
       }
 
-      const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+      const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Quiz selesai");
     }
   }

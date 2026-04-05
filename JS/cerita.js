@@ -317,7 +317,7 @@ function updateCeritaProgress() {
     // Hanya simpan & tampilkan toast sekali waktu pertama kali selesai
     if (_ceritaLastSavedPct < 95) {
       _ceritaLastSavedPct = 100;
-      showXPToast(1, "Cerita selesai"); // ← toast hanya muncul di sini
+      showXPToast(36, "Cerita selesai"); // ← toast hanya muncul di sini
       _saveCeritaScore(100);
     }
   } else {

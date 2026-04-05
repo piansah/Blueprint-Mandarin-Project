@@ -235,12 +235,6 @@ async function startGrammar(patternId, slug) {
   gramRonde1Correct = 0;
   gramRonde1Total = 0;
 
-  // Reset header score UI langsung — jangan tunggu renderGramSoal
-  const scoreNEl = document.getElementById("gram-score-n");
-  const scoreLEl = document.getElementById("gram-score-l");
-  if (scoreNEl) scoreNEl.textContent = "0";
-  if (scoreLEl) scoreLEl.textContent = "0";
-
   // 5. Setup UI loading
   const soalWrap = document.getElementById("gram-soal-wrap");
   const soalPhase = document.getElementById("gram-soal-phase");
@@ -445,7 +439,9 @@ function renderGramSoal(restoredWords) {
   if (gramChecked) {
     const userArr = gramAnswer.map((a) => a.word);
     const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
-    resultEl.className = isCorrect ? "gram-result correct" : "gram-result wrong";
+    resultEl.className = isCorrect
+      ? "gram-result correct"
+      : "gram-result wrong";
     const mainText = isCorrect
       ? `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`
       : `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
@@ -811,12 +807,12 @@ async function showGramDone() {
   // Jika baru selesai ronde 1 (belum lewat review), simpan skor ke DB
   if (!isAfterReview && currentUser && currentGramPattern) {
     gramScores[currentGramPattern.slug] = pct;
-    showXPToast(2, "Pola kalimat selesai");
+    showXPToast(pct >= 80 ? 36 : pct >= 60 ? 18 : 9, "Pola kalimat selesai");
     await upsertScore("grammar", currentGramPattern.slug, pct);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
   } else if (isAfterReview) {
-    showXPToast(2, "Review selesai — semua benar!");
+    showXPToast(36, "Review selesai — semua benar!");
   }
 }
 

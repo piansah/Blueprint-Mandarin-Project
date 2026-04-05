@@ -219,7 +219,7 @@ function advanceH(i) {
   // Simpan score 100 ke Supabase saat semua kartu selesai
   if (currentUser && hDone >= hState.length) {
     hanziScores[currentHanziKey] = 100;
-    showXPToast(2, "Hanzi selesai");
+    showXPToast(36, "Hanzi selesai");
     upsertScore("hanzi", currentHanziKey, 100).then(() => {
       updateHanziDashboard();
     });

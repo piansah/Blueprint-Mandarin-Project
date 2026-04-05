@@ -455,7 +455,7 @@ function submitKalimat(silent = false) {
         lsSet(LS_KAL_STATE, savedSt);
       }
 
-      const xp = pct >= 80 ? 5 : pct >= 60 ? 3 : 1;
+      const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Kalimat selesai");
     }
   }

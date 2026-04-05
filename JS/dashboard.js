@@ -292,26 +292,31 @@ function _renderStreak() {
    LEVEL SYSTEM — berbasis total XP dinamis
 ══════════════════════════════════════════════ */
 
-/* Bobot XP per tipe aktivitas */
+/* Bobot XP per tipe aktivitas — tier berdasarkan skor */
 const XP_WEIGHT = {
-  quiz: 3,
-  kal: 3,
-  grammar: 2,
-  hanzi: 2,
-  cerita: 1,
+  high: 36,   // skor >= 80
+  mid: 18,    // skor >= 60
+  low: 9,     // skor < 60
+  flat: 36,   // hanzi & cerita (tidak ada skor persentase)
 };
+
+function _xpFromScore(score) {
+  if (score >= 80) return XP_WEIGHT.high;
+  if (score >= 60) return XP_WEIGHT.mid;
+  return XP_WEIGHT.low;
+}
 
 /* ── Hitung XP user saat ini ── */
 function _calcUserXP() {
   let xp = 0;
-  Object.keys(quizScores).forEach(() => (xp += XP_WEIGHT.quiz));
-  Object.keys(kalScores).forEach(() => (xp += XP_WEIGHT.kal));
-  Object.keys(gramScores).forEach(() => (xp += XP_WEIGHT.grammar));
+  Object.keys(quizScores).forEach((k) => (xp += _xpFromScore(quizScores[k])));
+  Object.keys(kalScores).forEach((k) => (xp += _xpFromScore(kalScores[k])));
+  Object.keys(gramScores).forEach((k) => (xp += _xpFromScore(gramScores[k])));
   Object.keys(hanziScores).forEach((k) => {
-    if (hanziScores[k] >= 100) xp += XP_WEIGHT.hanzi;
+    if (hanziScores[k] >= 100) xp += XP_WEIGHT.flat;
   });
   Object.keys(ceritaScores).forEach((k) => {
-    if (ceritaScores[k] >= 95) xp += XP_WEIGHT.cerita;
+    if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
   return xp;
 }
@@ -327,11 +332,7 @@ function _calcMaxXP() {
   const ceritaCount = _ceritaSetsCache ? _ceritaSetsCache.length : 0;
 
   return (
-    quizCount * XP_WEIGHT.quiz +
-    kalCount * XP_WEIGHT.kal +
-    gramCount * XP_WEIGHT.grammar +
-    hanziCount * XP_WEIGHT.hanzi +
-    ceritaCount * XP_WEIGHT.cerita
+    (quizCount + kalCount + gramCount + hanziCount + ceritaCount) * XP_WEIGHT.high
   );
 }
 
@@ -344,7 +345,7 @@ function _renderLevel() {
   const elLevel = document.getElementById("stat-level");
   const elSub = document.getElementById("stat-level-sub");
   if (elLevel) elLevel.textContent = level;
-  if (elSub) elSub.textContent = `${userXP} / ${maxXP} XP`;
+  if (elSub) elSub.textContent = `${userXP} XP`;
 }
 
 /* ── Load Scores from Supabase ── */
@@ -432,7 +433,7 @@ async function saveScore(key, score, meta = null) {
   quizScores[key] = score;
   if (meta) quizMeta[key] = meta;
   lsSet("hsk_last_quiz_key", key);
-  showXPToast(3, "Quiz selesai");
+  showXPToast(score >= 80 ? 36 : score >= 60 ? 18 : 9, "Quiz selesai");
   await upsertScore("quiz", key, score, meta);
   renderStats();
   await renderActList();
@@ -446,7 +447,7 @@ async function saveKalScore(key, score, meta = null) {
   }
   kalScores[key] = score;
   if (meta) kalMeta[key] = meta;
-  showXPToast(3, "Kalimat selesai");
+  showXPToast(score >= 80 ? 36 : score >= 60 ? 18 : 9, "Kalimat selesai");
   await upsertScore("kal", key, score, meta);
   await renderActList();
   updateDailyProgress();
