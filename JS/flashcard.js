@@ -32,6 +32,11 @@ let _fcLupaIds = new Set();
    Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
 let _fcPendingReviews = new Map();
 
+/* ── XP State ── */
+/* XP sesi sebelumnya untuk deck ini — diambil dari user_scores saat start.
+   Digunakan untuk hitung selisih (anti-farming). */
+let _fcPrevSessionXP = 0;
+
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -148,6 +153,7 @@ async function startFCDue() {
   _fcLupa = 0;
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
+  _fcPrevSessionXP = 0;
   _fcCurrentDayNumber = null; // mode due = tidak ada batasan urutan deck
   document
     .querySelectorAll(".layer")
@@ -273,6 +279,7 @@ async function startFC(key, setId) {
   _fcLupa = 0;
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
+  _fcPrevSessionXP = 0;
   _fcCurrentDayNumber = null; // akan diisi saat ambil metadata set
   closeLayer("layer-fc", true);
   document
@@ -312,6 +319,19 @@ async function startFC(key, setId) {
     if (meta && titleEl)
       titleEl.textContent = meta.title.replace("Flashcard", "Daftar Kata");
     if (meta?.description && subEl) subEl.textContent = meta.description;
+
+    /* Ambil XP sesi sebelumnya untuk deck ini (anti-farming) */
+    const _xpUser = await _getUser();
+    if (_xpUser) {
+      const { data: prevScore } = await supa
+        .from("user_scores")
+        .select("score")
+        .eq("user_id", _xpUser.id)
+        .eq("type", "fc_session")
+        .eq("key", `fc${currentFCSetId}`)
+        .maybeSingle();
+      _fcPrevSessionXP = prevScore?.score ?? 0;
+    }
   }
 
   /* Loading indicator */
@@ -511,6 +531,15 @@ function fcNavHafal() {
     // tidak ada koreksi
   } else {
     _fcHafal += 1;
+
+    /* XP per swipe hafal — hanya kartu baru (bukan recycle lupa) */
+    showXPToast(2, "Hafal!");
+
+    /* XP per mature card — interval >= 21 hari */
+    const srs = card?._srs;
+    if (srs && srs.interval_days >= 21) {
+      showXPToast(5, "Mature card 🌟");
+    }
   }
 
   fcIdx += 1;
@@ -645,12 +674,52 @@ async function _flushPendingReviews() {
   await _doFlush();
 }
 
+/* ── XP Sesi Selesai ─────────────────────────────────────────
+   XP = % hafal × 50 (max 50 XP per sesi).
+   Anti-farming: hanya beri selisih dari skor terbaik sebelumnya.
+   Simpan skor terbaru ke user_scores type="fc_session".
+──────────────────────────────────────────────────────────── */
+async function _grantSessionXP() {
+  const total = _fcUniqueTotal;
+  if (total === 0) return;
+
+  const hafal = Math.min(_fcHafal, total);
+  const pct = Math.round((hafal / total) * 100);
+  const xpNow = Math.round(pct * 0.5); // max 50 XP
+
+  const delta = xpNow - _fcPrevSessionXP;
+  if (delta <= 0) return; // tidak ada improvement
+
+  /* Tampilkan XP toast */
+  setTimeout(() => showXPToast(delta, `Sesi selesai ${pct}% hafal`), 400);
+
+  /* Simpan skor terbaru supaya sesi berikutnya pakai nilai ini */
+  if (!currentFCSetId) return;
+  const user = await _getUser();
+  if (!user) return;
+
+  await supa.from("user_scores").upsert(
+    {
+      user_id: user.id,
+      type: "fc_session",
+      key: `fc${currentFCSetId}`,
+      score: xpNow,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,type,key" },
+  );
+  _fcPrevSessionXP = xpNow;
+}
+
 /* ══════════════════════════════════════════════════════════════
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 function showFCDone() {
   /* Flush semua review ke DB — baru disimpan setelah sesi selesai */
   _flushPendingReviews().catch(console.error);
+
+  /* XP per sesi selesai — ambil selisih dari sesi terbaik sebelumnya */
+  _grantSessionXP().catch(console.error);
 
   document.getElementById("fc-card-wrap").style.display = "none";
 
