@@ -5,23 +5,14 @@
 
 let currentUser = null;
 let _authInitDone = false;
-
-// Listener didaftarkan di dalam initAuth() — SETELAH initKeys() selesai —
-// supaya onAuthStateChange tidak pernah fire dengan QUIZ_KEYS kosong.
 let _authListener = null;
-
-// Throttle timestamp untuk TOKEN_REFRESHED — cegah double loadScores()
 let _lastBackgroundLoad = 0;
-
-// Flag: SIGNED_IN datang sebelum _authInitDone selesai (Google OAuth redirect)
 let _pendingSignedIn = false;
 
 /* ── Init Auth ── */
 async function initAuth() {
-  // Pastikan keys sudah siap sebelum listener apapun berjalan
   if (!QUIZ_KEYS.length) await initKeys();
 
-  // Daftarkan listener di sini, bukan di top-level
   if (!_authListener) {
     const { data } = supa.auth.onAuthStateChange(async (event, session) => {
       currentUser = session?.user || null;
@@ -32,14 +23,9 @@ async function initAuth() {
           _pendingSignedIn = true;
           return;
         }
-        // Tutup modal auth kalau masih terbuka
         const authModal = document.getElementById("auth-modal");
         if (authModal) authModal.classList.remove("active");
-        // Guard: hanya pindah ke dash kalau user memang di login-screen atau
-        // tidak ada screen aktif sama sekali
-        const onLoginScreen = document
-          .getElementById("login-screen")
-          ?.classList.contains("active");
+        const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
         if (onLoginScreen || !anyScreenActive) showScreen("dash");
         loadKosvok();
@@ -49,15 +35,12 @@ async function initAuth() {
         updateHanziDashboard();
         if (typeof initNotifications === "function") initNotifications();
       } else if (event === "SIGNED_OUT") {
-        // Tutup dan reset modal auth supaya panel user lama tidak muncul lagi
         const authModal = document.getElementById("auth-modal");
         if (authModal) authModal.classList.remove("active");
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
-        // Bersihkan active-session keys supaya tidak ada restore stale saat login berikutnya
         localStorage.removeItem(LS_ACTIVE_QUIZ);
         localStorage.removeItem(LS_ACTIVE_KAL);
-        // Logout → kembali ke login screen
         showScreen("login-screen");
         Object.keys(quizScores).forEach((k) => delete quizScores[k]);
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
@@ -69,10 +52,7 @@ async function initAuth() {
         updateDailyProgress();
         renderStats();
         updateCeritaDashboard();
-      } else if (
-        ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
-      ) {
-        // Throttle 30 detik — cegah double loadScores() dari TOKEN_REFRESHED
+      } else if (["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)) {
         if (currentUser && _authInitDone) {
           const now = Date.now();
           if (now - _lastBackgroundLoad > 30_000) {
@@ -88,10 +68,7 @@ async function initAuth() {
     _authListener = data;
   }
 
-  // Routing awal: getSession() adalah sumber kebenaran
-  const {
-    data: { session },
-  } = await supa.auth.getSession();
+  const { data: { session } } = await supa.auth.getSession();
   currentUser = session?.user || null;
 
   if (currentUser) {
@@ -106,22 +83,16 @@ async function initAuth() {
     updateAuthUI();
   }
 
-  // ── Bersihkan LS_ACTIVE_QUIZ / LS_ACTIVE_KAL yang stale ──────────────────
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
   const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
-
   const rawQuizKey = typeof _activeQuizKey === "string" ? _activeQuizKey : null;
   const rawKalKey  = typeof _activeKalKey  === "string" ? _activeKalKey  : null;
-
-  const quizState   = rawQuizKey ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey] : null;
-  const kalState    = rawKalKey  ? (lsGet(LS_KAL_STATE)  || {})[rawKalKey]  : null;
-
+  const quizState  = rawQuizKey ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey] : null;
+  const kalState   = rawKalKey  ? (lsGet(LS_KAL_STATE)  || {})[rawKalKey]  : null;
   const quizInProgress = rawQuizKey && quizState && !quizState.submitted;
   const kalInProgress  = rawKalKey  && kalState  && !kalState.submitted;
-
   const shouldRestoreQuiz = currentUser && quizInProgress;
   const shouldRestoreKal  = currentUser && kalInProgress;
-
   if (!shouldRestoreQuiz) localStorage.removeItem(LS_ACTIVE_QUIZ);
   if (!shouldRestoreKal)  localStorage.removeItem(LS_ACTIVE_KAL);
 
@@ -145,16 +116,12 @@ async function initAuth() {
     console.error("initAuth restore error:", err);
     localStorage.removeItem(LS_ACTIVE_QUIZ);
     localStorage.removeItem(LS_ACTIVE_KAL);
-    if (currentUser) {
-      showScreen("dash");
-    } else {
-      showScreen("login-screen");
-    }
+    if (currentUser) showScreen("dash");
+    else showScreen("login-screen");
   } finally {
     _authInitDone = true;
     document.body.classList.add("app-ready");
 
-    // Flush SIGNED_IN yang datang sebelum initAuth selesai (Google OAuth redirect)
     if (_pendingSignedIn && currentUser) {
       _pendingSignedIn = false;
       const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
@@ -283,21 +250,8 @@ async function doGoogleLogin() {
   }
 }
 
-/* ── Notif Modal ── */
-function openNotifModal() {
-  const notifModal = document.getElementById("notif-modal");
-  if (notifModal) notifModal.classList.add("active");
-  renderNotifPanel();
-}
-
-function closeNotifModal() {
-  const notifModal = document.getElementById("notif-modal");
-  if (notifModal) notifModal.classList.remove("active");
-}
-
 /* ── Logout ── */
 async function doLogout() {
-  // Jangan sentuh DOM di sini — biarkan listener SIGNED_OUT yang handle UI.
   kosvokData = [];
   kosInitialized = false;
   kosSetsCache = null;

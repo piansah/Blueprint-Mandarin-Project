@@ -535,11 +535,6 @@
           >
             🌙
           </button>
-          <button
-            class="theme-toggle-btn"
-            id="notif-toggle-btn"
-            onclick="openNotifModal()"
-            title="Notifikasi"
           >
             🔔
           </button>
@@ -2225,19 +2220,6 @@
       </div>
     </div>
 
-    <!-- MODAL: NOTIFIKASI SETTINGS -->
-    <div
-      class="modal-overlay"
-      id="notif-modal"
-      onclick="if (event.target === this) closeNotifModal();"
-    >
-      <div class="modal" style="max-width: 420px">
-        <div class="modal-close" onclick="closeNotifModal()">✕</div>
-        <div class="modal-title">🔔 Pengaturan Notifikasi</div>
-        <div class="modal-sub" style="margin-bottom: 20px">Atur pengingat belajar harian kamu</div>
-        <div id="notif-panel-content"></div>
-      </div>
-    </div>
 
     <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
