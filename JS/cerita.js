@@ -130,18 +130,23 @@ async function loadCeritaFromDB(key) {
 
 /* ── Mulai Baca Cerita ─────────────────────────────────────── */
 async function startCerita(key) {
+  // Hentikan semua aktivitas sesi sebelumnya SEBELUM ganti key
+  _ceritaStopAll();
+
   currentCeritaKey = key;
 
   closeLayer("layer-cerita", true);
   showScreen("cerita-screen");
 
-  // Pastikan suara & scroll dari sesi sebelumnya berhenti
-  _ceritaStopAll();
-
   // Reset state
   _ceritaSpeed = 1;
   _ceritaFontSize = 22;
   _ceritaLastSavedPct = -1;
+
+  // Reset scroll container ke 0 SEKARANG — sebelum render body baru,
+  // supaya _restoreCeritaProgress tidak mulai dari posisi cerita lama
+  const scEarly = document.getElementById("cerita-scroll-container");
+  if (scEarly) scEarly.scrollTop = 0;
 
   // Loading state
   document.getElementById("cerita-title").textContent = "Memuat...";
@@ -262,8 +267,12 @@ function toggleCeritaScroll() {
     // Gunakan requestAnimationFrame agar scroll smooth & sinkron dengan refresh layar
     let lastTs = null;
     let scrollAccum = 0; // akumulator float supaya nilai desimal tidak hilang
+    // Simpan key sesi saat RAF dimulai — guard supaya closure lama tidak
+    // terus berjalan kalau user sudah pindah ke cerita lain
+    const _rafSessionKey = currentCeritaKey;
     function _ceritaRAF(ts) {
-      if (!_ceritaScrolling) return; // sudah di-pause/stop, hentikan loop
+      // Hentikan jika di-pause/stop ATAU user sudah buka cerita lain
+      if (!_ceritaScrolling || currentCeritaKey !== _rafSessionKey) return;
 
       if (lastTs !== null) {
         const delta = ts - lastTs; // ms sejak frame sebelumnya
