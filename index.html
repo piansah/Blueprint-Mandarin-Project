@@ -3,7 +3,7 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Mandarin Journey · Program Intensif Mandarin</title>
     <link
       rel="icon"
@@ -45,6 +45,11 @@
       /* Hanya dashboard, bukan semua screen */
       #dash.screen.active {
         display: block !important;
+      }
+
+      /* Handle navigation bar Android (gesture & 3-button) */
+      body {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
       }
     </style>
   </head>
