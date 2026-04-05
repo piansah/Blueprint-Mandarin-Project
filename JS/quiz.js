@@ -481,7 +481,7 @@ let _quizListFetchPromise = null; // dedupe: cegah double-fetch
 /* ── Locked quiz toast — baca judul dari data-prev-title, zero string injection ── */
 function _quizLockedToast(el) {
   const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
-  showToast(`Selesaikan “${title}” dulu untuk membuka ini!`, "warn");
+  showToast(`Selesaikan “${title}” dulu!`, "warn");
 }
 
 /* ── Helper: render quiz cards ke grid (tanpa fetch) ── */

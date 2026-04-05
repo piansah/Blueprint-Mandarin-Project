@@ -201,7 +201,7 @@ function _gramTruncate(str, maxLen) {
 /* ── Locked deck toast — baca judul dari data-prev-title, zero string injection ── */
 function _gramLockedToast(el) {
   const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
-  showToast(`Selesaikan \u201C${title}\u201D dulu untuk membuka ini!`, "warn");
+  showToast(`Selesaikan \u201C${title}\u201D dulu!`, "warn");
 }
 
 /* ── Start Grammar Session ── */
