@@ -329,3 +329,13 @@
   background: rgba(232, 201, 109, 0.1) !important;
   font-weight: 700 !important;
 }
+
+/* ── Layer Copyright ── */
+.layer-copyright {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.18);
+  padding: 8px 0 8px;
+  letter-spacing: 0.3px;
+}

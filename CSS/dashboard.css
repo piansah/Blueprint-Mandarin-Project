@@ -582,6 +582,16 @@ body.light .act-item {
     gap: 8px;
   }
 }
+
+/* ── Dashboard Copyright ── */
+.dash-copyright {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.18);
+  padding: 8px 0 max(20px, calc(16px + env(safe-area-inset-bottom)));
+  letter-spacing: 0.3px;
+}
 /* ── Progress Bar Colors — matched to card gradients ── */
 .mc-quiz .mc-prog-fill {
   background: var(--green); /* hijau */
