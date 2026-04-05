@@ -261,18 +261,25 @@ function toggleCeritaScroll() {
 
     // Gunakan requestAnimationFrame agar scroll smooth & sinkron dengan refresh layar
     let lastTs = null;
+    let scrollAccum = 0; // akumulator float supaya nilai desimal tidak hilang
     function _ceritaRAF(ts) {
       if (!_ceritaScrolling) return; // sudah di-pause/stop, hentikan loop
 
       if (lastTs !== null) {
         const delta = ts - lastTs; // ms sejak frame sebelumnya
-        // _ceritaSpeed dalam px/frame (≈30ms). Konversi ke px/ms lalu kalikan delta.
-        sc.scrollTop += (_ceritaSpeed / 30) * delta;
-        updateCeritaProgress();
+        // Akumulasi px sebagai float, baru apply ke scrollTop sebagai integer
+        scrollAccum += (_ceritaSpeed / 30) * delta;
+        const step = Math.floor(scrollAccum);
+        if (step >= 1) {
+          sc.scrollTop += step;
+          scrollAccum -= step;
+          updateCeritaProgress();
+        }
 
         if (sc.scrollTop >= sc.scrollHeight - sc.clientHeight) {
           _ceritaScrolling = false;
           _ceritaScrollIv = null;
+          scrollAccum = 0;
           playIcon.textContent = "▶";
           playLabel.textContent = "Auto-scroll";
           return; // selesai, hentikan loop
