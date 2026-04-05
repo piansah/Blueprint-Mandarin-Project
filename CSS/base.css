@@ -82,15 +82,23 @@ body.light .t0 {
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  overflow-x: hidden;
+}
+
 body {
   background: var(--bg);
   color: var(--txt);
   font-family: var(--font-ui);
   min-height: 100dvh;
-  overflow-x: hidden;
+  /* overflow-x dipindah ke html — overflow pada body mengganggu
+     viewport resize di Android sehingga muncul blank hitam di bawah */
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+  /* Safe area untuk navigation bar Android (gesture & 3-button) */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* ── Screen System ── */
