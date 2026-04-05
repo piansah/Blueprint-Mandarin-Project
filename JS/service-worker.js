@@ -1,5 +1,5 @@
-/* © 2026 Alpian — Mandarin Journey Service Worker */
-const CACHE_NAME = "mandarin-journey-v1";
+/* © 2026 Alpian — Mandarin Journey Service Worker v2 */
+const CACHE_NAME = "mandarin-journey-v2";
 
 const STATIC_ASSETS = [
   "/",
@@ -56,22 +56,37 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-/* ── Fetch: Network first, fallback ke cache ── */
+/* ── Fetch: Cache first untuk asset, Network first untuk navigasi ── */
 self.addEventListener("fetch", (e) => {
-  // Jangan intercept request ke Supabase / API eksternal
-  if (e.request.url.includes("supabase.co") ||
-      e.request.url.includes("cdn.jsdelivr.net")) {
+  const { request } = e;
+  const url = new URL(request.url);
+
+  // Jangan intercept request eksternal (Supabase, CDN, dll)
+  if (url.origin !== self.location.origin) return;
+
+  // Navigasi (refresh/buka app) → langsung serve index.html dari cache
+  if (request.mode === "navigate") {
+    e.respondWith(
+      caches.match("/index.html").then((cached) => {
+        if (cached) return cached;
+        return fetch(request);
+      })
+    );
     return;
   }
 
+  // Asset (CSS, JS, icons) → cache first, update di background
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        // Simpan response fresh ke cache
-        const resClone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
+    caches.match(request).then((cached) => {
+      const fetchPromise = fetch(request).then((res) => {
+        if (res && res.status === 200) {
+          const resClone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
+        }
         return res;
-      })
-      .catch(() => caches.match(e.request))
+      }).catch(() => null);
+
+      return cached || fetchPromise;
+    })
   );
 });
