@@ -455,7 +455,31 @@
   font-size: 13px;
 }
 
-/* ── Done Stats Board ── */
+/* ── Button Ragu ── */
+.fc-ragu-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+.fc-ragu-btn {
+  display: none;
+  padding: 10px 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(232, 201, 109, 0.35);
+  background: rgba(232, 201, 109, 0.08);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.fc-ragu-btn:hover {
+  background: rgba(232, 201, 109, 0.18);
+  border-color: var(--gold);
+}
+
 #fc-done-stats {
   margin-top: 20px;
   background: var(--sur);
