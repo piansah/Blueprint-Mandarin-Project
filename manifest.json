@@ -4,6 +4,7 @@
   "description": "Program Intensif Belajar Mandarin",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "portrait",
   "background_color": "#0a0a0d",
   "theme_color": "#0a0a0d",
