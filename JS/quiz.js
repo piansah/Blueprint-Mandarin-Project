@@ -478,6 +478,12 @@ function closeQuiz() {
 
 let _quizListFetchPromise = null; // dedupe: cegah double-fetch
 
+/* ── Locked quiz toast — baca judul dari data-prev-title, zero string injection ── */
+function _quizLockedToast(el) {
+  const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
+  showToast(`Selesaikan “${title}” dulu untuk membuka ini!`, "warn");
+}
+
 /* ── Helper: render quiz cards ke grid (tanpa fetch) ── */
 function _renderQuizGrid() {
   const grid = document.getElementById("quiz-list-grid");
@@ -494,10 +500,12 @@ function _renderQuizGrid() {
       const lockIcon = isLocked
         ? `<span class="item-card-lock-icon">🔒</span>`
         : "";
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? "" : `startQuiz('${s.key}')`}">
+      const prevTitle = i > 0 ? _quizSetsCache[i - 1].title : "";
+      const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? "_quizLockedToast(this)" : `startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
+      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "_quizLockedToast(this)" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
     </div>`;
     })
     .join("");
