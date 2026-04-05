@@ -23,7 +23,7 @@ let _ceritaResetting = false; // block save saat reset sedang berjalan
 function _ceritaStopAll() {
   // Hentikan auto-scroll
   if (_ceritaScrollIv) {
-    clearInterval(_ceritaScrollIv);
+    cancelAnimationFrame(_ceritaScrollIv);
     _ceritaScrollIv = null;
   }
   _ceritaScrolling = false;
@@ -258,21 +258,37 @@ function toggleCeritaScroll() {
   if (_ceritaScrolling) {
     playIcon.textContent = "⏸";
     playLabel.textContent = "Pause";
-    _ceritaScrollIv = setInterval(() => {
-      sc.scrollTop += _ceritaSpeed;
-      updateCeritaProgress();
-      if (sc.scrollTop >= sc.scrollHeight - sc.clientHeight) {
-        clearInterval(_ceritaScrollIv);
-        _ceritaScrollIv = null;
-        _ceritaScrolling = false;
-        playIcon.textContent = "▶";
-        playLabel.textContent = "Auto-scroll";
-        // updateCeritaProgress() sudah menangani toast & save saat pct >= 95
+
+    // Gunakan requestAnimationFrame agar scroll smooth & sinkron dengan refresh layar
+    let lastTs = null;
+    function _ceritaRAF(ts) {
+      if (!_ceritaScrolling) return; // sudah di-pause/stop, hentikan loop
+
+      if (lastTs !== null) {
+        const delta = ts - lastTs; // ms sejak frame sebelumnya
+        // _ceritaSpeed dalam px/frame (≈30ms). Konversi ke px/ms lalu kalikan delta.
+        sc.scrollTop += (_ceritaSpeed / 30) * delta;
+        updateCeritaProgress();
+
+        if (sc.scrollTop >= sc.scrollHeight - sc.clientHeight) {
+          _ceritaScrolling = false;
+          _ceritaScrollIv = null;
+          playIcon.textContent = "▶";
+          playLabel.textContent = "Auto-scroll";
+          return; // selesai, hentikan loop
+        }
       }
-    }, 30);
+
+      lastTs = ts;
+      _ceritaScrollIv = requestAnimationFrame(_ceritaRAF);
+    }
+
+    _ceritaScrollIv = requestAnimationFrame(_ceritaRAF);
   } else {
-    clearInterval(_ceritaScrollIv);
-    _ceritaScrollIv = null;
+    if (_ceritaScrollIv) {
+      cancelAnimationFrame(_ceritaScrollIv);
+      _ceritaScrollIv = null;
+    }
     playIcon.textContent = "▶";
     playLabel.textContent = "Auto-scroll";
   }
@@ -315,7 +331,7 @@ function updateCeritaProgress() {
     if (label) label.textContent = "Reset";
     if (badge) badge.classList.add("done");
     // Hanya simpan & tampilkan toast sekali waktu pertama kali selesai
-    if (_ceritaLastSavedPct < 95) {
+    if (_ceritaLastSavedPct < 95 && !_ceritaResetting) {
       _ceritaLastSavedPct = 100;
       showXPToast(36, "Cerita selesai"); // ← toast hanya muncul di sini
       _saveCeritaScore(100);
@@ -394,7 +410,7 @@ function _doCeritaReset() {
 
   // Hentikan auto-scroll supaya interval tidak terus nulis score
   if (_ceritaScrollIv) {
-    clearInterval(_ceritaScrollIv);
+    cancelAnimationFrame(_ceritaScrollIv);
     _ceritaScrollIv = null;
     _ceritaScrolling = false;
     document.getElementById("cerita-play-icon").textContent = "▶";
@@ -410,11 +426,16 @@ function _doCeritaReset() {
   if (badge) badge.classList.remove("done");
   if (label) label.textContent = "0%";
   document.getElementById("cerita-progress-fill").style.width = "0%";
-  _ceritaLastSavedPct = -1;
+  // Set ke 100 dulu supaya kondisi _ceritaLastSavedPct < 95
+  // tidak terpenuhi kalau onscroll terpicu sebelum scrollTop settle ke 0.
+  _ceritaLastSavedPct = 100;
 
-  // Reset scroll ke atas
+  // Reset scroll ke atas — ini bisa memicu event onscroll
   const sc = document.getElementById("cerita-scroll-container");
   if (sc) sc.scrollTop = 0;
+
+  // Sekarang aman reset ke -1 karena scrollTop sudah 0 (pct = 0, bukan 95+)
+  _ceritaLastSavedPct = -1;
 
   // Perbarui dashboard & list segera (pakai memory yang sudah dihapus)
   updateCeritaDashboard();
