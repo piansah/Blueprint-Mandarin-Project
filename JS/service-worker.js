@@ -1,5 +1,5 @@
-/* © 2026 Alpian — Mandarin Journey Service Worker v2 */
-const CACHE_NAME = "mandarin-journey-v2";
+/* © 2026 Alpian — Mandarin Journey Service Worker v3 */
+const CACHE_NAME = "mandarin-journey-v3";
 
 const STATIC_ASSETS = [
   "/",
@@ -33,7 +33,8 @@ const STATIC_ASSETS = [
   "/JS/cerita.js",
   "/JS/auth.js",
   "/JS/tour.js",
-  "/JS/onboarding.js"
+  "/JS/onboarding.js",
+  "/JS/notifications.js"
 ];
 
 /* ── Install: cache semua static assets ── */
@@ -88,5 +89,57 @@ self.addEventListener("fetch", (e) => {
 
       return cached || fetchPromise;
     })
+  );
+});
+
+/* ── Push: Tampilkan notifikasi ── */
+self.addEventListener("push", (e) => {
+  if (!e.data) return;
+
+  let payload;
+  try {
+    payload = e.data.json();
+  } catch {
+    payload = { title: "Mandarin Journey", body: e.data.text() };
+  }
+
+  const title = payload.title || "Mandarin Journey";
+  const options = {
+    body: payload.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: payload.tag || "mandarin-journey",
+    data: {
+      url: payload.url || "/",
+      tag: payload.tag || "",
+    },
+    // Tampilkan meski app sedang terbuka
+    requireInteraction: false,
+  };
+
+  e.waitUntil(self.registration.showNotification(title, options));
+});
+
+/* ── Notification Click: Buka app ── */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+
+  const targetUrl = e.notification.data?.url || "/";
+
+  e.waitUntil(
+    clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((clientList) => {
+        // Kalau app sudah terbuka → focus tab yang ada
+        for (const client of clientList) {
+          if (client.url.includes(self.location.origin) && "focus" in client) {
+            return client.focus();
+          }
+        }
+        // Kalau belum terbuka → buka tab baru
+        if (clients.openWindow) {
+          return clients.openWindow(targetUrl);
+        }
+      })
   );
 });

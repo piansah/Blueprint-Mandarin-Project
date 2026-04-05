@@ -728,11 +728,11 @@ async function _grantSessionXP() {
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 function showFCDone() {
+  /* XP dihitung dulu sebelum map dikosongkan oleh flush */
+  _grantSessionXP().catch(console.error);
+
   /* Flush semua review ke DB — baru disimpan setelah sesi selesai */
   _flushPendingReviews().catch(console.error);
-
-  /* XP per sesi selesai — ambil selisih dari sesi terbaik sebelumnya */
-  _grantSessionXP().catch(console.error);
 
   document.getElementById("fc-card-wrap").style.display = "none";
 

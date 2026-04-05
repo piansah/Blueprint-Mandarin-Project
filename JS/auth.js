@@ -33,8 +33,8 @@ async function initAuth() {
           return;
         }
         // Tutup modal auth kalau masih terbuka
-        const overlay = document.getElementById("auth-modal");
-        if (overlay) overlay.classList.remove("active");
+        const authModal = document.getElementById("auth-modal");
+        if (authModal) authModal.classList.remove("active");
         // Guard: hanya pindah ke dash kalau user memang di login-screen atau
         // tidak ada screen aktif sama sekali
         const onLoginScreen = document
@@ -47,10 +47,11 @@ async function initAuth() {
         loadDashboardCounts();
         loadGrammarCounts();
         updateHanziDashboard();
+        if (typeof initNotifications === "function") initNotifications();
       } else if (event === "SIGNED_OUT") {
         // Tutup dan reset modal auth supaya panel user lama tidak muncul lagi
-        const overlay = document.getElementById("auth-modal");
-        if (overlay) overlay.classList.remove("active");
+        const authModal = document.getElementById("auth-modal");
+        if (authModal) authModal.classList.remove("active");
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
         // Bersihkan active-session keys supaya tidak ada restore stale saat login berikutnya
@@ -106,19 +107,12 @@ async function initAuth() {
   }
 
   // ── Bersihkan LS_ACTIVE_QUIZ / LS_ACTIVE_KAL yang stale ──────────────────
-  // Key restore hanya valid jika:
-  //   1. User login
-  //   2. Ada state tersimpan di LS_QUIZ_STATE / LS_KAL_STATE untuk key tersebut
-  //   3. State tersebut belum "submitted" (quiz sudah selesai → tidak perlu restore)
-  // Kalau kondisi tidak terpenuhi → hapus key supaya tidak ada restore paksa.
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
   const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
 
-  // lsGet(LS_ACTIVE_QUIZ) mengembalikan {} kalau tidak ada, string kalau ada
   const rawQuizKey = typeof _activeQuizKey === "string" ? _activeQuizKey : null;
   const rawKalKey  = typeof _activeKalKey  === "string" ? _activeKalKey  : null;
 
-  // Validasi: state harus ada dan belum submitted
   const quizState   = rawQuizKey ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey] : null;
   const kalState    = rawKalKey  ? (lsGet(LS_KAL_STATE)  || {})[rawKalKey]  : null;
 
@@ -128,7 +122,6 @@ async function initAuth() {
   const shouldRestoreQuiz = currentUser && quizInProgress;
   const shouldRestoreKal  = currentUser && kalInProgress;
 
-  // Hapus key yang tidak valid agar tidak muncul kembali
   if (!shouldRestoreQuiz) localStorage.removeItem(LS_ACTIVE_QUIZ);
   if (!shouldRestoreKal)  localStorage.removeItem(LS_ACTIVE_KAL);
 
@@ -139,7 +132,6 @@ async function initAuth() {
       await startKalimat(rawKalKey);
     } else {
       if (currentUser) {
-        // User sudah login → cek onboarding dulu
         const obShown = checkOnboarding();
         if (!obShown) {
           showScreen("dash");
@@ -179,6 +171,7 @@ async function initAuth() {
       loadDashboardCounts();
       loadGrammarCounts();
       updateHanziDashboard();
+      if (typeof initNotifications === "function") initNotifications();
     }
   }
 }
@@ -288,6 +281,18 @@ async function doGoogleLogin() {
       msg.textContent = "Gagal: " + error.message;
     }
   }
+}
+
+/* ── Notif Modal ── */
+function openNotifModal() {
+  const notifModal = document.getElementById("notif-modal");
+  if (notifModal) notifModal.classList.add("active");
+  renderNotifPanel();
+}
+
+function closeNotifModal() {
+  const notifModal = document.getElementById("notif-modal");
+  if (notifModal) notifModal.classList.remove("active");
 }
 
 /* ── Logout ── */

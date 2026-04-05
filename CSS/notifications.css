@@ -1,0 +1,240 @@
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* ── notifications.css ── */
+
+/* ── Panel Container ── */
+.notif-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── Status Row ── */
+.notif-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.notif-status-label {
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.notif-status-val {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notif-btn-activate {
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.notif-btn-activate:hover { opacity: 0.85; }
+
+/* ── Denied Hint ── */
+.notif-denied-hint {
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: #f87171;
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+/* ── Settings List ── */
+.notif-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── Notif Row ── */
+.notif-row {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.notif-row-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+}
+
+.notif-row-icon {
+  font-size: 20px;
+  line-height: 1;
+  margin-top: 1px;
+}
+
+.notif-row-info {
+  flex: 1;
+}
+
+.notif-row-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--txt);
+  margin-bottom: 2px;
+}
+
+.notif-row-desc {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+/* ── Toggle baris (atas): left + toggle ── */
+.notif-row > .notif-row-left {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Wrapper top row */
+.notif-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0;
+}
+
+.notif-row-left  { grid-column: 1; grid-row: 1; }
+.notif-row-right { grid-column: 2; grid-row: 1; display: flex; align-items: center; }
+.notif-hour-row  { grid-column: 1 / -1; grid-row: 2; }
+
+/* ── Toggle Switch ── */
+.notif-toggle {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.notif-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.notif-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.1);
+  border-radius: 22px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.notif-toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.notif-toggle input:checked + .notif-toggle-slider {
+  background: var(--gold);
+}
+
+.notif-toggle input:checked + .notif-toggle-slider::before {
+  transform: translateX(18px);
+}
+
+/* ── Hour Input Row ── */
+.notif-hour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bdr);
+}
+
+.notif-hour-label {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.notif-hour-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+
+.notif-hour-input {
+  width: 36px;
+  background: none;
+  border: none;
+  color: var(--txt);
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+.notif-hour-input::-webkit-outer-spin-button,
+.notif-hour-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.notif-hour-suffix {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* ── Save Button ── */
+.notif-btn-save {
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 4px;
+  transition: opacity 0.15s;
+}
+.notif-btn-save:hover { opacity: 0.85; }
+
+/* ── Unsupported state ── */
+.notif-unsupported {
+  text-align: center;
+  padding: 40px 20px;
+}
