@@ -13,10 +13,10 @@ const NOTIF_DEFAULTS = {
   streak_enabled: true,
   daily_enabled: true,
   weekly_enabled: true,
-  srs_hour: 13,     //19 malam — pengingat flashcard SRS
-  streak_hour: 13,  //19 malam — jangan sampai streak putus
-  daily_hour: 13,    //10 pagi  — pengingat belajar harian
-  weekly_hour: 13,   //9 pagi Senin — ringkasan mingguan
+  srs_hour: 19,     //19 malam — pengingat flashcard SRS
+  streak_hour: 19,  //19 malam — jangan sampai streak putus
+  daily_hour: 20,    //10 pagi  — pengingat belajar harian
+  weekly_hour: 8,   //9 pagi Senin — ringkasan mingguan
 };
 
 /* ── Helpers ── */
