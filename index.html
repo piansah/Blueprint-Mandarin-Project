@@ -1675,13 +1675,6 @@
               ← geser · ketuk kartu untuk flip · geser →
             </p>
           </div>
-          <!-- fc-ragu-wrap dipindah ke luar fc-card-wrap agar position:fixed
-               tidak dipengaruhi oleh perspective:800px pada fc-card-wrap -->
-          <div class="fc-ragu-wrap">
-            <button id="fc-ragu-btn" class="fc-ragu-btn" onclick="fcRagu()">
-              🤔 Ragu
-            </button>
-          </div>
           <div id="fc-done-wrap" class="fc-done-wrap" style="display: none">
             <!-- Content rendered by _renderDoneStats() in flashcard.js -->
           </div>
@@ -2359,6 +2352,13 @@
     <script src="JS/auth.js"></script>
     <script src="JS/tour.js"></script>
     <script src="JS/notifications.js"></script>
+    <!-- Button Ragu — di luar semua screen agar position:fixed ke viewport berfungsi -->
+    <div class="fc-ragu-wrap">
+      <button id="fc-ragu-btn" class="fc-ragu-btn" onclick="fcRagu()">
+        🤔 Ragu
+      </button>
+    </div>
+
     <script>
       /* ── PWA Service Worker ── */
       if ("serviceWorker" in navigator) {
