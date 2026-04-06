@@ -585,6 +585,7 @@ body.light .act-item {
 
 /* ── Dashboard Copyright ── */
 .dash-copyright {
+  margin-top: 20px;
   text-align: center;
   font-family: var(--font-ui);
   font-size: 11px;
