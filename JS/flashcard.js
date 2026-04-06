@@ -731,14 +731,13 @@ function showFCDone() {
   /* XP dihitung dulu sebelum map dikosongkan oleh flush */
   _grantSessionXP().catch(console.error);
 
-  /* Flush semua review ke DB — baru disimpan setelah sesi selesai */
-  _flushPendingReviews().catch(console.error);
-
-  /* Refresh dashboard stats supaya tidak perlu reload manual */
-  setTimeout(() => {
-    if (typeof loadScores === "function") loadScores().catch(console.error);
-    if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
-  }, 800);
+  /* Flush semua review ke DB, lalu refresh dashboard setelah selesai */
+  _flushPendingReviews()
+    .catch(console.error)
+    .finally(() => {
+      if (typeof loadScores === "function") loadScores().catch(console.error);
+      if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
+    });
 
   document.getElementById("fc-card-wrap").style.display = "none";
 

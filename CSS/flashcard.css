@@ -124,6 +124,7 @@
 
 /* ── Card Content ── */
 .fc-hanzi {
+  font-family: var(--font-hanzi);
   font-size: clamp(40px, 12vw, 64px);
   color: var(--txt);
   line-height: 1;
