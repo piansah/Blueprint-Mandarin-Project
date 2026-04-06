@@ -413,8 +413,8 @@ function renderFCCard() {
   const el = document.getElementById("fc-card");
   el.style.transition = "none";
   el.classList.remove("flipped-once", "flipped-twice");
-  el.querySelector(".fc-back1").style.visibility = "hidden";
-  el.querySelector(".fc-back2").style.visibility = "hidden";
+  el.querySelector(".fc-back1").style.display = "none";
+  el.querySelector(".fc-back2").style.display = "none";
 
   document.getElementById("fc-hanzi").textContent = card.hz;
   document.getElementById("fc-hanzi2").textContent = card.hz;
@@ -475,8 +475,8 @@ function flipFC() {
   const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
-    b1.style.visibility = "";
-    b2.style.visibility = "hidden";
+    b1.style.display = "";
+    b2.style.display = "none";
     el.classList.add("flipped-once");
     fcFlipState = 1;
 
@@ -490,8 +490,8 @@ function flipFC() {
     }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
-    b1.style.visibility = "hidden";
-    b2.style.visibility = "";
+    b1.style.display = "none";
+    b2.style.display = "";
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
