@@ -306,3 +306,10 @@ body.light {
   color: var(--dim2);
   font-weight: 500;
 }
+
+/* ── Hide btn-back on mobile — gesture & hardware back sudah cukup ── */
+@media (max-width: 640px) {
+  .btn-back {
+    display: none !important;
+  }
+}
