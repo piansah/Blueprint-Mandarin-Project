@@ -5,7 +5,7 @@ const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/icons/icon-terbalik-192.png",
+  "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/CSS/base.css",
   "/CSS/dashboard.css",
@@ -112,8 +112,8 @@ self.addEventListener("push", (e) => {
   const title = payload.title || "Mandarin Journey";
   const options = {
     body: payload.body || "",
-    icon: "/icons/icon-terbalik-192.png",
-    badge: "/icons/icon-terbalik-192.png",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
     tag: payload.tag || "mandarin-journey",
     data: {
       url: payload.url || "/",
