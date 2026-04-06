@@ -542,6 +542,9 @@ async function _loadKosWordExamples(hanzi) {
 
     // Gabung
     const allExamples = [...(uData || []), ...(userContrib || [])];
+    _renderKosWordExamples(listEl, hData || [], allExamples);
+
+
   } catch (e) {
     listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;">Gagal memuat contoh.</div>`;
   }
