@@ -25,11 +25,9 @@ const fcScores = {};
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
 
-/* ── Ambil tanggal hari ini dalam WIB (UTC+7) ── */
+/* ── Ambil tanggal hari ini berdasarkan timezone lokal browser user ── */
 function _todayWIB() {
-  const now = new Date();
-  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  return wib.toISOString().slice(0, 10);
+  return new Date().toLocaleDateString('en-CA'); // format YYYY-MM-DD, timezone lokal
 }
 
 /* ── Render Heatmap Aktivitas ── */
