@@ -491,13 +491,9 @@ function flipFC() {
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
     b1.style.display = "none";
+    b2.style.display = "";
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
-
-    /* Tampilkan b2 setelah satu frame — hindari flash fc-front */
-    requestAnimationFrame(() => {
-      b2.style.display = "";
-    });
 
     const unlock = () => {
       if (fcFlipState === -1) fcFlipState = 2;
