@@ -494,8 +494,11 @@ function flipFC() {
     }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
-    b1.style.display = "none";
+    /* Tampilkan b2 dan sembunyikan b1 SEBELUM ubah class transform,
+       supaya tidak ada flash frame saat browser re-render */
     b2.style.display = "";
+    b1.style.display = "none";
+    /* Satu batch class update — remove + add tanpa reflow di antara */
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
@@ -1126,8 +1129,3 @@ function openKosvok() {
     document.addEventListener("DOMContentLoaded", attachListeners);
   else attachListeners();
 })();
-
-
-
-
- /* ── Tes ── */
