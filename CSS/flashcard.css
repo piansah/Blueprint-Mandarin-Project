@@ -124,7 +124,7 @@
 
 /* ── Card Content ── */
 .fc-hanzi {
-  font-size: 72px;
+  font-size: clamp(40px, 12vw, 64px);
   color: var(--txt);
   line-height: 1;
   text-align: center;
