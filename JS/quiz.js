@@ -116,6 +116,19 @@ async function startQuiz(key) {
   document.getElementById("r-title").textContent =
     "Hasil " + currentQuizData.title.split("—")[0].trim();
 
+  // Prefetch quiz berikutnya di background — user yang buka quiz ini
+  // kemungkinan besar akan lanjut ke quiz berikutnya setelah selesai
+  if (_quizSetsCache) {
+    const idx = _quizSetsCache.findIndex((s) => s.key === key);
+    const nextKey =
+      idx >= 0 && idx + 1 < _quizSetsCache.length
+        ? _quizSetsCache[idx + 1].key
+        : null;
+    if (nextKey && !_quizCache[nextKey]) {
+      loadQuizFromDB(nextKey).catch(() => {}); // fire-and-forget
+    }
+  }
+
   const saved = lsGet(LS_QUIZ_STATE);
   const savedState = saved[key];
   const isValidSave =
@@ -572,7 +585,12 @@ async function renderQuizList() {
     scoresLoaded.then(() => {
       _quizScoresPatchScheduled = false;
       _renderQuizGrid();
+      // Prefetch quiz berikutnya setelah scores siap
+      _prefetchNextQuiz();
     });
+  } else if (_scoresHaveLoaded) {
+    // Scores sudah ada — langsung prefetch
+    _prefetchNextQuiz();
   }
 }
 let _quizScoresPatchScheduled = false;

@@ -390,17 +390,29 @@ async function loadScores() {
   });
 
   renderStats();
-  await loadStreak(); // ❮❮ await supaya tidak race condition
+
+  // Jalankan semua operasi post-load secara paralel — tidak ada dependensi antar mereka
+  await Promise.all([
+    loadStreak(),
+    renderActList(),
+    _gramTotalCount === null ? loadGrammarCounts() : Promise.resolve(),
+    updateSrsDashboard(),
+  ]);
+
+  // Update UI yang hanya butuh data yang sudah ada di memori (sync)
   if (_quizSetsCache) renderQuizList();
   if (_kalSetsCache) renderKalList();
-  await renderActList();
   updateDailyProgress();
-  if (_gramTotalCount === null) await loadGrammarCounts();
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
   updateCeritaDashboard();
-  updateSrsDashboard();
+
+  // Sinyal ke renderQuizList bahwa scores sudah siap (untuk patch grid)
+  signalScoresLoaded();
+
+  // Prefetch quiz berikutnya di background — tanpa await, tidak blokir UI
+  _prefetchNextQuiz();
 }
 
 /* ── Upsert / Delete Score ── */
@@ -479,48 +491,68 @@ async function renderActList() {
   const selesaiEl = document.getElementById("act-list-selesai");
   if (!belumEl || !selesaiEl) return;
 
-  if (!_quizSetsCache) {
-    const { data, error } = await supa
-      .from("quiz_sets")
-      .select("key, title, sub, badge, hsk_level")
-      .order("sort_order", { ascending: true });
-    if (!error && data) _quizSetsCache = data;
-  }
-  if (!_kalSetsCache) {
-    const { data, error } = await supa
-      .from("kalimat_sets")
-      .select("key, title, sub, hsk_level")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _kalSetsCache = data;
-  }
-  if (!_gramSetsCache) {
-    const { data, error } = await supa
-      .from("grammar_patterns")
-      .select("id, title, slug, hsk_level")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _gramSetsCache = data;
-  }
-  if (!_hanziSetsCache) {
-    const { data, error } = await supa
-      .from("hanzi_sets")
-      .select("key, title, sub, description, badge, hsk_level, sort_order")
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _hanziSetsCache = data;
-  }
-  if (!_ceritaSetsCache) {
-    const { data, error } = await supa
-      .from("cerita_sets")
-      .select(
-        "key, title, title_zh, description, badge, hsk_level, total_chars, sort_order",
-      )
-      .eq("is_published", true)
-      .order("hsk_level", { ascending: true })
-      .order("sort_order", { ascending: true });
-    if (!error && data) _ceritaSetsCache = data;
-  }
+  // Kumpulkan fetch yang belum ada cache-nya, jalankan paralel
+  const fetches = [];
+  if (!_quizSetsCache)
+    fetches.push(
+      supa
+        .from("quiz_sets")
+        .select("key, title, sub, badge, hsk_level")
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && data) _quizSetsCache = data;
+        }),
+    );
+  if (!_kalSetsCache)
+    fetches.push(
+      supa
+        .from("kalimat_sets")
+        .select("key, title, sub, hsk_level")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && data) _kalSetsCache = data;
+        }),
+    );
+  if (!_gramSetsCache)
+    fetches.push(
+      supa
+        .from("grammar_patterns")
+        .select("id, title, slug, hsk_level")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && data) _gramSetsCache = data;
+        }),
+    );
+  if (!_hanziSetsCache)
+    fetches.push(
+      supa
+        .from("hanzi_sets")
+        .select("key, title, sub, description, badge, hsk_level, sort_order")
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && data) _hanziSetsCache = data;
+        }),
+    );
+  if (!_ceritaSetsCache)
+    fetches.push(
+      supa
+        .from("cerita_sets")
+        .select(
+          "key, title, title_zh, description, badge, hsk_level, total_chars, sort_order",
+        )
+        .eq("is_published", true)
+        .order("hsk_level", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .then(({ data, error }) => {
+          if (!error && data) _ceritaSetsCache = data;
+        }),
+    );
+
+  // Semua fetch berjalan paralel — sebelumnya sequential 5 × ~400ms
+  if (fetches.length > 0) await Promise.all(fetches);
 
   const quizSetsMeta = _quizSetsCache
     ? _quizSetsCache.map((s) => ({
@@ -801,10 +833,34 @@ function updateDailyProgress() {
 }
 
 /* ── Load Dashboard Counts from DB ── */
+let _dashCountsLoaded = false;
+
 async function loadDashboardCounts() {
-  const { count: quizCount } = await supa
-    .from("quiz_sets")
-    .select("id", { count: "exact", head: true });
+  // Jangan fetch ulang — counts tidak berubah selama sesi
+  if (_dashCountsLoaded) return;
+  _dashCountsLoaded = true;
+
+  // Jalankan semua 5 query secara paralel — sebelumnya sequential (~1-2s), sekarang ~200-400ms
+  const [
+    { count: quizCount },
+    { count: kalCount },
+    { count: hanziCount },
+    { count: ceritaCount },
+    { count: deckCount },
+  ] = await Promise.all([
+    supa.from("quiz_sets").select("id", { count: "exact", head: true }),
+    supa.from("kalimat_sets").select("id", { count: "exact", head: true }),
+    supa.from("hanzi_sets").select("id", { count: "exact", head: true }),
+    supa
+      .from("cerita_sets")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true),
+    supa
+      .from("flashcard_sets")
+      .select("id", { count: "exact", head: true })
+      .eq("is_default", true),
+  ]);
+
   const quizEl = document.getElementById("mc-quiz-count");
   if (quizEl && quizCount !== null)
     quizEl.textContent = `${quizCount} Quiz tersedia`;
@@ -812,9 +868,6 @@ async function loadDashboardCounts() {
   if (quizSubEl && quizCount !== null)
     quizSubEl.textContent = `100 soal per day · 4 bagian · ${quizCount} quiz`;
 
-  const { count: kalCount } = await supa
-    .from("kalimat_sets")
-    .select("id", { count: "exact", head: true });
   const kalEl = document.getElementById("mc-kal-count");
   if (kalEl && kalCount !== null)
     kalEl.textContent = `${kalCount} Latihan tersedia`;
@@ -827,27 +880,14 @@ async function loadDashboardCounts() {
     kv.textContent = `${done} / ${kalCount}`;
   }
 
-  const { count: hanziCount } = await supa
-    .from("hanzi_sets")
-    .select("id", { count: "exact", head: true });
   const hanziEl = document.getElementById("mc-hanzi-count");
   if (hanziEl && hanziCount !== null)
     hanziEl.textContent = `${hanziCount} Set tersedia`;
 
-  const { count: ceritaCount } = await supa
-    .from("cerita_sets")
-    .select("id", { count: "exact", head: true })
-    .eq("is_published", true);
   const ceritaEl = document.getElementById("mc-cerita-count");
   if (ceritaEl && ceritaCount !== null)
     ceritaEl.textContent = `${ceritaCount} Cerita tersedia`;
 
-  const userId = currentUser?.id;
-  let setsQuery = supa
-    .from("flashcard_sets")
-    .select("id", { count: "exact", head: true })
-    .eq("is_default", true);
-  const { count: deckCount } = await setsQuery;
   const kosEl = document.getElementById("mc-kos-count");
   if (kosEl && deckCount !== null)
     kosEl.textContent = `${deckCount} Deck tersedia`;
@@ -950,3 +990,18 @@ document.addEventListener("click", (e) => {
       .forEach((d) => d.classList.remove("open"));
   }
 });
+
+/* ── Prefetch quiz berikutnya di background ──────────────────
+   Dipanggil setelah loadScores() selesai. Cari quiz pertama
+   yang belum pernah dikerjakan, fetch soalnya ke cache — supaya
+   saat user klik "Mulai" data sudah siap di memori.
+   ─────────────────────────────────────────────────────────── */
+function _prefetchNextQuiz() {
+  if (!_quizSetsCache || !_quizSetsCache.length) return;
+  const nextSet = _quizSetsCache.find((s) => quizScores[s.key] === undefined);
+  if (!nextSet) return;
+  // loadQuizFromDB ada di quiz.js — hanya panggil jika belum ada di cache
+  if (typeof loadQuizFromDB === "function" && !_quizCache?.[nextSet.key]) {
+    loadQuizFromDB(nextSet.key).catch(() => {}); // fire-and-forget, error diabaikan
+  }
+}
