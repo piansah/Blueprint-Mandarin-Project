@@ -24,13 +24,13 @@ const KAL_SECTIONS = [
   {
     section_index: 1,
     badge: "1",
-    title: "Hanzi ❯❯ Pilih Arti",
+    title: "Hanzi → Pilih Arti",
     filter: "hz-id-arti",
   },
   {
     section_index: 2,
     badge: "2",
-    title: "Pinyin ❯❯ Pilih Arti",
+    title: "Pinyin → Pilih Arti",
     filter: "pinyin-id",
   },
   {
@@ -71,7 +71,7 @@ function renderKalOptLabel(filter, o) {
 
 /* ── Render kalimat rumpang: ganti ___ jadi blank visual ── */
 function renderKalRumpang(text) {
-  return text.replace(/_{2,}/g, '<span class="blank">＿＿＿</span>');
+  return text.replace(/_{2,}/g, '<span class="blank">＿＿</span>');
 }
 
 /* ── Load Kalimat from Supabase ── */

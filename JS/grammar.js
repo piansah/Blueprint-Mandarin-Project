@@ -481,9 +481,9 @@ function renderGramSoal(restoredWords) {
         const remainingWrong = isCorrect
           ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
           : gramWrongQuestions.length;
-        nextBtn.textContent = remainingWrong > 0 ? "Lanjut ❯❯" : "Lihat Hasil";
+        nextBtn.textContent = remainingWrong > 0 ? "Lanjut" : "Lihat Hasil";
       } else {
-        nextBtn.textContent = "Lanjut ❯❯";
+        nextBtn.textContent = "Lanjut";
       }
     }
   } else {
@@ -651,14 +651,14 @@ function gramCheck() {
         isCorrect &&
         gramWrongQuestions.filter((wq) => wq.id !== q.id).length === 0
           ? "Selesai ✓"
-          : "Lanjut ❯❯";
+          : "Lanjut";
       // Teks tombol akhir soal
       const newWrongCount = isCorrect
         ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
         : gramWrongQuestions.length;
-      nextBtn.textContent = newWrongCount > 0 ? "Lanjut ❯❯" : "Lihat Hasil";
+      nextBtn.textContent = newWrongCount > 0 ? "Lanjut" : "Lihat Hasil";
     } else {
-      nextBtn.textContent = "Lanjut ❯❯";
+      nextBtn.textContent = "Lanjut";
     }
   }
 

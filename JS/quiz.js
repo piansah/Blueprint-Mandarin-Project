@@ -203,13 +203,13 @@ function buildQuiz() {
     {
       label: "1",
       title: "Hanzi → Arti Indonesia",
-      sub: "Hanzi ❯❯ pilih arti Indonesia",
+      sub: "Hanzi → pilih arti Indonesia",
       raw: currentQuizData.A,
     },
     {
       label: "2",
-      title: "Pinyin ❯❯ Arti Indonesia",
-      sub: "Pinyin berwarna ❯❯ pilih arti",
+      title: "Pinyin → Arti Indonesia",
+      sub: "Pinyin berwarna → pilih arti",
       raw: currentQuizData.B,
     },
     {
