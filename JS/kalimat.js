@@ -2,9 +2,9 @@
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
    Filter / Tipe:
-     hz-id-arti  (Tipe 1): Hanzi → Arti Indonesia       soal=Hanzi plain, opsi=plain
-     pinyin-id   (Tipe 2): Pinyin → Arti Indonesia       soal=colorPy,     opsi=plain
-     hz-pinyin   (Tipe 3): Hanzi → Pilih Pinyin          soal=Hanzi plain, opsi=colorPy
+     hz-id-arti  (Tipe 1): Hanzi ❯❯ Arti Indonesia       soal=Hanzi plain, opsi=plain
+     pinyin-id   (Tipe 2): Pinyin ❯❯ Arti Indonesia       soal=colorPy,     opsi=plain
+     hz-pinyin   (Tipe 3): Hanzi ❯❯ Pilih Pinyin          soal=Hanzi plain, opsi=colorPy
      kalimat-hz  (Tipe 4): Lengkapi Kalimat Rumpang      soal=rumpang,     opsi=plain
    ============================================================ */
 
@@ -24,19 +24,19 @@ const KAL_SECTIONS = [
   {
     section_index: 1,
     badge: "1",
-    title: "Hanzi → Pilih Arti",
+    title: "Hanzi ❯❯ Pilih Arti",
     filter: "hz-id-arti",
   },
   {
     section_index: 2,
     badge: "2",
-    title: "Pinyin → Pilih Arti",
+    title: "Pinyin ❯❯ Pilih Arti",
     filter: "pinyin-id",
   },
   {
     section_index: 3,
     badge: "3",
-    title: "Hanzi → Pilih Pinyin",
+    title: "Hanzi ❯❯ Pilih Pinyin",
     filter: "hz-pinyin",
   },
   {
@@ -65,7 +65,7 @@ function renderKalQText(q) {
 
 /* ── Render opsi sesuai filter ── */
 function renderKalOptLabel(filter, o) {
-  // Tipe 3 (hz-pinyin): opsi adalah Pinyin → colorPy
+  // Tipe 3 (hz-pinyin): opsi adalah Pinyin ❯❯ colorPy
   return filter === "hz-pinyin" ? colorPy(o) : o;
 }
 
@@ -398,7 +398,7 @@ function updateKalLive() {
 }
 
 /* ── Submit Kalimat ── */
-// silent=true → dipanggil saat restore (tanpa smooth scroll)
+// silent=true ❯❯ dipanggil saat restore (tanpa smooth scroll)
 function submitKalimat(silent = false) {
   const total = kalQ.length;
   const skip = total - kalAnsweredN;
@@ -542,7 +542,7 @@ function _renderKalGrid() {
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${!isLocked ? `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>` : ""}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">60 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
+      <div class="item-meta"><span class="item-date">60 soal · 4 tipe</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startKalimat('${s.key}')`}">${isLocked ? "🔒" : "Mulai ❯❯"}</button></div>
     </div>`;
     })
     .join("");

@@ -70,8 +70,8 @@ async function checkRLS() {
   console.group("🔒 RLS Check — Mandarin Journey");
 
   for (const tbl of tables) {
-    // Coba INSERT row kosong — kalau RLS aktif & policy benar → error 42501 (permission denied)
-    // Kalau RLS off → error lain (misal: not-null constraint) tapi bukan 42501
+    // Coba INSERT row kosong — kalau RLS aktif & policy benar ❯❯ error 42501 (permission denied)
+    // Kalau RLS off ❯❯ error lain (misal: not-null constraint) tapi bukan 42501
     const { error } = await supa.from(tbl).insert({}).select().limit(1);
 
     if (!error) {
@@ -92,7 +92,7 @@ async function checkRLS() {
   }
 
   console.groupEnd();
-  console.log("💡 Untuk fix: Supabase Dashboard → Authentication → Policies");
+  console.log("💡 Untuk fix: Supabase Dashboard ❯❯ Authentication ❯❯ Policies");
 }
 
 /* ============================================================

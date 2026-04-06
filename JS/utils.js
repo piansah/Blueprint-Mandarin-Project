@@ -234,7 +234,7 @@ if (window.speechSynthesis) {
 function speakMandarin(text, rate = 0.6) {
   if (!window.speechSynthesis || !text) return;
 
-  // Toggle: kalau teks yang sama sedang diputar → stop saja
+  // Toggle: kalau teks yang sama sedang diputar ❯❯ stop saja
   if (_ttsCurrentText === text && speechSynthesis.speaking) {
     speechSynthesis.cancel();
     _ttsCurrentText = null;

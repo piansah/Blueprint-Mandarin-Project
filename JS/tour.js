@@ -87,7 +87,7 @@ function _ensureTourDOM() {
           <div class="tour-body" id="tour-body"></div>
           <div class="tour-btns">
             <button class="tour-btn-skip" onclick="endTour()">Lewati</button>
-            <button class="tour-btn-next" id="tour-btn-next" onclick="nextTourStep()">Lanjut <span>→</span></button>
+            <button class="tour-btn-next" id="tour-btn-next" onclick="nextTourStep()">Lanjut <span>❯❯</span></button>
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@ function _handleOverlayClick(e) {
   if (!document.getElementById("tour-tooltip")?.contains(e.target)) endTour();
 }
 
-/* ── Core: scroll → tunggu berhenti → posisikan ── */
+/* ── Core: scroll ❯❯ tunggu berhenti ❯❯ posisikan ── */
 function _goToStep(idx) {
   const step = TOUR_STEPS[idx];
   const target = document.querySelector(step.selector);
@@ -185,7 +185,7 @@ function _applyPosition(idx, target) {
 
   const isLast = idx === TOUR_STEPS.length - 1;
   const btnNext = document.getElementById("tour-btn-next");
-  btnNext.innerHTML = isLast ? "Mulai Belajar 🎉" : "Lanjut <span>→</span>";
+  btnNext.innerHTML = isLast ? "Mulai Belajar 🎉" : "Lanjut <span>❯❯</span>";
   btnNext.classList.toggle("finish", isLast);
 
   // Ukur tinggi tooltip secara aktual (bukan hardcoded)

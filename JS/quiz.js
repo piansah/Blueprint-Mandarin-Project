@@ -2,9 +2,9 @@
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
    Urutan Tipe:
-     Tipe 1 (A): Hanzi → Arti Indonesia
-     Tipe 2 (B): Pinyin → Arti Indonesia   ← colorPy di sini
-     Tipe 3 (C): Hanzi → Pilih Pinyin
+     Tipe 1 (A): Hanzi ❯❯ Arti Indonesia
+     Tipe 2 (B): Pinyin ❯❯ Arti Indonesia   ❮❮ colorPy di sini
+     Tipe 3 (C): Hanzi ❯❯ Pilih Pinyin
      Tipe 4 (D): Lengkapi Kalimat Rumpang
    ============================================================ */
 
@@ -21,11 +21,11 @@ const _quizCache = {};
 /* ── Render teks soal sesuai tipe ── */
 function renderQText(q) {
   switch (q.si) {
-    case 0: // Hanzi → Arti: Hanzi besar, warna default (putih)
+    case 0: // Hanzi ❯❯ Arti: Hanzi besar, warna default (putih)
       return `<div class="q-text q-hanzi">${q.q}</div>`;
-    case 1: // Pinyin → Arti: Pinyin berwarna nada
+    case 1: // Pinyin ❯❯ Arti: Pinyin berwarna nada
       return `<div class="q-text q-pinyin">${colorPy(q.q)}</div>`;
-    case 2: // Hanzi → Pilih Pinyin: Hanzi besar, warna default (putih)
+    case 2: // Hanzi ❯❯ Pilih Pinyin: Hanzi besar, warna default (putih)
       return `<div class="q-text q-hanzi">${q.q}</div>`;
     case 3: // Kalimat rumpang: render ___ jadi blank visual
       return `<div class="q-text q-rumpang">${renderRumpang(q.q)}</div>`;
@@ -143,7 +143,7 @@ async function startQuiz(key) {
     const ls = lsGet(LS_QUIZ_STATE);
     ls[key] = { allQ, answered, submitted: true };
     lsSet(LS_QUIZ_STATE, ls);
-    // Restore dari Supabase: submitted=true → tidak perlu set LS_ACTIVE_QUIZ
+    // Restore dari Supabase: submitted=true ❯❯ tidak perlu set LS_ACTIVE_QUIZ
     renderQuiz();
     updateLive();
     submitQuiz(true);
@@ -189,20 +189,20 @@ function buildQuiz() {
   const secs = [
     {
       label: "1",
-      title: "Hanzi → Arti Indonesia",
-      sub: "Hanzi → pilih arti Indonesia",
+      title: "Hanzi ❯❯ Arti Indonesia",
+      sub: "Hanzi ❯❯ pilih arti Indonesia",
       raw: currentQuizData.A,
     },
     {
       label: "2",
-      title: "Pinyin → Arti Indonesia",
-      sub: "Pinyin berwarna → pilih arti",
+      title: "Pinyin ❯❯ Arti Indonesia",
+      sub: "Pinyin berwarna ❯❯ pilih arti",
       raw: currentQuizData.B,
     },
     {
       label: "3",
-      title: "Hanzi → Pilih Pinyin",
-      sub: "Hanzi → pilih Pinyin yang tepat",
+      title: "Hanzi ❯❯ Pilih Pinyin",
+      sub: "Hanzi ❯❯ pilih Pinyin yang tepat",
       raw: currentQuizData.C,
     },
     {
@@ -360,7 +360,7 @@ function updateLive() {
 
 /* ── Submit Quiz ── */
 
-// silent=true → dipanggil saat restore (tanpa smooth scroll)
+// silent=true ❯❯ dipanggil saat restore (tanpa smooth scroll)
 function submitQuiz(silent = false) {
   const skip = 100 - totalAnswered;
   const warn = document.getElementById("warn-box");
@@ -426,7 +426,7 @@ function submitQuiz(silent = false) {
 
       const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Quiz selesai");
-      // Quiz selesai → hapus restore key supaya refresh berikutnya ke dash
+      // Quiz selesai ❯❯ hapus restore key supaya refresh berikutnya ke dash
       localStorage.removeItem(LS_ACTIVE_QUIZ);
     }
   }
@@ -513,7 +513,7 @@ function _renderQuizGrid() {
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? "_quizLockedToast(this)" : `startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "_quizLockedToast(this)" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai →"}</button></div>
+      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "_quizLockedToast(this)" : `startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai ❯❯"}</button></div>
     </div>`;
     })
     .join("");

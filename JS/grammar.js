@@ -167,7 +167,7 @@ async function renderGrammarList() {
         ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata — Grammar</span>
-          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai →"}</button>
+          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai ❯❯"}</button>
         </div>
       </div>`;
     })
@@ -306,7 +306,7 @@ async function startGrammar(patternId, slug) {
       gramCorrect = savedSession.gramCorrect || 0;
       gramWrong = savedSession.gramWrong || 0;
 
-      // Jika sesi sudah selesai → langsung tampil done screen
+      // Jika sesi sudah selesai ❯❯ langsung tampil done screen
       if (savedSession.finished) {
         renderGramTheory();
         if (soalPhase) soalPhase.style.display = "";
@@ -481,9 +481,9 @@ function renderGramSoal(restoredWords) {
         const remainingWrong = isCorrect
           ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
           : gramWrongQuestions.length;
-        nextBtn.textContent = remainingWrong > 0 ? "Lanjut →" : "Lihat Hasil";
+        nextBtn.textContent = remainingWrong > 0 ? "Lanjut ❯❯" : "Lihat Hasil";
       } else {
-        nextBtn.textContent = "Lanjut →";
+        nextBtn.textContent = "Lanjut ❯❯";
       }
     }
   } else {
@@ -497,10 +497,10 @@ function renderGramSoal(restoredWords) {
   if (prevBtn) {
     if (gramIdx === 0) {
       prevBtn.disabled = false;
-      prevBtn.textContent = "← Teori";
+      prevBtn.textContent = "❮❮ Teori";
     } else {
       prevBtn.disabled = false;
-      prevBtn.textContent = "← Sebelumnya";
+      prevBtn.textContent = "❮❮ Sebelumnya";
     }
   }
 
@@ -651,14 +651,14 @@ function gramCheck() {
         isCorrect &&
         gramWrongQuestions.filter((wq) => wq.id !== q.id).length === 0
           ? "Selesai ✓"
-          : "Lanjut →";
+          : "Lanjut ❯❯";
       // Teks tombol akhir soal
       const newWrongCount = isCorrect
         ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
         : gramWrongQuestions.length;
-      nextBtn.textContent = newWrongCount > 0 ? "Lanjut →" : "Lihat Hasil";
+      nextBtn.textContent = newWrongCount > 0 ? "Lanjut ❯❯" : "Lihat Hasil";
     } else {
-      nextBtn.textContent = "Lanjut →";
+      nextBtn.textContent = "Lanjut ❯❯";
     }
   }
 

@@ -72,14 +72,14 @@ self.addEventListener("fetch", (e) => {
 
   // Navigasi (refresh/buka app)
   if (request.mode === "navigate") {
-    // Halaman statis (privacy, terms) → fetch langsung dari network
+    // Halaman statis (privacy, terms) ❯❯ fetch langsung dari network
     // agar tidak di-serve sebagai index.html
     if (STATIC_PAGES.includes(url.pathname)) {
       e.respondWith(fetch(request));
       return;
     }
 
-    // SPA routes → serve index.html dari cache
+    // SPA routes ❯❯ serve index.html dari cache
     e.respondWith(
       caches.match("/index.html").then((cached) => {
         if (cached) return cached;
@@ -89,7 +89,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Asset (CSS, JS, icons) → cache first, update di background
+  // Asset (CSS, JS, icons) ❯❯ cache first, update di background
   e.respondWith(
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)
@@ -147,13 +147,13 @@ self.addEventListener("notificationclick", (e) => {
     clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
-        // Kalau app sudah terbuka → focus tab yang ada
+        // Kalau app sudah terbuka ❯❯ focus tab yang ada
         for (const client of clientList) {
           if (client.url.includes(self.location.origin) && "focus" in client) {
             return client.focus();
           }
         }
-        // Kalau belum terbuka → buka tab baru
+        // Kalau belum terbuka ❯❯ buka tab baru
         if (clients.openWindow) {
           return clients.openWindow(targetUrl);
         }

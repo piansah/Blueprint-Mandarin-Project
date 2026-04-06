@@ -2,7 +2,7 @@
 /* ============================================================
    CERITA.JS — Baca Cerita (Reading Mode)
    Fitur: Teks Hanzi tanpa pinyin, auto-scroll, zoom font,
-          tap kata → popup pinyin & arti, progress per user
+          tap kata ❯❯ popup pinyin & arti, progress per user
    ============================================================ */
 
 let currentCeritaKey = null;
@@ -33,7 +33,7 @@ function _ceritaStopAll() {
 }
 
 /* ── Pasang listener global sekali saat modul dimuat ────────
-   visibilitychange: tab di-minimize/pindah tab → suara berhenti
+   visibilitychange: tab di-minimize/pindah tab ❯❯ suara berhenti
    pagehide       : navigasi keluar halaman (termasuk Android back)
    ─────────────────────────────────────────────────────────── */
 document.addEventListener("visibilitychange", () => {
@@ -49,7 +49,7 @@ window.addEventListener("pagehide", () => {
 /* ── cerita_scores helper (pakai user_scores, type="cerita") ──
    score = scroll_pct (0–100), 100 = selesai
    ─────────────────────────────────────────────────────────── */
-const ceritaScores = {}; // key → scroll_pct
+const ceritaScores = {}; // key ❯❯ scroll_pct
 
 async function _ceritaUpsertScore(key, pct) {
   if (!currentUser) return;
@@ -185,7 +185,9 @@ async function startCerita(key) {
     sc.style.overflowAnchor = "none"; // matikan scroll anchoring sementara
     sc.scrollTop = 0;
     // Kembalikan setelah satu frame supaya tidak mengganggu UX scroll normal
-    requestAnimationFrame(() => { sc.style.overflowAnchor = ""; });
+    requestAnimationFrame(() => {
+      sc.style.overflowAnchor = "";
+    });
   }
 
   _restoreCeritaProgress(key);
@@ -357,7 +359,7 @@ function updateCeritaProgress() {
     // Hanya simpan & tampilkan toast sekali waktu pertama kali selesai
     if (_ceritaLastSavedPct < 95 && !_ceritaResetting) {
       _ceritaLastSavedPct = 100;
-      showXPToast(36, "Cerita selesai"); // ← toast hanya muncul di sini
+      showXPToast(36, "Cerita selesai"); // ❮❮ toast hanya muncul di sini
       _saveCeritaScore(100);
     }
   } else {
@@ -570,7 +572,7 @@ async function renderCeritaList() {
       <div class="item-card-top"><span class="day-badge">${s.badge}</span>${doneTag}</div>
       <div class="item-title">${s.title}</div>
       ${s.title_zh ? `<div style="font-size:13px;color:var(--dim2);font-family:'Noto Sans SC',sans-serif;margin-top:2px;">${s.title_zh}</div>` : ""}
-      <div class="item-meta"><span class="item-date">${chars}</span><button class="btn-open" onclick="event.stopPropagation();startCerita('${s.key}')">Baca →</button></div>
+      <div class="item-meta"><span class="item-date">${chars}</span><button class="btn-open" onclick="event.stopPropagation();startCerita('${s.key}')">Baca ❯❯</button></div>
     </div>`;
     })
     .join("");

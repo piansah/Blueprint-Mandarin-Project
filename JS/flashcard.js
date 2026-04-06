@@ -4,9 +4,9 @@
 
    SRS Rules:
    - Hafal (quality=5):
-       srs_level 0 → interval 1 hari
-       srs_level 1 → interval 6 hari
-       srs_level 2+ → interval = round(interval × ease_factor)
+       srs_level 0 ❯❯ interval 1 hari
+       srs_level 1 ❯❯ interval 6 hari
+       srs_level 2+ ❯❯ interval = round(interval × ease_factor)
        ease_factor naik: min(3.5, ef + 0.1)
    - Lupa (quality=0):
        interval = 1, srs_level = 0
@@ -53,9 +53,9 @@ async function _getUser() {
 /* ══════════════════════════════════════════════════════════════
    SRS ENGINE — SM-2 Full
    Hafal:
-     srs_level 0 → interval 1
-     srs_level 1 → interval 6
-     srs_level 2+ → interval = round(prev_interval × ease_factor)
+     srs_level 0 ❯❯ interval 1
+     srs_level 1 ❯❯ interval 6
+     srs_level 2+ ❯❯ interval = round(prev_interval × ease_factor)
      ease_factor = min(3.5, ef + 0.1)
    Lupa:
      interval = 1, srs_level = 0
@@ -384,7 +384,7 @@ async function startFC(key, setId) {
     (c) => !c._srs || c._srs.next_review <= today,
   );
 
-  /* Kalau semua sudah hafal → review ulang semua */
+  /* Kalau semua sudah hafal ❯❯ review ulang semua */
   const queue = shuffle(dueCards.length > 0 ? dueCards : allCards);
 
   fcCards = queue;
@@ -443,7 +443,7 @@ function renderFCCard() {
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) {
     hint.style.display = "";
-    hint.textContent = "← Lupa · Ketuk kartu · Hafal →";
+    hint.textContent = "❮❮ Lupa · Ketuk kartu · Hafal ❯❯";
   }
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -465,8 +465,8 @@ function renderFCCard() {
 
 /* ══════════════════════════════════════════════════════════════
    FLIP
-   Tap 1x → pinyin + TTS
-   Tap 2x → arti, hint berubah ke "← Lupa · Hafal →"
+   Tap 1x ❯❯ pinyin + TTS
+   Tap 2x ❯❯ arti, hint berubah ke "❮❮ Lupa · Hafal ❯❯"
    Setelah flip 2x wajib swipe
 ══════════════════════════════════════════════════════════════ */
 function flipFC() {
@@ -510,7 +510,7 @@ function flipFC() {
 
     /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "← Lupa · Hafal →";
+    if (hint) hint.textContent = "❮❮ Lupa · Hafal ❯❯";
   } else if (fcFlipState === -1) {
     return;
   }
@@ -519,14 +519,14 @@ function flipFC() {
 
 /* ══════════════════════════════════════════════════════════════
    NAVIGASI
-   Hafal (kanan) → SRS interval SM-2 penuh, lanjut kartu berikutnya
-   Lupa  (kiri)  → SRS direset, recycle ke akhir antrian
+   Hafal (kanan) ❯❯ SRS interval SM-2 penuh, lanjut kartu berikutnya
+   Lupa  (kiri)  ❯❯ SRS direset, recycle ke akhir antrian
                    nilai lupa dicatat SEKALI saja (jujur)
 ══════════════════════════════════════════════════════════════ */
 function fcNavHafal() {
   const card = fcCards[fcIdx];
 
-  // Kalau kartu ini sebelumnya lupa → abaikan, tidak ubah counter
+  // Kalau kartu ini sebelumnya lupa ❯❯ abaikan, tidak ubah counter
   if (card && _fcLupaIds.has(card._id)) {
     // tidak ada koreksi
   } else {
@@ -736,7 +736,8 @@ function showFCDone() {
     .catch(console.error)
     .finally(() => {
       if (typeof loadScores === "function") loadScores().catch(console.error);
-      if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
+      if (typeof loadSRSStats === "function")
+        loadSRSStats().catch(console.error);
     });
 
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -800,7 +801,7 @@ function _renderDoneStats() {
       <div class="fc-done-divider"></div>
       <div class="fc-done-actions">
         <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
-        <button class="fc-done-btn" onclick="closeFC()">← Kembali</button>
+        <button class="fc-done-btn" onclick="closeFC()">❮❮ Kembali</button>
       </div>
     </div>
   `;
@@ -899,7 +900,7 @@ async function renderFCGrid() {
           <div class="item-desc">${desc}</div>
           <div class="item-meta">
             ${dueTag}
-            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id})">Mulai →</button>
+            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id})">Mulai ❯❯</button>
           </div>
         </div>`;
     })
@@ -913,8 +914,8 @@ function openKosvok() {
 
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE — Touch + Mouse + Keyboard
-   Kanan → Hafal (q=5)
-   Kiri  → Lupa  (q=0, recycle ke akhir antrian, nilai tetap jujur)
+   Kanan ❯❯ Hafal (q=5)
+   Kiri  ❯❯ Lupa  (q=0, recycle ke akhir antrian, nilai tetap jujur)
 ══════════════════════════════════════════════════════════════ */
 (function () {
   let sx = 0,
@@ -1103,7 +1104,7 @@ function openKosvok() {
     handleEnd(e.clientX, e.clientY);
   });
 
-  /* ── Keyboard: → Hafal, ← Lupa, Space/Enter flip ── */
+  /* ── Keyboard: ❯❯ Hafal, ❮❮ Lupa, Space/Enter flip ── */
   document.addEventListener("keydown", (e) => {
     if (!isFC()) return;
     if (e.key === "ArrowRight") {

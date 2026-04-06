@@ -27,7 +27,7 @@ let _streakLoading = false; // guard: cegah race condition loadStreak paralel
 
 /* ── Ambil tanggal hari ini berdasarkan timezone lokal browser user ── */
 function _todayWIB() {
-  return new Date().toLocaleDateString('en-CA'); // format YYYY-MM-DD, timezone lokal
+  return new Date().toLocaleDateString("en-CA"); // format YYYY-MM-DD, timezone lokal
 }
 
 /* ── Render Heatmap Aktivitas ── */
@@ -295,10 +295,10 @@ function _renderStreak() {
 
 /* Bobot XP per tipe aktivitas — tier berdasarkan skor */
 const XP_WEIGHT = {
-  high: 36,   // skor >= 80
-  mid: 18,    // skor >= 60
-  low: 9,     // skor < 60
-  flat: 36,   // hanzi & cerita (tidak ada skor persentase)
+  high: 36, // skor >= 80
+  mid: 18, // skor >= 60
+  low: 9, // skor < 60
+  flat: 36, // hanzi & cerita (tidak ada skor persentase)
 };
 
 function _xpFromScore(score) {
@@ -334,7 +334,8 @@ function _calcMaxXP() {
   const ceritaCount = _ceritaSetsCache ? _ceritaSetsCache.length : 0;
 
   return (
-    (quizCount + kalCount + gramCount + hanziCount + ceritaCount) * XP_WEIGHT.high
+    (quizCount + kalCount + gramCount + hanziCount + ceritaCount) *
+    XP_WEIGHT.high
   );
 }
 
@@ -389,7 +390,7 @@ async function loadScores() {
   });
 
   renderStats();
-  await loadStreak(); // ← await supaya tidak race condition
+  await loadStreak(); // ❮❮ await supaya tidak race condition
   if (_quizSetsCache) renderQuizList();
   if (_kalSetsCache) renderKalList();
   await renderActList();

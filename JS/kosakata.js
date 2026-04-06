@@ -255,7 +255,7 @@ function buildKosDeckGrid(sets) {
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
-      <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka →</button></div>
+      <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka ❯❯</button></div>
     </div>`;
     })
     .join("");
@@ -503,7 +503,7 @@ async function openKosWord(card) {
     html +
     `<div id="kwd-examples-list" style="padding-top:8px;"><div style="text-align:center;padding:28px;color:var(--dim);font-size:12px;"><span class="spinner"></span></div></div>`;
 
-  // Tap built-in contoh → bunyi
+  // Tap built-in contoh ❯❯ bunyi
   const builtInCard = bodyEl.querySelector(
     ".kwd-example-card[data-builtin-hz]",
   );
@@ -582,7 +582,7 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
 
   listEl.innerHTML = html;
 
-  // Tap card → langsung bunyi (aman dari karakter Mandarin)
+  // Tap card ❯❯ langsung bunyi (aman dari karakter Mandarin)
   listEl
     .querySelectorAll(".kwd-example-card[data-speak-idx]")
     .forEach((card) => {
