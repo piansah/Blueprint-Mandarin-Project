@@ -33,7 +33,7 @@ async function initAuth() {
         loadDashboardCounts();
         loadGrammarCounts();
         updateHanziDashboard();
-        if (typeof initNotifications === "function") initNotifications();
+
       } else if (event === "SIGNED_OUT") {
         const authModal = document.getElementById("auth-modal");
         if (authModal) authModal.classList.remove("active");
@@ -138,7 +138,7 @@ async function initAuth() {
       loadDashboardCounts();
       loadGrammarCounts();
       updateHanziDashboard();
-      if (typeof initNotifications === "function") initNotifications();
+
     }
   }
 }

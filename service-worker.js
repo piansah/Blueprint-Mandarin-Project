@@ -34,7 +34,6 @@ const STATIC_ASSETS = [
   "/JS/auth.js",
   "/JS/tour.js",
   "/JS/onboarding.js",
-  "/JS/notifications.js",
 ];
 
 /* Halaman statis yang harus di-fetch langsung dari network,

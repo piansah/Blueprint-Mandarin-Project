@@ -76,13 +76,6 @@ function _finishOnboarding() {
     } else {
       if (typeof checkTour === "function") checkTour();
     }
-    // Minta izin notifikasi setelah onboarding selesai
-    // Delay sedikit supaya dash sudah render dan user gesture (tap "Mulai Belajar") masih valid
-    setTimeout(() => {
-      if (typeof requestNotifPermission === "function") {
-        requestNotifPermission();
-      }
-    }, 1500);
   }, 420);
 }
 
