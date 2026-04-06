@@ -523,20 +523,25 @@ async function _loadKosWordExamples(hanzi) {
 
   try {
     // Fetch from hanzi_items
-    const { data: hData } = await supa
-      .from("hanzi_items")
-      .select("hanzi, pinyin, arti")
-      .ilike("hanzi", `%${hanzi}%`)
-      .limit(15);
-
-    // Fetch user-contributed contoh
+    // Default (admin) — limit 50
     const { data: uData } = await supa
       .from("word_examples")
       .select("id, hanzi, pinyin, arti, added_by")
       .ilike("hanzi", `%${hanzi}%`)
+      .is("added_by", null) // ← NULL = admin/default
+      .limit(50)
       .order("id", { ascending: true });
 
-    _renderKosWordExamples(listEl, hData || [], uData || []);
+    // User-contributed — tanpa limit
+    const { data: userContrib } = await supa
+      .from("word_examples")
+      .select("id, hanzi, pinyin, arti, added_by")
+      .ilike("hanzi", `%${hanzi}%`)
+      .not("added_by", "is", null) // ← ada UUID = user
+      .order("id", { ascending: true });
+
+    // Gabung
+    const allExamples = [...(uData || []), ...(userContrib || [])];
   } catch (e) {
     listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;">Gagal memuat contoh.</div>`;
   }
