@@ -69,23 +69,12 @@ function srsCalc(prev, quality) {
     srs_level = 0;
     interval_days = 1;
     ease_factor = Math.max(1.3, ease_factor - 0.2);
-  } else if (quality === 3) {
-    /* Ragu: interval naik tapi ef tidak berubah */
-    if (srs_level === 0) {
-      interval_days = 1;
-    } else if (srs_level === 1) {
-      interval_days = 3;
-    } else {
-      interval_days = Math.max(1, Math.round(interval_days * ease_factor));
-    }
-    srs_level += 1;
-    /* Ease factor tidak berubah */
   } else {
     /* Hafal: bootstrap interval untuk 2 review pertama */
     if (srs_level === 0) {
       interval_days = 1;
     } else if (srs_level === 1) {
-      interval_days = 3;
+      interval_days = 6;
     } else {
       interval_days = Math.max(1, Math.round(interval_days * ease_factor));
     }
@@ -439,10 +428,6 @@ function renderFCCard() {
   if (ovR) ovR.style.opacity = "0";
   if (ovL) ovL.style.opacity = "0";
 
-  /* Sembunyikan button Ragu sampai user flip ke back2 */
-  const raguBtn = document.getElementById("fc-ragu-btn");
-  if (raguBtn) raguBtn.style.display = "none";
-
   void el.offsetWidth;
   el.style.transition = "";
   el.style.animation = "fcSwipeIn .3s ease";
@@ -526,16 +511,7 @@ function flipFC() {
     /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
     if (hint) hint.textContent = "← Lupa · Hafal →";
-
-    /* Tampilkan button Ragu */
-    const raguBtn = document.getElementById("fc-ragu-btn");
-    if (raguBtn) raguBtn.style.display = "block";
   } else if (fcFlipState === -1) {
-    /* Animasi flip masih berjalan — pastikan hint & Ragu tetap tampil */
-    const raguBtn = document.getElementById("fc-ragu-btn");
-    if (raguBtn) raguBtn.style.display = "block";
-    const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "← Lupa · Hafal →";
     return;
   }
   // fcFlipState === 2: wajib swipe, tap diabaikan
@@ -547,49 +523,6 @@ function flipFC() {
    Lupa  (kiri)  → SRS direset, recycle ke akhir antrian
                    nilai lupa dicatat SEKALI saja (jujur)
 ══════════════════════════════════════════════════════════════ */
-function fcRagu() {
-  const card = fcCards[fcIdx];
-  if (!card) return;
-
-  /* Buffer review — quality 3, hanya jika belum ada review untuk kartu ini */
-  if (!_fcPendingReviews.has(card._id) && !_fcLupaIds.has(card._id)) {
-    _fcPendingReviews.set(card._id, 3);
-  }
-
-  /* Animasi swipe out ke kanan dengan jarak lebih pendek */
-  const el = document.getElementById("fc-card");
-  if (!el) return;
-  el.style.setProperty("--fc-tx", "130%");
-  el.style.setProperty("--fc-rot", "8deg");
-  el.style.animation = "fcSwipeOut .32s cubic-bezier(.4,0,.6,1) forwards";
-  el.addEventListener("animationend", () => {
-    el.style.animation = "";
-    const ovR = document.getElementById("fc-ov-right");
-    const ovL = document.getElementById("fc-ov-left");
-    if (ovR) ovR.style.opacity = "0";
-    if (ovL) ovL.style.opacity = "0";
-    el.style.transform = "";
-    el.style.opacity = "";
-    fcNavRagu();
-  }, { once: true });
-}
-
-function fcNavRagu() {
-  const card = fcCards[fcIdx];
-
-  /* Ragu tidak dihitung sebagai hafal maupun lupa di counter */
-  if (card && !_fcLupaIds.has(card._id)) {
-    _fcHafal += 1;
-  }
-
-  fcIdx += 1;
-  if (fcIdx >= fcCards.length) {
-    showFCDone();
-    return;
-  }
-  renderFCCard();
-}
-
 function fcNavHafal() {
   const card = fcCards[fcIdx];
 

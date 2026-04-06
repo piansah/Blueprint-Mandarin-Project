@@ -119,7 +119,7 @@
 .fc-back2 {
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  transform: rotateY(0deg);
+  transform: rotateY(360deg);
 }
 
 /* ── Card Content ── */
@@ -127,6 +127,8 @@
   font-size: 72px;
   color: var(--txt);
   line-height: 1;
+  text-align: center;
+  word-break: keep-all;
 }
 .fc-hint {
   font-size: 12px;
@@ -455,38 +457,7 @@
   font-size: 13px;
 }
 
-/* ── Button Ragu ── */
-.fc-ragu-wrap {
-  position: fixed;
-  bottom: 28px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  z-index: 100;
-  pointer-events: none;
-}
-.fc-ragu-btn {
-  display: none;
-  pointer-events: all;
-  padding: 10px 32px;
-  border-radius: 20px;
-  border: 1px solid rgba(232, 201, 109, 0.35);
-  background: rgba(232, 201, 109, 0.08);
-  color: var(--gold);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.15s;
-  -webkit-tap-highlight-color: transparent;
-  backdrop-filter: blur(4px);
-}
-.fc-ragu-btn:hover {
-  background: rgba(232, 201, 109, 0.18);
-  border-color: var(--gold);
-}
-
+/* ── Done Stats Board ── */
 #fc-done-stats {
   margin-top: 20px;
   background: var(--sur);
