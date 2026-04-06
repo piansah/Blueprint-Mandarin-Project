@@ -15,7 +15,7 @@ const NOTIF_DEFAULTS = {
   weekly_enabled: true,
   srs_hour: 19,     // 7 malam — pengingat flashcard SRS
   streak_hour: 20,  // 8 malam — jangan sampai streak putus
-  daily_hour: 9,    // 9 pagi  — pengingat belajar harian
+  daily_hour: 11,    // 9 pagi  — pengingat belajar harian
   weekly_hour: 8,   // 8 pagi Senin — ringkasan mingguan
 };
 
