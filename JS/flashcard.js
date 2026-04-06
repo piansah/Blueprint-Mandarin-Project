@@ -734,6 +734,12 @@ function showFCDone() {
   /* Flush semua review ke DB — baru disimpan setelah sesi selesai */
   _flushPendingReviews().catch(console.error);
 
+  /* Refresh dashboard stats supaya tidak perlu reload manual */
+  setTimeout(() => {
+    if (typeof loadScores === "function") loadScores().catch(console.error);
+    if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
+  }, 800);
+
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -811,6 +817,8 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
+  if (typeof loadScores === "function") loadScores().catch(console.error);
+  if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
   if (currentFCKey === "due") backToDash();
   else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
     backToLayer("layer-kos-deck");
