@@ -751,14 +751,14 @@ async function updateSrsDashboard() {
   const dueCount = reviewed.filter((r) => r.next_review <= today).length;
   const pct = totalToday > 0 ? Math.round((hafalToday / totalToday) * 100) : 0;
 
-  document.getElementById("srs-total").textContent = totalToday || total;
+  document.getElementById("srs-total").textContent = total;
   document.getElementById("srs-mature").textContent = hafalToday;
   document.getElementById("srs-due").textContent = dueCount;
   document.getElementById("srs-bar-fill").style.width = pct + "%";
   document.getElementById("srs-bar-text").textContent =
     totalToday > 0
-      ? `${hafalToday} hafal · ${lupaToday} lupa hari ini`
-      : `${total} kartu total`;
+      ? `${hafalToday} hafal hari ini · ${lupaToday} lupa hari ini`
+      : `Belum ada sesi hari ini`;
   document.getElementById("srs-bar-pct").textContent =
     totalToday > 0 ? pct + "%" : "";
 
