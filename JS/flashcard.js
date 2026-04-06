@@ -411,17 +411,21 @@ function renderFCCard() {
   fcFlipState = 0;
 
   const el = document.getElementById("fc-card");
-  el.style.transition = "none";
-  el.classList.remove("flipped-once", "flipped-twice");
-  el.querySelector(".fc-back1").style.display = "none";
-  el.querySelector(".fc-back2").style.display = "none";
 
+  /* Update konten DULU sebelum reset transform,
+     supaya tidak ada flash frame dengan konten lama */
   document.getElementById("fc-hanzi").textContent = card.hz;
   document.getElementById("fc-hanzi2").textContent = card.hz;
   document.getElementById("fc-hanzi3").textContent = card.hz;
   document.getElementById("fc-pinyin").innerHTML = colorPy(card.py);
   document.getElementById("fc-pinyin2").innerHTML = colorPy(card.py);
   document.getElementById("fc-arti").textContent = card.id;
+
+  /* Baru reset transform — konten sudah siap, tidak ada flash */
+  el.style.transition = "none";
+  el.classList.remove("flipped-once", "flipped-twice");
+  el.querySelector(".fc-back1").style.display = "none";
+  el.querySelector(".fc-back2").style.display = "none";
 
   const ovR = document.getElementById("fc-ov-right");
   const ovL = document.getElementById("fc-ov-left");
@@ -1122,3 +1126,8 @@ function openKosvok() {
     document.addEventListener("DOMContentLoaded", attachListeners);
   else attachListeners();
 })();
+
+
+
+
+ /* ── Tes ── */
