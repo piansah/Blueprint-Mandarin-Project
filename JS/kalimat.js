@@ -2,9 +2,9 @@
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
    Filter / Tipe:
-     hz-id-arti  (Tipe 1): Hanzi ❯❯ Arti Indonesia       soal=Hanzi plain, opsi=plain
-     pinyin-id   (Tipe 2): Pinyin ❯❯ Arti Indonesia       soal=colorPy,     opsi=plain
-     hz-pinyin   (Tipe 3): Hanzi ❯❯ Pilih Pinyin          soal=Hanzi plain, opsi=colorPy
+     hz-id-arti  (Tipe 1): Hanzi → Arti Indonesia       soal=Hanzi plain, opsi=plain
+     pinyin-id   (Tipe 2): Pinyin → Arti Indonesia       soal=colorPy,     opsi=plain
+     hz-pinyin   (Tipe 3): Hanzi → Pilih Pinyin          soal=Hanzi plain, opsi=colorPy
      kalimat-hz  (Tipe 4): Lengkapi Kalimat Rumpang      soal=rumpang,     opsi=plain
    ============================================================ */
 
@@ -36,7 +36,7 @@ const KAL_SECTIONS = [
   {
     section_index: 3,
     badge: "3",
-    title: "Hanzi ❯❯ Pilih Pinyin",
+    title: "Hanzi → Pilih Pinyin",
     filter: "hz-pinyin",
   },
   {

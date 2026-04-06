@@ -2,9 +2,9 @@
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
    Urutan Tipe:
-     Tipe 1 (A): Hanzi ❯❯ Arti Indonesia
-     Tipe 2 (B): Pinyin ❯❯ Arti Indonesia   ❮❮ colorPy di sini
-     Tipe 3 (C): Hanzi ❯❯ Pilih Pinyin
+     Tipe 1 (A): Hanzi → Arti Indonesia
+     Tipe 2 (B): Pinyin → Arti Indonesia   ❮❮ colorPy di sini
+     Tipe 3 (C): Hanzi → Pilih Pinyin
      Tipe 4 (D): Lengkapi Kalimat Rumpang
    ============================================================ */
 
@@ -25,7 +25,7 @@ function renderQText(q) {
       return `<div class="q-text q-hanzi">${q.q}</div>`;
     case 1: // Pinyin ❯❯ Arti: Pinyin berwarna nada
       return `<div class="q-text q-pinyin">${colorPy(q.q)}</div>`;
-    case 2: // Hanzi ❯❯ Pilih Pinyin: Hanzi besar, warna default (putih)
+    case 2: // Hanzi → Pilih Pinyin: Hanzi besar, warna default (putih)
       return `<div class="q-text q-hanzi">${q.q}</div>`;
     case 3: // Kalimat rumpang: render ___ jadi blank visual
       return `<div class="q-text q-rumpang">${renderRumpang(q.q)}</div>`;
@@ -202,7 +202,7 @@ function buildQuiz() {
   const secs = [
     {
       label: "1",
-      title: "Hanzi ❯❯ Arti Indonesia",
+      title: "Hanzi → Arti Indonesia",
       sub: "Hanzi ❯❯ pilih arti Indonesia",
       raw: currentQuizData.A,
     },
@@ -214,8 +214,8 @@ function buildQuiz() {
     },
     {
       label: "3",
-      title: "Hanzi ❯❯ Pilih Pinyin",
-      sub: "Hanzi ❯❯ pilih Pinyin yang tepat",
+      title: "Hanzi → Pilih Pinyin",
+      sub: "Hanzi → Pilih Pinyin yang tepat",
       raw: currentQuizData.C,
     },
     {
