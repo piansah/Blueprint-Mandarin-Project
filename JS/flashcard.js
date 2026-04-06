@@ -443,7 +443,7 @@ function renderFCCard() {
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) {
     hint.style.display = "";
-    hint.textContent = "❮❮ Lupa · Ketuk kartu · Hafal ❯❯";
+    hint.textContent = "« Lupa · Ketuk kartu · Hafal »";
   }
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -510,7 +510,7 @@ function flipFC() {
 
     /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "❮❮ Lupa · Hafal ❯❯";
+    if (hint) hint.textContent = "« Lupa · Hafal »";
   } else if (fcFlipState === -1) {
     return;
   }
@@ -900,7 +900,7 @@ async function renderFCGrid() {
           <div class="item-desc">${desc}</div>
           <div class="item-meta">
             ${dueTag}
-            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id})">Mulai ❯❯</button>
+            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id})">Mulai</button>
           </div>
         </div>`;
     })

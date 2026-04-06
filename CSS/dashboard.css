@@ -164,7 +164,7 @@
 .mc-quiz::before {
   background: radial-gradient(
     circle at 0% 0%,
-    rgba(74, 222, 128, 0.14),
+    rgba(232, 201, 109, 0.14),
     transparent 70%
   );
 }
@@ -192,7 +192,7 @@
 .mc-grammar::before {
   background: radial-gradient(
     circle at 0% 0%,
-    rgba(232, 201, 109, 0.14),
+    rgba(74, 222, 128, 0.14),
     transparent 70%
   );
 }
@@ -594,10 +594,10 @@ body.light .act-item {
 }
 /* ── Progress Bar Colors — matched to card gradients ── */
 .mc-quiz .mc-prog-fill {
-  background: var(--green); /* hijau */
+  background: var(--gold); /* kuning */
 }
 .mc-grammar .mc-prog-fill {
-  background: var(--gold); /* kuning */
+  background: var(--green); /* hijau */
 }
 .mc-hanzi .mc-prog-fill {
   background: var(--blue); /* biru muda */

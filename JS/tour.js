@@ -20,22 +20,22 @@ const TOUR_STEPS = [
     body: "100 soal per sesi — uji pemahamanmu tentang kosakata, nada, dan arti kata Mandarin. Setelah belajar kosakata",
   },
   {
+    selector: ".mc-grammar",
+    icon: "🚀",
+    title: "Langkah ketiga",
+    body: "Susun kata-kata menjadi kalimat yang benar. Cara terbaik untuk memahami struktur bahasa Mandarin.",
+  },
+  {
     selector: ".mc-hanzi",
     icon: "👁️",
-    title: "Langkah ketiga",
+    title: "Langkah keempat",
     body: "Latih membaca kalimat Mandarin lengkap. Ketuk tiap kartu untuk membuka pinyin, lalu artinya.",
   },
   {
     selector: ".mc-kalimat",
     icon: "💬",
-    title: "Langkah keempat",
-    body: "100 soal per sesi — dari kalimat Mandarin. Cocok untuk membangun intuisi membaca.",
-  },
-  {
-    selector: ".mc-grammar",
-    icon: "🚀",
     title: "Langkah kelima",
-    body: "Susun kata-kata menjadi kalimat yang benar. Cara terbaik untuk memahami struktur bahasa Mandarin.",
+    body: "100 soal per sesi — dari kalimat Mandarin. Cocok untuk membangun intuisi membaca.",
   },
   {
     selector: ".mc-cerita",
@@ -87,7 +87,7 @@ function _ensureTourDOM() {
           <div class="tour-body" id="tour-body"></div>
           <div class="tour-btns">
             <button class="tour-btn-skip" onclick="endTour()">Lewati</button>
-            <button class="tour-btn-next" id="tour-btn-next" onclick="nextTourStep()">Lanjut <span>❯❯</span></button>
+            <button class="tour-btn-next" id="tour-btn-next" onclick="nextTourStep()">Lanjut</button>
           </div>
         </div>
       </div>
@@ -185,7 +185,7 @@ function _applyPosition(idx, target) {
 
   const isLast = idx === TOUR_STEPS.length - 1;
   const btnNext = document.getElementById("tour-btn-next");
-  btnNext.innerHTML = isLast ? "Mulai Belajar 🎉" : "Lanjut <span>❯❯</span>";
+  btnNext.innerHTML = isLast ? "Mulai Belajar 🎉" : "Lanjut";
   btnNext.classList.toggle("finish", isLast);
 
   // Ukur tinggi tooltip secara aktual (bukan hardcoded)

@@ -393,7 +393,7 @@ async function renderHanziList() {
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
     <span class="item-date">100 Kalimat Kumulatif</span>
-    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka ❯❯"}</button>
+    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka"}</button>
   </div>
 </div>`;
     })

@@ -572,7 +572,7 @@ async function renderCeritaList() {
       <div class="item-card-top"><span class="day-badge">${s.badge}</span>${doneTag}</div>
       <div class="item-title">${s.title}</div>
       ${s.title_zh ? `<div style="font-size:13px;color:var(--dim2);font-family:'Noto Sans SC',sans-serif;margin-top:2px;">${s.title_zh}</div>` : ""}
-      <div class="item-meta"><span class="item-date">${chars}</span><button class="btn-open" onclick="event.stopPropagation();startCerita('${s.key}')">Baca ❯❯</button></div>
+      <div class="item-meta"><span class="item-date">${chars}</span><button class="btn-open" onclick="event.stopPropagation();startCerita('${s.key}')">Baca</button></div>
     </div>`;
     })
     .join("");

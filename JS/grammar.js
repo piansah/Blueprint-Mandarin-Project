@@ -167,7 +167,7 @@ async function renderGrammarList() {
         ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
         <div class="item-meta">
           <span class="item-date">Susun kata — Grammar</span>
-          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai ❯❯"}</button>
+          <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai"}</button>
         </div>
       </div>`;
     })
