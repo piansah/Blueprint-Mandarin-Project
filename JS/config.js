@@ -1,6 +1,6 @@
 /* ============================================================
    CONFIG.JS — Supabase Initialization & App Constants
-   © 2026 Alpian — Mandarin Journey
+   © 2026 Alpian — Mandarin Journey. All rights reserved.
    ============================================================ */
 
 const SUPA_URL = "https://lnrtzyvhnqzkomklyfct.supabase.co";

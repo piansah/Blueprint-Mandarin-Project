@@ -5,7 +5,7 @@ const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/icons/icon-192.png",
+  "/icons/icon-terbalik-192.png",
   "/icons/icon-512.png",
   "/CSS/base.css",
   "/CSS/dashboard.css",
@@ -34,13 +34,13 @@ const STATIC_ASSETS = [
   "/JS/auth.js",
   "/JS/tour.js",
   "/JS/onboarding.js",
-  "/JS/notifications.js"
+  "/JS/notifications.js",
 ];
 
 /* ── Install: cache semua static assets ── */
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)),
   );
   self.skipWaiting();
 });
@@ -48,11 +48,13 @@ self.addEventListener("install", (e) => {
 /* ── Activate: hapus cache lama ── */
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      )
-    )
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)),
+        ),
+      ),
   );
   self.clients.claim();
 });
@@ -71,7 +73,7 @@ self.addEventListener("fetch", (e) => {
       caches.match("/index.html").then((cached) => {
         if (cached) return cached;
         return fetch(request);
-      })
+      }),
     );
     return;
   }
@@ -79,16 +81,20 @@ self.addEventListener("fetch", (e) => {
   // Asset (CSS, JS, icons) → cache first, update di background
   e.respondWith(
     caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request).then((res) => {
-        if (res && res.status === 200) {
-          const resClone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
-        }
-        return res;
-      }).catch(() => null);
+      const fetchPromise = fetch(request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const resClone = res.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(request, resClone));
+          }
+          return res;
+        })
+        .catch(() => null);
 
       return cached || fetchPromise;
-    })
+    }),
   );
 });
 
@@ -106,8 +112,8 @@ self.addEventListener("push", (e) => {
   const title = payload.title || "Mandarin Journey";
   const options = {
     body: payload.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/icon-terbalik-192.png",
+    badge: "/icons/icon-terbalik-192.png",
     tag: payload.tag || "mandarin-journey",
     data: {
       url: payload.url || "/",
@@ -140,6 +146,6 @@ self.addEventListener("notificationclick", (e) => {
         if (clients.openWindow) {
           return clients.openWindow(targetUrl);
         }
-      })
+      }),
   );
 });
