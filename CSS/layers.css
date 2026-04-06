@@ -360,12 +360,5 @@
 
 /* ── Layer Copyright ── */
 .layer-copyright {
-  margin-top: 20px;
-  padding: 8px 0 max(20px, calc(16px + env(safe-area-inset-bottom)));
-  text-align: center;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.18);
-  letter-spacing: 0.3px;
-  white-space: nowrap;
+  display: none;
 }
