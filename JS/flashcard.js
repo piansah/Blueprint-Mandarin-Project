@@ -411,21 +411,17 @@ function renderFCCard() {
   fcFlipState = 0;
 
   const el = document.getElementById("fc-card");
+  el.style.transition = "none";
+  el.classList.remove("flipped-once", "flipped-twice");
+  el.querySelector(".fc-back1").style.display = "none";
+  el.querySelector(".fc-back2").style.display = "none";
 
-  /* Update konten DULU sebelum reset transform,
-     supaya tidak ada flash frame dengan konten lama */
   document.getElementById("fc-hanzi").textContent = card.hz;
   document.getElementById("fc-hanzi2").textContent = card.hz;
   document.getElementById("fc-hanzi3").textContent = card.hz;
   document.getElementById("fc-pinyin").innerHTML = colorPy(card.py);
   document.getElementById("fc-pinyin2").innerHTML = colorPy(card.py);
   document.getElementById("fc-arti").textContent = card.id;
-
-  /* Baru reset transform — konten sudah siap, tidak ada flash */
-  el.style.transition = "none";
-  el.classList.remove("flipped-once", "flipped-twice");
-  el.querySelector(".fc-back1").style.display = "none";
-  el.querySelector(".fc-back2").style.display = "none";
 
   const ovR = document.getElementById("fc-ov-right");
   const ovL = document.getElementById("fc-ov-left");
@@ -494,11 +490,8 @@ function flipFC() {
     }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
-    /* Tampilkan b2 dan sembunyikan b1 SEBELUM ubah class transform,
-       supaya tidak ada flash frame saat browser re-render */
-    b2.style.display = "";
     b1.style.display = "none";
-    /* Satu batch class update — remove + add tanpa reflow di antara */
+    b2.style.display = "";
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
