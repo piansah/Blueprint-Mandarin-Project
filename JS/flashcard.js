@@ -40,6 +40,13 @@ let _fcPrevSessionXP = 0;
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
+function _fcUpdateScoreBadge() {
+  const numEl = document.getElementById("fc-score-num");
+  const totEl = document.getElementById("fc-score-total");
+  if (numEl) numEl.textContent = _fcHafal;
+  if (totEl) totEl.textContent = _fcUniqueTotal;
+}
+
 function _todayStr() {
   return new Date().toISOString().split("T")[0];
 }
@@ -155,6 +162,7 @@ async function startFCDue() {
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
   _fcCurrentDayNumber = null; // mode due = tidak ada batasan urutan deck
+  _fcUpdateScoreBadge();
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -254,6 +262,7 @@ async function startFCDue() {
   fcIdx = 0;
   fcFlipState = 0;
   _fcUniqueTotal = queue.length;
+  _fcUpdateScoreBadge();
 
   if (subEl) subEl.textContent = `${queue.length} kartu due hari ini`;
 
@@ -281,6 +290,7 @@ async function startFC(key, setId) {
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
   _fcCurrentDayNumber = null; // akan diisi saat ambil metadata set
+  _fcUpdateScoreBadge();
   closeLayer("layer-fc", true);
   document
     .querySelectorAll(".screen")
@@ -391,6 +401,7 @@ async function startFC(key, setId) {
   fcIdx = 0;
   fcFlipState = 0;
   _fcUniqueTotal = queue.length;
+  _fcUpdateScoreBadge();
 
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -531,6 +542,7 @@ function fcNavHafal() {
     // tidak ada koreksi
   } else {
     _fcHafal += 1;
+    _fcUpdateScoreBadge();
   }
 
   fcIdx += 1;
