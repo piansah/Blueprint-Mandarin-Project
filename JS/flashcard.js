@@ -1122,3 +1122,5 @@ function openKosvok() {
     document.addEventListener("DOMContentLoaded", attachListeners);
   else attachListeners();
 })();
+
+/* ini fix */
