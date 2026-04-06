@@ -1,5 +1,5 @@
-/* © 2026 Alpian — Mandarin Journey Service Worker v3 */
-const CACHE_NAME = "mandarin-journey-v3";
+/* © 2026 Alpian — Mandarin Journey Service Worker v4 */
+const CACHE_NAME = "mandarin-journey-v4";
 
 const STATIC_ASSETS = [
   "/",
@@ -37,6 +37,10 @@ const STATIC_ASSETS = [
   "/JS/notifications.js",
 ];
 
+/* Halaman statis yang harus di-fetch langsung dari network,
+   bukan di-rewrite ke index.html */
+const STATIC_PAGES = ["/privacy.html", "/terms.html"];
+
 /* ── Install: cache semua static assets ── */
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -67,8 +71,16 @@ self.addEventListener("fetch", (e) => {
   // Jangan intercept request eksternal (Supabase, CDN, dll)
   if (url.origin !== self.location.origin) return;
 
-  // Navigasi (refresh/buka app) → langsung serve index.html dari cache
+  // Navigasi (refresh/buka app)
   if (request.mode === "navigate") {
+    // Halaman statis (privacy, terms) → fetch langsung dari network
+    // agar tidak di-serve sebagai index.html
+    if (STATIC_PAGES.includes(url.pathname)) {
+      e.respondWith(fetch(request));
+      return;
+    }
+
+    // SPA routes → serve index.html dari cache
     e.respondWith(
       caches.match("/index.html").then((cached) => {
         if (cached) return cached;
