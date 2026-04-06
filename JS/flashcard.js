@@ -411,17 +411,24 @@ function renderFCCard() {
   fcFlipState = 0;
 
   const el = document.getElementById("fc-card");
-  el.style.transition = "none";
-  el.classList.remove("flipped-once", "flipped-twice");
-  el.querySelector(".fc-back1").style.display = "none";
-  el.querySelector(".fc-back2").style.display = "none";
 
+  /* Isi konten dulu sebelum reset transform —
+     supaya tidak ada frame dengan konten lama */
   document.getElementById("fc-hanzi").textContent = card.hz;
   document.getElementById("fc-hanzi2").textContent = card.hz;
   document.getElementById("fc-hanzi3").textContent = card.hz;
   document.getElementById("fc-pinyin").innerHTML = colorPy(card.py);
   document.getElementById("fc-pinyin2").innerHTML = colorPy(card.py);
   document.getElementById("fc-arti").textContent = card.id;
+
+  /* Pastikan back1/back2 tidak di-hide via display:none —
+     biarkan backface-visibility:hidden yang handle.
+     display:none menyebabkan layout recalc dan glitch flip. */
+  el.querySelector(".fc-back1").style.display = "";
+  el.querySelector(".fc-back2").style.display = "";
+
+  el.style.transition = "none";
+  el.classList.remove("flipped-once", "flipped-twice");
 
   const ovR = document.getElementById("fc-ov-right");
   const ovL = document.getElementById("fc-ov-left");
@@ -471,12 +478,9 @@ function renderFCCard() {
 ══════════════════════════════════════════════════════════════ */
 function flipFC() {
   const el = document.getElementById("fc-card");
-  const b1 = el.querySelector(".fc-back1");
-  const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
-    b1.style.display = "";
-    b2.style.display = "none";
+    /* Tidak perlu set display — backface-visibility:hidden yang handle */
     el.classList.add("flipped-once");
     fcFlipState = 1;
 
@@ -490,8 +494,7 @@ function flipFC() {
     }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
-    b1.style.display = "none";
-    b2.style.display = "";
+    /* Tidak perlu set display — backface-visibility:hidden yang handle */
     el.classList.remove("flipped-once");
     el.classList.add("flipped-twice");
 
@@ -1122,5 +1125,3 @@ function openKosvok() {
     document.addEventListener("DOMContentLoaded", attachListeners);
   else attachListeners();
 })();
-
-/* ini fix */
