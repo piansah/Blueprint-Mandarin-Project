@@ -558,13 +558,16 @@ async function _doFlushPendingReviews() {
   const entries = Array.from(_fcPendingReviews.entries());
   _fcPendingReviews = new Map();
 
-  await Promise.all(
+  /* ✅ FIX: Tampilkan XP toast DULU sebelum DB write.
+     Hitung & tampilkan XP secara sinkron, DB write jalan di background. */
+  await _grantSessionXP(entries);
+
+  /* DB write di background — tidak di-await agar toast tidak tertahan */
+  Promise.all(
     entries.map(([cardId, quality]) =>
       srsSaveReview(cardId, quality).catch(console.error),
     ),
-  );
-
-  await _grantSessionXP(entries);
+  ).catch(console.error);
 }
 
 async function _flushPendingReviews() {
@@ -674,24 +677,28 @@ async function _grantSessionXP(reviewEntries) {
   const hafal = Math.min(_fcHafal, total);
   const pct = Math.round((hafal / total) * 100);
 
-  /* ✅ TOAST MUNCUL SEKARANG di UI thread */
+  /* ✅ FIX: Toast muncul SEKARANG — sebelum semua await DB di bawah */
   showXPToast(delta, `Sesi selesai ${pct}% hafal`);
 
-  /* Simpan skor terbaru */
+  /* Simpan skor terbaru di background — tidak di-await */
   if (!currentFCSetId) return;
   const user = await _getUser();
   if (!user) return;
 
-  await supa.from("user_scores").upsert(
-    {
-      user_id: user.id,
-      type: "fc_session",
-      key: `fc${currentFCSetId}`,
-      score: xpNow,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,type,key" },
-  );
+  supa
+    .from("user_scores")
+    .upsert(
+      {
+        user_id: user.id,
+        type: "fc_session",
+        key: `fc${currentFCSetId}`,
+        score: xpNow,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" },
+    )
+    .catch(console.error);
+
   _fcPrevSessionXP = xpNow;
 
   /* Update in-memory fcScores */
@@ -702,17 +709,17 @@ async function _grantSessionXP(reviewEntries) {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   ✅ FIXED: DONE SCREEN — Flush DULU, baru render UI
+   DONE SCREEN — Tampilkan toast XP dulu, baru render UI
 ══════════════════════════════════════════════════════════════ */
 async function showFCDone() {
-  /* 1. FLUSH & GRANT XP DULU — tunggu toast muncul */
+  /* 1. Hitung XP & tampilkan toast DULU (tidak nunggu DB write) */
   try {
     await _flushPendingReviews();
   } catch (e) {
     console.error("Flush reviews failed:", e);
   }
 
-  /* 2. BARU render done screen */
+  /* 2. Render done screen */
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -1097,4 +1104,4 @@ function openKosvok() {
   else attachListeners();
 })();
 
-/* 🎉 FIXED: Toast XP sekarang muncul TEPAT saat done screen, BUKAN saat keluar page */
+/* ✅ Toast XP muncul TEPAT saat done screen — DB write jalan di background */
