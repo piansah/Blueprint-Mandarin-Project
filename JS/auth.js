@@ -200,17 +200,25 @@ function showUserPanel() {
     email.split("@")[0];
   const avatar = currentUser.user_metadata?.avatar_url;
   const initials = name.substring(0, 2).toUpperCase();
+
+  const avatarHtml = avatar
+    ? `<img src="${avatar}" style="width:56px;height:56px;border-radius:50%;display:block;border:2px solid var(--gold);flex-shrink:0;">`
+    : `<div class="user-avatar" style="margin:0;flex-shrink:0;">${initials}</div>`;
+
   document.getElementById("auth-content").innerHTML = `
     <div class="user-panel">
-      ${
-        avatar
-          ? `<img src="${avatar}" style="width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:block;border:2px solid var(--gold);">`
-          : `<div class="user-avatar">${initials}</div>`
-      }
+      <div class="profile-avatar-row">
+        ${avatarHtml}
+        <div id="profile-badge-strip" style="display:none;"></div>
+      </div>
+      <div id="profile-gelar-label" style="display:none;font-family:var(--font-hanzi);font-size:11px;color:var(--gold);margin-bottom:4px;letter-spacing:0.5px;"></div>
       <div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px;">${name}</div>
       <div class="user-email" style="margin-bottom:24px;">${email}</div>
       <button class="btn-logout" onclick="doLogout()">Logout</button>
     </div>`;
+
+  // Inject badge & gelar dari cache level.js
+  if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
 }
 
 /* ── Google Login (from login screen) ── */

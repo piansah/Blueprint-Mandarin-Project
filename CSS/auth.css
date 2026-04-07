@@ -791,3 +791,13 @@
   color: #f87171;
   background: rgba(192, 57, 43, 0.1);
 }
+
+/* ── Profile Gelar Label (di modal profil, di bawah avatar row) ── */
+#profile-gelar-label {
+  font-family: var(--font-hanzi);
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  display: none;
+}

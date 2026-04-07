@@ -300,44 +300,28 @@ function resetLevelCache() {
 }
 
 /* ══════════════════════════════════════════════
-   9. INJECT BADGE STRIP KE AUTH MODAL
-   Dipanggil dari auth.js setelah render konten profil:
-     if (typeof injectProfileBadgeStrip === "function") injectProfileBadgeStrip();
-   Atau dipanggil otomatis saat modal terbuka.
+   9. INJECT BADGE & GELAR KE AUTH MODAL
+   Dipanggil dari auth.js showUserPanel() setelah HTML dirender:
+     if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
 ══════════════════════════════════════════════ */
 
-function injectProfileBadgeStrip() {
-  // Cari wrapper foto profil di dalam #auth-content
-  // auth.js biasanya render <img class="modal-avatar"> atau sejenis
-  // Kita wrap foto + badge dalam .profile-avatar-row jika belum ada
-  const authContent = document.getElementById("auth-content");
-  if (!authContent) return;
+function _injectProfileFromCache() {
+  if (!_profileCache) return;
 
-  // Hindari duplikasi
-  if (authContent.querySelector("#profile-badge-strip")) return;
+  // ── Badge strip ──
+  const unlockedBadges = BADGES.filter((b) => (_profileCache.badges || []).includes(b.id));
+  _renderProfileBadges(unlockedBadges);
 
-  // Cari elemen foto (img pertama dalam auth-content)
-  const avatar = authContent.querySelector("img");
-  if (!avatar) return;
-
-  // Buat wrapper row kalau belum ada
-  const parent = avatar.parentNode;
-  const row = document.createElement("div");
-  row.className = "profile-avatar-row";
-
-  // Buat strip badge
-  const strip = document.createElement("div");
-  strip.id = "profile-badge-strip";
-  strip.style.display = "none";
-
-  // Masukkan avatar + strip ke dalam row, gantikan posisi avatar
-  parent.insertBefore(row, avatar);
-  row.appendChild(avatar);
-  row.appendChild(strip);
-
-  // Render badge yang sudah ada di cache
-  if (_profileCache && _profileCache.badges && _profileCache.badges.length > 0) {
-    const unlockedBadges = BADGES.filter((b) => (_profileCache.badges || []).includes(b.id));
-    _renderProfileBadges(unlockedBadges);
+  // ── Gelar label di bawah avatar row ──
+  const gelarEl = document.getElementById("profile-gelar-label");
+  if (gelarEl && _profileCache.title_id) {
+    const title = TITLES.find((t) => t.id === _profileCache.title_id);
+    if (title) {
+      gelarEl.textContent = `${title.hanzi} · ${title.label}`;
+      gelarEl.style.display = "";
+    }
   }
 }
+
+/* Alias lama — jaga kompatibilitas kalau masih ada pemanggilan lama */
+function injectProfileBadgeStrip() { _injectProfileFromCache(); }
