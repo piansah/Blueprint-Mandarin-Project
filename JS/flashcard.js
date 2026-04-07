@@ -466,7 +466,7 @@ function renderFCCard() {
   const numEl = document.getElementById("fc-count-num");
   const denomEl = document.getElementById("fc-count-denom");
   if (numEl) numEl.textContent = uniqueDone;
-  if (denomEl) denomEl.textContent = `dari ${uniqueTotal}`;
+  if (denomEl) denomEl.textContent = uniqueTotal;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -807,7 +807,7 @@ function _renderDoneStats() {
       <div class="fc-done-divider"></div>
       <div class="fc-done-actions">
         <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
-        <button class="fc-done-btn" onclick="closeFC()">❮❮ Kembali</button>
+        <button class="fc-done-btn" onclick="closeFC()">Kembali</button>
       </div>
     </div>
   `;
