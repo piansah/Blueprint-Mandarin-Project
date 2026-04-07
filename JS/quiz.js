@@ -215,7 +215,7 @@ function buildQuiz() {
     {
       label: "3",
       title: "Hanzi → Pilih Pinyin",
-      sub: "Hanzi → Pilih Pinyin",
+      sub: "Hanzi → Pilih Pinyin yang tepat",
       raw: currentQuizData.C,
     },
     {

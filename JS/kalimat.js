@@ -299,7 +299,7 @@ function renderKalimat(filter) {
     if (q.si !== lastSi) {
       lastSi = q.si;
       const sec = currentKalData.sections[q.si];
-      main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${sec.items.length}</div></div>`;
+      main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${sec.count} soal</div></div>`;
     }
 
     const card = document.createElement("div");
