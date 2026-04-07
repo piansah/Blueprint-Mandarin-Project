@@ -221,7 +221,7 @@ function buildQuiz() {
     {
       label: "4",
       title: "Lengkapi Kalimat Rumpang",
-      sub: "Pilih kata yang tepat",
+      sub: "Pilih kata yang tepat untuk melengkapi",
       raw: currentQuizData.D,
     },
   ];
