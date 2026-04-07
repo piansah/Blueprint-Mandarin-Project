@@ -477,7 +477,7 @@ async function openKosFlashcard() {
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
     const prevDesc =
       idx > 0
-        ? sorted[idx - 1].description.replace("Flashcard", "Daftar Kata")
+        ? sorted[idx - 1].description
         : "deck sebelumnya";
     showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
     return;
