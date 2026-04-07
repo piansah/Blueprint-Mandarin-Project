@@ -461,6 +461,10 @@ function renderFCCard() {
   const uniqueDone = _fcHafal;
   document.getElementById("fc-prog").style.width =
     uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
+
+  /* Counter hafal / total */
+  const counterEl = document.getElementById("fc-counter");
+  if (counterEl) counterEl.textContent = `${uniqueDone} / ${uniqueTotal} hafal`;
 }
 
 /* ══════════════════════════════════════════════════════════════
