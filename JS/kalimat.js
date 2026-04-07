@@ -71,7 +71,7 @@ function renderKalOptLabel(filter, o) {
 
 /* ── Render kalimat rumpang: ganti ___ jadi blank visual ── */
 function renderKalRumpang(text) {
-  return text.replace(/_{2,}/g, '<span class="blank">＿＿</span>');
+  return text.replace(/_{2,}/g, '<span class="blank">___</span>');
 }
 
 /* ── Load Kalimat from Supabase ── */

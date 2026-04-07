@@ -36,7 +36,7 @@ function renderQText(q) {
 
 /* ── Render kalimat rumpang: ganti ___ jadi <span class="blank"> ── */
 function renderRumpang(text) {
-  return text.replace(/_{2,}/g, '<span class="blank">＿＿＿</span>');
+  return text.replace(/_{2,}/g, '<span class="blank">___</span>');
 }
 
 /* ── Load Quiz from Supabase ── */
