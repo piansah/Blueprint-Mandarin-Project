@@ -1597,11 +1597,14 @@
             flex-shrink: 0;
           "
         >
+          <div id="fc-counter" style="background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:6px 12px;text-align:center;min-width:48px;">
+            <div id="fc-count-num" style="font-size:18px;font-weight:700;color:var(--txt);line-height:1;">0</div>
+            <div id="fc-count-denom" style="font-size:10px;color:var(--dim);margin-top:1px;">dari 0</div>
+          </div>
           <div class="btn-back" onclick="closeFC()">❮❮</div>
         </div>
       </div>
       <div class="fc-prog"><div class="fc-prog-fill" id="fc-prog"></div></div>
-      <div id="fc-counter" style="text-align:center;font-size:11px;color:var(--dim);padding:4px 0 2px;letter-spacing:0.04em;">0 / 0 hafal</div>
       <div style="flex: 1; overflow-y: auto">
         <div class="fc-wrap">
           <div class="fc-card-wrap" id="fc-card-wrap">

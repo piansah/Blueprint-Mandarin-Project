@@ -462,17 +462,11 @@ function renderFCCard() {
   document.getElementById("fc-prog").style.width =
     uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
 
-  /* Counter hafal / total — inject sekali kalau belum ada */
-  let counterEl = document.getElementById("fc-counter");
-  if (!counterEl) {
-    counterEl = document.createElement("div");
-    counterEl.id = "fc-counter";
-    counterEl.style.cssText =
-      "text-align:center;font-size:11px;color:var(--dim);padding:4px 0 2px;letter-spacing:0.04em;";
-    const progBar = document.querySelector("#fc-screen .fc-prog");
-    if (progBar?.parentNode) progBar.parentNode.insertBefore(counterEl, progBar.nextSibling);
-  }
-  counterEl.textContent = `${uniqueDone} / ${uniqueTotal} hafal`;
+  /* Counter n / total di header */
+  const numEl = document.getElementById("fc-count-num");
+  const denomEl = document.getElementById("fc-count-denom");
+  if (numEl) numEl.textContent = uniqueDone;
+  if (denomEl) denomEl.textContent = `dari ${uniqueTotal}`;
 }
 
 /* ══════════════════════════════════════════════════════════════
