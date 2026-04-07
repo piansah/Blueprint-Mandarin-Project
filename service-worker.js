@@ -33,7 +33,7 @@ const STATIC_ASSETS = [
   "/JS/grammar.js",
   "/JS/cerita.js",
   "/JS/auth.js",
-  "/JS/profile.js",
+//   "/JS/profile.js",
   "/JS/tour.js",
   "/JS/onboarding.js",
   "/JS/app-init.js",
