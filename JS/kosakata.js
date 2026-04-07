@@ -475,11 +475,11 @@ async function openKosFlashcard() {
     /* Cari nama deck sebelumnya untuk pesan yang informatif */
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
-    const prevTitle =
+    const prevDesc =
       idx > 0
-        ? sorted[idx - 1].title.replace("Flashcard", "Daftar Kata")
+        ? sorted[idx - 1].description.replace("Flashcard", "Daftar Kata")
         : "deck sebelumnya";
-    showToast(`Selesaikan "${prevTitle}" dulu 🔒`, "err");
+    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
     return;
   }
 
