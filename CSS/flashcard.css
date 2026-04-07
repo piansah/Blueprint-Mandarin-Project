@@ -8,8 +8,6 @@
   height: 100dvh;
   min-height: unset;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
 /* ── Flashcard Header ── */
@@ -51,25 +49,23 @@
 
 /* ── FC Wrapper ── */
 .fc-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;           /* penting supaya flex child bisa shrink */
-  overflow: hidden;
+  max-width: 600px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 20px 12px;
+  box-sizing: border-box;
 }
-
 .fc-counter {
   display: none;
 }
 
 /* ── Card Wrap & Perspective ── */
 .fc-card-wrap {
-  /* hapus height: 500px, ganti flex */
-  flex: 1;
-  min-height: 0;           /* biarkan shrink */
-  max-height: 520px;
   perspective: 800px;
-  margin-bottom: 12px;
+  height: 450px;
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
