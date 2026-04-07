@@ -593,6 +593,7 @@ async function _flushPendingReviews() {
         srsSaveReview(cardId, quality).catch(console.error),
       ),
     );
+    await _grantSessionXP(entries);
   };
 
   /* startFCDue: tidak ada setId, langsung flush */
@@ -678,13 +679,13 @@ async function _flushPendingReviews() {
    Anti-farming: hanya beri selisih dari skor terbaik sebelumnya.
    Simpan skor terbaru ke user_scores type="fc_session".
 ──────────────────────────────────────────────────────────── */
-async function _grantSessionXP() {
+async function _grantSessionXP(reviewEntries) {
   const total = _fcUniqueTotal;
   if (total === 0) return;
 
-  /* Hitung XP dari pending reviews — hanya kartu hafal pertama kali */
+  /* Hitung XP dari snapshot entries — hanya kartu hafal pertama kali */
   let xpNow = 0;
-  for (const [cardId, quality] of _fcPendingReviews) {
+  for (const [cardId, quality] of reviewEntries) {
     if (quality !== 5) continue; // skip lupa
     xpNow += 2; // base XP per card hafal
 
@@ -734,10 +735,8 @@ async function _grantSessionXP() {
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 function showFCDone() {
-  /* XP dihitung dulu sebelum map dikosongkan oleh flush */
-  _grantSessionXP().catch(console.error);
-
-  /* Flush semua review ke DB, lalu refresh dashboard setelah selesai */
+  /* Flush semua review ke DB (termasuk grant XP jika lolos cek urutan deck),
+     lalu refresh dashboard setelah selesai */
   _flushPendingReviews()
     .catch(console.error)
     .finally(() => {
