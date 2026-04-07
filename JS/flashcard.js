@@ -462,9 +462,17 @@ function renderFCCard() {
   document.getElementById("fc-prog").style.width =
     uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
 
-  /* Counter hafal / total */
-  const counterEl = document.getElementById("fc-counter");
-  if (counterEl) counterEl.textContent = `${uniqueDone} / ${uniqueTotal} hafal`;
+  /* Counter hafal / total — inject sekali kalau belum ada */
+  let counterEl = document.getElementById("fc-counter");
+  if (!counterEl) {
+    counterEl = document.createElement("div");
+    counterEl.id = "fc-counter";
+    counterEl.style.cssText =
+      "text-align:center;font-size:11px;color:var(--dim);padding:4px 0 2px;letter-spacing:0.04em;";
+    const progBar = document.querySelector("#fc-screen .fc-prog");
+    if (progBar?.parentNode) progBar.parentNode.insertBefore(counterEl, progBar.nextSibling);
+  }
+  counterEl.textContent = `${uniqueDone} / ${uniqueTotal} hafal`;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -514,7 +522,7 @@ function flipFC() {
 
     /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
-    if (hint) hint.textContent = "« Lupa · Hafal »";
+    if (hint) hint.textContent = "« Lupa · Ketuk kartu · Hafal »";
   } else if (fcFlipState === -1) {
     return;
   }
