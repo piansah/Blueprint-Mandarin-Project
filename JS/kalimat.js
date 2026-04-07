@@ -103,7 +103,7 @@ async function loadKalimatFromDB(key) {
     badge: sec.badge,
     title: sec.title,
     filter: sec.filter,
-    count: 25,
+    count: 0,
     items: [],
     _sectionIndex: sec.section_index,
   }));
@@ -292,6 +292,14 @@ function renderKalimat(filter) {
   main.innerHTML = "";
   const filtered =
     filter === "all" ? kalQ : kalQ.filter((q) => q.filter === filter);
+
+  // Pre-hitung range soal per section (1-15, 16-30, dst)
+  const secRanges = {};
+  filtered.forEach((q, li) => {
+    if (!secRanges[q.si]) secRanges[q.si] = { start: li + 1, end: li + 1 };
+    else secRanges[q.si].end = li + 1;
+  });
+
   let lastSi = -1;
 
   filtered.forEach((q, li) => {
@@ -299,7 +307,9 @@ function renderKalimat(filter) {
     if (q.si !== lastSi) {
       lastSi = q.si;
       const sec = currentKalData.sections[q.si];
-      main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${secStart}–${secEnd}</div></div>`;
+      const range = secRanges[q.si];
+      const rangeTxt = range.start === range.end ? `${range.start}` : `${range.start}–${range.end}`;
+      main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${rangeTxt}</div></div>`;
     }
 
     const card = document.createElement("div");
