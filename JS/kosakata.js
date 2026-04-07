@@ -25,7 +25,6 @@ function _applyKosDeckFilter() {
   const searchTerm = (document.getElementById("kos-global-search")?.value || "")
     .toLowerCase()
     .trim();
-  // If search is active, don't touch deck grid visibility (search results shown instead)
   if (searchTerm) return;
   grid.querySelectorAll(".item-card[data-hsk]").forEach((card) => {
     card.style.display =
@@ -38,13 +37,12 @@ function _applyKosDeckFilter() {
 /* ══════════════════════════════════════════════════════════════
    GLOBAL WORD SEARCH
 ══════════════════════════════════════════════════════════════ */
-let _globalSearchCache = null; // all flashcard_cards from DB
+let _globalSearchCache = null;
 let _globalSearchTimer = null;
 
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
 
-  // Ambil set_ids yang accessible — sama persis dengan pola renderKosDeckGrid
   const userId = currentUser?.id;
   let setsQ = supa.from("flashcard_sets").select("id, badge, title");
   setsQ = userId
@@ -55,7 +53,6 @@ async function initGlobalSearchCache() {
 
   const setIds = sets.map((s) => s.id);
 
-  // select * — sama persis dengan loadKosDeckData
   const { data, error } = await supa
     .from("flashcard_cards")
     .select("*")
@@ -82,21 +79,18 @@ async function _runKosGlobalSearch() {
   const raw = input.value.trim();
 
   if (!raw) {
-    // Back to deck grid
     resultsEl.style.display = "none";
     deckSection.style.display = "";
     document.getElementById("hsk-filter-kos").style.display = "";
     return;
   }
 
-  // Hide deck grid, show results
   deckSection.style.display = "none";
   document.getElementById("hsk-filter-kos").style.display = "none";
   resultsEl.style.display = "";
   resultsEl.innerHTML =
     '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Mencari...</div>';
 
-  // Ensure cache
   if (!_globalSearchCache) {
     resultsEl.innerHTML =
       '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat kosakata...</div>';
@@ -140,7 +134,6 @@ async function _runKosGlobalSearch() {
     return;
   }
 
-  // Build deck title map from cache
   const deckMap = {};
   if (kosSetsCache)
     kosSetsCache.forEach((s) => {
@@ -152,7 +145,6 @@ async function _runKosGlobalSearch() {
     <div id="kos-global-list" style="display:flex;flex-direction:column;gap:6px;padding:0 16px 80px;"></div>`;
 
   const listEl = document.getElementById("kos-global-list");
-  // Store for click handler
   window._globalResults = results;
   listEl.innerHTML = results
     .map((c, idx) => {
@@ -174,13 +166,11 @@ async function _runKosGlobalSearch() {
 function openKosWordFromGlobal(idx) {
   const card = window._globalResults?.[idx];
   if (!card) return;
-  // Set deck title for kos-word-sub context
   const deckMap = {};
   if (kosSetsCache)
     kosSetsCache.forEach((s) => {
       deckMap[s.id] = s.badge || s.title;
     });
-  // Temporarily patch kos-deck-title for openKosWord context
   const titleEl = document.getElementById("kos-deck-title");
   if (titleEl) titleEl.textContent = deckMap[card.set_id] || "";
   openKosWord(card);
@@ -200,13 +190,76 @@ function clearKosGlobalSearch() {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   DECK LOCK — Cek apakah deck N-1 sudah selesai
+   "Selesai" = semua kartu deck N-1 ada di user_card_progress
+══════════════════════════════════════════════════════════════ */
+
+/* Cache lock status per setId untuk sesi ini */
+let _kosLockCache = null; // Map<setId, boolean> — true = LOCKED
+
+async function _buildLockMap(sets) {
+  /* Selalu return Map kosong (semua unlocked) jika user belum login */
+  if (!currentUser) return new Map();
+
+  /* Urutkan sets berdasarkan id ascending (asumsi id = urutan deck) */
+  const sorted = [...sets].sort((a, b) => a.id - b.id);
+
+  /* Ambil semua kartu untuk sets yang ada */
+  const allSetIds = sorted.map((s) => s.id);
+  const { data: allCards } = await supa
+    .from("flashcard_cards")
+    .select("id, set_id")
+    .in("set_id", allSetIds);
+
+  if (!allCards) return new Map();
+
+  /* Kelompokkan card ids per set */
+  const cardsBySet = new Map();
+  allCards.forEach((c) => {
+    if (!cardsBySet.has(c.set_id)) cardsBySet.set(c.set_id, []);
+    cardsBySet.get(c.set_id).push(c.id);
+  });
+
+  /* Ambil semua progress user sekaligus */
+  const allCardIds = allCards.map((c) => c.id);
+  const { data: progress } = await supa
+    .from("user_card_progress")
+    .select("card_id")
+    .eq("user_id", currentUser.id)
+    .in("card_id", allCardIds);
+
+  const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
+
+  /* Hitung lock status tiap deck:
+     - Deck pertama (index 0) selalu unlocked
+     - Deck N locked jika deck N-1 belum semua kartunya di-review */
+  const lockMap = new Map();
+  for (let i = 0; i < sorted.length; i++) {
+    if (i === 0) {
+      lockMap.set(sorted[i].id, false); // deck pertama selalu bisa
+      continue;
+    }
+    const prevSetId = sorted[i - 1].id;
+    const prevCards = cardsBySet.get(prevSetId) ?? [];
+    /* Deck N-1 dianggap selesai kalau SEMUA kartunya ada di reviewed */
+    const prevDone =
+      prevCards.length > 0 && prevCards.every((id) => reviewedIds.has(id));
+    lockMap.set(sorted[i].id, !prevDone);
+  }
+
+  return lockMap;
+}
+
+/* ══════════════════════════════════════════════════════════════
    LEVEL 1 — DECK GRID
 ══════════════════════════════════════════════════════════════ */
 async function renderKosDeckGrid() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
-  if (kosSetsCache) {
-    buildKosDeckGrid(kosSetsCache);
+
+  /* Jika cache sets sudah ada tapi lock cache belum → rebuild */
+  if (kosSetsCache && _kosLockCache) {
+    buildKosDeckGrid(kosSetsCache, _kosLockCache);
     return;
   }
 
@@ -233,10 +286,14 @@ async function renderKosDeckGrid() {
   kosSetsCache = sets;
   const kosCountEl = document.getElementById("mc-kos-count");
   if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
-  buildKosDeckGrid(sets);
+
+  /* Build lock map */
+  _kosLockCache = await _buildLockMap(sets);
+
+  buildKosDeckGrid(sets, _kosLockCache);
 }
 
-function buildKosDeckGrid(sets) {
+function buildKosDeckGrid(sets, lockMap) {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
   grid.innerHTML = sets
@@ -252,6 +309,8 @@ function buildKosDeckGrid(sets) {
           : hskLevel === "hsk2"
             ? "HSK 2"
             : hskLevel.toUpperCase().replace("HSK", "HSK "));
+
+      /* Deck selalu bisa dibuka untuk melihat daftar kata */
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
@@ -259,7 +318,6 @@ function buildKosDeckGrid(sets) {
     </div>`;
     })
     .join("");
-  // Reapply active HSK filter after grid renders
   _applyKosDeckFilter();
 }
 
@@ -284,7 +342,31 @@ async function openKosDeck(setId, title, desc) {
   _navStack = _navStack.filter((s) => s.id !== "layer-kos");
   _navStack.push({ type: "layer", id: "layer-kos-deck" });
   _pushAppHistory();
+
+  /* Update tampilan button Flashcard sesuai lock status */
+  _updateFlashcardBtn(setId);
+
   await loadKosDeckData(setId);
+}
+
+/* Update button Flashcard — locked atau normal */
+function _updateFlashcardBtn(setId) {
+  const btn = document.getElementById("kos-flashcard-btn");
+  if (!btn) return;
+
+  const locked = _kosLockCache?.get(setId) ?? false;
+
+  if (locked) {
+    btn.disabled = true;
+    btn.style.opacity = "0.45";
+    btn.style.cursor = "not-allowed";
+    btn.innerHTML = "🔒 Flashcard";
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = "";
+    btn.style.cursor = "";
+    btn.innerHTML = "Flashcard";
+  }
 }
 
 async function loadKosDeckData(setId) {
@@ -365,7 +447,6 @@ function renderKosItems() {
     countEl.style.display = "";
     countEl.textContent = `${kosFiltered.length} kata`;
   }
-  // Store card data for click handler
   window._kosFilteredData = kosFiltered;
 
   listEl.innerHTML = kosFiltered
@@ -384,8 +465,24 @@ function renderKosItems() {
 }
 
 /* ── Open Flashcard from Kos ── */
-function openKosFlashcard() {
+async function openKosFlashcard() {
   if (!kosCurrentSetId) return;
+
+  /* Cek lock — re-check langsung ke cache */
+  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
+
+  if (locked) {
+    /* Cari nama deck sebelumnya untuk pesan yang informatif */
+    const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
+    const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
+    const prevTitle =
+      idx > 0
+        ? sorted[idx - 1].title.replace("Flashcard", "Daftar Kata")
+        : "deck sebelumnya";
+    showToast(`Selesaikan "${prevTitle}" dulu 🔒`, "err");
+    return;
+  }
+
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -398,6 +495,11 @@ function refreshKosPersonal() {
   const personal = kosvokData.filter((c) => c.set_id === kosCurrentSetId);
   kosAllData = [...defaults, ...personal];
   filterKos();
+}
+
+/* ── Invalidate lock cache setelah sesi flashcard selesai ── */
+function invalidateKosLockCache() {
+  _kosLockCache = null;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -457,14 +559,13 @@ function renderFCPersonalList() {
 
 let _kosWordCache = {};
 
-let _currentKosWord = null; // store current card for add contoh
+let _currentKosWord = null;
 
 async function openKosWord(card) {
   _currentKosWord = card;
   const subEl = document.getElementById("kos-word-sub");
   const bodyEl = document.getElementById("kos-word-body");
 
-  // Sub header = description deck
   const deckDesc =
     kosSetsCache?.find((s) => s.id === card.set_id)?.description || "";
   subEl.textContent = deckDesc;
@@ -472,12 +573,10 @@ async function openKosWord(card) {
   bodyEl.innerHTML =
     '<div style="text-align:center;padding:60px 20px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat contoh...</div>';
 
-  // Show layer
   document.getElementById("layer-kos-word").classList.add("active");
   _navStack.push({ type: "layer", id: "layer-kos-word" });
   _pushAppHistory();
 
-  // Hero card
   const _heroHz = card.hanzi || "";
   let html = `
     <div class="kwd-hero">
@@ -488,7 +587,6 @@ async function openKosWord(card) {
       <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
     </div>`;
 
-  // Built-in contoh from the card row itself
   const hasBuiltIn = card.contoh_hanzi || card.contoh_pinyin;
   if (hasBuiltIn) {
     html += `
@@ -503,7 +601,6 @@ async function openKosWord(card) {
     html +
     `<div id="kwd-examples-list" style="padding-top:8px;"><div style="text-align:center;padding:28px;color:var(--dim);font-size:12px;"><span class="spinner"></span></div></div>`;
 
-  // Tap built-in contoh ❯❯ bunyi
   const builtInCard = bodyEl.querySelector(
     ".kwd-example-card[data-builtin-hz]",
   );
@@ -522,14 +619,12 @@ async function _loadKosWordExamples(hanzi) {
   if (!listEl) return;
 
   try {
-    // Fetch from hanzi_items
     const { data: hData } = await supa
       .from("hanzi_items")
       .select("hanzi, pinyin, arti")
       .ilike("hanzi", `%${hanzi}%`)
       .limit(15);
 
-    // Fetch user-contributed contoh
     const { data: uData } = await supa
       .from("word_examples")
       .select("id, hanzi, pinyin, arti, added_by")
@@ -544,7 +639,7 @@ async function _loadKosWordExamples(hanzi) {
 
 function _renderKosWordExamples(listEl, hanziItems, userExamples) {
   let html = "";
-  const allItems = []; // simpan teks hanzi untuk event listener
+  const allItems = [];
 
   hanziItems.forEach((h, idx) => {
     allItems.push(h.hanzi || "");
@@ -582,7 +677,6 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
 
   listEl.innerHTML = html;
 
-  // Tap card ❯❯ langsung bunyi (aman dari karakter Mandarin)
   listEl
     .querySelectorAll(".kwd-example-card[data-speak-idx]")
     .forEach((card) => {
@@ -670,7 +764,7 @@ async function saveContoh() {
       .from("word_examples")
       .update({ hanzi, pinyin, arti })
       .eq("id", _editingContohId)
-      .eq("added_by", currentUser.id)); // hanya bisa edit milik sendiri
+      .eq("added_by", currentUser.id));
   } else {
     ({ error } = await supa.from("word_examples").insert({
       word_hanzi: wordHanzi,
@@ -700,7 +794,7 @@ async function deleteContoh(id) {
     .from("word_examples")
     .delete()
     .eq("id", id)
-    .eq("added_by", currentUser.id); // hanya bisa hapus milik sendiri
+    .eq("added_by", currentUser.id);
   if (error) {
     showToast("Gagal hapus. Coba lagi.", "err");
     return;
