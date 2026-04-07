@@ -1,7 +1,6 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    APP-INIT.JS — Service Worker Registration & Theme Init
-   (dipindah dari inline script index.html agar lolos CSP)
    ============================================================ */
 
 /* ── PWA Service Worker ── */
@@ -31,4 +30,10 @@ function toggleTheme() {
   localStorage.setItem("hsk_theme", isLight ? "light" : "dark");
 }
 
-initApp();
+/* ── App Entry Point — tunggu DOM siap ── */
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  // DOM sudah siap (script defer/module, atau load setelah DOMContentLoaded)
+  initApp();
+}
