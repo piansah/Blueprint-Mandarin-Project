@@ -497,10 +497,10 @@ function renderGramSoal(restoredWords) {
   if (prevBtn) {
     if (gramIdx === 0) {
       prevBtn.disabled = false;
-      prevBtn.textContent = "❮❮ Teori";
+      prevBtn.textContent = "Teori";
     } else {
       prevBtn.disabled = false;
-      prevBtn.textContent = "❮❮ Sebelumnya";
+      prevBtn.textContent = "Sebelumnya";
     }
   }
 
