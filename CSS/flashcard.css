@@ -54,7 +54,13 @@
   margin: 0 auto;
   padding: 16px 20px 12px;
   box-sizing: border-box;
+  display: flex;           /* tambah */
+  flex-direction: column;  /* tambah */
+  flex: 1;                 /* tambah */
+  min-height: 0;           /* tambah */
+  overflow: hidden;        /* tambah */
 }
+
 .fc-counter {
   display: none;
 }
@@ -65,7 +71,7 @@
    /* height: clamp(280px, 45dvh, 440px); */
   flex: 1;
   min-height: 0;
-  max-height: 480px;
+  max-height: 500px;
   margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
