@@ -215,13 +215,13 @@ function buildQuiz() {
     {
       label: "3",
       title: "Hanzi → Pilih Pinyin",
-      sub: "Hanzi → Pilih Pinyin yang tepat",
+      sub: "Hanzi → Pilih Pinyin",
       raw: currentQuizData.C,
     },
     {
       label: "4",
       title: "Lengkapi Kalimat Rumpang",
-      sub: "Pilih kata yang tepat untuk melengkapi kalimat",
+      sub: "Pilih kata yang tepat",
       raw: currentQuizData.D,
     },
   ];
