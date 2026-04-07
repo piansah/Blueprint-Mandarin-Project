@@ -342,13 +342,22 @@ function _calcMaxXP() {
 /* ── Render Level card ── */
 function _renderLevel() {
   const userXP = _calcUserXP();
-  const maxXP = _calcMaxXP();
-  const level = maxXP > 0 ? Math.max(1, Math.floor((userXP / maxXP) * 100)) : 1;
-
   const elLevel = document.getElementById("stat-level");
-  const elSub = document.getElementById("stat-level-sub");
-  if (elLevel) elLevel.textContent = level;
-  if (elSub) elSub.textContent = `${userXP} XP`;
+  const elSub   = document.getElementById("stat-level-sub");
+
+  if (typeof calcLevel === "function") {
+    const level = calcLevel(userXP);
+    const tier  = typeof calcTier === "function" ? calcTier(level) : null;
+    if (elLevel) elLevel.textContent = level;
+    if (elSub)   elSub.textContent   = `${userXP} XP`;
+    if (elLevel && tier) elLevel.style.color = tier.color;
+    if (typeof checkBadgeUnlock === "function") checkBadgeUnlock(userXP);
+  } else {
+    const maxXP = _calcMaxXP();
+    const level = maxXP > 0 ? Math.max(1, Math.floor((userXP / maxXP) * 100)) : 1;
+    if (elLevel) elLevel.textContent = level;
+    if (elSub)   elSub.textContent   = `${userXP} XP`;
+  }
 }
 
 /* ── Load Scores from Supabase ── */

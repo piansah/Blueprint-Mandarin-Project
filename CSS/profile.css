@@ -1,0 +1,441 @@
+/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   PROFILE.CSS — Profile Panel, Badge & Tier Toasts
+   ============================================================ */
+
+/* ── Profile Panel ── */
+.prof-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+/* ── Header ── */
+.prof-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.prof-avatar-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2.5px solid var(--gold);
+  flex-shrink: 0;
+  transition: border-color 0.4s ease;
+}
+
+.prof-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.prof-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  background: rgba(232, 201, 109, 0.1);
+}
+
+.prof-tier-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  backdrop-filter: blur(6px);
+  background: var(--bg, #0e0e16);
+}
+
+.prof-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--txt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 1px;
+}
+
+.prof-email {
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prof-tier-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* ── Level Card ── */
+.prof-level-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: border-color 0.4s ease;
+}
+
+.prof-level-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.prof-level-left {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.prof-level-num {
+  font-size: 28px;
+  font-weight: 700;
+  font-family: 'Noto Serif SC', serif;
+  line-height: 1;
+  transition: color 0.4s ease;
+}
+
+.prof-level-title {
+  font-size: 11px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.prof-xp-right {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.prof-xp-cur {
+  font-weight: 600;
+  color: var(--txt);
+}
+
+.prof-xp-sep {
+  color: var(--dim);
+}
+
+.prof-xp-next {
+  color: var(--dim);
+}
+
+.prof-xp-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.prof-xp-bar-bg {
+  flex: 1;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.prof-xp-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+.prof-xp-pct {
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 32px;
+  text-align: right;
+  transition: color 0.4s ease;
+}
+
+.prof-total-xp {
+  font-size: 11px;
+  color: var(--dim);
+  text-align: right;
+}
+
+/* ── Tier Road ── */
+.prof-tier-road {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.prof-tier-road::-webkit-scrollbar {
+  display: none;
+}
+
+.prof-tier-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.prof-tier-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.prof-tier-node.current .prof-tier-dot {
+  transform: scale(1.18);
+}
+
+.prof-tier-node.done .prof-tier-dot {
+  font-size: 12px;
+}
+
+.prof-tier-node-name {
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  transition: color 0.3s ease;
+}
+
+.prof-tier-line {
+  flex: 1;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.07);
+  min-width: 6px;
+  margin-bottom: 18px;
+  transition: background 0.4s ease;
+}
+
+.prof-tier-line.done {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Badge Section ── */
+.prof-badges-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prof-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.prof-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.prof-badge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+  cursor: default;
+}
+
+.prof-badge-item.earned {
+  background: rgba(232, 201, 109, 0.06);
+  border-color: rgba(232, 201, 109, 0.22);
+}
+
+.prof-badge-item.locked {
+  opacity: 0.38;
+}
+
+.prof-badge-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.prof-badge-name {
+  font-size: 7.5px;
+  font-weight: 600;
+  color: var(--txt);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.prof-badge-lv {
+  font-size: 7.5px;
+  color: var(--dim);
+}
+
+/* ── Badge Unlock Toast ── */
+.badge-unlock-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-90px);
+  background: rgba(14, 14, 22, 0.98);
+  border: 1px solid rgba(232, 201, 109, 0.35);
+  border-radius: 18px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 10000;
+  min-width: 260px;
+  max-width: 320px;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(232, 201, 109, 0.08);
+  opacity: 0;
+  transition:
+    transform 0.48s cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.badge-unlock-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.but-icon {
+  font-size: 34px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.but-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.but-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.but-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+  line-height: 1.2;
+}
+
+.but-desc {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* ── Tier Unlock Toast ── */
+.tier-unlock-toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-90px) scale(0.88);
+  background: rgba(14, 14, 22, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 10001;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    transform 0.52s cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.tier-unlock-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.tut-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.tut-icon {
+  font-size: 38px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.tut-info {
+  position: relative;
+  z-index: 1;
+}
+
+.tut-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+
+.tut-name {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: 'Noto Serif SC', serif;
+  line-height: 1;
+}
