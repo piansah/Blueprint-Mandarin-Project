@@ -32,9 +32,7 @@ let _fcLupaIds = new Set();
    Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
 let _fcPendingReviews = new Map();
 
-/* ── XP State ── */
-/* XP sesi sebelumnya untuk deck ini — diambil dari user_scores saat start.
-   Digunakan untuk hitung selisih (anti-farming). */
+/* XP State ── */
 let _fcPrevSessionXP = 0;
 
 /* ══════════════════════════════════════════════════════════════
@@ -52,14 +50,6 @@ async function _getUser() {
 
 /* ══════════════════════════════════════════════════════════════
    SRS ENGINE — SM-2 Full
-   Hafal:
-     srs_level 0 ❯❯ interval 1
-     srs_level 1 ❯❯ interval 6
-     srs_level 2+ ❯❯ interval = round(prev_interval × ease_factor)
-     ease_factor = min(3.5, ef + 0.1)
-   Lupa:
-     interval = 1, srs_level = 0
-     ease_factor = max(1.3, ef - 0.2)
 ══════════════════════════════════════════════════════════════ */
 function srsCalc(prev, quality) {
   let { srs_level, interval_days, ease_factor } = prev;
@@ -79,7 +69,6 @@ function srsCalc(prev, quality) {
       interval_days = Math.max(1, Math.round(interval_days * ease_factor));
     }
     srs_level += 1;
-    /* Ease factor naik setiap hafal, cap di 3.5 */
     ease_factor = Math.min(3.5, ease_factor + 0.1);
   }
 
@@ -90,7 +79,6 @@ function srsCalc(prev, quality) {
   return { srs_level, interval_days, ease_factor, next_review };
 }
 
-/* Simpan hasil review satu kartu ke Supabase */
 async function srsSaveReview(cardId, quality) {
   const user = await _getUser();
   if (!user || !cardId) return;
@@ -119,7 +107,6 @@ async function srsSaveReview(cardId, quality) {
   );
 }
 
-/* Ambil progress SRS user untuk daftar card_id */
 async function srsFetchProgress(cardIds) {
   const user = await _getUser();
   if (!user || !cardIds.length) return new Map();
@@ -154,7 +141,7 @@ async function startFCDue() {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
-  _fcCurrentDayNumber = null; // mode due = tidak ada batasan urutan deck
+
   document
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
@@ -280,7 +267,7 @@ async function startFC(key, setId) {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
-  _fcCurrentDayNumber = null; // akan diisi saat ambil metadata set
+
   closeLayer("layer-fc", true);
   document
     .querySelectorAll(".screen")
@@ -455,8 +442,7 @@ function renderFCCard() {
     doneWrap.style.justifyContent = "";
   }
 
-  /* Progress bar bergerak berdasarkan kartu unik yang sudah diputuskan
-     (hafal atau lupa pertama kali), tidak terhitung recycle */
+  /* Progress bar bergerak berdasarkan kartu unik yang sudah diputuskan */
   const uniqueTotal = _fcUniqueTotal;
   const uniqueDone = _fcHafal;
   document.getElementById("fc-prog").style.width =
@@ -471,9 +457,6 @@ function renderFCCard() {
 
 /* ══════════════════════════════════════════════════════════════
    FLIP
-   Tap 1x ❯❯ pinyin + TTS
-   Tap 2x ❯❯ arti, hint berubah ke "❮❮ Lupa · Hafal ❯❯"
-   Setelah flip 2x wajib swipe
 ══════════════════════════════════════════════════════════════ */
 function flipFC() {
   const el = document.getElementById("fc-card");
@@ -525,9 +508,6 @@ function flipFC() {
 
 /* ══════════════════════════════════════════════════════════════
    NAVIGASI
-   Hafal (kanan) ❯❯ SRS interval SM-2 penuh, lanjut kartu berikutnya
-   Lupa  (kiri)  ❯❯ SRS direset, recycle ke akhir antrian
-                   nilai lupa dicatat SEKALI saja (jujur)
 ══════════════════════════════════════════════════════════════ */
 function fcNavHafal() {
   const card = fcCards[fcIdx];
@@ -570,31 +550,27 @@ function fcNavLupa() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   FLUSH PENDING REVIEWS — Kirim semua review ke DB saat done screen
-   Dipanggil hanya dari showFCDone() supaya data tidak masuk DB
-   sebelum sesi selesai.
-
-   Untuk startFC (deck spesifik):
-     Sebelum flush, cek apakah deck day_number N-1 sudah selesai.
-     "Selesai" = semua kartu dari set tersebut ada di user_card_progress.
-     Kalau N-1 belum selesai -> batalkan, tidak simpan apapun.
-
-   Untuk startFCDue (review lintas deck):
-     currentFCSetId = null -> selalu flush tanpa cek.
+   FLUSH PENDING REVIEWS — Kirim semua review ke DB
 ══════════════════════════════════════════════════════════════ */
+async function _doFlushPendingReviews() {
+  if (_fcPendingReviews.size === 0) return;
+
+  const entries = Array.from(_fcPendingReviews.entries());
+  _fcPendingReviews = new Map();
+
+  await Promise.all(
+    entries.map(([cardId, quality]) =>
+      srsSaveReview(cardId, quality).catch(console.error),
+    ),
+  );
+
+  await _grantSessionXP(entries);
+}
+
 async function _flushPendingReviews() {
   if (_fcPendingReviews.size === 0) return;
 
-  const _doFlush = async () => {
-    const entries = Array.from(_fcPendingReviews.entries());
-    _fcPendingReviews = new Map();
-    await Promise.all(
-      entries.map(([cardId, quality]) =>
-        srsSaveReview(cardId, quality).catch(console.error),
-      ),
-    );
-    await _grantSessionXP(entries);
-  };
+  const _doFlush = _doFlushPendingReviews;
 
   /* startFCDue: tidak ada setId, langsung flush */
   if (!currentFCSetId) {
@@ -662,7 +638,7 @@ async function _flushPendingReviews() {
   const doneIds = new Set((progress ?? []).map((p) => p.card_id));
   const prevDeckDone = prevCardIds.every((id) => doneIds.has(id));
 
-  /* Kalau deck N-1 belum selesai -> batalkan, tidak simpan apapun */
+  /* Kalau deck N-1 belum selesai -> batalkan */
   if (!prevDeckDone) {
     _fcPendingReviews = new Map();
     return;
@@ -672,13 +648,7 @@ async function _flushPendingReviews() {
   await _doFlush();
 }
 
-/* ── XP Sesi Selesai ─────────────────────────────────────────
-   XP dihitung di akhir sesi dari kartu yang pertama kali hafal:
-   - +2 XP per kartu hafal pertama (bukan recycle)
-   - +5 XP per kartu mature (interval >= 21 hari) yang hafal pertama
-   Anti-farming: hanya beri selisih dari skor terbaik sebelumnya.
-   Simpan skor terbaru ke user_scores type="fc_session".
-──────────────────────────────────────────────────────────── */
+/* ── XP Sesi Selesai ───────────────────────────────────────── */
 async function _grantSessionXP(reviewEntries) {
   const total = _fcUniqueTotal;
   if (total === 0) return;
@@ -689,7 +659,7 @@ async function _grantSessionXP(reviewEntries) {
     if (quality !== 5) continue; // skip lupa
     xpNow += 2; // base XP per card hafal
 
-    /* Bonus mature card — cari dari fcCards */
+    /* Bonus mature card */
     const card = fcCards.find((c) => c._id === cardId);
     if (card?._srs && card._srs.interval_days >= 21) {
       xpNow += 5;
@@ -704,10 +674,10 @@ async function _grantSessionXP(reviewEntries) {
   const hafal = Math.min(_fcHafal, total);
   const pct = Math.round((hafal / total) * 100);
 
-  /* Tampilkan XP toast di akhir sesi */
-  setTimeout(() => showXPToast(delta, `Sesi selesai ${pct}% hafal`), 400);
+  /* ✅ TOAST MUNCUL SEKARANG di UI thread */
+  showXPToast(delta, `Sesi selesai ${pct}% hafal`);
 
-  /* Simpan skor terbaru supaya sesi berikutnya pakai nilai ini */
+  /* Simpan skor terbaru */
   if (!currentFCSetId) return;
   const user = await _getUser();
   if (!user) return;
@@ -724,7 +694,7 @@ async function _grantSessionXP(reviewEntries) {
   );
   _fcPrevSessionXP = xpNow;
 
-  /* Update in-memory fcScores supaya dashboard XP langsung terupdate */
+  /* Update in-memory fcScores */
   if (typeof fcScores !== "undefined") {
     fcScores[`fc${currentFCSetId}`] = xpNow;
     if (typeof _renderLevel === "function") _renderLevel();
@@ -732,19 +702,17 @@ async function _grantSessionXP(reviewEntries) {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   DONE SCREEN
+   ✅ FIXED: DONE SCREEN — Flush DULU, baru render UI
 ══════════════════════════════════════════════════════════════ */
-function showFCDone() {
-  /* Flush semua review ke DB (termasuk grant XP jika lolos cek urutan deck),
-     lalu refresh dashboard setelah selesai */
-  _flushPendingReviews()
-    .catch(console.error)
-    .finally(() => {
-      if (typeof loadScores === "function") loadScores().catch(console.error);
-      if (typeof loadSRSStats === "function")
-        loadSRSStats().catch(console.error);
-    });
+async function showFCDone() {
+  /* 1. FLUSH & GRANT XP DULU — tunggu toast muncul */
+  try {
+    await _flushPendingReviews();
+  } catch (e) {
+    console.error("Flush reviews failed:", e);
+  }
 
+  /* 2. BARU render done screen */
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -766,6 +734,10 @@ function showFCDone() {
   if (hint) hint.style.display = "none";
 
   _renderDoneStats();
+
+  /* 3. Refresh stats setelah UI siap */
+  if (typeof loadScores === "function") loadScores().catch(console.error);
+  if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
 }
 
 function _renderDoneStats() {
@@ -919,8 +891,6 @@ function openKosvok() {
 
 /* ══════════════════════════════════════════════════════════════
    SWIPE ENGINE — Touch + Mouse + Keyboard
-   Kanan ❯❯ Hafal (q=5)
-   Kiri  ❯❯ Lupa  (q=0, recycle ke akhir antrian, nilai tetap jujur)
 ══════════════════════════════════════════════════════════════ */
 (function () {
   let sx = 0,
@@ -965,9 +935,7 @@ function openKosvok() {
     const quality = dir > 0 ? 5 : 0;
     const card = fcCards[fcIdx];
 
-    /* Buffer review — TIDAK simpan ke DB sekarang.
-       Hanya catat review pertama yang jujur per kartu (hafal baru atau lupa pertama).
-       Flush ke DB dilakukan saat done screen ditampilkan. */
+    /* Buffer review — catat review pertama yang jujur per kartu */
     if (card) {
       const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
       const isHafalBaru = quality === 5 && !_fcLupaIds.has(card._id);
@@ -1129,4 +1097,4 @@ function openKosvok() {
   else attachListeners();
 })();
 
-/* ini fix */
+/* 🎉 FIXED: Toast XP sekarang muncul TEPAT saat done screen, BUKAN saat keluar page */
