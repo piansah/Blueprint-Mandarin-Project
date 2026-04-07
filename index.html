@@ -547,7 +547,7 @@
           <div
             class="auth-fab"
             id="auth-fab"
-            onclick="openAuthModal()"
+            onclick="openAuthModal(); setTimeout(() => { if (typeof injectProfileBadgeStrip === 'function') injectProfileBadgeStrip(); }, 80);"
             title="Akun"
           >
             🔒
@@ -567,7 +567,10 @@
           <div class="sc-sub">quiz tertinggi</div>
         </div>
         <div class="stat-card">
-          <div class="sc-n" id="stat-level">1</div>
+          <div class="stat-level-row">
+            <div class="sc-n" id="stat-level">1</div>
+            <span id="stat-level-title" style="display:none"></span>
+          </div>
           <div class="sc-l">Level ⭐</div>
           <div class="sc-sub" id="stat-level-sub">dari 100</div>
           <div id="stat-title-label"></div>

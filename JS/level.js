@@ -224,39 +224,68 @@ function _renderTitleBadgeUI(level, unlockedBadgeIds, currentTitleId) {
   _renderBadgeRow(unlockedBadgeIds, level);
 }
 
-/* ── Tampilkan gelar aktif di bawah level card ── */
+/* ── Tampilkan gelar aktif di samping angka level ── */
 function _renderActiveTitle(titleId) {
-  const el = document.getElementById("stat-title-label");
+  // Sembunyikan elemen lama (bawah level)
+  const oldEl = document.getElementById("stat-title-label");
+  if (oldEl) { oldEl.textContent = ""; oldEl.style.display = "none"; }
+
+  // Gelar di samping angka level
+  const el = document.getElementById("stat-level-title");
   if (!el) return;
-  if (!titleId) {
-    el.textContent = "";
-    el.style.display = "none";
-    return;
-  }
+  if (!titleId) { el.textContent = ""; el.style.display = "none"; return; }
   const title = TITLES.find((t) => t.id === titleId);
   if (!title) return;
-  el.textContent = `${title.hanzi} · ${title.label}`;
-  el.style.display = "";
+  el.textContent = title.hanzi;
+  el.title = `${title.label} · ${title.pinyin}`;
+  el.style.display = "inline";
 }
 
-/* ── Render baris badge di dashboard ── */
+/* ── Render baris badge di dashboard — hanya yang sudah unlock ── */
 function _renderBadgeRow(unlockedBadgeIds, level) {
   const wrap = document.getElementById("badge-row-wrap");
+  const sec  = document.querySelector(".badge-sec");
   if (!wrap) return;
 
   const unlockedSet = new Set(unlockedBadgeIds);
-  const html = BADGES.map((b) => {
-    const unlocked = unlockedSet.has(b.id);
-    return `
-      <div class="badge-chip ${unlocked ? "badge-unlocked" : "badge-locked"}"
-           title="${b.label}&#10;${b.desc}&#10;Syarat: ${b.count} quiz nilai 100">
-        <span class="badge-chip-icon">${b.hanzi}</span>
-        <span class="badge-chip-label">${unlocked ? b.label.split(" ")[0] : "?"}</span>
-      </div>`;
-  }).join("");
+  const unlockedBadges = BADGES.filter((b) => unlockedSet.has(b.id));
+
+  // Kalau belum ada badge sama sekali, sembunyikan section
+  if (unlockedBadges.length === 0) {
+    if (sec) sec.style.display = "none";
+    wrap.innerHTML = "";
+    return;
+  }
+
+  if (sec) sec.style.display = "";
+
+  const html = unlockedBadges.map((b) => `
+    <div class="badge-chip badge-unlocked"
+         title="${b.label}&#10;${b.desc}&#10;Syarat: ${b.count} quiz nilai 100">
+      <span class="badge-chip-icon">${b.hanzi}</span>
+      <span class="badge-chip-label">${b.label.split(" ")[0]}</span>
+    </div>`).join("");
 
   wrap.innerHTML = html;
   wrap.style.display = "";
+
+  // Juga update badge di auth modal (foto profil)
+  _renderProfileBadges(unlockedBadges);
+}
+
+/* ── Render badge mini di samping foto profil (auth modal) ── */
+function _renderProfileBadges(unlockedBadges) {
+  const container = document.getElementById("profile-badge-strip");
+  if (!container) return;
+  if (!unlockedBadges || unlockedBadges.length === 0) {
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "flex";
+  container.innerHTML = unlockedBadges.map((b) => `
+    <div class="profile-badge-chip" title="${b.label}: ${b.desc}">
+      ${b.hanzi}
+    </div>`).join("");
 }
 
 /* ══════════════════════════════════════════════
@@ -268,4 +297,47 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
 function resetLevelCache() {
   _profileCache = null;
   _profileFetchDone = false;
+}
+
+/* ══════════════════════════════════════════════
+   9. INJECT BADGE STRIP KE AUTH MODAL
+   Dipanggil dari auth.js setelah render konten profil:
+     if (typeof injectProfileBadgeStrip === "function") injectProfileBadgeStrip();
+   Atau dipanggil otomatis saat modal terbuka.
+══════════════════════════════════════════════ */
+
+function injectProfileBadgeStrip() {
+  // Cari wrapper foto profil di dalam #auth-content
+  // auth.js biasanya render <img class="modal-avatar"> atau sejenis
+  // Kita wrap foto + badge dalam .profile-avatar-row jika belum ada
+  const authContent = document.getElementById("auth-content");
+  if (!authContent) return;
+
+  // Hindari duplikasi
+  if (authContent.querySelector("#profile-badge-strip")) return;
+
+  // Cari elemen foto (img pertama dalam auth-content)
+  const avatar = authContent.querySelector("img");
+  if (!avatar) return;
+
+  // Buat wrapper row kalau belum ada
+  const parent = avatar.parentNode;
+  const row = document.createElement("div");
+  row.className = "profile-avatar-row";
+
+  // Buat strip badge
+  const strip = document.createElement("div");
+  strip.id = "profile-badge-strip";
+  strip.style.display = "none";
+
+  // Masukkan avatar + strip ke dalam row, gantikan posisi avatar
+  parent.insertBefore(row, avatar);
+  row.appendChild(avatar);
+  row.appendChild(strip);
+
+  // Render badge yang sudah ada di cache
+  if (_profileCache && _profileCache.badges && _profileCache.badges.length > 0) {
+    const unlockedBadges = BADGES.filter((b) => (_profileCache.badges || []).includes(b.id));
+    _renderProfileBadges(unlockedBadges);
+  }
 }

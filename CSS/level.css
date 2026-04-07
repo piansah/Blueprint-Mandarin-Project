@@ -4,19 +4,31 @@
    ============================================================ */
 
 /* ══════════════════════════════════════════════
-   GELAR LABEL — di bawah angka level (stat card)
+   GELAR LABEL — di samping angka level (stat card)
 ══════════════════════════════════════════════ */
 
 #stat-title-label {
+  display: none; /* tidak dipakai lagi, digantikan stat-level-title */
+}
+
+/* Wrapper baris level+gelar */
+.stat-level-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  justify-content: center;
+}
+
+/* Gelar hanzi mini di samping angka level */
+#stat-level-title {
   font-family: var(--font-hanzi);
-  font-size: 9px;
+  font-size: 13px;
   color: var(--gold);
   letter-spacing: 0.5px;
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: none; /* ditampilkan via JS saat ada gelar */
+  text-shadow: 0 0 10px rgba(232, 201, 109, 0.35);
+  display: none; /* tampil via JS */
+  cursor: default;
+  line-height: 1;
 }
 
 /* ══════════════════════════════════════════════
@@ -214,4 +226,48 @@ body.user-logged-in .badge-sec {
   .badge-chip-hanzi {
     font-size: 8px;
   }
+}
+
+/* ══════════════════════════════════════════════
+   BADGE STRIP — di samping foto profil (auth modal)
+══════════════════════════════════════════════ */
+
+#profile-badge-strip {
+  display: none; /* tampil via JS kalau ada badge */
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-badge-chip {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(232, 201, 109, 0.08);
+  border: 1px solid rgba(232, 201, 109, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  font-size: 16px;
+  color: var(--gold);
+  text-shadow: 0 0 10px rgba(232, 201, 109, 0.4);
+  cursor: default;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.profile-badge-chip:hover {
+  transform: scale(1.1);
+  border-color: var(--gold);
+}
+
+/* Wrapper foto + badge di modal profil */
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
 }
