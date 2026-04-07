@@ -45,20 +45,7 @@
     <link rel="stylesheet" href="CSS/srs-dashboard.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
-    <style>
-      body:not(.app-ready) .screen {
-        opacity: 0 !important;
-        pointer-events: none !important;
-      }
-      body.app-ready .screen {
-        transition: opacity 0.15s ease;
-      }
-
-      /* Hanya dashboard, bukan semua screen */
-      #dash.screen.active {
-        display: block !important;
-      }
-    </style>
+    <link rel="stylesheet" href="CSS/app-init.css" />
   </head>
   <body>
     <!-- ══════════════════════════════════════════════════════════
@@ -2323,37 +2310,6 @@
     <script src="JS/auth.js"></script>
     <script src="JS/tour.js"></script>
     <script src="JS/notifications.js"></script>
-    <script>
-      /* ── PWA Service Worker ── */
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker
-            .register("/service-worker.js")
-            .then((reg) => console.log("[SW] Registered:", reg.scope))
-            .catch((err) => console.warn("[SW] Failed:", err));
-        });
-      }
-    </script>
-
-    <script>
-      /* ── Theme Toggle ── */
-      (function () {
-        const saved = localStorage.getItem("hsk_theme");
-        if (saved === "light") {
-          document.body.classList.add("light");
-          const btn = document.getElementById("theme-toggle-btn");
-          if (btn) btn.textContent = "☀️";
-        }
-      })();
-
-      function toggleTheme() {
-        const isLight = document.body.classList.toggle("light");
-        const btn = document.getElementById("theme-toggle-btn");
-        if (btn) btn.textContent = isLight ? "☀️" : "🌙";
-        localStorage.setItem("hsk_theme", isLight ? "light" : "dark");
-      }
-
-      initApp();
-    </script>
+    <script src="JS/app-init.js"></script>
   </body>
 </html>
