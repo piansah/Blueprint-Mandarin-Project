@@ -23,7 +23,6 @@ let fcFlipState = 0;
 let _fcUniqueTotal = 0;
 let _fcHafal = 0;
 let _fcLupa = 0;
-let _fcCurrentDayNumber = null; // FIX: deklarasi variabel yang hilang
 
 /* Set untuk lacak kartu yang sudah dicatat lupa di sesi ini
    (supaya recycle tidak mengubah nilai pertama yang jujur) */
@@ -584,7 +583,7 @@ function fcNavLupa() {
      currentFCSetId = null -> selalu flush tanpa cek.
 ══════════════════════════════════════════════════════════════ */
 async function _flushPendingReviews() {
-  if (_fcPendingReviews.size === 0) return false;
+  if (_fcPendingReviews.size === 0) return;
 
   const _doFlush = async () => {
     const entries = Array.from(_fcPendingReviews.entries());
@@ -596,11 +595,13 @@ async function _flushPendingReviews() {
     );
   };
 
+  /* startFCDue: tidak ada setId, langsung flush */
   if (!currentFCSetId) {
     await _doFlush();
-    return true;
+    return;
   }
 
+  /* Ambil day_number deck saat ini */
   const { data: currentSet } = await supa
     .from("flashcard_sets")
     .select("day_number")
@@ -609,16 +610,18 @@ async function _flushPendingReviews() {
 
   if (!currentSet) {
     _fcPendingReviews = new Map();
-    return false;
+    return;
   }
 
   const dayN = currentSet.day_number;
 
+  /* Deck pertama (day 1): tidak ada deck sebelumnya, langsung flush */
   if (dayN <= 1) {
     await _doFlush();
-    return true;
+    return;
   }
 
+  /* Ambil set dengan day_number = N-1 */
   const { data: prevSet } = await supa
     .from("flashcard_sets")
     .select("id")
@@ -627,9 +630,10 @@ async function _flushPendingReviews() {
 
   if (!prevSet) {
     _fcPendingReviews = new Map();
-    return false;
+    return;
   }
 
+  /* Ambil semua kartu dari deck N-1 */
   const { data: prevCards } = await supa
     .from("flashcard_cards")
     .select("id")
@@ -637,15 +641,16 @@ async function _flushPendingReviews() {
 
   if (!prevCards || prevCards.length === 0) {
     _fcPendingReviews = new Map();
-    return false;
+    return;
   }
 
   const user = await _getUser();
   if (!user) {
     _fcPendingReviews = new Map();
-    return false;
+    return;
   }
 
+  /* Cek apakah semua kartu deck N-1 ada di user_card_progress */
   const prevCardIds = prevCards.map((c) => c.id);
   const { data: progress } = await supa
     .from("user_card_progress")
@@ -656,13 +661,14 @@ async function _flushPendingReviews() {
   const doneIds = new Set((progress ?? []).map((p) => p.card_id));
   const prevDeckDone = prevCardIds.every((id) => doneIds.has(id));
 
+  /* Kalau deck N-1 belum selesai -> batalkan, tidak simpan apapun */
   if (!prevDeckDone) {
     _fcPendingReviews = new Map();
-    return false;
+    return;
   }
 
+  /* Semua aman -> flush */
   await _doFlush();
-  return true;
 }
 
 /* ── XP Sesi Selesai ─────────────────────────────────────────
@@ -728,10 +734,11 @@ async function _grantSessionXP() {
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 function showFCDone() {
+  /* XP dihitung dulu sebelum map dikosongkan oleh flush */
+  _grantSessionXP().catch(console.error);
+
+  /* Flush semua review ke DB, lalu refresh dashboard setelah selesai */
   _flushPendingReviews()
-    .then((flushed) => {
-      if (flushed) _grantSessionXP().catch(console.error);
-    })
     .catch(console.error)
     .finally(() => {
       if (typeof loadScores === "function") loadScores().catch(console.error);
@@ -1122,3 +1129,5 @@ function openKosvok() {
     document.addEventListener("DOMContentLoaded", attachListeners);
   else attachListeners();
 })();
+
+/* ini fix */
