@@ -1,6 +1,7 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
+   FIX: Query .or() diganti dua query terpisah agar tidak 400
    ============================================================ */
 
 let kosvokData = [];
@@ -40,25 +41,48 @@ function _applyKosDeckFilter() {
 let _globalSearchCache = null;
 let _globalSearchTimer = null;
 
+/* FIX: Pisah query jadi dua — default sets + own sets — hindari .or() */
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
 
   const userId = currentUser?.id;
-  let setsQ = supa.from("flashcard_sets").select("id, badge, title");
-  setsQ = userId
-    ? setsQ.or(`is_default.eq.true,created_by.eq.${userId}`)
-    : setsQ.eq("is_default", true);
-  const { data: sets, error: setsErr } = await setsQ;
-  if (setsErr || !sets || !sets.length) return;
+  let sets = [];
+
+  /* Query 1: default sets */
+  const { data: defaultSets, error: e1 } = await supa
+    .from("flashcard_sets")
+    .select("id, badge, title")
+    .eq("is_default", true)
+    .order("id", { ascending: true });
+
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  /* Query 2: sets milik user (jika login) */
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select("id, badge, title")
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  if (!sets.length) return;
 
   const setIds = sets.map((s) => s.id);
-
   const { data, error } = await supa
     .from("flashcard_cards")
     .select("*")
     .in("set_id", setIds)
     .order("set_id", { ascending: true })
     .order("id", { ascending: true });
+
   if (!error && data) _globalSearchCache = data;
 }
 
@@ -201,7 +225,7 @@ async function _buildLockMap(sets) {
   /* Selalu return Map kosong (semua unlocked) jika user belum login */
   if (!currentUser) return new Map();
 
-  /* Urutkan sets berdasarkan id ascending (asumsi id = urutan deck) */
+  /* Urutkan sets berdasarkan id ascending */
   const sorted = [...sets].sort((a, b) => a.id - b.id);
 
   /* Ambil semua kartu untuk sets yang ada */
@@ -236,12 +260,11 @@ async function _buildLockMap(sets) {
   const lockMap = new Map();
   for (let i = 0; i < sorted.length; i++) {
     if (i === 0) {
-      lockMap.set(sorted[i].id, false); // deck pertama selalu bisa
+      lockMap.set(sorted[i].id, false);
       continue;
     }
     const prevSetId = sorted[i - 1].id;
     const prevCards = cardsBySet.get(prevSetId) ?? [];
-    /* Deck N-1 dianggap selesai kalau SEMUA kartunya ada di reviewed */
     const prevDone =
       prevCards.length > 0 && prevCards.every((id) => reviewedIds.has(id));
     lockMap.set(sorted[i].id, !prevDone);
@@ -257,7 +280,6 @@ async function renderKosDeckGrid() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
 
-  /* Jika cache sets sudah ada tapi lock cache belum → rebuild */
   if (kosSetsCache && _kosLockCache) {
     buildKosDeckGrid(kosSetsCache, _kosLockCache);
     return;
@@ -267,27 +289,49 @@ async function renderKosDeckGrid() {
     '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
 
   const userId = currentUser?.id;
-  let setsQuery = supa
+  let sets = [];
+
+  /* FIX: Pisah jadi dua query, tidak pakai .or() */
+  const { data: defaultSets, error: e1 } = await supa
     .from("flashcard_sets")
     .select(
       "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
     )
+    .eq("is_default", true)
     .order("id", { ascending: true });
-  setsQuery = userId
-    ? setsQuery.or(`is_default.eq.true,created_by.eq.${userId}`)
-    : setsQuery.eq("is_default", true);
 
-  const { data: sets, error } = await setsQuery;
-  if (error || !sets) {
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select(
+        "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+      )
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  /* Sort gabungan berdasarkan id */
+  sets.sort((a, b) => a.id - b.id);
+
+  if (!sets.length) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
     return;
   }
+
   kosSetsCache = sets;
   const kosCountEl = document.getElementById("mc-kos-count");
   if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
 
-  /* Build lock map */
   _kosLockCache = await _buildLockMap(sets);
 
   buildKosDeckGrid(sets, _kosLockCache);
@@ -310,7 +354,6 @@ function buildKosDeckGrid(sets, lockMap) {
             ? "HSK 2"
             : hskLevel.toUpperCase().replace("HSK", "HSK "));
 
-      /* Deck selalu bisa dibuka untuk melihat daftar kata */
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
       <div class="item-card-top"><span class="day-badge">${badge}</span></div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
@@ -343,13 +386,11 @@ async function openKosDeck(setId, title, desc) {
   _navStack.push({ type: "layer", id: "layer-kos-deck" });
   _pushAppHistory();
 
-  /* Update tampilan button Flashcard sesuai lock status */
   _updateFlashcardBtn(setId);
 
   await loadKosDeckData(setId);
 }
 
-/* Update button Flashcard — locked atau normal */
 function _updateFlashcardBtn(setId) {
   const btn = document.getElementById("kos-flashcard-btn");
   if (!btn) return;
@@ -468,17 +509,13 @@ function renderKosItems() {
 async function openKosFlashcard() {
   if (!kosCurrentSetId) return;
 
-  /* Cek lock — re-check langsung ke cache */
   const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
 
   if (locked) {
-    /* Cari nama deck sebelumnya untuk pesan yang informatif */
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
     const prevDesc =
-      idx > 0
-        ? sorted[idx - 1].description
-        : "deck sebelumnya";
+      idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
     showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
     return;
   }
@@ -497,13 +534,12 @@ function refreshKosPersonal() {
   filterKos();
 }
 
-/* ── Invalidate lock cache setelah sesi flashcard selesai ── */
 function invalidateKosLockCache() {
   _kosLockCache = null;
 }
 
 /* ══════════════════════════════════════════════════════════════
-   KOSAKATA PERSONAL (layer-fc personal list)
+   KOSAKATA PERSONAL
 ══════════════════════════════════════════════════════════════ */
 async function loadKosvok() {
   if (!currentUser) return;
@@ -547,7 +583,6 @@ function renderFCPersonalList() {
         <div style="font-size:10px;color:var(--gold);margin-top:3px;">📌 Flashcard Set #${v.set_id}</div>
         ${v.catatan ? `<div class="vok-catatan">📝 ${v.catatan}</div>` : ""}
       </div>
-
     </div>`,
     )
     .join("");
@@ -558,7 +593,6 @@ function renderFCPersonalList() {
 ══════════════════════════════════════════════════════════════ */
 
 let _kosWordCache = {};
-
 let _currentKosWord = null;
 
 async function openKosWord(card) {

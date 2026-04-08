@@ -1,6 +1,7 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
+   FIX: Query .or() di renderFCGrid diganti dua query terpisah
 
    SRS Rules:
    - Hafal (quality=5):
@@ -24,15 +25,14 @@ let _fcUniqueTotal = 0;
 let _fcHafal = 0;
 let _fcLupa = 0;
 
-/* Set untuk lacak kartu yang sudah dicatat lupa di sesi ini
-   (supaya recycle tidak mengubah nilai pertama yang jujur) */
+/* Set untuk lacak kartu yang sudah dicatat lupa di sesi ini */
 let _fcLupaIds = new Set();
 
 /* Buffer review sementara — TIDAK disimpan ke DB sampai done screen.
    Map<cardId, quality> — hanya simpan review pertama yang jujur per kartu */
 let _fcPendingReviews = new Map();
 
-/* XP State ── */
+/* XP State */
 let _fcPrevSessionXP = 0;
 
 /* ══════════════════════════════════════════════════════════════
@@ -413,7 +413,6 @@ function renderFCCard() {
     { once: true },
   );
 
-  /* Hint awal: suruh flip dulu */
   const hint = document.getElementById("fc-swipe-hint");
   if (hint) {
     hint.style.display = "";
@@ -429,13 +428,13 @@ function renderFCCard() {
     doneWrap.style.justifyContent = "";
   }
 
-  /* Progress bar bergerak berdasarkan kartu unik yang sudah diputuskan */
+  /* Progress bar */
   const uniqueTotal = _fcUniqueTotal;
   const uniqueDone = _fcHafal;
   document.getElementById("fc-prog").style.width =
     uniqueTotal > 0 ? (uniqueDone / uniqueTotal) * 100 + "%" : "0%";
 
-  /* Counter n / total di header */
+  /* Counter */
   const numEl = document.getElementById("fc-count-num");
   const denomEl = document.getElementById("fc-count-denom");
   if (numEl) numEl.textContent = uniqueDone;
@@ -484,7 +483,6 @@ function flipFC() {
       { once: true },
     );
 
-    /* Baru sekarang tunjuk arah — user sudah lihat jawaban */
     const hint = document.getElementById("fc-swipe-hint");
     if (hint) hint.textContent = "« Lupa · Ketuk kartu · Hafal »";
   } else if (fcFlipState === -1) {
@@ -499,9 +497,8 @@ function flipFC() {
 function fcNavHafal() {
   const card = fcCards[fcIdx];
 
-  // Kalau kartu ini sebelumnya lupa ❯❯ abaikan, tidak ubah counter
   if (card && _fcLupaIds.has(card._id)) {
-    // tidak ada koreksi
+    // kartu recycle — tidak ubah counter
   } else {
     _fcHafal += 1;
   }
@@ -517,7 +514,6 @@ function fcNavHafal() {
 function fcNavLupa() {
   const card = fcCards[fcIdx];
 
-  /* Catat lupa hanya jika PERTAMA KALI kartu ini lupa di sesi ini */
   if (card && !_fcLupaIds.has(card._id)) {
     _fcLupaIds.add(card._id);
     _fcLupa += 1;
@@ -545,11 +541,10 @@ async function _doFlushPendingReviews() {
   const entries = Array.from(_fcPendingReviews.entries());
   _fcPendingReviews = new Map();
 
-  /* ✅ FIX: Tampilkan XP toast DULU sebelum DB write.
-     Hitung & tampilkan XP secara sinkron, DB write jalan di background. */
+  /* Tampilkan XP toast DULU sebelum DB write */
   await _grantSessionXP(entries);
 
-  /* DB write di background — tidak di-await agar toast tidak tertahan */
+  /* DB write di background */
   Promise.all(
     entries.map(([cardId, quality]) =>
       srsSaveReview(cardId, quality).catch(console.error),
@@ -559,21 +554,18 @@ async function _doFlushPendingReviews() {
 
 async function _flushPendingReviews() {
   if (_fcPendingReviews.size === 0) return;
-
-  /* Langsung flush tanpa syarat deck N-1 */
   await _doFlushPendingReviews();
 }
 
-/* ── XP Sesi Selesai ───────────────────────────────────────── */
+/* ── XP Sesi Selesai ── */
 async function _grantSessionXP(reviewEntries) {
   const total = _fcUniqueTotal;
   if (total === 0) return;
 
-  /* Hitung XP dari snapshot entries — hanya kartu hafal pertama kali */
   let xpNow = 0;
   for (const [cardId, quality] of reviewEntries) {
-    if (quality !== 5) continue; // skip lupa
-    xpNow += 2; // base XP per card hafal
+    if (quality !== 5) continue;
+    xpNow += 2;
 
     /* Bonus mature card */
     const card = fcCards.find((c) => c._id === cardId);
@@ -587,10 +579,8 @@ async function _grantSessionXP(reviewEntries) {
   const hafal = Math.min(_fcHafal, total);
   const pct = Math.round((hafal / total) * 100);
 
-  /* ✅ FIX: Toast muncul SEKARANG — sebelum semua await DB di bawah */
   showXPToast(xpNow, `Sesi selesai ${pct}% hafal`);
 
-  /* Simpan skor terbaru di background — tidak di-await */
   if (!currentFCSetId) return;
   const user = await _getUser();
   if (!user) return;
@@ -609,7 +599,6 @@ async function _grantSessionXP(reviewEntries) {
     )
     .catch(console.error);
 
-  /* Update in-memory fcScores */
   if (typeof fcScores !== "undefined") {
     fcScores[`fc${currentFCSetId}`] = xpNow;
     if (typeof _renderLevel === "function") _renderLevel();
@@ -617,17 +606,15 @@ async function _grantSessionXP(reviewEntries) {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   DONE SCREEN — Tampilkan toast XP dulu, baru render UI
+   DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 async function showFCDone() {
-  /* 1. Hitung XP & tampilkan toast DULU (tidak nunggu DB write) */
   try {
     await _flushPendingReviews();
   } catch (e) {
     console.error("Flush reviews failed:", e);
   }
 
-  /* 2. Render done screen */
   document.getElementById("fc-card-wrap").style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
@@ -650,7 +637,6 @@ async function showFCDone() {
 
   _renderDoneStats();
 
-  /* 3. Refresh stats setelah UI siap */
   if (typeof loadScores === "function") loadScores().catch(console.error);
   if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
 }
@@ -724,6 +710,7 @@ function isFCDone(dayIdx) {
 
 /* ══════════════════════════════════════════════════════════════
    FC GRID — daftar flashcard set dengan due-count
+   FIX: Query dipisah jadi dua — tidak pakai .or()
 ══════════════════════════════════════════════════════════════ */
 async function renderFCGrid() {
   const grid = document.getElementById("fc-grid");
@@ -732,14 +719,45 @@ async function renderFCGrid() {
   grid.innerHTML =
     '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
 
-  const { data: sets, error } = await supa
+  const userId = currentUser?.id;
+  let sets = [];
+
+  /* Query 1: default sets */
+  const { data: defaultSets, error: e1 } = await supa
     .from("flashcard_sets")
     .select("id, title, description, hsk_level, badge")
+    .eq("is_default", true)
     .order("id", { ascending: true });
 
-  if (error || !sets) {
+  if (e1 || !defaultSets) {
     grid.innerHTML =
       '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat data</div>';
+    return;
+  }
+  sets = [...defaultSets];
+
+  /* Query 2: sets milik user (jika login) */
+  if (userId) {
+    const { data: ownSets } = await supa
+      .from("flashcard_sets")
+      .select("id, title, description, hsk_level, badge")
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  /* Sort gabungan */
+  sets.sort((a, b) => a.id - b.id);
+
+  if (!sets.length) {
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);">Belum ada data</div>';
     return;
   }
 
