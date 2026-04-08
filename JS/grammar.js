@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
    v6 — feat: explanation di bawah result banner (benar & salah)
@@ -868,7 +868,9 @@ function closeGrammar() {
 
 /* ── Update Grammar Progress on Dashboard ── */
 function updateGrammarDashboard() {
-  const done = Object.keys(gramScores).filter(k => gramScores[k] >= 80).length;
+  const done = Object.keys(gramScores).filter(
+    (k) => gramScores[k] >= 80,
+  ).length;
   const total = _gramSetsCache ? _gramSetsCache.length : _gramTotalCount;
 
   const progEl = document.getElementById("mc-grammar-val");

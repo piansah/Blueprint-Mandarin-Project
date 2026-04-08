@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
    FIX: Query .or() di renderFCGrid diganti dua query terpisah
@@ -604,22 +604,21 @@ async function _grantSessionXP(reviewEntries) {
 
   /* Ambil score lama — simpan yang lebih besar (tidak turun) */
   const fcKey = `fc${currentFCSetId}`;
-  const prevScore = typeof fcScores !== "undefined" ? (fcScores[fcKey] ?? 0) : 0;
+  const prevScore =
+    typeof fcScores !== "undefined" ? (fcScores[fcKey] ?? 0) : 0;
   const finalScore = Math.max(prevScore, xpNow);
 
   try {
-    await supa
-      .from("user_scores")
-      .upsert(
-        {
-          user_id: user.id,
-          type: "fc_session",
-          key: fcKey,
-          score: finalScore,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,type,key" },
-      );
+    await supa.from("user_scores").upsert(
+      {
+        user_id: user.id,
+        type: "fc_session",
+        key: fcKey,
+        score: finalScore,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" },
+    );
   } catch (e) {
     console.error("upsert user_scores failed:", e);
   }
@@ -666,8 +665,10 @@ async function showFCDone() {
 
   /* Update dashboard in-memory langsung — tanpa fetch ulang ke DB */
   if (typeof _renderLevel === "function") _renderLevel();
-  if (typeof updateSrsDashboard === "function") updateSrsDashboard().catch(console.error);
-  if (typeof _recordDailyStreak === "function") _recordDailyStreak().catch(console.error);
+  if (typeof updateSrsDashboard === "function")
+    updateSrsDashboard().catch(console.error);
+  if (typeof _recordDailyStreak === "function")
+    _recordDailyStreak().catch(console.error);
 
   /* Full reload scores di background untuk sinkronisasi data — delay agar
      _grantSessionXP selesai update fcScores in-memory sebelum loadScores reset */

@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
    FIX: Query .or() diganti dua query terpisah agar tidak 400
@@ -220,6 +220,7 @@ function clearKosGlobalSearch() {
 
 /* Cache lock status per setId untuk sesi ini */
 let _kosLockCache = null; // Map<setId, boolean> — true = LOCKED
+let _kosDoneSet = new Set(); // Set<setId> — deck yang semua kartunya sudah direview
 
 async function _buildLockMap(sets) {
   /* Selalu return Map kosong (semua unlocked) jika user belum login */
@@ -263,6 +264,14 @@ async function _buildLockMap(sets) {
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
 
+  /* Hitung done set — deck yang semua kartunya sudah direview */
+  _kosDoneSet = new Set();
+  sorted.forEach((s) => {
+    const cards = cardsBySet.get(s.id) ?? [];
+    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id)))
+      _kosDoneSet.add(s.id);
+  });
+
   /* Hitung lock status tiap deck:
      - Deck pertama (index 0) selalu unlocked
      - Deck N locked jika deck N-1 belum semua kartunya di-review */
@@ -273,9 +282,7 @@ async function _buildLockMap(sets) {
       continue;
     }
     const prevSetId = sorted[i - 1].id;
-    const prevCards = cardsBySet.get(prevSetId) ?? [];
-    const prevDone =
-      prevCards.length > 0 && prevCards.every((id) => reviewedIds.has(id));
+    const prevDone = _kosDoneSet.has(prevSetId);
     lockMap.set(sorted[i].id, !prevDone);
   }
 
@@ -283,32 +290,16 @@ async function _buildLockMap(sets) {
 }
 
 /* ── Update progress bar Daftar Kata di menu card ── */
-function _updateKosProgress(sets, lockMap) {
-  const valEl  = document.getElementById("mc-kos-val");
+function _updateKosProgress(sets) {
+  const valEl = document.getElementById("mc-kos-val");
   const fillEl = document.getElementById("mc-kos-fill");
   if (!valEl || !fillEl) return;
-
-  const total = sets.filter((s) => s.is_default).length;
+  const defaultSets = sets.filter((s) => s.is_default);
+  const total = defaultSets.length;
   if (total === 0) return;
-
-  /* Deck "selesai" = unlocked DAN bukan deck pertama yang selalu unlocked,
-     atau lebih praktis: deck dianggap selesai jika deck BERIKUTNYA sudah
-     unlocked (artinya semua kartu deck ini sudah direview).
-     Untuk deck terakhir, cek lock-nya sendiri — jika unlocked berarti selesai. */
-  const sorted = [...sets].filter((s) => s.is_default).sort((a, b) => a.id - b.id);
-  let done = 0;
-  for (let i = 0; i < sorted.length; i++) {
-    if (i < sorted.length - 1) {
-      /* Deck i selesai jika deck i+1 sudah unlocked */
-      if (lockMap.get(sorted[i + 1].id) === false) done++;
-    } else {
-      /* Deck terakhir: selesai jika dia sendiri unlocked DAN ada progress
-         (tidak bisa tahu pasti tanpa data reviewedIds, jadi skip — biarkan N-1) */
-    }
-  }
-
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-  valEl.textContent  = `${done} / ${total}`;
+  const done = defaultSets.filter((s) => _kosDoneSet.has(s.id)).length;
+  const pct = Math.round((done / total) * 100);
+  valEl.textContent = `${done} / ${total}`;
   fillEl.style.width = pct + "%";
 }
 
@@ -321,7 +312,7 @@ async function renderKosDeckGrid() {
 
   if (kosSetsCache && _kosLockCache) {
     buildKosDeckGrid(kosSetsCache, _kosLockCache);
-    _updateKosProgress(kosSetsCache, _kosLockCache);
+    _updateKosProgress(kosSetsCache);
     return;
   }
 
@@ -375,7 +366,7 @@ async function renderKosDeckGrid() {
   _kosLockCache = await _buildLockMap(sets);
 
   buildKosDeckGrid(sets, _kosLockCache);
-  _updateKosProgress(sets, _kosLockCache);
+  _updateKosProgress(sets);
 }
 
 function buildKosDeckGrid(sets, lockMap) {
@@ -395,8 +386,12 @@ function buildKosDeckGrid(sets, lockMap) {
             ? "HSK 2"
             : hskLevel.toUpperCase().replace("HSK", "HSK "));
 
+      const isDone = _kosDoneSet.has(s.id);
+      const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
+      const statusCls = isDone ? "done" : "new";
+
       return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
-      <div class="item-card-top"><span class="day-badge">${badge}</span></div>
+      <div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div>
       <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
       <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka</button></div>
     </div>`;
@@ -555,8 +550,7 @@ async function openKosFlashcard() {
   if (locked) {
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
-    const prevDesc =
-      idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
+    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
     showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
     return;
   }

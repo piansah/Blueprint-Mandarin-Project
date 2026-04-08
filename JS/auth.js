@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    AUTH.JS — Auth State, Login, Logout, Auth Modal
    ============================================================ */
@@ -24,7 +24,9 @@ async function initAuth() {
           return;
         }
         closeAuthModal();
-        const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
+        const onLoginScreen = document
+          .getElementById("login-screen")
+          ?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
         if (onLoginScreen || !anyScreenActive) showScreen("dash");
         loadKosvok();
@@ -32,7 +34,6 @@ async function initAuth() {
         loadDashboardCounts();
         loadGrammarCounts();
         updateHanziDashboard();
-
       } else if (event === "SIGNED_OUT") {
         closeAuthModal();
         const content = document.getElementById("auth-content");
@@ -51,7 +52,9 @@ async function initAuth() {
         updateDailyProgress();
         renderStats();
         updateCeritaDashboard();
-      } else if (["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)) {
+      } else if (
+        ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
+      ) {
         if (currentUser && _authInitDone) {
           const now = Date.now();
           if (now - _lastBackgroundLoad > 30_000) {
@@ -67,7 +70,9 @@ async function initAuth() {
     _authListener = data;
   }
 
-  const { data: { session } } = await supa.auth.getSession();
+  const {
+    data: { session },
+  } = await supa.auth.getSession();
   currentUser = session?.user || null;
 
   if (currentUser) {
@@ -83,17 +88,19 @@ async function initAuth() {
   }
 
   const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
-  const _activeKalKey  = lsGet(LS_ACTIVE_KAL);
+  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
   const rawQuizKey = typeof _activeQuizKey === "string" ? _activeQuizKey : null;
-  const rawKalKey  = typeof _activeKalKey  === "string" ? _activeKalKey  : null;
-  const quizState  = rawQuizKey ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey] : null;
-  const kalState   = rawKalKey  ? (lsGet(LS_KAL_STATE)  || {})[rawKalKey]  : null;
+  const rawKalKey = typeof _activeKalKey === "string" ? _activeKalKey : null;
+  const quizState = rawQuizKey
+    ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey]
+    : null;
+  const kalState = rawKalKey ? (lsGet(LS_KAL_STATE) || {})[rawKalKey] : null;
   const quizInProgress = rawQuizKey && quizState && !quizState.submitted;
-  const kalInProgress  = rawKalKey  && kalState  && !kalState.submitted;
+  const kalInProgress = rawKalKey && kalState && !kalState.submitted;
   const shouldRestoreQuiz = currentUser && quizInProgress;
-  const shouldRestoreKal  = currentUser && kalInProgress;
+  const shouldRestoreKal = currentUser && kalInProgress;
   if (!shouldRestoreQuiz) localStorage.removeItem(LS_ACTIVE_QUIZ);
-  if (!shouldRestoreKal)  localStorage.removeItem(LS_ACTIVE_KAL);
+  if (!shouldRestoreKal) localStorage.removeItem(LS_ACTIVE_KAL);
 
   try {
     if (shouldRestoreQuiz) {
@@ -123,7 +130,9 @@ async function initAuth() {
 
     if (_pendingSignedIn && currentUser) {
       _pendingSignedIn = false;
-      const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
+      const onLoginScreen = document
+        .getElementById("login-screen")
+        ?.classList.contains("active");
       const anyScreenActive = !!document.querySelector(".screen.active");
       if (onLoginScreen || !anyScreenActive) {
         const obShown = checkOnboarding();

@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    ONBOARDING.JS — First-time Onboarding (6 slides)
    Ditampilkan sekali saat user pertama kali membuka app.
@@ -189,12 +189,15 @@ function _obStartQuiz() {
 
   opts.forEach((el, i) => {
     if (!el) return;
-    const t = setTimeout(() => {
-      if (_obCur !== 2) return;
-      el.style.transition = `opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.3,0.64,1)`;
-      el.style.opacity = "1";
-      el.style.transform = "translateY(0)";
-    }, 300 + i * 140);
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 2) return;
+        el.style.transition = `opacity 0.38s ease, transform 0.42s cubic-bezier(0.34,1.3,0.64,1)`;
+        el.style.opacity = "1";
+        el.style.transform = "translateY(0)";
+      },
+      300 + i * 140,
+    );
     _obQuizTimers.push(t);
   });
 
@@ -224,7 +227,8 @@ function _obStartGrammar() {
   const fb = document.getElementById("ob-gram-fb");
   if (!dropZone || !bankEl) return;
 
-  dropZone.innerHTML = '<span class="ob-gram-placeholder">susun di sini...</span>';
+  dropZone.innerHTML =
+    '<span class="ob-gram-placeholder">susun di sini...</span>';
   fb.style.opacity = "0";
   fb.textContent = "";
 
@@ -239,37 +243,45 @@ function _obStartGrammar() {
   const order = ["ob-gc-wo", "ob-gc-chi", "ob-gc-fan"];
 
   chips.forEach((c, i) => {
-    const t = setTimeout(() => {
-      if (_obCur !== 3) return;
-      c.style.transition = "opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.3,0.64,1)";
-      c.style.opacity = "1";
-      c.style.transform = "translateY(0)";
-    }, 300 + i * 130);
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 3) return;
+        c.style.transition =
+          "opacity 0.35s ease, transform 0.4s cubic-bezier(0.34,1.3,0.64,1)";
+        c.style.opacity = "1";
+        c.style.transform = "translateY(0)";
+      },
+      300 + i * 130,
+    );
     _obGramTimers.push(t);
   });
 
   const startDrop = 300 + chips.length * 130 + 300;
   order.forEach((id, i) => {
-    const t = setTimeout(() => {
-      if (_obCur !== 3) return;
-      const chip = document.getElementById(id);
-      if (!chip) return;
-      chip.classList.add("ob-gram-used");
+    const t = setTimeout(
+      () => {
+        if (_obCur !== 3) return;
+        const chip = document.getElementById(id);
+        if (!chip) return;
+        chip.classList.add("ob-gram-used");
 
-      const clone = document.createElement("div");
-      clone.className = "ob-gram-chip ob-gram-dropped";
-      clone.innerHTML = chip.innerHTML;
-      clone.style.opacity = "0";
-      clone.style.transform = "scale(0.8) translateY(6px)";
-      const ph = dropZone.querySelector(".ob-gram-placeholder");
-      if (ph) ph.remove();
-      dropZone.appendChild(clone);
-      requestAnimationFrame(() => {
-        clone.style.transition = "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1)";
-        clone.style.opacity = "1";
-        clone.style.transform = "scale(1) translateY(0)";
-      });
-    }, startDrop + i * 500);
+        const clone = document.createElement("div");
+        clone.className = "ob-gram-chip ob-gram-dropped";
+        clone.innerHTML = chip.innerHTML;
+        clone.style.opacity = "0";
+        clone.style.transform = "scale(0.8) translateY(6px)";
+        const ph = dropZone.querySelector(".ob-gram-placeholder");
+        if (ph) ph.remove();
+        dropZone.appendChild(clone);
+        requestAnimationFrame(() => {
+          clone.style.transition =
+            "opacity 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1)";
+          clone.style.opacity = "1";
+          clone.style.transform = "scale(1) translateY(0)";
+        });
+      },
+      startDrop + i * 500,
+    );
     _obGramTimers.push(t);
   });
 
@@ -292,8 +304,14 @@ function _obStartKalFC() {
 
   card.classList.remove("revealed", "revealed-py");
   if (prog) prog.style.width = "0%";
-  if (pyEl) { pyEl.style.opacity = "0"; pyEl.style.transform = "translateY(4px)"; }
-  if (idEl) { idEl.style.opacity = "0"; idEl.style.transform = "translateY(4px)"; }
+  if (pyEl) {
+    pyEl.style.opacity = "0";
+    pyEl.style.transform = "translateY(4px)";
+  }
+  if (idEl) {
+    idEl.style.opacity = "0";
+    idEl.style.transform = "translateY(4px)";
+  }
 
   setTimeout(() => {
     if (_obCur !== 4) return;
@@ -306,7 +324,8 @@ function _obStartKalFC() {
     setTimeout(() => {
       if (_obCur !== 4) return;
       if (idEl) {
-        idEl.style.transition = "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
+        idEl.style.transition =
+          "opacity 0.45s ease 0.08s, transform 0.45s ease 0.08s";
         idEl.style.opacity = "1";
         idEl.style.transform = "translateY(0)";
       }
@@ -335,11 +354,20 @@ function _obStartRead() {
   if (p3) p3.classList.add("dim");
 
   _obReadTimer = setInterval(() => {
-    if (_obCur !== 5) { _obStopRead(); return; }
+    if (_obCur !== 5) {
+      _obStopRead();
+      return;
+    }
     _obReadStep++;
-    if (_obReadStep === 1 && p2) { p2.classList.remove("dim"); if (fill) fill.style.width = "50%"; }
-    else if (_obReadStep === 2 && p3) { p3.classList.remove("dim"); if (fill) fill.style.width = "85%"; }
-    else if (_obReadStep >= 3) { _obStopRead(); }
+    if (_obReadStep === 1 && p2) {
+      p2.classList.remove("dim");
+      if (fill) fill.style.width = "50%";
+    } else if (_obReadStep === 2 && p3) {
+      p3.classList.remove("dim");
+      if (fill) fill.style.width = "85%";
+    } else if (_obReadStep >= 3) {
+      _obStopRead();
+    }
   }, 1600);
 }
 
@@ -348,8 +376,14 @@ let _obPathTimer = null;
 let _obPathFrame = null;
 
 function _obStopPath() {
-  if (_obPathTimer) { clearTimeout(_obPathTimer); _obPathTimer = null; }
-  if (_obPathFrame) { cancelAnimationFrame(_obPathFrame); _obPathFrame = null; }
+  if (_obPathTimer) {
+    clearTimeout(_obPathTimer);
+    _obPathTimer = null;
+  }
+  if (_obPathFrame) {
+    cancelAnimationFrame(_obPathFrame);
+    _obPathFrame = null;
+  }
   const line = document.getElementById("ob-path-line");
   if (line) line.style.strokeDashoffset = "750";
   for (let i = 0; i < 5; i++) {
@@ -401,7 +435,9 @@ function _obStartPath() {
 
 /* ── Swipe gesture ── */
 (function () {
-  let _sx = 0, _sy = 0, _sTime = 0;
+  let _sx = 0,
+    _sy = 0,
+    _sTime = 0;
   function _obTouchStart(e) {
     _sx = e.touches[0].clientX;
     _sy = e.touches[0].clientY;

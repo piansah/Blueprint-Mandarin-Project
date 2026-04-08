@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    QUIZ.JS — Quiz Engine (load, build, render, submit, retry)
    Urutan Tipe:

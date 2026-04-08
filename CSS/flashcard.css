@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    FLASHCARD.CSS — Flashcard Screen, Swipe, Kosakata List
    ============================================================ */
@@ -54,11 +54,11 @@
   margin: 0 auto;
   padding: 16px 20px 12px;
   box-sizing: border-box;
-  display: flex;           /* tambah */
-  flex-direction: column;  /* tambah */
-  flex: 1;                 /* tambah */
-  min-height: 0;           /* tambah */
-  overflow: hidden;        /* tambah */
+  display: flex; /* tambah */
+  flex-direction: column; /* tambah */
+  flex: 1; /* tambah */
+  min-height: 0; /* tambah */
+  overflow: hidden; /* tambah */
 }
 
 .fc-counter {
@@ -68,7 +68,7 @@
 /* ── Card Wrap & Perspective ── */
 .fc-card-wrap {
   perspective: 800px;
-   /* height: clamp(280px, 45dvh, 440px); */
+  /* height: clamp(280px, 45dvh, 440px); */
   flex: 1;
   min-height: 0;
   max-height: 500px;

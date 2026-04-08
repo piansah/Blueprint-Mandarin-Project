@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
    v5 — title & sub diambil dari hanzi_sets saja (bukan hanzi_items)

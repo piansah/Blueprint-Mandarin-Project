@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey Service Worker v5 */
+/* © 2026 Piansah — Mandarin Journey Service Worker v5 */
 const CACHE_NAME = "mandarin-journey-v5";
 
 const STATIC_ASSETS = [
@@ -35,7 +35,7 @@ const STATIC_ASSETS = [
   "/JS/cerita.js",
   "/JS/auth.js",
   "/JS/level.js",
-//   "/JS/profile.js",
+  //   "/JS/profile.js",
   "/JS/tour.js",
   "/JS/onboarding.js",
   "/JS/app-init.js",

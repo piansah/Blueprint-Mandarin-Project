@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    LEVEL.JS — Level System, Titles (Gelar), Badges (Lencana)
    ============================================================
@@ -29,11 +29,11 @@ function calcLevel(userXP) {
 ══════════════════════════════════════════════ */
 
 const TIERS = [
-  { minLevel: 1,   label: "Pemula",   color: "#9999bb" },  // dim2
-  { minLevel: 21,  label: "Pelajar",  color: "#60a5fa" },  // blue
-  { minLevel: 41,  label: "Mahir",    color: "#4ade80" },  // green
-  { minLevel: 61,  label: "Ahli",     color: "#e8c96d" },  // gold
-  { minLevel: 81,  label: "Master",   color: "#f97316" },  // orange
+  { minLevel: 1, label: "Pemula", color: "#9999bb" }, // dim2
+  { minLevel: 21, label: "Pelajar", color: "#60a5fa" }, // blue
+  { minLevel: 41, label: "Mahir", color: "#4ade80" }, // green
+  { minLevel: 61, label: "Ahli", color: "#e8c96d" }, // gold
+  { minLevel: 81, label: "Master", color: "#f97316" }, // orange
 ];
 
 function calcTier(level) {
@@ -51,16 +51,86 @@ function calcTier(level) {
 ══════════════════════════════════════════════ */
 
 const TITLES = [
-  { level: 10,  id: "t1",  hanzi: "初学者",  pinyin: "Chūxuézhě",    label: "Pemula",         desc: "Langkah pertama selalu yang paling berani." },
-  { level: 20,  id: "t2",  hanzi: "学习者",  pinyin: "Xuéxízhě",     label: "Pelajar",        desc: "Konsisten adalah kunci segala kemajuan." },
-  { level: 30,  id: "t3",  hanzi: "进步者",  pinyin: "Jìnbùzhě",     label: "Berkembang",     desc: "Setiap hari sedikit lebih baik dari kemarin." },
-  { level: 40,  id: "t4",  hanzi: "熟练者",  pinyin: "Shúliànzhě",   label: "Terlatih",       desc: "Tangan yang sering berlatih tidak pernah lupa." },
-  { level: 50,  id: "t5",  hanzi: "中坚者",  pinyin: "Zhōngjiānzhě", label: "Menengah",       desc: "Separuh perjalanan — yang paling berharga." },
-  { level: 60,  id: "t6",  hanzi: "精通者",  pinyin: "Jīngtōngzhě",  label: "Mahir",          desc: "Kata-kata mulai mengalir seperti air." },
-  { level: 70,  id: "t7",  hanzi: "通晓者",  pinyin: "Tōngxiǎozhě",  label: "Ahli",           desc: "Nuansa bahasa yang halus mulai terasa." },
-  { level: 80,  id: "t8",  hanzi: "卓越者",  pinyin: "Zhuóyuèzhě",   label: "Unggul",         desc: "Melampaui batas yang pernah kamu bayangkan." },
-  { level: 90,  id: "t9",  hanzi: "大师级",  pinyin: "Dàshī jí",     label: "Pakar",          desc: "Selangkah lagi menuju puncak." },
-  { level: 100, id: "t10", hanzi: "华语大师", pinyin: "Huáyǔ Dàshī",  label: "Master Mandarin", desc: "万里长城，一步一步。" },
+  {
+    level: 10,
+    id: "t1",
+    hanzi: "初学者",
+    pinyin: "Chūxuézhě",
+    label: "Pemula",
+    desc: "Langkah pertama selalu yang paling berani.",
+  },
+  {
+    level: 20,
+    id: "t2",
+    hanzi: "学习者",
+    pinyin: "Xuéxízhě",
+    label: "Pelajar",
+    desc: "Konsisten adalah kunci segala kemajuan.",
+  },
+  {
+    level: 30,
+    id: "t3",
+    hanzi: "进步者",
+    pinyin: "Jìnbùzhě",
+    label: "Berkembang",
+    desc: "Setiap hari sedikit lebih baik dari kemarin.",
+  },
+  {
+    level: 40,
+    id: "t4",
+    hanzi: "熟练者",
+    pinyin: "Shúliànzhě",
+    label: "Terlatih",
+    desc: "Tangan yang sering berlatih tidak pernah lupa.",
+  },
+  {
+    level: 50,
+    id: "t5",
+    hanzi: "中坚者",
+    pinyin: "Zhōngjiānzhě",
+    label: "Menengah",
+    desc: "Separuh perjalanan — yang paling berharga.",
+  },
+  {
+    level: 60,
+    id: "t6",
+    hanzi: "精通者",
+    pinyin: "Jīngtōngzhě",
+    label: "Mahir",
+    desc: "Kata-kata mulai mengalir seperti air.",
+  },
+  {
+    level: 70,
+    id: "t7",
+    hanzi: "通晓者",
+    pinyin: "Tōngxiǎozhě",
+    label: "Ahli",
+    desc: "Nuansa bahasa yang halus mulai terasa.",
+  },
+  {
+    level: 80,
+    id: "t8",
+    hanzi: "卓越者",
+    pinyin: "Zhuóyuèzhě",
+    label: "Unggul",
+    desc: "Melampaui batas yang pernah kamu bayangkan.",
+  },
+  {
+    level: 90,
+    id: "t9",
+    hanzi: "大师级",
+    pinyin: "Dàshī jí",
+    label: "Pakar",
+    desc: "Selangkah lagi menuju puncak.",
+  },
+  {
+    level: 100,
+    id: "t10",
+    hanzi: "华语大师",
+    pinyin: "Huáyǔ Dàshī",
+    label: "Master Mandarin",
+    desc: "万里长城，一步一步。",
+  },
 ];
 
 /* ══════════════════════════════════════════════
@@ -70,15 +140,69 @@ const TITLES = [
 ══════════════════════════════════════════════ */
 
 const BADGES = [
-  { count: 10,  id: "b1",  hanzi: "初",  label: "Langkah Pertama",  desc: "10 quiz sempurna — awal dari segalanya." },
-  { count: 20,  id: "b2",  hanzi: "进",  label: "Melangkah Maju",   desc: "20 quiz sempurna — terus melangkah ke depan." },
-  { count: 30,  id: "b3",  hanzi: "成",  label: "Mulai Terbentuk",  desc: "30 quiz sempurna — fondasi yang kokoh." },
-  { count: 40,  id: "b4",  hanzi: "熟",  label: "Semakin Fasih",    desc: "40 quiz sempurna — tangan yang sudah terlatih." },
-  { count: 50,  id: "b5",  hanzi: "中",  label: "Di Tengah Jalan",  desc: "50 quiz sempurna — separuh perjalanan telah usai." },
-  { count: 60,  id: "b6",  hanzi: "通",  label: "Menembus Batas",   desc: "60 quiz sempurna — pemahaman yang mengalir bebas." },
-  { count: 70,  id: "b7",  hanzi: "精",  label: "Semakin Presisi",  desc: "70 quiz sempurna — ketepatan yang terasah." },
-  { count: 80,  id: "b8",  hanzi: "卓",  label: "Menonjol",         desc: "80 quiz sempurna — melampaui kebanyakan." },
-  { count: 90,  id: "b9",  hanzi: "极",  label: "Hampir Puncak",    desc: "90 quiz sempurna — ujung jari menyentuh langit." },
+  {
+    count: 10,
+    id: "b1",
+    hanzi: "初",
+    label: "Langkah Pertama",
+    desc: "10 quiz sempurna — awal dari segalanya.",
+  },
+  {
+    count: 20,
+    id: "b2",
+    hanzi: "进",
+    label: "Melangkah Maju",
+    desc: "20 quiz sempurna — terus melangkah ke depan.",
+  },
+  {
+    count: 30,
+    id: "b3",
+    hanzi: "成",
+    label: "Mulai Terbentuk",
+    desc: "30 quiz sempurna — fondasi yang kokoh.",
+  },
+  {
+    count: 40,
+    id: "b4",
+    hanzi: "熟",
+    label: "Semakin Fasih",
+    desc: "40 quiz sempurna — tangan yang sudah terlatih.",
+  },
+  {
+    count: 50,
+    id: "b5",
+    hanzi: "中",
+    label: "Di Tengah Jalan",
+    desc: "50 quiz sempurna — separuh perjalanan telah usai.",
+  },
+  {
+    count: 60,
+    id: "b6",
+    hanzi: "通",
+    label: "Menembus Batas",
+    desc: "60 quiz sempurna — pemahaman yang mengalir bebas.",
+  },
+  {
+    count: 70,
+    id: "b7",
+    hanzi: "精",
+    label: "Semakin Presisi",
+    desc: "70 quiz sempurna — ketepatan yang terasah.",
+  },
+  {
+    count: 80,
+    id: "b8",
+    hanzi: "卓",
+    label: "Menonjol",
+    desc: "80 quiz sempurna — melampaui kebanyakan.",
+  },
+  {
+    count: 90,
+    id: "b9",
+    hanzi: "极",
+    label: "Hampir Puncak",
+    desc: "90 quiz sempurna — ujung jari menyentuh langit.",
+  },
 ];
 
 /* ══════════════════════════════════════════════
@@ -99,8 +223,8 @@ function _calcPerfectQuizCount() {
    - Kalau ada yang baru unlock → simpan + toast
 ══════════════════════════════════════════════ */
 
-let _profileCache = null;       // cache lokal agar tidak fetch tiap render
-let _profileFetchDone = false;  // flag: sudah pernah fetch atau belum
+let _profileCache = null; // cache lokal agar tidak fetch tiap render
+let _profileFetchDone = false; // flag: sudah pernah fetch atau belum
 
 async function _loadUserProfile() {
   if (!currentUser) return null;
@@ -110,7 +234,10 @@ async function _loadUserProfile() {
     .select("badges, title_id, perfect_quiz_count")
     .eq("user_id", currentUser.id)
     .maybeSingle();
-  if (error) { console.error("_loadUserProfile:", error); return null; }
+  if (error) {
+    console.error("_loadUserProfile:", error);
+    return null;
+  }
   _profileCache = data || { badges: [], title_id: null, perfect_quiz_count: 0 };
   return _profileCache;
 }
@@ -118,10 +245,16 @@ async function _loadUserProfile() {
 async function _saveUserProfile(patch) {
   if (!currentUser) return;
   _profileCache = { ..._profileCache, ...patch };
-  await supa.from("user_profile").upsert(
-    { user_id: currentUser.id, ...patch, updated_at: new Date().toISOString() },
-    { onConflict: "user_id" }
-  );
+  await supa
+    .from("user_profile")
+    .upsert(
+      {
+        user_id: currentUser.id,
+        ...patch,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
 }
 
 /* ── Tampilkan toast unlock (badge / gelar) ── */
@@ -142,7 +275,7 @@ function _showUnlockToast(type, item) {
       </div>`;
   } else {
     toast.innerHTML = `
-      <div class="unlock-toast-icon" style="font-family:var(--font-hanzi);font-size:28px;line-height:1">${item.hanzi.slice(0,1)}</div>
+      <div class="unlock-toast-icon" style="font-family:var(--font-hanzi);font-size:28px;line-height:1">${item.hanzi.slice(0, 1)}</div>
       <div class="unlock-toast-body">
         <div class="unlock-toast-tag">Gelar Baru!</div>
         <div class="unlock-toast-name">${item.label}</div>
@@ -151,10 +284,14 @@ function _showUnlockToast(type, item) {
   }
 
   document.body.appendChild(toast);
-  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add("show")));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => toast.classList.add("show")),
+  );
   setTimeout(() => {
     toast.classList.remove("show");
-    toast.addEventListener("transitionend", () => toast.remove(), { once: true });
+    toast.addEventListener("transitionend", () => toast.remove(), {
+      once: true,
+    });
   }, 3500);
 }
 
@@ -167,7 +304,7 @@ async function checkBadgeUnlock(userXP) {
   if (now - _badgeCheckTs < 10_000) return; // throttle 10 detik
   _badgeCheckTs = now;
 
-  const level       = calcLevel(userXP);
+  const level = calcLevel(userXP);
   const perfectCount = _calcPerfectQuizCount();
 
   // Lazy-load profil — hanya sekali per sesi, tidak blokir render
@@ -232,12 +369,18 @@ function _renderTitleBadgeUI(level, unlockedBadgeIds, currentTitleId) {
 /* ── Tampilkan gelar aktif di samping angka level ── */
 function _renderActiveTitle(titleId) {
   const oldEl = document.getElementById("stat-title-label");
-  if (oldEl) { oldEl.textContent = ""; oldEl.style.display = "none"; }
+  if (oldEl) {
+    oldEl.textContent = "";
+    oldEl.style.display = "none";
+  }
 
   const el = document.getElementById("stat-level-title");
   if (!el) return;
 
-  if (!titleId) { el.textContent = ""; return; }
+  if (!titleId) {
+    el.textContent = "";
+    return;
+  }
   const title = TITLES.find((t) => t.id === titleId);
   if (!title) return;
 
@@ -248,7 +391,7 @@ function _renderActiveTitle(titleId) {
 /* ── Render baris badge di dashboard — hanya yang sudah unlock ── */
 function _renderBadgeRow(unlockedBadgeIds, level) {
   const wrap = document.getElementById("badge-row-wrap");
-  const sec  = document.querySelector(".badge-sec");
+  const sec = document.querySelector(".badge-sec");
   if (!wrap) return;
 
   const unlockedSet = new Set(unlockedBadgeIds);
@@ -263,12 +406,16 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
 
   if (sec) sec.style.display = "";
 
-  const html = unlockedBadges.map((b) => `
+  const html = unlockedBadges
+    .map(
+      (b) => `
     <div class="badge-chip badge-unlocked"
          title="${b.label}&#10;${b.desc}&#10;Syarat: ${b.count} quiz nilai 100">
       <span class="badge-chip-icon">${b.hanzi}</span>
       <span class="badge-chip-label">${b.label.split(" ")[0]}</span>
-    </div>`).join("");
+    </div>`,
+    )
+    .join("");
 
   wrap.innerHTML = html;
   wrap.style.display = "";
@@ -276,8 +423,6 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
   // Juga update badge di auth modal (foto profil)
   _renderProfileBadges(unlockedBadges);
 }
-
-
 
 /* ══════════════════════════════════════════════
    8. RESET CACHE — dipanggil saat logout
@@ -299,19 +444,21 @@ function resetLevelCache() {
 function _injectProfileFromCache() {
   if (!_profileCache) return;
 
-  const unlockedBadges = BADGES.filter((b) => (_profileCache.badges || []).includes(b.id));
+  const unlockedBadges = BADGES.filter((b) =>
+    (_profileCache.badges || []).includes(b.id),
+  );
 
   // ── Gelar chip ──
-  const chip    = document.getElementById("profile-gelar-chip");
-  const hzEl    = document.getElementById("profile-gelar-hz");
-  const lblEl   = document.getElementById("profile-gelar-label");
-  const pyEl    = document.getElementById("profile-gelar-pinyin");
+  const chip = document.getElementById("profile-gelar-chip");
+  const hzEl = document.getElementById("profile-gelar-hz");
+  const lblEl = document.getElementById("profile-gelar-label");
+  const pyEl = document.getElementById("profile-gelar-pinyin");
   if (chip && _profileCache.title_id) {
     const title = TITLES.find((t) => t.id === _profileCache.title_id);
     if (title) {
-      if (hzEl)  hzEl.textContent  = title.hanzi;
+      if (hzEl) hzEl.textContent = title.hanzi;
       if (lblEl) lblEl.textContent = title.label;
-      if (pyEl)  pyEl.textContent  = `· ${title.pinyin}`;
+      if (pyEl) pyEl.textContent = `· ${title.pinyin}`;
       chip.style.display = "";
     }
   }
@@ -373,11 +520,17 @@ function _renderProfileBadges(unlockedBadges) {
     return;
   }
   container.style.display = "flex";
-  container.innerHTML = unlockedBadges.map((b) => `
+  container.innerHTML = unlockedBadges
+    .map(
+      (b) => `
     <div class="profile-badge-chip" title="${b.label}: ${b.desc}">
       ${b.hanzi}
-    </div>`).join("");
+    </div>`,
+    )
+    .join("");
 }
 
 /* Alias lama — jaga kompatibilitas kalau masih ada pemanggilan lama */
-function injectProfileBadgeStrip() { _injectProfileFromCache(); }
+function injectProfileBadgeStrip() {
+  _injectProfileFromCache();
+}

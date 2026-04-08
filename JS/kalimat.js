@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    KALIMAT.JS — Latihan Kalimat Engine
    Filter / Tipe:
@@ -308,7 +308,10 @@ function renderKalimat(filter) {
       lastSi = q.si;
       const sec = currentKalData.sections[q.si];
       const range = secRanges[q.si];
-      const rangeTxt = range.start === range.end ? `${range.start}` : `${range.start}–${range.end}`;
+      const rangeTxt =
+        range.start === range.end
+          ? `${range.start}`
+          : `${range.start}–${range.end}`;
       main.innerHTML += `<div class="kal-sec-hd"><div class="kal-sec-badge">${sec.badge}</div><div class="kal-sec-title">${sec.title}</div><div class="kal-sec-cnt">${rangeTxt}</div></div>`;
     }
 

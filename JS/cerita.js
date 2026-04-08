@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    CERITA.JS — Baca Cerita (Reading Mode)
    Fitur: Teks Hanzi tanpa pinyin, auto-scroll, zoom font,

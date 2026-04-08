@@ -1,4 +1,4 @@
-/* © 2026 Alpian — Mandarin Journey. All rights reserved. */
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    DASHBOARD.JS — Scores, Stats, Progress, Activity List
    ============================================================ */
@@ -343,20 +343,21 @@ function _calcMaxXP() {
 function _renderLevel() {
   const userXP = _calcUserXP();
   const elLevel = document.getElementById("stat-level");
-  const elSub   = document.getElementById("stat-level-sub");
+  const elSub = document.getElementById("stat-level-sub");
 
   if (typeof calcLevel === "function") {
     const level = calcLevel(userXP);
-    const tier  = typeof calcTier === "function" ? calcTier(level) : null;
+    const tier = typeof calcTier === "function" ? calcTier(level) : null;
     if (elLevel) elLevel.textContent = level;
-    if (elSub)   elSub.textContent   = `${userXP} XP`;
+    if (elSub) elSub.textContent = `${userXP} XP`;
     if (elLevel && tier) elLevel.style.color = tier.color;
     if (typeof checkBadgeUnlock === "function") checkBadgeUnlock(userXP);
   } else {
     const maxXP = _calcMaxXP();
-    const level = maxXP > 0 ? Math.max(1, Math.floor((userXP / maxXP) * 100)) : 1;
+    const level =
+      maxXP > 0 ? Math.max(1, Math.floor((userXP / maxXP) * 100)) : 1;
     if (elLevel) elLevel.textContent = level;
-    if (elSub)   elSub.textContent   = `${userXP} XP`;
+    if (elSub) elSub.textContent = `${userXP} XP`;
   }
 }
 
