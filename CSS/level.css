@@ -7,9 +7,7 @@
    GELAR LABEL — di samping angka level (stat card)
 ══════════════════════════════════════════════ */
 
-#stat-title-label {
-  display: none;
-}
+#stat-title-label { display: none; }
 
 .stat-level-row {
   display: flex;
@@ -54,9 +52,7 @@
   display: none;
 }
 
-body.user-logged-in .badge-sec {
-  display: block;
-}
+body.user-logged-in .badge-sec { display: block; }
 
 .badge-sec-header {
   display: flex;
@@ -95,9 +91,7 @@ body.user-logged-in .badge-sec {
   border: 1px solid var(--bdr);
   background: var(--sur2);
   cursor: default;
-  transition:
-    transform 0.15s,
-    border-color 0.15s;
+  transition: transform 0.15s, border-color 0.15s;
 }
 
 .badge-chip.badge-unlocked {
@@ -130,16 +124,14 @@ body.user-logged-in .badge-sec {
 .badge-chip-label {
   font-size: 8px;
   color: var(--dim);
-  line-height: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
   max-width: 100%;
 }
 
-.badge-chip.badge-unlocked .badge-chip-label {
-  color: var(--dim2);
-}
+.badge-chip.badge-unlocked .badge-chip-label { color: var(--dim2); }
 
 /* ══════════════════════════════════════════════
    UNLOCK TOAST
@@ -157,14 +149,10 @@ body.user-logged-in .badge-sec {
   display: flex;
   align-items: center;
   gap: 14px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(232, 201, 109, 0.12) inset;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,201,109,0.12) inset;
   z-index: 9999;
   opacity: 0;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
   pointer-events: none;
   max-width: 320px;
   width: calc(100% - 48px);
@@ -179,13 +167,10 @@ body.user-logged-in .badge-sec {
   font-size: 32px;
   line-height: 1;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 8px rgba(232, 201, 109, 0.4));
+  filter: drop-shadow(0 2px 8px rgba(232,201,109,0.4));
 }
 
-.unlock-toast-body {
-  flex: 1;
-  min-width: 0;
-}
+.unlock-toast-body { flex: 1; min-width: 0; }
 
 .unlock-toast-tag {
   font-size: 9px;
@@ -230,21 +215,17 @@ body.modal-open {
 ══════════════════════════════════════════════ */
 
 @media (max-width: 640px) {
-  .badge-sec {
-    margin: 10px 16px 0;
-  }
+  .badge-sec { margin: 10px 16px 0; }
   .badge-chip {
     width: calc((100% - 7px * 8) / 9);
     min-width: 28px;
     padding: 7px 3px 5px;
   }
-  .badge-chip-icon {
-    font-size: 16px;
-  }
+  .badge-chip-icon { font-size: 16px; }
 }
 
 /* ══════════════════════════════════════════════
-   USER PANEL V2 — Profile Modal (Bersih dari Bug & Background Emas)
+   USER PANEL V2 — Profile Modal
 ══════════════════════════════════════════════ */
 
 .user-panel-v2 {
@@ -255,9 +236,8 @@ body.modal-open {
 
 /* ── Header ── */
 .upv2-header {
-  /* HAPUS semua background emas */
-  background: transparent; /* tidak ada latar emas */
-  border-bottom: 1px solid var(--bdr); /* border netral, bukan emas */
+  background: transparent;
+  border-bottom: 1px solid var(--bdr);
   padding: 28px 20px 20px;
   display: flex;
   flex-direction: column;
@@ -265,7 +245,6 @@ body.modal-open {
   gap: 6px;
 }
 
-/* Avatar ring — hanya border gold tipis, tanpa background emas */
 .upv2-avatar-ring {
   width: 76px;
   height: 76px;
@@ -274,8 +253,7 @@ body.modal-open {
   padding: 3px;
   margin-bottom: 4px;
   flex-shrink: 0;
-  background: var(--bg); /* background gelap, bukan emas */
-  box-shadow: none;
+  background: var(--bg);
 }
 
 .profile-avatar-img {
@@ -312,12 +290,11 @@ body.modal-open {
   margin-bottom: 2px;
 }
 
-/* Gelar chip — tetap ada aksen gold tipis, bukan background emas solid */
 .upv2-gelar-chip {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(232, 201, 109, 0.08); /* sangat tipis, hampir transparan */
+  background: rgba(232, 201, 109, 0.08);
   border: 1px solid rgba(232, 201, 109, 0.2);
   border-radius: 20px;
   padding: 4px 12px 4px 10px;
@@ -367,30 +344,26 @@ body.modal-open {
   color: var(--dim);
 }
 
-/* GRID LENCANA YANG PRESISI & BEBAS BUG TEKS */
+/* GRID LENCANA */
 .upv2-badge-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px; /* jarak antar item cukup */
-  align-items: stretch;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  border-radius: 12px;
-  padding: 10px 4px 8px;
+  border-radius: 10px;
+  padding: 8px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  transition:
-    transform 0.15s,
-    border-color 0.15s;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.15s, border-color 0.15s;
   cursor: default;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 90px;
+  text-align: center;
 }
 
 .upv2-badge-item.unlocked {
@@ -407,10 +380,10 @@ body.modal-open {
   opacity: 0.2;
 }
 
-/* Karakter Hanzi lencana */
+/* Karakter Hanzi */
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
-  font-size: 24px; /* ukuran nyaman */
+  font-size: 22px;
   line-height: 1.2;
   color: var(--dim2);
 }
@@ -420,20 +393,17 @@ body.modal-open {
   text-shadow: 0 0 12px rgba(232, 201, 109, 0.3);
 }
 
-/* TEKS ARTI LENCANA (Bahasa Indonesia) — FIX BUG */
-upv2-badge-lbl {
-  font-size: 10px;
+/* Teks arti Indonesia */
+.upv2-badge-lbl {
+  font-size: 9px;
   color: var(--dim);
   text-align: center;
   line-height: 1.3;
   white-space: normal;
-  word-break: break-word;
+  word-break: keep-all;
   max-width: 100%;
-  padding: 0 2px;
-  /* biarkan teks wrap, tapi item sudah punya tinggi tetap */
 }
 
-/* Warna teks untuk lencana yang terbuka */
 .upv2-badge-item.unlocked .upv2-badge-lbl {
   color: var(--dim2);
 }
@@ -462,10 +432,7 @@ upv2-badge-lbl {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
   letter-spacing: 0.02em;
 }
 
@@ -475,15 +442,9 @@ upv2-badge-lbl {
   color: #ef4444;
 }
 
-/* ── Responsive untuk layar kecil ── */
+/* ── Responsive ── */
 @media (max-width: 400px) {
-  .upv2-badge-hz {
-    font-size: 20px;
-  }
-  .upv2-badge-lbl {
-    font-size: 9px;
-  }
-  .upv2-badge-grid {
-    gap: 6px;
-  }
+  .upv2-badge-hz { font-size: 18px; }
+  .upv2-badge-lbl { font-size: 8px; }
+  .upv2-badge-grid { gap: 6px; }
 }
