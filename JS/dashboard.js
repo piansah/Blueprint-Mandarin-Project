@@ -25,6 +25,10 @@ const fcScores = {};
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
 
+/* ── Unlock Notification Cache (untuk Kalimat & Hanzi) ── */
+let _lastUnlockNotifiedKal = new Set();
+let _lastUnlockNotifiedHan = new Set();
+
 /* ── Ambil tanggal hari ini berdasarkan timezone lokal browser user ── */
 function _todayWIB() {
   return new Date().toLocaleDateString("en-CA"); // format YYYY-MM-DD, timezone lokal
@@ -389,11 +393,21 @@ async function loadScores() {
     !_kalSetsCache
       ? supa
           .from("kalimat_sets")
-          .select("key, title, sub, hsk_level")
+          .select("key, title, sub, hsk_level, unlock_after")
           .order("hsk_level", { ascending: true })
           .order("sort_order", { ascending: true })
           .then(({ data, error }) => {
             if (!error && data) _kalSetsCache = data;
+          })
+      : Promise.resolve(),
+    !_hanziSetsCache
+      ? supa
+          .from("hanzi_sets")
+          .select("key, title, sub, description, badge, hsk_level, sort_order, unlock_after")
+          .order("hsk_level", { ascending: true })
+          .order("sort_order", { ascending: true })
+          .then(({ data, error }) => {
+            if (!error && data) _hanziSetsCache = data;
           })
       : Promise.resolve(),
   ]);
@@ -454,11 +468,62 @@ async function loadScores() {
   if (typeof refreshKosDashboardProgress === "function")
     refreshKosDashboardProgress().catch(console.error);
 
+  // Cek unlock untuk Kalimat dan Hanzi, tampilkan toast jika ada yang baru terbuka
+  checkUnlockAndNotify().catch(console.error);
+
   // Sinyal ke renderQuizList bahwa scores sudah siap (untuk patch grid)
   signalScoresLoaded();
 
   // Prefetch quiz berikutnya di background — tanpa await, tidak blokir UI
   _prefetchNextQuiz();
+}
+
+/* ── Cek unlock untuk Kalimat dan Hanzi setelah scores update ──
+   Toast hanya muncul SEKALI per deck (pakai Set cache) */
+async function checkUnlockAndNotify() {
+  if (!currentUser || !_quizSetsCache) return;
+
+  // 1. CEK KALIMAT (Quiz Kumulatif)
+  if (_kalSetsCache && _kalSetsCache.length) {
+    for (const s of _kalSetsCache) {
+      // Hitung berapa quiz harian HSK ini yang sudah selesai
+      const quizDone = _quizSetsCache.filter(
+        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined
+      ).length;
+      
+      // Cek apakah baru saja terbuka (sebelumnya locked, sekarang unlocked)
+      const wasLocked = !_lastUnlockNotifiedKal.has(s.key) && 
+                        s.unlock_after > 0 && 
+                        quizDone < s.unlock_after;
+      const nowUnlocked = s.unlock_after > 0 && quizDone >= s.unlock_after;
+      
+      if (wasLocked && nowUnlocked) {
+        _lastUnlockNotifiedKal.add(s.key);
+        showToast(`🎉 Quiz Kumulatif "${s.title}" telah terbuka!`, "success");
+      }
+    }
+  }
+
+  // 2. CEK HANZI (Flashcard Kumulatif)
+  if (_hanziSetsCache && _hanziSetsCache.length) {
+    for (const s of _hanziSetsCache) {
+      // Hitung berapa quiz harian HSK ini yang sudah selesai
+      const quizDone = _quizSetsCache.filter(
+        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined
+      ).length;
+      
+      // Cek apakah baru saja terbuka (sebelumnya locked, sekarang unlocked)
+      const wasLocked = !_lastUnlockNotifiedHan.has(s.key) && 
+                        s.unlock_after > 0 && 
+                        quizDone < s.unlock_after;
+      const nowUnlocked = s.unlock_after > 0 && quizDone >= s.unlock_after;
+      
+      if (wasLocked && nowUnlocked) {
+        _lastUnlockNotifiedHan.add(s.key);
+        showToast(`🎉 Flashcard Kumulatif "${s.title}" telah terbuka!`, "success");
+      }
+    }
+  }
 }
 
 /* ── Upsert / Delete Score ── */
