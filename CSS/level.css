@@ -7,11 +7,8 @@
    GELAR LABEL — di samping angka level (stat card)
 ══════════════════════════════════════════════ */
 
-#stat-title-label {
-  display: none; /* tidak dipakai lagi, digantikan stat-level-title */
-}
+#stat-title-label { display: none; }
 
-/* Wrapper baris level+gelar */
 .stat-level-row {
   display: flex;
   align-items: baseline;
@@ -19,19 +16,17 @@
   justify-content: flex-start;
 }
 
-/* Gelar hanzi mini di samping angka level */
 #stat-level-title {
   font-family: var(--font-hanzi);
   font-size: 13px;
   color: var(--gold);
   letter-spacing: 0.5px;
   text-shadow: 0 0 10px rgba(232, 201, 109, 0.35);
-  display: none; /* tampil via JS */
+  display: none;
   cursor: default;
   line-height: 1;
 }
 
-/* Gelar label inline di baris sc-l */
 .sc-gelar-side {
   font-family: var(--font-hanzi);
   font-size: 12px;
@@ -43,7 +38,7 @@
 }
 
 /* ══════════════════════════════════════════════
-   BADGE ROW — di dashboard, di bawah heatmap
+   BADGE ROW — di dashboard
 ══════════════════════════════════════════════ */
 
 .badge-sec {
@@ -54,12 +49,10 @@
   padding: 12px 16px;
   position: relative;
   z-index: 1;
-  display: none; /* tampil via .user-logged-in */
+  display: none;
 }
 
-body.user-logged-in .badge-sec {
-  display: block;
-}
+body.user-logged-in .badge-sec { display: block; }
 
 .badge-sec-header {
   display: flex;
@@ -86,7 +79,6 @@ body.user-logged-in .badge-sec {
   flex-wrap: wrap;
 }
 
-/* ── Badge Chip ── */
 .badge-chip {
   display: flex;
   flex-direction: column;
@@ -100,7 +92,6 @@ body.user-logged-in .badge-sec {
   background: var(--sur2);
   cursor: default;
   transition: transform 0.15s, border-color 0.15s;
-  position: relative;
 }
 
 .badge-chip.badge-unlocked {
@@ -140,12 +131,10 @@ body.user-logged-in .badge-sec {
   max-width: 100%;
 }
 
-.badge-chip.badge-unlocked .badge-chip-label {
-  color: var(--dim2);
-}
+.badge-chip.badge-unlocked .badge-chip-label { color: var(--dim2); }
 
 /* ══════════════════════════════════════════════
-   UNLOCK TOAST — muncul saat badge/gelar baru
+   UNLOCK TOAST
 ══════════════════════════════════════════════ */
 
 #unlock-toast {
@@ -160,12 +149,10 @@ body.user-logged-in .badge-sec {
   display: flex;
   align-items: center;
   gap: 14px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(232, 201, 109, 0.12) inset;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,201,109,0.12) inset;
   z-index: 9999;
   opacity: 0;
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
   pointer-events: none;
   max-width: 320px;
   width: calc(100% - 48px);
@@ -180,13 +167,10 @@ body.user-logged-in .badge-sec {
   font-size: 32px;
   line-height: 1;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 8px rgba(232, 201, 109, 0.4));
+  filter: drop-shadow(0 2px 8px rgba(232,201,109,0.4));
 }
 
-.unlock-toast-body {
-  flex: 1;
-  min-width: 0;
-}
+.unlock-toast-body { flex: 1; min-width: 0; }
 
 .unlock-toast-tag {
   font-size: 9px;
@@ -216,31 +200,30 @@ body.user-logged-in .badge-sec {
 }
 
 /* ══════════════════════════════════════════════
+   SCROLL LOCK — body saat modal terbuka
+══════════════════════════════════════════════ */
+
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* ══════════════════════════════════════════════
    RESPONSIVE
 ══════════════════════════════════════════════ */
 
 @media (max-width: 640px) {
-  .badge-sec {
-    margin: 10px 16px 0;
-  }
-
+  .badge-sec { margin: 10px 16px 0; }
   .badge-chip {
     width: calc((100% - 7px * 8) / 9);
     min-width: 28px;
     padding: 7px 3px 5px;
   }
-
-  .badge-chip-icon {
-    font-size: 16px;
-  }
-
-  .badge-chip-hanzi {
-    font-size: 8px;
-  }
+  .badge-chip-icon { font-size: 16px; }
 }
 
 /* ══════════════════════════════════════════════
-   USER PANEL V2 — Profile Modal Redesign
+   USER PANEL V2 — Profile Modal
 ══════════════════════════════════════════════ */
 
 .user-panel-v2 {
@@ -249,7 +232,7 @@ body.user-logged-in .badge-sec {
   overflow: hidden;
 }
 
-/* ── Header: avatar, nama, email, gelar ── */
+/* ── Header ── */
 .upv2-header {
   background: rgba(232, 201, 109, 0.05);
   border-bottom: 1px solid rgba(232, 201, 109, 0.12);
@@ -304,7 +287,6 @@ body.user-logged-in .badge-sec {
   margin-bottom: 2px;
 }
 
-/* Gelar chip di bawah email */
 .upv2-gelar-chip {
   display: flex;
   align-items: center;
@@ -334,59 +316,32 @@ body.user-logged-in .badge-sec {
   color: rgba(232, 201, 109, 0.5);
 }
 
-/* ── Body: stat, badge, logout ── */
-.upv2-body {
-  padding: 16px 20px 20px;
+/* ── Lencana section ── */
+.upv2-badge-section {
+  padding: 20px 20px 0;
+}
+
+.upv2-badge-section-header {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
-/* ── Stat row ── */
-.upv2-stats {
-  display: flex;
-  gap: 8px;
-}
-
-.upv2-stat {
-  flex: 1;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.upv2-stat-val {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--txt);
-  line-height: 1;
-}
-
-.upv2-stat-val.gold {
-  color: var(--gold);
-}
-
-.upv2-stat-lbl {
-  font-size: 9px;
-  color: var(--dim);
-  line-height: 1.3;
-}
-
-/* ── Badge section label ── */
 .upv2-badge-label {
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--dim);
-  margin-bottom: -6px;
+  font-weight: 600;
 }
 
-/* ── Badge grid 3×3 ── */
+.upv2-badge-count {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Grid badge — 3 kolom */
 .upv2-badge-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -396,12 +351,12 @@ body.user-logged-in .badge-sec {
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  border-radius: 10px;
-  padding: 10px 6px 8px;
+  border-radius: 12px;
+  padding: 14px 8px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   transition: transform 0.15s, border-color 0.15s;
   cursor: default;
 }
@@ -416,48 +371,66 @@ body.user-logged-in .badge-sec {
   border-color: var(--gold);
 }
 
-.upv2-badge-item.locked {
-  opacity: 0.22;
-  filter: grayscale(0.5);
-}
+.upv2-badge-item.locked { opacity: 0.18; }
 
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1;
   color: var(--dim2);
 }
 
 .upv2-badge-item.unlocked .upv2-badge-hz {
   color: var(--gold);
-  text-shadow: 0 0 12px rgba(232, 201, 109, 0.35);
+  text-shadow: 0 0 16px rgba(232, 201, 109, 0.4);
 }
 
 .upv2-badge-lbl {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--dim);
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
-.upv2-badge-item.unlocked .upv2-badge-lbl {
-  color: var(--dim2);
-}
+.upv2-badge-item.unlocked .upv2-badge-lbl { color: var(--dim2); }
 
 .upv2-badge-empty {
   grid-column: 1 / -1;
   text-align: center;
   font-size: 12px;
   color: var(--dim);
-  padding: 12px 0;
+  padding: 20px 0;
+}
+
+/* ── Footer / Logout ── */
+.upv2-footer {
+  padding: 16px 20px 20px;
+  margin-top: 4px;
+}
+
+.btn-logout {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--sur2);
+  color: var(--dim2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  letter-spacing: 0.02em;
+}
+
+.btn-logout:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #ef4444;
 }
 
 /* ── Responsive ── */
 @media (max-width: 400px) {
-  .upv2-badge-hz {
-    font-size: 18px;
-  }
-  .upv2-stat-val {
-    font-size: 17px;
-  }
+  .upv2-badge-hz { font-size: 22px; }
+  .upv2-badge-lbl { font-size: 9px; }
 }

@@ -23,8 +23,7 @@ async function initAuth() {
           _pendingSignedIn = true;
           return;
         }
-        const authModal = document.getElementById("auth-modal");
-        if (authModal) authModal.classList.remove("active");
+        closeAuthModal();
         const onLoginScreen = document.getElementById("login-screen")?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
         if (onLoginScreen || !anyScreenActive) showScreen("dash");
@@ -35,8 +34,7 @@ async function initAuth() {
         updateHanziDashboard();
 
       } else if (event === "SIGNED_OUT") {
-        const authModal = document.getElementById("auth-modal");
-        if (authModal) authModal.classList.remove("active");
+        closeAuthModal();
         const content = document.getElementById("auth-content");
         if (content) content.innerHTML = "";
         localStorage.removeItem(LS_ACTIVE_QUIZ);
@@ -168,14 +166,31 @@ function updateAuthUI() {
 /* ── Auth Modal ── */
 function openAuthModal() {
   const overlay = document.getElementById("auth-modal");
+  if (!overlay) return;
   overlay.classList.add("active");
+  /* Kunci scroll background agar dashboard tidak ikut scroll */
+  document.body.classList.add("modal-open");
+  /* Push state palsu agar back button menutup modal, bukan pindah page */
+  history.pushState({ authModal: true }, "");
   if (currentUser) showUserPanel();
   else showGoogleLogin();
 }
 
 function closeAuthModal() {
-  document.getElementById("auth-modal").classList.remove("active");
+  const overlay = document.getElementById("auth-modal");
+  if (!overlay) return;
+  if (!overlay.classList.contains("active")) return;
+  overlay.classList.remove("active");
+  document.body.classList.remove("modal-open");
 }
+
+/* Tangkap back button — tutup modal, jangan pindah page */
+window.addEventListener("popstate", (e) => {
+  const overlay = document.getElementById("auth-modal");
+  if (overlay?.classList.contains("active")) {
+    closeAuthModal();
+  }
+});
 
 function showGoogleLogin() {
   document.getElementById("auth-content").innerHTML = `
@@ -209,9 +224,7 @@ function showUserPanel() {
     <div class="user-panel-v2">
 
       <div class="upv2-header">
-        <div class="upv2-avatar-ring">
-          ${avatarHtml}
-        </div>
+        <div class="upv2-avatar-ring">${avatarHtml}</div>
         <div class="upv2-name">${name}</div>
         <div class="upv2-email">${email}</div>
         <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
@@ -221,15 +234,20 @@ function showUserPanel() {
         </div>
       </div>
 
-        <div class="upv2-badge-label">Lencana diraih</div>
+      <div class="upv2-badge-section">
+        <div class="upv2-badge-section-header">
+          <span class="upv2-badge-label">Lencana diraih</span>
+          <span class="upv2-badge-count" id="profile-badge-count"></span>
+        </div>
         <div id="profile-badge-grid" class="upv2-badge-grid"></div>
+      </div>
 
+      <div class="upv2-footer">
         <button class="btn-logout" onclick="doLogout()">Logout</button>
       </div>
 
     </div>`;
 
-  // Inject badge & gelar dari cache level.js
   if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
 }
 

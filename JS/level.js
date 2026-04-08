@@ -338,18 +338,23 @@ function _injectProfileFromCache() {
 
 /* ── Render badge grid di profile modal (v2) ── */
 function _renderProfileBadges(unlockedBadges) {
-  // Support grid baru (upv2) dan strip lama (jaga kompatibilitas)
   const grid = document.getElementById("profile-badge-grid");
   if (grid) {
+    const countEl = document.getElementById("profile-badge-count");
+    if (countEl) {
+      const n = unlockedBadges?.length ?? 0;
+      countEl.textContent = n > 0 ? `${n} / ${BADGES.length}` : "";
+    }
+
     if (!unlockedBadges || unlockedBadges.length === 0) {
-      grid.innerHTML = `<div class="upv2-badge-empty">Belum ada lencana</div>`;
+      grid.innerHTML = `<div class="upv2-badge-empty">Belum ada lencana — selesaikan quiz dengan nilai 100</div>`;
     } else {
       grid.innerHTML = BADGES.map((b) => {
         const unlocked = unlockedBadges.some((u) => u.id === b.id);
         return `<div class="upv2-badge-item ${unlocked ? "unlocked" : "locked"}"
                      title="${b.label}&#10;${b.desc}">
           <span class="upv2-badge-hz">${b.hanzi}</span>
-          <span class="upv2-badge-lbl">${b.label.split(" ")[0]}</span>
+          <span class="upv2-badge-lbl">${b.label}</span>
         </div>`;
       }).join("");
     }

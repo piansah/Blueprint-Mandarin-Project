@@ -306,19 +306,6 @@ async function startFC(key, setId) {
     if (meta && titleEl)
       titleEl.textContent = meta.title.replace("Flashcard", "Daftar Kata");
     if (meta?.description && subEl) subEl.textContent = meta.description;
-
-    /* Ambil XP sesi sebelumnya untuk deck ini (anti-farming) */
-    const _xpUser = await _getUser();
-    if (_xpUser) {
-      const { data: prevScore } = await supa
-        .from("user_scores")
-        .select("score")
-        .eq("user_id", _xpUser.id)
-        .eq("type", "fc_session")
-        .eq("key", `fc${currentFCSetId}`)
-        .maybeSingle();
-      _fcPrevSessionXP = prevScore?.score ?? 0;
-    }
   }
 
   /* Loading indicator */
@@ -573,82 +560,8 @@ async function _doFlushPendingReviews() {
 async function _flushPendingReviews() {
   if (_fcPendingReviews.size === 0) return;
 
-  const _doFlush = _doFlushPendingReviews;
-
-  /* startFCDue: tidak ada setId, langsung flush */
-  if (!currentFCSetId) {
-    await _doFlush();
-    return;
-  }
-
-  /* Ambil day_number deck saat ini */
-  const { data: currentSet } = await supa
-    .from("flashcard_sets")
-    .select("day_number")
-    .eq("id", currentFCSetId)
-    .single();
-
-  if (!currentSet) {
-    _fcPendingReviews = new Map();
-    return;
-  }
-
-  const dayN = currentSet.day_number;
-
-  /* Deck pertama (day 1): tidak ada deck sebelumnya, langsung flush */
-  if (dayN <= 1) {
-    await _doFlush();
-    return;
-  }
-
-  /* Ambil set dengan day_number = N-1 */
-  const { data: prevSet } = await supa
-    .from("flashcard_sets")
-    .select("id")
-    .eq("day_number", dayN - 1)
-    .single();
-
-  if (!prevSet) {
-    _fcPendingReviews = new Map();
-    return;
-  }
-
-  /* Ambil semua kartu dari deck N-1 */
-  const { data: prevCards } = await supa
-    .from("flashcard_cards")
-    .select("id")
-    .eq("set_id", prevSet.id);
-
-  if (!prevCards || prevCards.length === 0) {
-    _fcPendingReviews = new Map();
-    return;
-  }
-
-  const user = await _getUser();
-  if (!user) {
-    _fcPendingReviews = new Map();
-    return;
-  }
-
-  /* Cek apakah semua kartu deck N-1 ada di user_card_progress */
-  const prevCardIds = prevCards.map((c) => c.id);
-  const { data: progress } = await supa
-    .from("user_card_progress")
-    .select("card_id")
-    .eq("user_id", user.id)
-    .in("card_id", prevCardIds);
-
-  const doneIds = new Set((progress ?? []).map((p) => p.card_id));
-  const prevDeckDone = prevCardIds.every((id) => doneIds.has(id));
-
-  /* Kalau deck N-1 belum selesai -> batalkan */
-  if (!prevDeckDone) {
-    _fcPendingReviews = new Map();
-    return;
-  }
-
-  /* Semua aman -> flush */
-  await _doFlush();
+  /* Langsung flush tanpa syarat deck N-1 */
+  await _doFlushPendingReviews();
 }
 
 /* ── XP Sesi Selesai ───────────────────────────────────────── */
@@ -671,14 +584,11 @@ async function _grantSessionXP(reviewEntries) {
 
   if (xpNow === 0) return;
 
-  const delta = xpNow - _fcPrevSessionXP;
-  if (delta <= 0) return; // tidak ada improvement
-
   const hafal = Math.min(_fcHafal, total);
   const pct = Math.round((hafal / total) * 100);
 
   /* ✅ FIX: Toast muncul SEKARANG — sebelum semua await DB di bawah */
-  showXPToast(delta, `Sesi selesai ${pct}% hafal`);
+  showXPToast(xpNow, `Sesi selesai ${pct}% hafal`);
 
   /* Simpan skor terbaru di background — tidak di-await */
   if (!currentFCSetId) return;
@@ -698,8 +608,6 @@ async function _grantSessionXP(reviewEntries) {
       { onConflict: "user_id,type,key" },
     )
     .catch(console.error);
-
-  _fcPrevSessionXP = xpNow;
 
   /* Update in-memory fcScores */
   if (typeof fcScores !== "undefined") {
