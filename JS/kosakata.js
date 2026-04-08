@@ -244,13 +244,22 @@ async function _buildLockMap(sets) {
     cardsBySet.get(c.set_id).push(c.id);
   });
 
-  /* Ambil semua progress user sekaligus */
+  /* Ambil semua progress user — chunk per 100 agar tidak over URL limit */
   const allCardIds = allCards.map((c) => c.id);
-  const { data: progress } = await supa
-    .from("user_card_progress")
-    .select("card_id")
-    .eq("user_id", currentUser.id)
-    .in("card_id", allCardIds);
+  const _chunks = [];
+  for (let i = 0; i < allCardIds.length; i += 100)
+    _chunks.push(allCardIds.slice(i, i + 100));
+
+  const _progressRows = [];
+  for (const chunk of _chunks) {
+    const { data: pd } = await supa
+      .from("user_card_progress")
+      .select("card_id")
+      .eq("user_id", currentUser.id)
+      .in("card_id", chunk);
+    if (pd) _progressRows.push(...pd);
+  }
+  const progress = _progressRows;
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
 

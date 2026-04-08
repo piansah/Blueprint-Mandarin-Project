@@ -107,20 +107,36 @@ async function srsSaveReview(cardId, quality) {
   );
 }
 
+/* FIX: Chunk .in() query agar tidak over URL limit (400 error) */
+function _chunkArray(arr, size) {
+  const chunks = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}
+
 async function srsFetchProgress(cardIds) {
   const user = await _getUser();
   if (!user || !cardIds.length) return new Map();
 
-  const { data } = await supa
-    .from("user_card_progress")
-    .select(
-      "card_id, srs_level, interval_days, ease_factor, next_review, last_reviewed",
-    )
-    .eq("user_id", user.id)
-    .in("card_id", cardIds);
+  /* Chunk per 100 ID agar URL tidak terlalu panjang */
+  const chunks = _chunkArray(cardIds, 100);
+  const allRows = [];
+
+  for (const chunk of chunks) {
+    const { data } = await supa
+      .from("user_card_progress")
+      .select(
+        "card_id, srs_level, interval_days, ease_factor, next_review, last_reviewed",
+      )
+      .eq("user_id", user.id)
+      .in("card_id", chunk);
+    if (data) allRows.push(...data);
+  }
 
   const map = new Map();
-  (data ?? []).forEach((r) => map.set(r.card_id, r));
+  allRows.forEach((r) => map.set(r.card_id, r));
   return map;
 }
 
