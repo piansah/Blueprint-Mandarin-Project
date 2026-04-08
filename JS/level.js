@@ -159,8 +159,13 @@ function _showUnlockToast(type, item) {
 }
 
 /* ── Main: cek unlock ── */
+let _badgeCheckTs = 0;
 async function checkBadgeUnlock(userXP) {
   if (!currentUser) return;
+
+  const now = Date.now();
+  if (now - _badgeCheckTs < 10_000) return; // throttle 10 detik
+  _badgeCheckTs = now;
 
   const level       = calcLevel(userXP);
   const perfectCount = _calcPerfectQuizCount();

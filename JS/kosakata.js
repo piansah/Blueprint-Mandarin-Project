@@ -320,6 +320,7 @@ async function renderKosDeckGrid() {
       .eq("created_by", userId)
       .order("id", { ascending: true });
 
+    if (e2) console.warn("renderKosDeckGrid ownSets error:", e2);
     if (!e2 && ownSets) {
       const existingIds = new Set(sets.map((s) => s.id));
       ownSets.forEach((s) => {
@@ -328,7 +329,6 @@ async function renderKosDeckGrid() {
     }
   }
 
-  /* Sort gabungan berdasarkan id */
   sets.sort((a, b) => a.id - b.id);
 
   if (!sets.length) {

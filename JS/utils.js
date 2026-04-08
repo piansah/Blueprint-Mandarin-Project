@@ -271,7 +271,6 @@ function speakMandarin(text, rate = 0.6) {
 function cancelTTS() {
   _ttsCurrentText = null;
   speechSynthesis.cancel();
-  setTimeout(() => speechSynthesis.cancel(), 80);
 }
 
 /* ── General Toast Notification (ganti alert jelek) ── */

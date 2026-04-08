@@ -93,7 +93,7 @@ async function srsSaveReview(cardId, quality) {
   const prev = existing ?? { srs_level: 0, interval_days: 1, ease_factor: 2.5 };
   const next = srsCalc(prev, quality);
 
-  await supa.from("user_card_progress").upsert(
+  const { error: upsertErr } = await supa.from("user_card_progress").upsert(
     {
       user_id: user.id,
       card_id: cardId,
@@ -105,6 +105,7 @@ async function srsSaveReview(cardId, quality) {
     },
     { onConflict: "user_id,card_id" },
   );
+  if (upsertErr) throw upsertErr;
 }
 
 /* FIX: Chunk .in() query agar tidak over URL limit (400 error) */
@@ -668,8 +669,11 @@ async function showFCDone() {
   if (typeof updateSrsDashboard === "function") updateSrsDashboard().catch(console.error);
   if (typeof _recordDailyStreak === "function") _recordDailyStreak().catch(console.error);
 
-  /* Full reload scores di background untuk sinkronisasi data */
-  if (typeof loadScores === "function") loadScores().catch(console.error);
+  /* Full reload scores di background untuk sinkronisasi data — delay agar
+     _grantSessionXP selesai update fcScores in-memory sebelum loadScores reset */
+  setTimeout(() => {
+    if (typeof loadScores === "function") loadScores().catch(console.error);
+  }, 300);
 }
 
 function _renderDoneStats() {
@@ -769,12 +773,13 @@ async function renderFCGrid() {
 
   /* Query 2: sets milik user (jika login) */
   if (userId) {
-    const { data: ownSets } = await supa
+    const { data: ownSets, error: e2 } = await supa
       .from("flashcard_sets")
       .select("id, title, description, hsk_level, badge")
       .eq("created_by", userId)
       .order("id", { ascending: true });
 
+    if (e2) console.warn("renderFCGrid ownSets error:", e2);
     if (ownSets) {
       const existingIds = new Set(sets.map((s) => s.id));
       ownSets.forEach((s) => {

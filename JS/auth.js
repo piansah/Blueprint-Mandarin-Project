@@ -44,6 +44,7 @@ async function initAuth() {
         Object.keys(kalScores).forEach((k) => delete kalScores[k]);
         Object.keys(gramScores).forEach((k) => delete gramScores[k]);
         Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
+        Object.keys(fcScores).forEach((k) => delete fcScores[k]);
         _gramSetsCache = null;
         _ceritaSetsCache = null;
         void renderActList();
@@ -312,6 +313,7 @@ async function doLogout() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
+  Object.keys(fcScores).forEach((k) => delete fcScores[k]);
   lsSet(LS_GRAM_STATE, {});
 
   if (typeof resetLevelCache === "function") resetLevelCache();

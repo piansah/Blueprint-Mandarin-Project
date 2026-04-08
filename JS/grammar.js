@@ -127,10 +127,13 @@ async function renderGrammarList() {
   const grid = document.getElementById("grammar-list-grid");
   if (!grid) return;
 
-  if (!_gramSetsCache) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+  if (_gramSetsCache) {
+    _renderGrammarGrid();
+    return;
   }
+
+  grid.innerHTML =
+    '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
 
   const { data, error } = await supa
     .from("grammar_patterns")
@@ -144,6 +147,12 @@ async function renderGrammarList() {
   }
 
   _gramSetsCache = data || [];
+  _renderGrammarGrid();
+}
+
+function _renderGrammarGrid() {
+  const grid = document.getElementById("grammar-list-grid");
+  if (!grid || !_gramSetsCache) return;
 
   grid.innerHTML = _gramSetsCache
     .map((p, i) => {
@@ -859,7 +868,7 @@ function closeGrammar() {
 
 /* ── Update Grammar Progress on Dashboard ── */
 function updateGrammarDashboard() {
-  const done = Object.keys(gramScores).length;
+  const done = Object.keys(gramScores).filter(k => gramScores[k] >= 80).length;
   const total = _gramSetsCache ? _gramSetsCache.length : _gramTotalCount;
 
   const progEl = document.getElementById("mc-grammar-val");

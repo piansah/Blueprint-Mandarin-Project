@@ -360,7 +360,7 @@ function updateCeritaProgress() {
     if (_ceritaLastSavedPct < 95 && !_ceritaResetting) {
       _ceritaLastSavedPct = 100;
       showXPToast(36, "Cerita selesai"); // ❮❮ toast hanya muncul di sini
-      _saveCeritaScore(100);
+      _saveCeritaScore(100).catch(console.error);
     }
   } else {
     if (label) label.textContent = pct + "%";
@@ -368,7 +368,7 @@ function updateCeritaProgress() {
     // Simpan setiap kenaikan 5% — tanpa toast
     if (pct - _ceritaLastSavedPct >= 5) {
       _ceritaLastSavedPct = pct;
-      _saveCeritaScore(pct);
+      _saveCeritaScore(pct).catch(console.error);
     }
   }
 }

@@ -438,7 +438,7 @@ async function upsertScore(type, key, score, meta = null) {
   await supa
     .from("user_scores")
     .upsert(payload, { onConflict: "user_id,type,key" });
-  _recordDailyStreak(); // catat aktivitas hari ini
+  _recordDailyStreak().catch(console.error); // catat aktivitas hari ini
 }
 
 async function deleteScore(type, key) {
