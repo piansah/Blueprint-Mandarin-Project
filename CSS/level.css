@@ -201,10 +201,13 @@ body.user-logged-in .badge-sec { display: block; }
 
 /* ══════════════════════════════════════════════
    SCROLL LOCK — body saat modal terbuka
+   FIX: position fixed agar background tidak scroll di mobile
 ══════════════════════════════════════════════ */
 
 body.modal-open {
   overflow: hidden;
+  position: fixed;
+  width: 100%;
   touch-action: none;
 }
 
@@ -243,14 +246,16 @@ body.modal-open {
   gap: 6px;
 }
 
+/* FIX: background: var(--bg) agar tidak muncul kotak emas di belakang foto */
 .upv2-avatar-ring {
-  width: 72px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   border: 2px solid var(--gold);
-  padding: 2px;
+  padding: 3px;
   margin-bottom: 4px;
   flex-shrink: 0;
+  background: var(--bg);
 }
 
 .profile-avatar-img {
@@ -325,7 +330,7 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .upv2-badge-label {
@@ -341,22 +346,23 @@ body.modal-open {
   color: var(--dim);
 }
 
-/* Grid badge — 3 kolom */
+/* FIX: gap lebih kecil agar grid lebih compact */
 .upv2-badge-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
+/* FIX: padding lebih kecil agar badge lebih compact */
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  border-radius: 12px;
-  padding: 14px 8px 12px;
+  border-radius: 10px;
+  padding: 10px 6px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   transition: transform 0.15s, border-color 0.15s;
   cursor: default;
 }
@@ -373,9 +379,10 @@ body.modal-open {
 
 .upv2-badge-item.locked { opacity: 0.18; }
 
+/* FIX: font-size lebih kecil agar tidak overflow */
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1;
   color: var(--dim2);
 }
@@ -386,7 +393,7 @@ body.modal-open {
 }
 
 .upv2-badge-lbl {
-  font-size: 10px;
+  font-size: 9px;
   color: var(--dim);
   text-align: center;
   line-height: 1.3;
@@ -431,6 +438,6 @@ body.modal-open {
 
 /* ── Responsive ── */
 @media (max-width: 400px) {
-  .upv2-badge-hz { font-size: 22px; }
-  .upv2-badge-lbl { font-size: 9px; }
+  .upv2-badge-hz { font-size: 18px; }
+  .upv2-badge-lbl { font-size: 8px; }
 }

@@ -136,7 +136,6 @@ async function initAuth() {
       loadDashboardCounts();
       loadGrammarCounts();
       updateHanziDashboard();
-
     }
   }
 }
@@ -168,10 +167,16 @@ function openAuthModal() {
   const overlay = document.getElementById("auth-modal");
   if (!overlay) return;
   overlay.classList.add("active");
-  /* Kunci scroll background agar dashboard tidak ikut scroll */
+
+  /* FIX: simpan posisi scroll sebelum dikunci agar tidak lompat saat tutup */
+  const scrollY = window.scrollY;
+  document.body.dataset.scrollY = scrollY;
+  document.body.style.top = `-${scrollY}px`;
   document.body.classList.add("modal-open");
+
   /* Push state palsu agar back button menutup modal, bukan pindah page */
   history.pushState({ authModal: true }, "");
+
   if (currentUser) showUserPanel();
   else showGoogleLogin();
 }
@@ -181,7 +186,12 @@ function closeAuthModal() {
   if (!overlay) return;
   if (!overlay.classList.contains("active")) return;
   overlay.classList.remove("active");
+
+  /* FIX: pulihkan posisi scroll setelah modal ditutup */
+  const scrollY = parseInt(document.body.dataset.scrollY || "0");
   document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  window.scrollTo(0, scrollY);
 }
 
 /* Tangkap back button — tutup modal, jangan pindah page */
@@ -303,6 +313,8 @@ async function doLogout() {
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   lsSet(LS_GRAM_STATE, {});
+
+  if (typeof resetLevelCache === "function") resetLevelCache();
 
   await supa.auth.signOut();
 }
