@@ -417,6 +417,11 @@ async function loadScores() {
   if (_gramSetsCache) renderGrammarList();
   updateHanziDashboard();
   updateCeritaDashboard();
+  // Refresh progress bar Daftar Kata jika kosSetsCache sudah terisi sebelumnya.
+  // Ini menyamakan perilaku Daftar Kata dengan menu lain yang progressnya diupdate
+  // langsung dari loadScores() tanpa menunggu user buka layer.
+  if (typeof refreshKosDashboardProgress === "function")
+    refreshKosDashboardProgress().catch(console.error);
 
   // Sinyal ke renderQuizList bahwa scores sudah siap (untuk patch grid)
   signalScoresLoaded();

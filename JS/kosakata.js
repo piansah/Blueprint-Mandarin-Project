@@ -303,6 +303,15 @@ function _updateKosProgress(sets) {
   fillEl.style.width = pct + "%";
 }
 
+/* ── Refresh progress bar dari luar (dipanggil loadScores & showFCDone) ──
+   Rebuild _kosDoneSet dari DB agar progress card di dashboard selalu akurat
+   tanpa harus menunggu user buka layer Daftar Kata terlebih dahulu.         */
+async function refreshKosDashboardProgress() {
+  if (!kosSetsCache) return; // belum ada data sets — skip, nanti diisi saat buka layer
+  _kosLockCache = await _buildLockMap(kosSetsCache);
+  _updateKosProgress(kosSetsCache);
+}
+
 /* ══════════════════════════════════════════════════════════════
    LEVEL 1 — DECK GRID
 ══════════════════════════════════════════════════════════════ */
@@ -310,6 +319,9 @@ async function renderKosDeckGrid() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
 
+  // Pakai cache hanya jika keduanya ada.
+  // _kosLockCache di-null-kan oleh closeFC() agar done-status selalu fresh
+  // setelah user menyelesaikan sesi flashcard.
   if (kosSetsCache && _kosLockCache) {
     buildKosDeckGrid(kosSetsCache, _kosLockCache);
     _updateKosProgress(kosSetsCache);

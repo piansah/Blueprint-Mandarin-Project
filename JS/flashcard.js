@@ -674,6 +674,10 @@ async function showFCDone() {
      _grantSessionXP selesai update fcScores in-memory sebelum loadScores reset */
   setTimeout(() => {
     if (typeof loadScores === "function") loadScores().catch(console.error);
+    // Refresh progress bar Daftar Kata di dashboard card — rebuild done-status
+    // dari DB setelah kartu-kartu baru selesai di-review.
+    if (typeof refreshKosDashboardProgress === "function")
+      refreshKosDashboardProgress().catch(console.error);
   }, 300);
 }
 
@@ -731,6 +735,9 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
+  // Invalidate lock cache — saat user kembali ke layer Daftar Kata,
+  // renderKosDeckGrid() akan rebuild done-status dari DB yang sudah terupdate.
+  if (typeof invalidateKosLockCache === "function") invalidateKosLockCache();
   if (typeof loadScores === "function") loadScores().catch(console.error);
   if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
   if (currentFCKey === "due") backToDash();
