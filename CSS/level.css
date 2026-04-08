@@ -200,8 +200,7 @@ body.user-logged-in .badge-sec { display: block; }
 }
 
 /* ══════════════════════════════════════════════
-   SCROLL LOCK — body saat modal terbuka
-   FIX: position fixed agar background tidak scroll di mobile
+   SCROLL LOCK
 ══════════════════════════════════════════════ */
 
 body.modal-open {
@@ -226,7 +225,7 @@ body.modal-open {
 }
 
 /* ══════════════════════════════════════════════
-   USER PANEL V2 — Profile Modal
+   USER PANEL V2 — Profile Modal (Bersih dari Bug & Background Emas)
 ══════════════════════════════════════════════ */
 
 .user-panel-v2 {
@@ -237,8 +236,9 @@ body.modal-open {
 
 /* ── Header ── */
 .upv2-header {
-  background: rgba(232, 201, 109, 0.05);
-  border-bottom: 1px solid rgba(232, 201, 109, 0.12);
+  /* HAPUS semua background emas */
+  background: transparent;           /* tidak ada latar emas */
+  border-bottom: 1px solid var(--bdr); /* border netral, bukan emas */
   padding: 28px 20px 20px;
   display: flex;
   flex-direction: column;
@@ -246,16 +246,16 @@ body.modal-open {
   gap: 6px;
 }
 
-/* RING EMAS DIKEMBALIKAN SEPERTI SEMULA — yang dihilangkan adalah "kotak emas" (background) */
+/* Avatar ring — hanya border gold tipis, tanpa background emas */
 .upv2-avatar-ring {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  border: 2px solid var(--gold);    /* ring gold tetap ada */
+  border: 2px solid var(--gold);
   padding: 3px;
   margin-bottom: 4px;
   flex-shrink: 0;
-  background: var(--bg);            /* background gelap, bukan emas */
+  background: var(--bg);      /* background gelap, bukan emas */
   box-shadow: none;
 }
 
@@ -293,12 +293,13 @@ body.modal-open {
   margin-bottom: 2px;
 }
 
+/* Gelar chip — tetap ada aksen gold tipis, bukan background emas solid */
 .upv2-gelar-chip {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(232, 201, 109, 0.1);
-  border: 1px solid rgba(232, 201, 109, 0.28);
+  background: rgba(232, 201, 109, 0.08);  /* sangat tipis, hampir transparan */
+  border: 1px solid rgba(232, 201, 109, 0.2);
   border-radius: 20px;
   padding: 4px 12px 4px 10px;
   margin-top: 4px;
@@ -347,23 +348,23 @@ body.modal-open {
   color: var(--dim);
 }
 
-/* PERBAIKI GRID: lebih presisi dengan gap konsisten dan ukuran item proporsional */
+/* GRID LENCANA YANG PRESISI & BEBAS BUG TEKS */
 .upv2-badge-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;  /* jarak antar item cukup */
   align-items: start;
 }
 
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  border-radius: 10px;
-  padding: 8px 4px 6px;
+  border-radius: 12px;
+  padding: 10px 4px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   transition: transform 0.15s, border-color 0.15s;
   cursor: default;
   width: 100%;
@@ -380,32 +381,38 @@ body.modal-open {
   border-color: var(--gold);
 }
 
-.upv2-badge-item.locked { opacity: 0.18; }
+.upv2-badge-item.locked { opacity: 0.2; }
 
+/* Karakter Hanzi lencana */
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
-  font-size: 20px;
-  line-height: 1;
+  font-size: 24px;        /* ukuran nyaman */
+  line-height: 1.2;
   color: var(--dim2);
 }
 
 .upv2-badge-item.unlocked .upv2-badge-hz {
   color: var(--gold);
-  text-shadow: 0 0 16px rgba(232, 201, 109, 0.4);
+  text-shadow: 0 0 12px rgba(232, 201, 109, 0.3);
 }
 
+/* TEKS ARTI LENCANA (Bahasa Indonesia) — FIX BUG */
 .upv2-badge-lbl {
-  font-size: 9px;
+  font-size: 10px;        /* cukup besar agar terbaca */
   color: var(--dim);
   text-align: center;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow-x: hidden;
-  text-overflow: ellipsis;
+  /* Hapus white-space: nowrap biar tidak terpotong */
+  white-space: normal;
+  word-break: break-word;
   max-width: 100%;
+  padding: 0 2px;
 }
 
-.upv2-badge-item.unlocked .upv2-badge-lbl { color: var(--dim2); }
+/* Warna teks untuk lencana yang terbuka */
+.upv2-badge-item.unlocked .upv2-badge-lbl {
+  color: var(--dim2);
+}
 
 .upv2-badge-empty {
   grid-column: 1 / -1;
@@ -441,9 +448,9 @@ body.modal-open {
   color: #ef4444;
 }
 
-/* ── Responsive ── */
+/* ── Responsive untuk layar kecil ── */
 @media (max-width: 400px) {
-  .upv2-badge-hz { font-size: 16px; }
-  .upv2-badge-lbl { font-size: 7px; white-space: normal; word-break: keep-all; }
+  .upv2-badge-hz { font-size: 20px; }
+  .upv2-badge-lbl { font-size: 9px; }
   .upv2-badge-grid { gap: 6px; }
 }
