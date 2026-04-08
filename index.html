@@ -2,6 +2,12 @@
 <!-- © 2026 Alpian — Mandarin Journey. All rights reserved. -->
 <html lang="id">
   <head>
+    <!-- Anti-FOUC: sembunyikan body sampai CSS siap -->
+    <style>
+      body:not(.app-ready) {
+        visibility: hidden;
+      }
+    </style>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mandarin Journey · Program Intensif Mandarin</title>
@@ -19,7 +25,7 @@
     />
     <meta
       name="theme-color"
-      content="#f4f48"
+      content="#f4f4f8"
       media="(prefers-color-scheme: light)"
     />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -53,9 +59,9 @@
          ONBOARDING OVERLAY
          ══════════════════════════════════════════════════════════ -->
     <div id="onboarding-overlay" style="display: none">
-      <!-- <button class="ob-skip" id="ob-skip" onclick="_finishOnboarding()">
+      <button class="ob-skip" id="ob-skip" onclick="_finishOnboarding()">
         Lewati
-      </button> -->
+      </button>
 
       <!-- Arrow nav — desktop only -->
       <button
@@ -1609,8 +1615,18 @@
         </div>
       </div>
       <div class="fc-prog"><div class="fc-prog-fill" id="fc-prog"></div></div>
-      <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
-        <div class="fc-wrap" style="flex: 1; display: flex; flex-direction: column; overflow: hidden">
+      <div
+        style="flex: 1; overflow: hidden; display: flex; flex-direction: column"
+      >
+        <div
+          class="fc-wrap"
+          style="
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+          "
+        >
           <div class="fc-card-wrap" id="fc-card-wrap">
             <div class="fc-swipe-overlay ov-right" id="fc-ov-right">
               HAFAL ✓
