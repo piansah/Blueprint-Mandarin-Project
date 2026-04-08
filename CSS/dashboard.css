@@ -596,6 +596,9 @@ body.light .act-item {
 .mc-quiz .mc-prog-fill {
   background: var(--gold); /* kuning */
 }
+.mc-vok .mc-prog-fill {
+  background: #c0392b; /* merah — sesuai mc-vok gradient */
+}
 .mc-grammar .mc-prog-fill {
   background: var(--green); /* hijau */
 }

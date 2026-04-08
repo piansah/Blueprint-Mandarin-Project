@@ -282,6 +282,36 @@ async function _buildLockMap(sets) {
   return lockMap;
 }
 
+/* ── Update progress bar Daftar Kata di menu card ── */
+function _updateKosProgress(sets, lockMap) {
+  const valEl  = document.getElementById("mc-kos-val");
+  const fillEl = document.getElementById("mc-kos-fill");
+  if (!valEl || !fillEl) return;
+
+  const total = sets.filter((s) => s.is_default).length;
+  if (total === 0) return;
+
+  /* Deck "selesai" = unlocked DAN bukan deck pertama yang selalu unlocked,
+     atau lebih praktis: deck dianggap selesai jika deck BERIKUTNYA sudah
+     unlocked (artinya semua kartu deck ini sudah direview).
+     Untuk deck terakhir, cek lock-nya sendiri — jika unlocked berarti selesai. */
+  const sorted = [...sets].filter((s) => s.is_default).sort((a, b) => a.id - b.id);
+  let done = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (i < sorted.length - 1) {
+      /* Deck i selesai jika deck i+1 sudah unlocked */
+      if (lockMap.get(sorted[i + 1].id) === false) done++;
+    } else {
+      /* Deck terakhir: selesai jika dia sendiri unlocked DAN ada progress
+         (tidak bisa tahu pasti tanpa data reviewedIds, jadi skip — biarkan N-1) */
+    }
+  }
+
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  valEl.textContent  = `${done} / ${total}`;
+  fillEl.style.width = pct + "%";
+}
+
 /* ══════════════════════════════════════════════════════════════
    LEVEL 1 — DECK GRID
 ══════════════════════════════════════════════════════════════ */
@@ -291,6 +321,7 @@ async function renderKosDeckGrid() {
 
   if (kosSetsCache && _kosLockCache) {
     buildKosDeckGrid(kosSetsCache, _kosLockCache);
+    _updateKosProgress(kosSetsCache, _kosLockCache);
     return;
   }
 
@@ -344,6 +375,7 @@ async function renderKosDeckGrid() {
   _kosLockCache = await _buildLockMap(sets);
 
   buildKosDeckGrid(sets, _kosLockCache);
+  _updateKosProgress(sets, _kosLockCache);
 }
 
 function buildKosDeckGrid(sets, lockMap) {
