@@ -618,10 +618,12 @@ async function _grantSessionXP(reviewEntries) {
     console.error("upsert user_scores failed:", e);
   }
 
+  /* Update in-memory fcScores dan refresh semua UI dashboard terkait */
   if (typeof fcScores !== "undefined") {
     fcScores[`fc${currentFCSetId}`] = xpNow;
-    if (typeof _renderLevel === "function") _renderLevel();
   }
+  if (typeof _renderLevel === "function") _renderLevel();
+  if (typeof updateDailyProgress === "function") updateDailyProgress();
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -656,8 +658,13 @@ async function showFCDone() {
 
   _renderDoneStats();
 
+  /* Update dashboard in-memory langsung — tanpa fetch ulang ke DB */
+  if (typeof _renderLevel === "function") _renderLevel();
+  if (typeof updateSrsDashboard === "function") updateSrsDashboard().catch(console.error);
+  if (typeof _recordDailyStreak === "function") _recordDailyStreak().catch(console.error);
+
+  /* Full reload scores di background untuk sinkronisasi data */
   if (typeof loadScores === "function") loadScores().catch(console.error);
-  if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
 }
 
 function _renderDoneStats() {
