@@ -16,7 +16,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 /* Gelar hanzi mini di samping angka level */
@@ -29,6 +29,17 @@
   display: none; /* tampil via JS */
   cursor: default;
   line-height: 1;
+}
+
+/* Gelar label inline di baris sc-l */
+.sc-gelar-side {
+  font-family: var(--font-hanzi);
+  font-size: 12px;
+  color: var(--gold);
+  opacity: 0.85;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 /* ══════════════════════════════════════════════

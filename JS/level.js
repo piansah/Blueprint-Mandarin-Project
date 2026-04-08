@@ -226,19 +226,18 @@ function _renderTitleBadgeUI(level, unlockedBadgeIds, currentTitleId) {
 
 /* ── Tampilkan gelar aktif di samping angka level ── */
 function _renderActiveTitle(titleId) {
-  // Sembunyikan elemen lama (bawah level)
   const oldEl = document.getElementById("stat-title-label");
   if (oldEl) { oldEl.textContent = ""; oldEl.style.display = "none"; }
 
-  // Gelar di samping angka level
   const el = document.getElementById("stat-level-title");
   if (!el) return;
-  if (!titleId) { el.textContent = ""; el.style.display = "none"; return; }
+
+  if (!titleId) { el.textContent = ""; return; }
   const title = TITLES.find((t) => t.id === titleId);
   if (!title) return;
-  el.textContent = title.hanzi;
-  el.title = `${title.label} · ${title.pinyin}`;
-  el.style.display = "inline";
+
+  el.textContent = `· ${title.hanzi} ${title.label}`;
+  el.title = title.pinyin;
 }
 
 /* ── Render baris badge di dashboard — hanya yang sudah unlock ── */
