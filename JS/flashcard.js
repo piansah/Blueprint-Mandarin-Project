@@ -601,19 +601,22 @@ async function _grantSessionXP(reviewEntries) {
   const user = await _getUser();
   if (!user) return;
 
-  supa
-    .from("user_scores")
-    .upsert(
-      {
-        user_id: user.id,
-        type: "fc_session",
-        key: `fc${currentFCSetId}`,
-        score: xpNow,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,type,key" },
-    )
-    .catch(console.error);
+  try {
+    await supa
+      .from("user_scores")
+      .upsert(
+        {
+          user_id: user.id,
+          type: "fc_session",
+          key: `fc${currentFCSetId}`,
+          score: xpNow,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,type,key" },
+      );
+  } catch (e) {
+    console.error("upsert user_scores failed:", e);
+  }
 
   if (typeof fcScores !== "undefined") {
     fcScores[`fc${currentFCSetId}`] = xpNow;
