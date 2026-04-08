@@ -307,9 +307,60 @@ function _updateKosProgress(sets) {
    Rebuild _kosDoneSet dari DB agar progress card di dashboard selalu akurat
    tanpa harus menunggu user buka layer Daftar Kata terlebih dahulu.         */
 async function refreshKosDashboardProgress() {
-  if (!kosSetsCache) return; // belum ada data sets — skip, nanti diisi saat buka layer
-  _kosLockCache = await _buildLockMap(kosSetsCache);
-  _updateKosProgress(kosSetsCache);
+  // Jika cache sudah ada, pakai cache
+  if (kosSetsCache) {
+    _kosLockCache = await _buildLockMap(kosSetsCache);
+    _updateKosProgress(kosSetsCache);
+    return;
+  }
+
+  // Jika cache belum ada, fetch langsung dari DB (seperti quiz)
+  const userId = currentUser?.id;
+  let sets = [];
+
+  // Ambil default sets
+  const { data: defaultSets, error: e1 } = await supa
+    .from("flashcard_sets")
+    .select(
+      "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+    )
+    .eq("is_default", true)
+    .order("id", { ascending: true });
+
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  // Ambil own sets jika login
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select(
+        "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+      )
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  sets.sort((a, b) => a.id - b.id);
+
+  if (!sets.length) return;
+
+  // Simpan ke cache untuk下次
+  kosSetsCache = sets;
+
+  // Update total deck di UI
+  const kosCountEl = document.getElementById("mc-kos-count");
+  if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
+
+  // Build lock map dan update progress
+  _kosLockCache = await _buildLockMap(sets);
+  _updateKosProgress(sets);
 }
 
 /* ══════════════════════════════════════════════════════════════
