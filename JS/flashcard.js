@@ -601,6 +601,11 @@ async function _grantSessionXP(reviewEntries) {
   const user = await _getUser();
   if (!user) return;
 
+  /* Ambil score lama — simpan yang lebih besar (tidak turun) */
+  const fcKey = `fc${currentFCSetId}`;
+  const prevScore = typeof fcScores !== "undefined" ? (fcScores[fcKey] ?? 0) : 0;
+  const finalScore = Math.max(prevScore, xpNow);
+
   try {
     await supa
       .from("user_scores")
@@ -608,8 +613,8 @@ async function _grantSessionXP(reviewEntries) {
         {
           user_id: user.id,
           type: "fc_session",
-          key: `fc${currentFCSetId}`,
-          score: xpNow,
+          key: fcKey,
+          score: finalScore,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id,type,key" },
@@ -620,7 +625,7 @@ async function _grantSessionXP(reviewEntries) {
 
   /* Update in-memory fcScores dan refresh semua UI dashboard terkait */
   if (typeof fcScores !== "undefined") {
-    fcScores[`fc${currentFCSetId}`] = xpNow;
+    fcScores[fcKey] = finalScore;
   }
   if (typeof _renderLevel === "function") _renderLevel();
   if (typeof updateDailyProgress === "function") updateDailyProgress();
