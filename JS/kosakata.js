@@ -86,6 +86,14 @@ async function initGlobalSearchCache() {
   if (!error && data) _globalSearchCache = data;
 }
 
+/* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
+function _isIndonesianQuery(raw) {
+  if (/[\u4e00-\u9fff]/.test(raw)) return false;               // ada hanzi
+  if (/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(raw)) return false; // tone mark
+  if (/[a-z]+[1-5]/i.test(raw)) return false;                  // pinyin angka: ma1, ni3
+  return true;
+}
+
 async function onKosGlobalSearch() {
   const input = document.getElementById("kos-global-search");
   const clearBtn = document.getElementById("kos-global-clear");
@@ -129,25 +137,31 @@ async function _runKosGlobalSearch() {
   const q = raw.toLowerCase();
   const queryTokens = _buildQueryTokens(raw);
   const hasTone = queryTokens.some((t) => t.toned !== null);
+  const isID = _isIndonesianQuery(raw);
 
   const results = _globalSearchCache.filter((c) => {
     const hanzi = (c.hanzi || "").toLowerCase();
     const arti = (c.arti || "").toLowerCase();
     const py = c.pinyin || "";
-    if (hasTone)
-      return (
-        hanzi.includes(q) ||
-        arti.includes(q) ||
-        _matchPinyinTokens(py, queryTokens)
-      );
-    const qStrip = _stripTones(q).replace(/\s+/g, "");
-    const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
-    return (
-      hanzi.includes(q) ||
-      arti.includes(q) ||
-      py.toLowerCase().includes(q) ||
-      pyStrip.includes(qStrip)
-    );
+
+    // Hanzi selalu substring
+    if (hanzi.includes(q)) return true;
+
+    // Pinyin — gunakan tone match atau substring biasa
+    if (hasTone) {
+      if (_matchPinyinTokens(py, queryTokens)) return true;
+    } else {
+      const qStrip = _stripTones(q).replace(/\s+/g, "");
+      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
+      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+    }
+
+    // Arti — word-exact untuk Indonesia, substring bebas untuk pinyin/hanzi
+    if (isID) {
+      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      return artiWords.some((w) => w.startsWith(q));
+    }
+    return arti.includes(q);
   });
 
   if (results.length === 0) {
@@ -551,24 +565,28 @@ function filterKos() {
   const q = raw.toLowerCase();
   const queryTokens = _buildQueryTokens(raw);
   const hasTone = queryTokens.some((t) => t.toned !== null);
+  const isID = _isIndonesianQuery(raw);
+
   kosFiltered = kosAllData.filter((c) => {
     const hanzi = (c.hanzi || "").toLowerCase();
     const arti = (c.arti || "").toLowerCase();
     const py = c.pinyin || "";
-    if (hasTone)
-      return (
-        hanzi.includes(q) ||
-        arti.includes(q) ||
-        _matchPinyinTokens(py, queryTokens)
-      );
-    const qStrip = _stripTones(q).replace(/\s+/g, "");
-    const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
-    return (
-      hanzi.includes(q) ||
-      arti.includes(q) ||
-      py.toLowerCase().includes(q) ||
-      pyStrip.includes(qStrip)
-    );
+
+    if (hanzi.includes(q)) return true;
+
+    if (hasTone) {
+      if (_matchPinyinTokens(py, queryTokens)) return true;
+    } else {
+      const qStrip = _stripTones(q).replace(/\s+/g, "");
+      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
+      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+    }
+
+    if (isID) {
+      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      return artiWords.some((w) => w.startsWith(q));
+    }
+    return arti.includes(q);
   });
   renderKosItems();
 }
