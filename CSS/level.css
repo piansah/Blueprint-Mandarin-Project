@@ -1,6 +1,6 @@
 /* © 2026 Alpian — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LEVEL.CSS — Gelar, Badge, Unlock Toast (Precision Refined)
+   LEVEL.CSS — Gelar, Badge, Unlock Toast
    ============================================================ */
 
 /* ══════════════════════════════════════════════
@@ -38,7 +38,7 @@
 }
 
 /* ══════════════════════════════════════════════
-   BADGE ROW — di dashboard (Precision Grid)
+   BADGE ROW — di dashboard
 ══════════════════════════════════════════════ */
 
 .badge-sec {
@@ -74,9 +74,9 @@ body.user-logged-in .badge-sec { display: block; }
 }
 
 #badge-row-wrap {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  display: flex;
   gap: 7px;
+  flex-wrap: wrap;
 }
 
 .badge-chip {
@@ -84,14 +84,14 @@ body.user-logged-in .badge-sec { display: block; }
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  width: 100%;
+  width: calc((100% - 7px * 8) / 9);
+  min-width: 30px;
   padding: 8px 4px 6px;
   border-radius: 10px;
   border: 1px solid var(--bdr);
   background: var(--sur2);
   cursor: default;
   transition: transform 0.15s, border-color 0.15s;
-  box-sizing: border-box;
 }
 
 .badge-chip.badge-unlocked {
@@ -134,7 +134,7 @@ body.user-logged-in .badge-sec { display: block; }
 .badge-chip.badge-unlocked .badge-chip-label { color: var(--dim2); }
 
 /* ══════════════════════════════════════════════
-   UNLOCK TOAST — refined animation
+   UNLOCK TOAST
 ══════════════════════════════════════════════ */
 
 #unlock-toast {
@@ -201,6 +201,7 @@ body.user-logged-in .badge-sec { display: block; }
 
 /* ══════════════════════════════════════════════
    SCROLL LOCK — body saat modal terbuka
+   FIX: position fixed agar background tidak scroll di mobile
 ══════════════════════════════════════════════ */
 
 body.modal-open {
@@ -211,24 +212,21 @@ body.modal-open {
 }
 
 /* ══════════════════════════════════════════════
-   RESPONSIVE — Badge row adjustment
+   RESPONSIVE
 ══════════════════════════════════════════════ */
 
 @media (max-width: 640px) {
   .badge-sec { margin: 10px 16px 0; }
-  #badge-row-wrap {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 5px;
-  }
   .badge-chip {
-    padding: 6px 2px 4px;
+    width: calc((100% - 7px * 8) / 9);
+    min-width: 28px;
+    padding: 7px 3px 5px;
   }
   .badge-chip-icon { font-size: 16px; }
-  .badge-chip-label { font-size: 7px; }
 }
 
 /* ══════════════════════════════════════════════
-   USER PANEL V2 — Profile Modal (Precision Tight)
+   USER PANEL V2 — Profile Modal
 ══════════════════════════════════════════════ */
 
 .user-panel-v2 {
@@ -241,13 +239,14 @@ body.modal-open {
 .upv2-header {
   background: rgba(232, 201, 109, 0.05);
   border-bottom: 1px solid rgba(232, 201, 109, 0.12);
-  padding: 24px 20px 20px;
+  padding: 28px 20px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
 
+/* FIX: background: var(--bg) agar tidak muncul kotak emas di belakang foto */
 .upv2-avatar-ring {
   width: 76px;
   height: 76px;
@@ -294,7 +293,7 @@ body.modal-open {
 }
 
 .upv2-gelar-chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   background: rgba(232, 201, 109, 0.1);
@@ -322,7 +321,7 @@ body.modal-open {
   color: rgba(232, 201, 109, 0.5);
 }
 
-/* ── Lencana section (Tight Grid) ── */
+/* ── Lencana section ── */
 .upv2-badge-section {
   padding: 20px 20px 0;
 }
@@ -331,7 +330,7 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .upv2-badge-label {
@@ -347,24 +346,25 @@ body.modal-open {
   color: var(--dim);
 }
 
+/* FIX: gap lebih kecil agar grid lebih compact */
 .upv2-badge-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
+/* FIX: padding lebih kecil agar badge lebih compact */
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
   border-radius: 10px;
-  padding: 10px 4px 8px;
+  padding: 10px 6px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   transition: transform 0.15s, border-color 0.15s;
   cursor: default;
-  box-sizing: border-box;
 }
 
 .upv2-badge-item.unlocked {
@@ -379,6 +379,7 @@ body.modal-open {
 
 .upv2-badge-item.locked { opacity: 0.18; }
 
+/* FIX: font-size lebih kecil agar tidak overflow */
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
   font-size: 22px;
@@ -395,7 +396,7 @@ body.modal-open {
   font-size: 9px;
   color: var(--dim);
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
@@ -435,9 +436,8 @@ body.modal-open {
   color: #ef4444;
 }
 
-/* ── Responsive Modal adjustments ── */
+/* ── Responsive ── */
 @media (max-width: 400px) {
   .upv2-badge-hz { font-size: 18px; }
   .upv2-badge-lbl { font-size: 8px; }
-  .upv2-badge-grid { gap: 6px; }
 }
