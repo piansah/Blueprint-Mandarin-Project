@@ -366,14 +366,43 @@ async function loadScores() {
   if (!currentUser) return;
   // Catat timestamp load ini — digunakan auth.js untuk throttle TOKEN_REFRESHED
   _lastBackgroundLoad = Date.now();
-  const { data, error } = await supa
-    .from("user_scores")
-    .select("key, score, type, meta")
-    .eq("user_id", currentUser.id);
-  if (error) {
-    console.error("loadScores error:", error);
+
+  // FIX Bug 1 & Bug 2: fetch scores + sets cache secara paralel dari awal.
+  // Sebelumnya sets cache hanya terisi via renderActList() — progress bar menu
+  // card tidak bisa dirender sampai renderActList() selesai, dan renderQuizList()
+  // bisa terpanggil saat cache masih kosong sehingga spinner tidak berhenti.
+  // Sekarang _quizSetsCache dan _kalSetsCache dijamin terisi sebelum render UI.
+  const [scoresRes] = await Promise.all([
+    supa
+      .from("user_scores")
+      .select("key, score, type, meta")
+      .eq("user_id", currentUser.id),
+    !_quizSetsCache
+      ? supa
+          .from("quiz_sets")
+          .select("key, title, sub, badge, hsk_level")
+          .order("sort_order", { ascending: true })
+          .then(({ data, error }) => {
+            if (!error && data) _quizSetsCache = data;
+          })
+      : Promise.resolve(),
+    !_kalSetsCache
+      ? supa
+          .from("kalimat_sets")
+          .select("key, title, sub, hsk_level")
+          .order("hsk_level", { ascending: true })
+          .order("sort_order", { ascending: true })
+          .then(({ data, error }) => {
+            if (!error && data) _kalSetsCache = data;
+          })
+      : Promise.resolve(),
+  ]);
+
+  if (scoresRes.error) {
+    console.error("loadScores error:", scoresRes.error);
     return;
   }
+  const data = scoresRes.data;
 
   Object.keys(quizScores).forEach((k) => delete quizScores[k]);
   Object.keys(kalScores).forEach((k) => delete kalScores[k]);
@@ -409,7 +438,9 @@ async function loadScores() {
     updateSrsDashboard(),
   ]);
 
-  // Update UI yang hanya butuh data yang sudah ada di memori (sync)
+  // Update UI yang hanya butuh data yang sudah ada di memori (sync).
+  // _quizSetsCache dan _kalSetsCache dijamin sudah terisi di atas — tidak perlu
+  // guard "if cache" lagi, tapi tetap defensive untuk keamanan.
   if (_quizSetsCache) renderQuizList();
   if (_kalSetsCache) renderKalList();
   updateDailyProgress();

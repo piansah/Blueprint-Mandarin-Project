@@ -548,7 +548,9 @@ async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
 
-  // Step 1: Fetch sets data jika belum ada — dedupe supaya tidak double-fetch
+  // Step 1: Fetch sets data jika belum ada — dedupe supaya tidak double-fetch.
+  // FIX Bug 2: _quizListFetchPromise di-reset setelah resolve sukses (bukan hanya
+  // di error path) supaya layer yang ditutup-buka ulang tidak stuck di promise lama.
   if (!_quizSetsCache) {
     if (!_quizListFetchPromise) {
       grid.innerHTML =
@@ -559,19 +561,24 @@ async function renderQuizList() {
         .order("sort_order", { ascending: true })
         .then(({ data, error }) => {
           if (error || !data) {
-            grid.innerHTML =
-              '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
             _quizListFetchPromise = null; // reset supaya bisa retry
             throw error;
           }
           _quizSetsCache = data;
+          _quizListFetchPromise = null; // reset setelah sukses
         });
     }
     // Tunggu fetch selesai (semua pemanggil concurrent nunggu promise yang sama)
     try {
       await _quizListFetchPromise;
     } catch {
-      return;
+      // Hanya tampilkan error kalau cache masih kosong — bisa saja loadScores()
+      // sudah mengisi _quizSetsCache lebih cepat saat kita menunggu di sini
+      if (!_quizSetsCache) {
+        grid.innerHTML =
+          '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+        return;
+      }
     }
   }
 
