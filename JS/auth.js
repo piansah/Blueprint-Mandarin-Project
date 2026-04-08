@@ -202,19 +202,47 @@ function showUserPanel() {
   const initials = name.substring(0, 2).toUpperCase();
 
   const avatarHtml = avatar
-    ? `<img src="${avatar}" style="width:56px;height:56px;border-radius:50%;display:block;border:2px solid var(--gold);flex-shrink:0;">`
-    : `<div class="user-avatar" style="margin:0;flex-shrink:0;">${initials}</div>`;
+    ? `<img src="${avatar}" class="profile-avatar-img">`
+    : `<div class="profile-avatar-initials">${initials}</div>`;
 
   document.getElementById("auth-content").innerHTML = `
-    <div class="user-panel">
-      <div class="profile-avatar-row">
-        ${avatarHtml}
-        <div id="profile-badge-strip" style="display:none;"></div>
+    <div class="user-panel-v2">
+
+      <div class="upv2-header">
+        <div class="upv2-avatar-ring">
+          ${avatarHtml}
+        </div>
+        <div class="upv2-name">${name}</div>
+        <div class="upv2-email">${email}</div>
+        <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
+          <span id="profile-gelar-hz" class="upv2-gelar-hz"></span>
+          <span id="profile-gelar-label" class="upv2-gelar-label"></span>
+          <span id="profile-gelar-pinyin" class="upv2-gelar-pinyin"></span>
+        </div>
       </div>
-      <div id="profile-gelar-label" style="display:none;font-family:var(--font-hanzi);font-size:11px;color:var(--gold);margin-bottom:4px;letter-spacing:0.5px;"></div>
-      <div style="font-size:15px;font-weight:600;color:var(--txt);margin-bottom:4px;">${name}</div>
-      <div class="user-email" style="margin-bottom:24px;">${email}</div>
-      <button class="btn-logout" onclick="doLogout()">Logout</button>
+
+      <div class="upv2-body">
+        <div class="upv2-stats">
+          <div class="upv2-stat">
+            <span class="upv2-stat-val gold" id="profile-stat-level">—</span>
+            <span class="upv2-stat-lbl">Level</span>
+          </div>
+          <div class="upv2-stat">
+            <span class="upv2-stat-val" id="profile-stat-quiz">—</span>
+            <span class="upv2-stat-lbl">Quiz sempurna</span>
+          </div>
+          <div class="upv2-stat">
+            <span class="upv2-stat-val" id="profile-stat-gelar">—</span>
+            <span class="upv2-stat-lbl">Gelar</span>
+          </div>
+        </div>
+
+        <div class="upv2-badge-label">Lencana diraih</div>
+        <div id="profile-badge-grid" class="upv2-badge-grid"></div>
+
+        <button class="btn-logout" onclick="doLogout()">Logout</button>
+      </div>
+
     </div>`;
 
   // Inject badge & gelar dari cache level.js

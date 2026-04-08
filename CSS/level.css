@@ -240,45 +240,224 @@ body.user-logged-in .badge-sec {
 }
 
 /* ══════════════════════════════════════════════
-   BADGE STRIP — di samping foto profil (auth modal)
+   USER PANEL V2 — Profile Modal Redesign
 ══════════════════════════════════════════════ */
 
-#profile-badge-strip {
-  display: none; /* tampil via JS kalau ada badge */
+.user-panel-v2 {
+  display: flex;
   flex-direction: column;
-  gap: 5px;
+  overflow: hidden;
+}
+
+/* ── Header: avatar, nama, email, gelar ── */
+.upv2-header {
+  background: rgba(232, 201, 109, 0.05);
+  border-bottom: 1px solid rgba(232, 201, 109, 0.12);
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+}
+
+.upv2-avatar-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  padding: 2px;
+  margin-bottom: 4px;
   flex-shrink: 0;
 }
 
-.profile-badge-chip {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: rgba(232, 201, 109, 0.08);
-  border: 1px solid rgba(232, 201, 109, 0.35);
+.profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  object-fit: cover;
+}
+
+.profile-avatar-initials {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--sur2);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-hanzi);
-  font-size: 16px;
+  font-size: 24px;
+  font-weight: 600;
   color: var(--gold);
-  text-shadow: 0 0 10px rgba(232, 201, 109, 0.4);
-  cursor: default;
-  transition: transform 0.15s, border-color 0.15s;
 }
 
-.profile-badge-chip:hover {
-  transform: scale(1.1);
+.upv2-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--txt);
+  line-height: 1.2;
+}
+
+.upv2-email {
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: 2px;
+}
+
+/* Gelar chip di bawah email */
+.upv2-gelar-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(232, 201, 109, 0.1);
+  border: 1px solid rgba(232, 201, 109, 0.28);
+  border-radius: 20px;
+  padding: 4px 12px 4px 10px;
+  margin-top: 4px;
+}
+
+.upv2-gelar-hz {
+  font-family: var(--font-hanzi);
+  font-size: 15px;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.upv2-gelar-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.upv2-gelar-pinyin {
+  font-size: 11px;
+  color: rgba(232, 201, 109, 0.5);
+}
+
+/* ── Body: stat, badge, logout ── */
+.upv2-body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Stat row ── */
+.upv2-stats {
+  display: flex;
+  gap: 8px;
+}
+
+.upv2-stat {
+  flex: 1;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.upv2-stat-val {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--txt);
+  line-height: 1;
+}
+
+.upv2-stat-val.gold {
+  color: var(--gold);
+}
+
+.upv2-stat-lbl {
+  font-size: 9px;
+  color: var(--dim);
+  line-height: 1.3;
+}
+
+/* ── Badge section label ── */
+.upv2-badge-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: -6px;
+}
+
+/* ── Badge grid 3×3 ── */
+.upv2-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.upv2-badge-item {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.15s, border-color 0.15s;
+  cursor: default;
+}
+
+.upv2-badge-item.unlocked {
+  background: rgba(232, 201, 109, 0.06);
+  border-color: rgba(232, 201, 109, 0.3);
+}
+
+.upv2-badge-item.unlocked:hover {
+  transform: translateY(-2px);
   border-color: var(--gold);
 }
 
-/* Wrapper foto + badge di modal profil */
-.profile-avatar-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 12px;
+.upv2-badge-item.locked {
+  opacity: 0.22;
+  filter: grayscale(0.5);
+}
+
+.upv2-badge-hz {
+  font-family: var(--font-hanzi);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--dim2);
+}
+
+.upv2-badge-item.unlocked .upv2-badge-hz {
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(232, 201, 109, 0.35);
+}
+
+.upv2-badge-lbl {
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.upv2-badge-item.unlocked .upv2-badge-lbl {
+  color: var(--dim2);
+}
+
+.upv2-badge-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 12px 0;
+}
+
+/* ── Responsive ── */
+@media (max-width: 400px) {
+  .upv2-badge-hz {
+    font-size: 18px;
+  }
+  .upv2-stat-val {
+    font-size: 17px;
+  }
 }

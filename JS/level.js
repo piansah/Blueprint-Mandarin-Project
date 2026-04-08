@@ -272,20 +272,7 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
   _renderProfileBadges(unlockedBadges);
 }
 
-/* ── Render badge mini di samping foto profil (auth modal) ── */
-function _renderProfileBadges(unlockedBadges) {
-  const container = document.getElementById("profile-badge-strip");
-  if (!container) return;
-  if (!unlockedBadges || unlockedBadges.length === 0) {
-    container.style.display = "none";
-    return;
-  }
-  container.style.display = "flex";
-  container.innerHTML = unlockedBadges.map((b) => `
-    <div class="profile-badge-chip" title="${b.label}: ${b.desc}">
-      ${b.hanzi}
-    </div>`).join("");
-}
+
 
 /* ══════════════════════════════════════════════
    8. RESET CACHE — dipanggil saat logout
@@ -307,19 +294,79 @@ function resetLevelCache() {
 function _injectProfileFromCache() {
   if (!_profileCache) return;
 
-  // ── Badge strip ──
   const unlockedBadges = BADGES.filter((b) => (_profileCache.badges || []).includes(b.id));
-  _renderProfileBadges(unlockedBadges);
 
-  // ── Gelar label di bawah avatar row ──
-  const gelarEl = document.getElementById("profile-gelar-label");
-  if (gelarEl && _profileCache.title_id) {
+  // ── Gelar chip ──
+  const chip    = document.getElementById("profile-gelar-chip");
+  const hzEl    = document.getElementById("profile-gelar-hz");
+  const lblEl   = document.getElementById("profile-gelar-label");
+  const pyEl    = document.getElementById("profile-gelar-pinyin");
+  if (chip && _profileCache.title_id) {
     const title = TITLES.find((t) => t.id === _profileCache.title_id);
     if (title) {
-      gelarEl.textContent = `${title.hanzi} · ${title.label}`;
-      gelarEl.style.display = "";
+      if (hzEl)  hzEl.textContent  = title.hanzi;
+      if (lblEl) lblEl.textContent = title.label;
+      if (pyEl)  pyEl.textContent  = `· ${title.pinyin}`;
+      chip.style.display = "";
     }
   }
+
+  // ── Stat: level ──
+  const statLevel = document.getElementById("profile-stat-level");
+  if (statLevel && typeof calcLevel === "function") {
+    // Ambil XP dari dashboard.js jika tersedia
+    const xp = typeof _calcUserXP === "function" ? _calcUserXP() : 0;
+    statLevel.textContent = calcLevel(xp);
+  }
+
+  // ── Stat: quiz sempurna ──
+  const statQuiz = document.getElementById("profile-stat-quiz");
+  if (statQuiz) statQuiz.textContent = _profileCache.perfect_quiz_count || 0;
+
+  // ── Stat: gelar count ──
+  const statGelar = document.getElementById("profile-stat-gelar");
+  if (statGelar) {
+    const titleIdx = _profileCache.title_id
+      ? TITLES.findIndex((t) => t.id === _profileCache.title_id) + 1
+      : 0;
+    statGelar.textContent = `${titleIdx}/${TITLES.length}`;
+  }
+
+  // ── Badge grid ──
+  _renderProfileBadges(unlockedBadges);
+}
+
+/* ── Render badge grid di profile modal (v2) ── */
+function _renderProfileBadges(unlockedBadges) {
+  // Support grid baru (upv2) dan strip lama (jaga kompatibilitas)
+  const grid = document.getElementById("profile-badge-grid");
+  if (grid) {
+    if (!unlockedBadges || unlockedBadges.length === 0) {
+      grid.innerHTML = `<div class="upv2-badge-empty">Belum ada lencana</div>`;
+    } else {
+      grid.innerHTML = BADGES.map((b) => {
+        const unlocked = unlockedBadges.some((u) => u.id === b.id);
+        return `<div class="upv2-badge-item ${unlocked ? "unlocked" : "locked"}"
+                     title="${b.label}&#10;${b.desc}">
+          <span class="upv2-badge-hz">${b.hanzi}</span>
+          <span class="upv2-badge-lbl">${b.label.split(" ")[0]}</span>
+        </div>`;
+      }).join("");
+    }
+    return;
+  }
+  // Fallback: strip lama
+  const container = document.getElementById("profile-badge-strip");
+  if (!container) return;
+  if (!unlockedBadges || unlockedBadges.length === 0) {
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "flex";
+  container.innerHTML = unlockedBadges.map((b) => `
+    <div class="profile-badge-chip" title="${b.label}: ${b.desc}">
+      ${b.hanzi}
+    </div>`).join("");
 }
 
 /* Alias lama — jaga kompatibilitas kalau masih ada pemanggilan lama */
