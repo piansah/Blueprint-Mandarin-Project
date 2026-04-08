@@ -484,14 +484,14 @@ async function saveKalScore(key, score, meta = null) {
 function renderStats() {
   _renderStreak();
   _renderLevel();
-  const lastKey = lsGet("hsk_last_quiz_key");
-  const lastScore =
-    lastKey && typeof lastKey === "string" && quizScores[lastKey] !== undefined
-      ? quizScores[lastKey]
-      : null;
+  const totalDone =
+    Object.keys(quizScores).length +
+    Object.keys(kalScores).length +
+    Object.keys(gramScores).length +
+    Object.keys(hanziScores).filter((k) => hanziScores[k] >= 100).length +
+    Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length;
   const statBest = document.getElementById("stat-best");
-  if (statBest)
-    statBest.textContent = lastScore !== null ? lastScore + "/100" : "—";
+  if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
   if (!currentUser) renderHeatmap();
 }
 
