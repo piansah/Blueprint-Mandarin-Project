@@ -489,7 +489,8 @@ function renderStats() {
     Object.keys(kalScores).length +
     Object.keys(gramScores).length +
     Object.keys(hanziScores).filter((k) => hanziScores[k] >= 100).length +
-    Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length;
+    Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length +
+    Object.keys(fcScores).filter((k) => fcScores[k] > 0).length;
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
   if (!currentUser) renderHeatmap();
