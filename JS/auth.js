@@ -221,22 +221,6 @@ function showUserPanel() {
         </div>
       </div>
 
-      <div class="upv2-body">
-        <div class="upv2-stats">
-          <div class="upv2-stat">
-            <span class="upv2-stat-val gold" id="profile-stat-level">—</span>
-            <span class="upv2-stat-lbl">Level</span>
-          </div>
-          <div class="upv2-stat">
-            <span class="upv2-stat-val" id="profile-stat-quiz">—</span>
-            <span class="upv2-stat-lbl">Quiz sempurna</span>
-          </div>
-          <div class="upv2-stat">
-            <span class="upv2-stat-val" id="profile-stat-gelar">—</span>
-            <span class="upv2-stat-lbl">Gelar</span>
-          </div>
-        </div>
-
         <div class="upv2-badge-label">Lencana diraih</div>
         <div id="profile-badge-grid" class="upv2-badge-grid"></div>
 
