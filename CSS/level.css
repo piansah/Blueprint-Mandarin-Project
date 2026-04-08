@@ -246,16 +246,17 @@ body.modal-open {
   gap: 6px;
 }
 
-/* FIX: background: var(--bg) agar tidak muncul kotak emas di belakang foto */
+/* HILANGKAN KOTAK EMAS: border gold di avatar ring dihapus */
 .upv2-avatar-ring {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  border: 2px solid var(--gold);
-  padding: 3px;
+  border: none;                /* hilangkan border emas */
+  padding: 0;                  /* padding tidak diperlukan lagi */
   margin-bottom: 4px;
   flex-shrink: 0;
-  background: var(--bg);
+  background: transparent;     /* pastikan tidak ada background emas */
+  box-shadow: none;
 }
 
 .profile-avatar-img {
@@ -346,25 +347,27 @@ body.modal-open {
   color: var(--dim);
 }
 
-/* FIX: gap lebih kecil agar grid lebih compact */
+/* PERBAIKI GRID: lebih presisi dengan gap konsisten dan ukuran item proporsional */
 .upv2-badge-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 3 kolom presisi, fleksibel */
+  gap: 8px;                     /* gap yang rapi dan konsisten */
+  align-items: start;
 }
 
-/* FIX: padding lebih kecil agar badge lebih compact */
 .upv2-badge-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
   border-radius: 10px;
-  padding: 10px 6px 8px;
+  padding: 8px 4px 6px;         /* padding lebih ringkas agar tidak overflow */
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   transition: transform 0.15s, border-color 0.15s;
   cursor: default;
+  width: 100%;                  /* pastikan mengisi penuh cell grid */
+  box-sizing: border-box;
 }
 
 .upv2-badge-item.unlocked {
@@ -379,10 +382,9 @@ body.modal-open {
 
 .upv2-badge-item.locked { opacity: 0.18; }
 
-/* FIX: font-size lebih kecil agar tidak overflow */
 .upv2-badge-hz {
   font-family: var(--font-hanzi);
-  font-size: 22px;
+  font-size: 20px;              /* sedikit diperkecil agar tidak pecah */
   line-height: 1;
   color: var(--dim2);
 }
@@ -398,6 +400,9 @@ body.modal-open {
   text-align: center;
   line-height: 1.3;
   white-space: nowrap;
+  overflow-x: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .upv2-badge-item.unlocked .upv2-badge-lbl { color: var(--dim2); }
@@ -438,6 +443,7 @@ body.modal-open {
 
 /* ── Responsive ── */
 @media (max-width: 400px) {
-  .upv2-badge-hz { font-size: 18px; }
-  .upv2-badge-lbl { font-size: 8px; }
+  .upv2-badge-hz { font-size: 16px; }
+  .upv2-badge-lbl { font-size: 7px; white-space: normal; word-break: keep-all; }
+  .upv2-badge-grid { gap: 6px; }
 }
