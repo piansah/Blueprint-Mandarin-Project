@@ -77,6 +77,7 @@ async function initAuth() {
 
   if (currentUser) {
     _lastBackgroundLoad = Date.now();
+    if (typeof initAvatarSystem === "function") await initAvatarSystem();
     updateAuthUI();
     loadKosvok();
     loadScores();
@@ -168,7 +169,6 @@ function updateAuthUI() {
       } else {
         fab.textContent = "👤";
       }
-      if (typeof initAvatarSystem === "function") initAvatarSystem();
     }
     fab.classList.add("logged-in");
     document.body.classList.add("user-logged-in");

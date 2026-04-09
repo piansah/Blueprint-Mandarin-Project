@@ -208,7 +208,7 @@ const TIER_META = [
    2. STATE & CACHE
 ══════════════════════════════════════════════ */
 
-let _activeAvatarId = null;   // id avatar yang sedang dipakai
+let _activeAvatarId = null; // id avatar yang sedang dipakai
 let _avatarCacheLoaded = false;
 
 /* ══════════════════════════════════════════════
@@ -220,8 +220,9 @@ function _avatarUrl(av, size = 80) {
 }
 
 function getActiveAvatarUrl(size = 80) {
-  const av = AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId)
-    || AVATAR_COLLECTION[0];
+  const av =
+    AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) ||
+    AVATAR_COLLECTION[0];
   return _avatarUrl(av, size);
 }
 
@@ -243,7 +244,7 @@ function _isUnlocked(av) {
 
 async function initAvatarSystem() {
   if (!currentUser) return;
-  if (_avatarCacheLoaded) return;
+  if (_avatarCacheLoaded && _activeAvatarId) return;
   try {
     const { data, error } = await supa
       .from("user_profile")
@@ -273,7 +274,7 @@ async function _saveSelectedAvatar(avatarId) {
         selected_avatar: avatarId,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "user_id" }
+      { onConflict: "user_id" },
     );
     /* Sync ke _profileCache di level.js jika ada */
     if (typeof _profileCache !== "undefined" && _profileCache) {
@@ -326,7 +327,9 @@ function openAvatarPicker() {
   const overlay = document.createElement("div");
   overlay.id = "avatar-picker-overlay";
   overlay.className = "av-picker-overlay";
-  overlay.onclick = (e) => { if (e.target === overlay) closeAvatarPicker(); };
+  overlay.onclick = (e) => {
+    if (e.target === overlay) closeAvatarPicker();
+  };
 
   overlay.innerHTML = `
     <div class="av-picker-modal">
@@ -341,7 +344,7 @@ function openAvatarPicker() {
 
   document.body.appendChild(overlay);
   requestAnimationFrame(() =>
-    requestAnimationFrame(() => overlay.classList.add("active"))
+    requestAnimationFrame(() => overlay.classList.add("active")),
   );
 }
 
@@ -349,7 +352,9 @@ function closeAvatarPicker() {
   const overlay = document.getElementById("avatar-picker-overlay");
   if (!overlay) return;
   overlay.classList.remove("active");
-  overlay.addEventListener("transitionend", () => overlay.remove(), { once: true });
+  overlay.addEventListener("transitionend", () => overlay.remove(), {
+    once: true,
+  });
 }
 
 function _buildPickerHTML(level) {
@@ -367,7 +372,13 @@ function _buildPickerHTML(level) {
     for (const av of avatarsInTier) {
       const unlocked = level >= av.minLevel;
       const active = av.id === _activeAvatarId;
-      const cls = ["av-card", unlocked ? "unlocked" : "locked", active ? "active" : ""].join(" ").trim();
+      const cls = [
+        "av-card",
+        unlocked ? "unlocked" : "locked",
+        active ? "active" : "",
+      ]
+        .join(" ")
+        .trim();
       const onclick = unlocked ? `onSelectAvatar('${av.id}')` : "";
       html += `
         <div class="${cls}" ${onclick ? `onclick="${onclick}"` : ""} title="${av.name}">
@@ -392,7 +403,9 @@ function onSelectAvatar(avatarId) {
     const tick = c.querySelector(".av-active-tick");
     if (tick) tick.remove();
   });
-  const picked = document.querySelector(`[onclick="onSelectAvatar('${avatarId}')"]`);
+  const picked = document.querySelector(
+    `[onclick="onSelectAvatar('${avatarId}')"]`,
+  );
   if (picked) {
     picked.classList.add("active");
     const img = picked.querySelector(".av-card-img");
