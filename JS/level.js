@@ -231,30 +231,37 @@ async function _loadUserProfile() {
   if (_profileCache) return _profileCache;
   const { data, error } = await supa
     .from("user_profile")
-    .select("badges, title_id, perfect_quiz_count")
+    .select("badges, title_id, perfect_quiz_count, selected_avatar")
     .eq("user_id", currentUser.id)
     .maybeSingle();
   if (error) {
     console.error("_loadUserProfile:", error);
     return null;
   }
-  _profileCache = data || { badges: [], title_id: null, perfect_quiz_count: 0 };
+  _profileCache = data || {
+    badges: [],
+    title_id: null,
+    perfect_quiz_count: 0,
+    selected_avatar: null,
+  };
+  /* Sync avatar cache */
+  if (_profileCache.selected_avatar && typeof _activeAvatarId !== "undefined") {
+    _activeAvatarId = _profileCache.selected_avatar;
+  }
   return _profileCache;
 }
 
 async function _saveUserProfile(patch) {
   if (!currentUser) return;
   _profileCache = { ..._profileCache, ...patch };
-  await supa
-    .from("user_profile")
-    .upsert(
-      {
-        user_id: currentUser.id,
-        ...patch,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
+  await supa.from("user_profile").upsert(
+    {
+      user_id: currentUser.id,
+      ...patch,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
 }
 
 /* ── Tampilkan toast unlock (badge / gelar) ── */

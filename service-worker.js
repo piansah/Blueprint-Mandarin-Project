@@ -1,5 +1,5 @@
 /* © 2026 Piansah — Mandarin Journey Service Worker v5 */
-const CACHE_NAME = "mandarin-journey-v5";
+const CACHE_NAME = "mandarin-journey-v6";
 
 const STATIC_ASSETS = [
   "/",
@@ -15,6 +15,7 @@ const STATIC_ASSETS = [
   "/CSS/kalimat.css",
   "/CSS/flashcard.css",
   "/CSS/auth.css",
+  "/CSS/avatar.css",
   "/CSS/profile.css",
   "/CSS/grammar.css",
   "/CSS/cerita.css",
@@ -35,6 +36,7 @@ const STATIC_ASSETS = [
   "/JS/cerita.js",
   "/JS/auth.js",
   "/JS/level.js",
+  "/JS/avatar.js",
   //   "/JS/profile.js",
   "/JS/tour.js",
   "/JS/onboarding.js",

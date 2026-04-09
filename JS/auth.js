@@ -155,11 +155,20 @@ function updateAuthUI() {
   const fab = document.getElementById("auth-fab");
   if (!fab) return;
   if (currentUser) {
-    const avatar = currentUser.user_metadata?.avatar_url;
-    if (avatar) {
-      fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
+    if (
+      typeof getActiveAvatarUrl === "function" &&
+      typeof _avatarCacheLoaded !== "undefined" &&
+      _avatarCacheLoaded
+    ) {
+      fab.innerHTML = `<img src="${getActiveAvatarUrl(32)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
     } else {
-      fab.textContent = "👤";
+      const avatar = currentUser.user_metadata?.avatar_url;
+      if (avatar) {
+        fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
+      } else {
+        fab.textContent = "👤";
+      }
+      if (typeof initAvatarSystem === "function") initAvatarSystem();
     }
     fab.classList.add("logged-in");
     document.body.classList.add("user-logged-in");
@@ -236,15 +245,21 @@ function showUserPanel() {
   const avatar = currentUser.user_metadata?.avatar_url;
   const initials = name.substring(0, 2).toUpperCase();
 
-  const avatarHtml = avatar
-    ? `<img src="${avatar}" class="profile-avatar-img">`
+  const avatarSrc =
+    typeof getActiveAvatarUrl === "function" &&
+    typeof _avatarCacheLoaded !== "undefined" &&
+    _avatarCacheLoaded
+      ? getActiveAvatarUrl(80)
+      : avatar || null;
+  const avatarHtml = avatarSrc
+    ? `<img id="upv2-avatar-img" src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
     : `<div class="profile-avatar-initials">${initials}</div>`;
 
   document.getElementById("auth-content").innerHTML = `
     <div class="user-panel-v2">
 
       <div class="upv2-header">
-        <div class="upv2-avatar-ring">${avatarHtml}</div>
+        <div class="upv2-avatar-ring" onclick="openAvatarPicker()" title="Ganti avatar">${avatarHtml}</div>
         <div class="upv2-name">${name}</div>
         <div class="upv2-email">${email}</div>
         <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
@@ -263,12 +278,14 @@ function showUserPanel() {
       </div>
 
       <div class="upv2-footer">
+        <button class="btn-ganti-avatar" onclick="openAvatarPicker()">Ganti Avatar</button>
         <button class="btn-logout" onclick="doLogout()">Logout</button>
       </div>
 
     </div>`;
 
   if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
+  if (typeof _injectAvatarToProfile === "function") _injectAvatarToProfile();
 }
 
 /* ── Google Login (from login screen) ── */
@@ -326,6 +343,7 @@ async function doLogout() {
   lsSet(LS_GRAM_STATE, {});
 
   if (typeof resetLevelCache === "function") resetLevelCache();
+  if (typeof resetAvatarCache === "function") resetAvatarCache();
 
   await supa.auth.signOut();
 }
