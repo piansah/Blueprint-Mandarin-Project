@@ -801,3 +801,83 @@
   margin-bottom: 4px;
   display: none;
 }
+
+/* ── Rename Display Name ── */
+.upv2-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.upv2-rename-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  opacity: 0.45;
+  padding: 2px 4px;
+  border-radius: 5px;
+  transition: opacity 0.15s;
+  line-height: 1;
+}
+.upv2-rename-btn:hover {
+  opacity: 1;
+}
+.upv2-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 4px 0 6px;
+}
+.upv2-rename-input {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  color: var(--txt);
+  font-size: 14px;
+  font-family: var(--font-ui);
+  padding: 6px 10px;
+  width: 150px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.upv2-rename-input:focus {
+  border-color: var(--gold);
+}
+.upv2-rename-save {
+  background: var(--gold);
+  border: none;
+  border-radius: 8px;
+  color: #000;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  padding: 6px 12px;
+  transition: opacity 0.15s;
+}
+.upv2-rename-save:hover:not(:disabled) {
+  opacity: 0.85;
+}
+.upv2-rename-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.upv2-rename-cancel {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  color: var(--dim2);
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--font-ui);
+  padding: 6px 10px;
+  transition: all 0.15s;
+}
+.upv2-rename-cancel:hover {
+  border-color: rgba(192, 57, 43, 0.4);
+  color: #f87171;
+}

@@ -238,10 +238,13 @@ function showGoogleLogin() {
 
 function showUserPanel() {
   const email = currentUser.email;
-  const name =
+  const googleName =
     currentUser.user_metadata?.full_name ||
     currentUser.user_metadata?.name ||
     email.split("@")[0];
+  const name =
+    (typeof _profileCache !== "undefined" && _profileCache?.display_name) ||
+    googleName;
   const avatar = currentUser.user_metadata?.avatar_url;
   const initials = name.substring(0, 2).toUpperCase();
 
@@ -260,7 +263,15 @@ function showUserPanel() {
 
       <div class="upv2-header">
         <div class="upv2-avatar-ring" onclick="openAvatarPicker()" title="Ganti avatar">${avatarHtml}</div>
-        <div class="upv2-name">${name}</div>
+        <div class="upv2-name-row">
+          <span class="upv2-name" id="upv2-name-display">${name}</span>
+          <button class="upv2-rename-btn" onclick="toggleRenameInput()" title="Ganti nama">✏️</button>
+        </div>
+        <div class="upv2-rename-form" id="upv2-rename-form" style="display:none;">
+          <input class="upv2-rename-input" id="upv2-rename-input" type="text" maxlength="30" placeholder="Nama baru..." value="${name}">
+          <button class="upv2-rename-save" onclick="saveDisplayName()">Simpan</button>
+          <button class="upv2-rename-cancel" onclick="toggleRenameInput()">Batal</button>
+        </div>
         <div class="upv2-email">${email}</div>
         <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
           <span id="profile-gelar-hz" class="upv2-gelar-hz"></span>
@@ -286,6 +297,54 @@ function showUserPanel() {
 
   if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
   if (typeof _injectAvatarToProfile === "function") _injectAvatarToProfile();
+}
+
+function toggleRenameInput() {
+  const form = document.getElementById("upv2-rename-form");
+  const nameDisplay = document.getElementById("upv2-name-display");
+  const renameBtn = document.querySelector(".upv2-rename-btn");
+  if (!form) return;
+  const isHidden = form.style.display === "none";
+  form.style.display = isHidden ? "flex" : "none";
+  if (nameDisplay) nameDisplay.style.display = isHidden ? "none" : "";
+  if (renameBtn) renameBtn.style.display = isHidden ? "none" : "";
+  if (isHidden) {
+    const input = document.getElementById("upv2-rename-input");
+    if (input) { input.focus(); input.select(); }
+  }
+}
+
+async function saveDisplayName() {
+  const input = document.getElementById("upv2-rename-input");
+  if (!input) return;
+  const newName = input.value.trim();
+  if (!newName) { showToast("Nama tidak boleh kosong", "warn"); return; }
+  if (newName.length > 30) { showToast("Maksimal 30 karakter", "warn"); return; }
+
+  const saveBtn = document.querySelector(".upv2-rename-save");
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Menyimpan..."; }
+
+  try {
+    const { error } = await supa.from("user_profile").upsert(
+      { user_id: currentUser.id, display_name: newName, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" }
+    );
+    if (error) throw error;
+
+    /* Update cache lokal */
+    if (typeof _profileCache !== "undefined" && _profileCache) {
+      _profileCache.display_name = newName;
+    }
+
+    /* Update tampilan */
+    const nameDisplay = document.getElementById("upv2-name-display");
+    if (nameDisplay) nameDisplay.textContent = newName;
+    toggleRenameInput();
+    showToast("Nama berhasil diubah!", "ok");
+  } catch (e) {
+    showToast("Gagal menyimpan: " + e.message, "err");
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Simpan"; }
+  }
 }
 
 /* ── Google Login (from login screen) ── */
