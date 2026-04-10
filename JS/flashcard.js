@@ -667,6 +667,8 @@ async function showFCDone() {
   if (typeof _renderLevel === "function") _renderLevel();
   if (typeof updateSrsDashboard === "function")
     updateSrsDashboard().catch(console.error);
+  if (typeof renderSRSSection === "function")
+    renderSRSSection().catch(console.error);
   if (typeof _recordDailyStreak === "function")
     _recordDailyStreak().catch(console.error);
 
