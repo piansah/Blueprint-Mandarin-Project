@@ -234,10 +234,12 @@ async function startFCDue() {
     return;
   }
 
-  /* Due = belum pernah direview (tidak ada di progressMap) ATAU next_review <= today */
+  /* Due = sudah pernah direview DAN next_review <= today.
+     Kartu yang belum pernah direview (nr === undefined) TIDAK dimasukkan —
+     supaya "Review Due" tidak menarik semua kartu DB yang belum dibuka user. */
   const dueCards = allCards.filter((c) => {
     const nr = progressMap.get(c.id);
-    return nr === undefined || nr <= today;
+    return nr !== undefined && nr <= today;
   });
 
   if (dueCards.length === 0) {
