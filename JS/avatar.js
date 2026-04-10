@@ -20,16 +20,16 @@
 const AVATAR_BASE = "https://api.dicebear.com/9.x";
 
 const AVATAR_COLLECTION = [
-  /* ── Tier 1: Pemula (gratis) — Biru Pastel ── */
+  /* ── Tier 1: Pemula (gratis) ── */
   {
     id: "av_t1_1",
     tier: 1,
     minLevel: 0,
     name: "Murid Baru",
     hanzi: "初",
-    style: "lorelei",
-    seed: "sakura-dawn",
-    bg: "bde0fe",
+    style: "adventurer",
+    seed: "mandarin-murid",
+    bg: "b6e3f4",
     desc: "Langkah pertama perjalanan Mandarin.",
   },
   {
@@ -38,9 +38,9 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Si Pendiam",
     hanzi: "静",
-    style: "lorelei",
-    seed: "quiet-moon",
-    bg: "a2c4f5",
+    style: "adventurer-neutral",
+    seed: "mandarin-pendiam",
+    bg: "c0aede",
     desc: "Belajar dalam diam, tumbuh dalam hati.",
   },
   {
@@ -49,22 +49,22 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Pengembara",
     hanzi: "旅",
-    style: "lorelei",
-    seed: "gentle-breeze",
-    bg: "caf0f8",
+    style: "big-ears",
+    seed: "mandarin-pengembara",
+    bg: "ffd5dc",
     desc: "Tak kenal lelah mencari ilmu.",
   },
 
-  /* ── Tier 2: Pelajar (level 21+) — Hijau Mint ── */
+  /* ── Tier 2: Pelajar (level 21+) ── */
   {
     id: "av_t2_1",
     tier: 2,
     minLevel: 21,
     name: "Pelajar Kota",
     hanzi: "学",
-    style: "lorelei",
-    seed: "city-spring",
-    bg: "b7e4c7",
+    style: "avataaars",
+    seed: "mandarin-kotaku",
+    bg: "ffdfbf",
     desc: "Semangat baru, kota baru.",
   },
   {
@@ -73,9 +73,9 @@ const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Kutu Buku",
     hanzi: "书",
-    style: "lorelei",
-    seed: "book-garden",
-    bg: "95d5b2",
+    style: "avataaars-neutral",
+    seed: "mandarin-kutubuku",
+    bg: "d1d4f9",
     desc: "Buku adalah jendela dunia.",
   },
   {
@@ -84,22 +84,22 @@ const AVATAR_COLLECTION = [
     minLevel: 25,
     name: "Si Semangat",
     hanzi: "火",
-    style: "lorelei",
-    seed: "bright-leaf",
-    bg: "d8f3dc",
+    style: "adventurer",
+    seed: "mandarin-semangat",
+    bg: "ffd5dc",
     desc: "Antusias di setiap sesi belajar.",
   },
 
-  /* ── Tier 3: Mahir (level 41+) — Ungu Lavender ── */
+  /* ── Tier 3: Mahir (level 41+) ── */
   {
     id: "av_t3_1",
     tier: 3,
     minLevel: 41,
     name: "Seniman Hanzi",
     hanzi: "艺",
-    style: "lorelei",
-    seed: "ink-blossom",
-    bg: "d4b8f0",
+    style: "big-ears",
+    seed: "mandarin-seniman",
+    bg: "b6e3f4",
     desc: "Menulis hanzi seperti melukis jiwa.",
   },
   {
@@ -108,9 +108,9 @@ const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Petualang",
     hanzi: "探",
-    style: "lorelei",
-    seed: "violet-horizon",
-    bg: "c77dff",
+    style: "adventurer-neutral",
+    seed: "mandarin-petualang",
+    bg: "c0aede",
     desc: "Bahasa membuka pintu dunia.",
   },
   {
@@ -119,22 +119,22 @@ const AVATAR_COLLECTION = [
     minLevel: 45,
     name: "Guru Muda",
     hanzi: "师",
-    style: "lorelei",
-    seed: "purple-wisdom",
-    bg: "e0aaff",
+    style: "avataaars",
+    seed: "mandarin-gurumuda",
+    bg: "ffdfbf",
     desc: "Berbagi ilmu, tumbuh bersama.",
   },
 
-  /* ── Tier 4: Ahli (level 61+) — Emas & Amber ── */
+  /* ── Tier 4: Ahli (level 61+) ── */
   {
     id: "av_t4_1",
     tier: 4,
     minLevel: 61,
     name: "Ksatria Mandarin",
     hanzi: "侠",
-    style: "lorelei",
-    seed: "golden-sword",
-    bg: "ffd166",
+    style: "avataaars",
+    seed: "mandarin-ksatria",
+    bg: "ffeaa7",
     desc: "Bahasa adalah senjata terkuatmu.",
   },
   {
@@ -143,9 +143,9 @@ const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Pertapa Bijak",
     hanzi: "慧",
-    style: "lorelei",
-    seed: "amber-sage",
-    bg: "f4a261",
+    style: "big-ears",
+    seed: "mandarin-pertapa",
+    bg: "dfe6e9",
     desc: "Ketenangan adalah kekuatan sejati.",
   },
   {
@@ -154,22 +154,22 @@ const AVATAR_COLLECTION = [
     minLevel: 70,
     name: "Naga Emas",
     hanzi: "龙",
-    style: "lorelei",
-    seed: "dragon-gold",
-    bg: "ffb703",
+    style: "avataaars-neutral",
+    seed: "mandarin-nagaemas",
+    bg: "fdcb6e",
     desc: "Kekayaan ilmu yang tak ternilai.",
   },
 
-  /* ── Tier 5: Master (level 81+) — Merah & Crimson ── */
+  /* ── Tier 5: Master (level 81+) ── */
   {
     id: "av_t5_1",
     tier: 5,
     minLevel: 81,
     name: "Huáyǔ Dàshī",
     hanzi: "大",
-    style: "lorelei",
-    seed: "crimson-master",
-    bg: "e63946",
+    style: "adventurer",
+    seed: "mandarin-dashi",
+    bg: "fab1a0",
     desc: "华语大师 — Penguasa bahasa Mandarin.",
   },
   {
@@ -178,9 +178,9 @@ const AVATAR_COLLECTION = [
     minLevel: 90,
     name: "Sang Legenda",
     hanzi: "传",
-    style: "lorelei",
-    seed: "legend-flame",
-    bg: "c1121f",
+    style: "big-ears",
+    seed: "mandarin-legenda",
+    bg: "a29bfe",
     desc: "Namamu tercatat dalam sejarah belajar.",
   },
   {
@@ -189,9 +189,9 @@ const AVATAR_COLLECTION = [
     minLevel: 100,
     name: "Naga Merah",
     hanzi: "王",
-    style: "lorelei",
-    seed: "red-dragon-king",
-    bg: "9d0208",
+    style: "avataaars",
+    seed: "mandarin-nagamerah",
+    bg: "ff7675",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
 ];
