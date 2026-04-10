@@ -27,7 +27,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Murid Baru",
     hanzi: "初",
-    style: "micah",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-murid",
     bg: "b6e3f4",
     desc: "Langkah pertama perjalanan Mandarin.",
@@ -38,7 +38,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Si Pendiam",
     hanzi: "静",
-    style: "micah",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-pendiam",
     bg: "c0aede",
     desc: "Belajar dalam diam, tumbuh dalam hati.",
@@ -49,7 +49,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Pengembara",
     hanzi: "旅",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-pengembara",
     bg: "ffd5dc",
     desc: "Tak kenal lelah mencari ilmu.",
@@ -62,7 +62,7 @@ const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Pelajar Kota",
     hanzi: "学",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-kotaku",
     bg: "ffdfbf",
     desc: "Semangat baru, kota baru.",
@@ -73,7 +73,7 @@ const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Kutu Buku",
     hanzi: "书",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-kutubuku",
     bg: "d1d4f9",
     desc: "Buku adalah jendela dunia.",
@@ -84,7 +84,7 @@ const AVATAR_COLLECTION = [
     minLevel: 25,
     name: "Si Semangat",
     hanzi: "火",
-    style: "micah",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-semangat",
     bg: "ffd5dc",
     desc: "Antusias di setiap sesi belajar.",
@@ -97,7 +97,7 @@ const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Seniman Hanzi",
     hanzi: "艺",
-    style: "micah",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-seniman",
     bg: "b6e3f4",
     desc: "Menulis hanzi seperti melukis jiwa.",
@@ -108,7 +108,7 @@ const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Petualang",
     hanzi: "探",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-petualang",
     bg: "c0aede",
     desc: "Bahasa membuka pintu dunia.",
@@ -119,7 +119,7 @@ const AVATAR_COLLECTION = [
     minLevel: 45,
     name: "Guru Muda",
     hanzi: "师",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-gurumuda",
     bg: "ffdfbf",
     desc: "Berbagi ilmu, tumbuh bersama.",
@@ -132,7 +132,7 @@ const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Ksatria Mandarin",
     hanzi: "侠",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-ksatria",
     bg: "ffeaa7",
     desc: "Bahasa adalah senjata terkuatmu.",
@@ -143,7 +143,7 @@ const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Pertapa Bijak",
     hanzi: "慧",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-pertapa",
     bg: "dfe6e9",
     desc: "Ketenangan adalah kekuatan sejati.",
@@ -154,7 +154,7 @@ const AVATAR_COLLECTION = [
     minLevel: 70,
     name: "Naga Emas",
     hanzi: "龙",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-nagaemas",
     bg: "fdcb6e",
     desc: "Kekayaan ilmu yang tak ternilai.",
@@ -167,7 +167,7 @@ const AVATAR_COLLECTION = [
     minLevel: 81,
     name: "Huáyǔ Dàshī",
     hanzi: "大",
-    style: "micah",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-dashi",
     bg: "fab1a0",
     desc: "华语大师 — Penguasa bahasa Mandarin.",
@@ -178,7 +178,7 @@ const AVATAR_COLLECTION = [
     minLevel: 90,
     name: "Sang Legenda",
     hanzi: "传",
-    style: "micah",
+    style: "avataaars", // ← diubah ke avataaars
     seed: "mandarin-legenda",
     bg: "a29bfe",
     desc: "Namamu tercatat dalam sejarah belajar.",
@@ -191,7 +191,7 @@ const AVATAR_COLLECTION = [
     minLevel: 100,
     name: "Naga Merah",
     hanzi: "王",
-    style: "avataaars",
+    style: "micah", // ✓ tetap micah
     seed: "mandarin-nagamerah",
     bg: "ff7675",
     desc: "龙王 — Raja para pelajar Mandarin.",
