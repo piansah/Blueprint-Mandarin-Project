@@ -39,7 +39,7 @@ let _fcPrevSessionXP = 0;
    HELPERS
 ══════════════════════════════════════════════════════════════ */
 function _todayStr() {
-  return new Date().toISOString().split("T")[0];
+  return new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, timezone lokal browser
 }
 
 async function _getUser() {
@@ -212,14 +212,15 @@ async function startFCDue() {
     return;
   }
 
-  /* Ambil semua progress milik user (card_id + next_review) */
+  /* Ambil semua progress milik user (card_id + next_review + last_reviewed) */
   const { data: allProgress } = await supa
     .from("user_card_progress")
-    .select("card_id, next_review")
+    .select("card_id, next_review, last_reviewed")
     .eq("user_id", user.id);
 
+  /* progressMap: card_id → { next_review, last_reviewed } */
   const progressMap = new Map(
-    (allProgress ?? []).map((p) => [p.card_id, p.next_review]),
+    (allProgress ?? []).map((p) => [p.card_id, { next_review: p.next_review, last_reviewed: p.last_reviewed }]),
   );
 
   /* Ambil SEMUA kartu dari semua deck default */
@@ -234,12 +235,13 @@ async function startFCDue() {
     return;
   }
 
-  /* Due = sudah pernah direview DAN next_review <= today.
-     Kartu yang belum pernah direview (nr === undefined) TIDAK dimasukkan —
-     supaya "Review Due" tidak menarik semua kartu DB yang belum dibuka user. */
+  /* Due = sudah pernah direview (ada di progressMap) DAN next_review <= today.
+     Kartu yang belum pernah direview (tidak ada di progressMap) tidak dimasukkan —
+     supaya Review Due tidak menarik semua kartu DB yang belum dibuka user. */
   const dueCards = allCards.filter((c) => {
-    const nr = progressMap.get(c.id);
-    return nr !== undefined && nr <= today;
+    const p = progressMap.get(c.id);
+    if (!p) return false;                  // belum pernah dibuka, skip
+    return p.next_review <= today;
   });
 
   if (dueCards.length === 0) {
