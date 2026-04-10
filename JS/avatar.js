@@ -2,11 +2,14 @@
 /* ============================================================
    AVATAR.JS — Koleksi Avatar, Unlock, Picker, Save/Load
    ============================================================
+   PAKAI FILE PNG LOKAL (1.png - 15.png)
+   Simpan file di: /assets/avatars/
+   
    API publik:
      initAvatarSystem()          → panggil setelah user login
      openAvatarPicker()          → buka modal picker
      closeAvatarPicker()         → tutup modal picker
-     getActiveAvatarUrl()        → URL DiceBear avatar aktif
+     getActiveAvatarUrl()        → URL avatar aktif (file lokal)
      _injectAvatarToProfile()    → inject avatar ke modal profil
    ============================================================ */
 
@@ -14,188 +17,155 @@
    1. KOLEKSI AVATAR
    15 avatar, 5 tier, masing-masing 3 avatar.
    Unlock berdasarkan level (calcLevel dari level.js).
-   DiceBear API: https://api.dicebear.com/9.x/{style}/svg?seed={seed}&...
+   PAKAI FILE PNG LOKAL (1.png s/d 15.png)
 ══════════════════════════════════════════════ */
-
-const AVATAR_BASE = "https://api.dicebear.com/9.x";
 
 const AVATAR_COLLECTION = [
   /* ── Tier 1: Pemula (gratis) ── */
   {
-    id: "av_t1_1",
+    id: "av_1",
     tier: 1,
     minLevel: 0,
     name: "Murid Baru",
     hanzi: "初",
-    style: "micah",
-    seed: "mandarin-murid",
-    bg: "b6e3f4",
+    imageUrl: "/assets/avatars/1.png",
     desc: "Langkah pertama perjalanan Mandarin.",
   },
   {
-    id: "av_t1_2",
+    id: "av_2",
     tier: 1,
     minLevel: 0,
     name: "Si Pendiam",
     hanzi: "静",
-    style: "micah",
-    seed: "mandarin-pendiam",
-    bg: "c0aede",
+    imageUrl: "/assets/avatars/2.png",
     desc: "Belajar dalam diam, tumbuh dalam hati.",
   },
   {
-    id: "av_t1_3",
+    id: "av_3",
     tier: 1,
     minLevel: 0,
     name: "Pengembara",
     hanzi: "旅",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-pengembara",
-    bg: "ffd5dc",
+    imageUrl: "/assets/avatars/3.png",
     desc: "Tak kenal lelah mencari ilmu.",
   },
 
   /* ── Tier 2: Pelajar (level 21+) ── */
   {
-    id: "av_t2_1",
+    id: "av_4",
     tier: 2,
     minLevel: 21,
     name: "Pelajar Kota",
     hanzi: "学",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-kotaku",
-    bg: "ffdfbf",
+    imageUrl: "/assets/avatars/4.png",
     desc: "Semangat baru, kota baru.",
   },
   {
-    id: "av_t2_2",
+    id: "av_5",
     tier: 2,
     minLevel: 21,
     name: "Kutu Buku",
     hanzi: "书",
-    style: "avataaars",
-    seed: "mandarin-kutubuku",
-    bg: "d1d4f9",
+    imageUrl: "/assets/avatars/5.png",
     desc: "Buku adalah jendela dunia.",
   },
   {
-    id: "av_t2_3",
+    id: "av_6",
     tier: 2,
     minLevel: 25,
     name: "Si Semangat",
     hanzi: "火",
-    style: "micah",
-    seed: "mandarin-semangat",
-    bg: "ffd5dc",
+    imageUrl: "/assets/avatars/6.png",
     desc: "Antusias di setiap sesi belajar.",
   },
 
   /* ── Tier 3: Mahir (level 41+) ── */
   {
-    id: "av_t3_1",
+    id: "av_7",
     tier: 3,
     minLevel: 41,
     name: "Seniman Hanzi",
     hanzi: "艺",
-    style: "micah",
-    seed: "mandarin-seniman",
-    bg: "b6e3f4",
+    imageUrl: "/assets/avatars/7.png",
     desc: "Menulis hanzi seperti melukis jiwa.",
   },
   {
-    id: "av_t3_2",
+    id: "av_8",
     tier: 3,
     minLevel: 41,
     name: "Petualang",
     hanzi: "探",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-petualang",
-    bg: "c0aede",
+    imageUrl: "/assets/avatars/8.png",
     desc: "Bahasa membuka pintu dunia.",
   },
   {
-    id: "av_t3_3",
+    id: "av_9",
     tier: 3,
     minLevel: 45,
     name: "Guru Muda",
     hanzi: "师",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-gurumuda",
-    bg: "ffdfbf",
+    imageUrl: "/assets/avatars/9.png",
     desc: "Berbagi ilmu, tumbuh bersama.",
   },
 
   /* ── Tier 4: Ahli (level 61+) ── */
   {
-    id: "av_t4_1",
+    id: "av_10",
     tier: 4,
     minLevel: 61,
     name: "Ksatria Mandarin",
     hanzi: "侠",
-    style: "micah",
-    seed: "mandarin-ksatria",
-    bg: "ffeaa7",
+    imageUrl: "/assets/avatars/10.png",
     desc: "Bahasa adalah senjata terkuatmu.",
   },
   {
-    id: "av_t4_2",
+    id: "av_11",
     tier: 4,
     minLevel: 61,
     name: "Pertapa Bijak",
     hanzi: "慧",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-pertapa",
-    bg: "dfe6e9",
+    imageUrl: "/assets/avatars/11.png",
     desc: "Ketenangan adalah kekuatan sejati.",
   },
   {
-    id: "av_t4_3",
+    id: "av_12",
     tier: 4,
     minLevel: 70,
     name: "Naga Emas",
     hanzi: "龙",
-    style: "big-smile", // ← ganti ke big-smile
-    seed: "mandarin-nagaemas",
-    bg: "fdcb6e",
+    imageUrl: "/assets/avatars/12.png",
     desc: "Kekayaan ilmu yang tak ternilai.",
   },
 
   /* ── Tier 5: Master (level 81+) ── */
   {
-    id: "av_t5_1",
+    id: "av_13",
     tier: 5,
     minLevel: 81,
     name: "Huáyǔ Dàshī",
     hanzi: "大",
-    style: "micah",
-    seed: "mandarin-dashi",
-    bg: "fab1a0",
+    imageUrl: "/assets/avatars/13.png",
     desc: "华语大师 — Penguasa bahasa Mandarin.",
   },
   {
-    id: "av_t5_2",
+    id: "av_14",
     tier: 5,
     minLevel: 90,
     name: "Sang Legenda",
     hanzi: "传",
-    style: "micah",
-    seed: "mandarin-legenda",
-    bg: "a29bfe",
+    imageUrl: "/assets/avatars/14.png",
     desc: "Namamu tercatat dalam sejarah belajar.",
   },
   {
-    id: "av_t5_3",
+    id: "av_15",
     tier: 5,
     minLevel: 100,
     name: "Naga Merah",
     hanzi: "王",
-    style: "avataaars",
-    seed: "mandarin-nagamerah",
-    bg: "ff7675",
+    imageUrl: "/assets/avatars/15.png",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
 ];
-
 
 const TIER_META = [
   { tier: 1, color: "#9999bb", label: "Pemula" },
@@ -209,26 +179,20 @@ const TIER_META = [
    2. STATE & CACHE
 ══════════════════════════════════════════════ */
 
-let _activeAvatarId = null; // id avatar yang sedang dipakai
+let _activeAvatarId = null;
 let _avatarCacheLoaded = false;
 
 /* ══════════════════════════════════════════════
-   3. HELPER URL
+   3. HELPER URL (LANGSUNG PAKAI FILE PNG)
 ══════════════════════════════════════════════ */
 
-function _avatarUrl(av, size = 80) {
-  let expression = "";
-  if (av.id.includes("t1_2")) expression = "&mouth=sad&eyes=closed";
-  else expression = "&mouth=smile&eyes=smiling"; // ← ubah dari default jadi smiling
-  
-  return `${AVATAR_BASE}/${av.style}/svg?seed=${av.seed}&backgroundColor=${av.bg}&radius=50&size=${size}${expression}`;
+function getAvatarUrl(av) {
+  return av.imageUrl;
 }
 
-function getActiveAvatarUrl(size = 80) {
-  const av =
-    AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) ||
-    AVATAR_COLLECTION[0];
-  return _avatarUrl(av, size);
+function getActiveAvatarUrl() {
+  const av = AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) || AVATAR_COLLECTION[0];
+  return getAvatarUrl(av);
 }
 
 function _getCurrentLevel() {
@@ -281,7 +245,6 @@ async function _saveSelectedAvatar(avatarId) {
       },
       { onConflict: "user_id" },
     );
-    /* Sync ke _profileCache di level.js jika ada */
     if (typeof _profileCache !== "undefined" && _profileCache) {
       _profileCache.selected_avatar = avatarId;
     }
@@ -295,16 +258,14 @@ async function _saveSelectedAvatar(avatarId) {
 ══════════════════════════════════════════════ */
 
 function _refreshAvatarUI() {
-  /* FAB pojok kanan atas */
   const fab = document.getElementById("auth-fab");
   if (fab && currentUser) {
-    fab.innerHTML = `<img src="${getActiveAvatarUrl(32)}"
+    fab.innerHTML = `<img src="${getActiveAvatarUrl()}"
       style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
   }
-  /* Ring di modal profil */
   const ring = document.getElementById("upv2-avatar-img");
   if (ring) {
-    ring.src = getActiveAvatarUrl(80);
+    ring.src = getActiveAvatarUrl();
   }
 }
 
@@ -315,7 +276,7 @@ function _refreshAvatarUI() {
 
 function _injectAvatarToProfile() {
   const ring = document.getElementById("upv2-avatar-img");
-  if (ring) ring.src = getActiveAvatarUrl(80);
+  if (ring) ring.src = getActiveAvatarUrl();
 }
 
 /* ══════════════════════════════════════════════
@@ -323,7 +284,6 @@ function _injectAvatarToProfile() {
 ══════════════════════════════════════════════ */
 
 function openAvatarPicker() {
-  /* Hapus picker lama jika ada */
   const old = document.getElementById("avatar-picker-overlay");
   if (old) old.remove();
 
@@ -388,7 +348,7 @@ function _buildPickerHTML(level) {
       html += `
         <div class="${cls}" ${onclick ? `onclick="${onclick}"` : ""} title="${av.name}">
           <div class="av-card-img">
-            <img src="${_avatarUrl(av, 80)}" loading="lazy" alt="${av.name}">
+            <img src="${av.imageUrl}" loading="lazy" alt="${av.name}">
             ${!unlocked ? `<div class="av-lock-veil"><span class="av-lock-icon">🔒</span><span class="av-lock-lv">Lv ${av.minLevel}</span></div>` : ""}
             ${active ? `<div class="av-active-tick">✓</div>` : ""}
           </div>
@@ -402,7 +362,6 @@ function _buildPickerHTML(level) {
 }
 
 function onSelectAvatar(avatarId) {
-  /* Tandai active secara visual dulu (instan) */
   document.querySelectorAll(".av-card").forEach((c) => {
     c.classList.remove("active");
     const tick = c.querySelector(".av-active-tick");
@@ -421,9 +380,7 @@ function onSelectAvatar(avatarId) {
       img.appendChild(tick);
     }
   }
-  /* Simpan ke DB */
   _saveSelectedAvatar(avatarId);
-  /* Tutup picker setelah 300ms biar user lihat efek */
   setTimeout(closeAvatarPicker, 350);
 }
 
