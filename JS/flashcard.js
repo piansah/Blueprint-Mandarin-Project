@@ -865,7 +865,7 @@ async function renderFCGrid() {
       const key = `fc${s.id}`;
       const desc = s.description || "20 kata baru";
       const badge =
-        s.badge || ((s.hsk_level || "hsk1") === "hsk1" ? "HSK 1" : "HSK 2");
+        s.badge || `HSK ${(s.hsk_level || "hsk1").replace("hsk", "")}`;
       const dueCount = dueMap.get(s.id);
       const dueTag =
         dueCount != null
