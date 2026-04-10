@@ -212,40 +212,46 @@ async function startFCDue() {
     return;
   }
 
-  /* Ambil semua kartu due milik user */
-  const { data: dueProgress } = await supa
+  /* Ambil semua progress milik user (card_id + next_review) */
+  const { data: allProgress } = await supa
     .from("user_card_progress")
-    .select("card_id")
-    .eq("user_id", user.id)
-    .lte("next_review", today);
+    .select("card_id, next_review")
+    .eq("user_id", user.id);
 
-  const dueIds = (dueProgress ?? []).map((p) => p.card_id);
+  const progressMap = new Map(
+    (allProgress ?? []).map((p) => [p.card_id, p.next_review]),
+  );
 
-  if (dueIds.length === 0) {
-    loadEl.style.display = "none";
+  /* Ambil SEMUA kartu dari semua deck default */
+  const { data: allCards, error: cardErr } = await supa
+    .from("flashcard_cards")
+    .select("id, hanzi, pinyin, arti, set_id");
+
+  loadEl.style.display = "none";
+
+  if (cardErr || !allCards || allCards.length === 0) {
+    if (subEl) subEl.textContent = "Gagal memuat kartu";
+    return;
+  }
+
+  /* Due = belum pernah direview (tidak ada di progressMap) ATAU next_review <= today */
+  const dueCards = allCards.filter((c) => {
+    const nr = progressMap.get(c.id);
+    return nr === undefined || nr <= today;
+  });
+
+  if (dueCards.length === 0) {
     if (subEl) subEl.textContent = "Tidak ada kartu due hari ini 🎉";
     document.getElementById("fc-card-wrap").style.display = "";
     if (hzEl) hzEl.textContent = "🎉";
     return;
   }
 
-  /* Ambil data kartu */
-  const { data: cards, error } = await supa
-    .from("flashcard_cards")
-    .select("*")
-    .in("id", dueIds);
-
-  loadEl.style.display = "none";
-
-  if (error || !cards || cards.length === 0) {
-    if (subEl) subEl.textContent = "Gagal memuat kartu";
-    return;
-  }
-
+  const dueIds = dueCards.map((c) => c.id);
   const srsMap = await srsFetchProgress(dueIds);
 
   const queue = shuffle(
-    cards.map((c) => ({
+    dueCards.map((c) => ({
       hz: c.hanzi,
       py: c.pinyin,
       id: c.arti,
@@ -635,6 +641,8 @@ async function _grantSessionXP(reviewEntries) {
    DONE SCREEN
 ══════════════════════════════════════════════════════════════ */
 async function showFCDone() {
+  /* Flush ke DB DULU dan tunggu selesai — memastikan updateSrsDashboard
+     membaca data yang sudah ter-commit, bukan data lama. */
   try {
     await _flushPendingReviews();
   } catch (e) {
@@ -663,24 +671,28 @@ async function showFCDone() {
 
   _renderDoneStats();
 
-  /* Update dashboard in-memory langsung — tanpa fetch ulang ke DB */
-  if (typeof _renderLevel === "function") _renderLevel();
-  if (typeof updateSrsDashboard === "function")
-    updateSrsDashboard().catch(console.error);
-  if (typeof renderSRSSection === "function")
-    renderSRSSection().catch(console.error);
+  /* Catat streak hari ini */
   if (typeof _recordDailyStreak === "function")
     _recordDailyStreak().catch(console.error);
 
-  /* Full reload scores di background untuk sinkronisasi data — delay agar
-     _grantSessionXP selesai update fcScores in-memory sebelum loadScores reset */
-  setTimeout(() => {
+  /* Refresh level in-memory */
+  if (typeof _renderLevel === "function") _renderLevel();
+
+  /* Refresh SRS banner + progress Daftar Kata — DB sudah ter-commit di atas */
+  Promise.all([
+    typeof updateSrsDashboard === "function"
+      ? updateSrsDashboard().catch(console.error)
+      : Promise.resolve(),
+    typeof refreshKosDashboardProgress === "function"
+      ? refreshKosDashboardProgress().catch(console.error)
+      : Promise.resolve(),
+    typeof renderSRSSection === "function"
+      ? renderSRSSection().catch(console.error)
+      : Promise.resolve(),
+  ]).then(() => {
+    /* Setelah banner terupdate, reload scores penuh untuk sinkronisasi XP */
     if (typeof loadScores === "function") loadScores().catch(console.error);
-    // Refresh progress bar Daftar Kata di dashboard card — rebuild done-status
-    // dari DB setelah kartu-kartu baru selesai di-review.
-    if (typeof refreshKosDashboardProgress === "function")
-      refreshKosDashboardProgress().catch(console.error);
-  }, 300);
+  });
 }
 
 function _renderDoneStats() {
@@ -740,10 +752,17 @@ function closeFC() {
   // Invalidate lock cache — saat user kembali ke layer Daftar Kata,
   // renderKosDeckGrid() akan rebuild done-status dari DB yang sudah terupdate.
   if (typeof invalidateKosLockCache === "function") invalidateKosLockCache();
-  if (typeof loadScores === "function") loadScores().catch(console.error);
   if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
-  if (currentFCKey === "due") backToDash();
-  else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
+  if (currentFCKey === "due") {
+    /* Refresh SRS banner + progress Daftar Kata langsung saat kembali ke dashboard.
+       loadScores() juga dipanggil untuk sinkronisasi XP/level. */
+    if (typeof updateSrsDashboard === "function")
+      updateSrsDashboard().catch(console.error);
+    if (typeof refreshKosDashboardProgress === "function")
+      refreshKosDashboardProgress().catch(console.error);
+    if (typeof loadScores === "function") loadScores().catch(console.error);
+    backToDash();
+  } else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
     backToLayer("layer-kos-deck");
   else backToLayer("layer-fc");
 }
