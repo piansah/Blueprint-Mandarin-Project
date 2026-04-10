@@ -2,7 +2,7 @@
 /* ============================================================
    AVATAR.JS — Koleksi Avatar, Unlock, Picker, Save/Load
    ============================================================
-   PAKAI FILE PNG LOKAL (1.png - 15.png)
+   PAKAI FILE PNG LOKAL (1.jpg - 15.jpg)
    Simpan file di: /assets/avatars/
    
    API publik:
@@ -17,7 +17,7 @@
    1. KOLEKSI AVATAR
    15 avatar, 5 tier, masing-masing 3 avatar.
    Unlock berdasarkan level (calcLevel dari level.js).
-   PAKAI FILE PNG LOKAL (1.png s/d 15.png)
+   PAKAI FILE PNG LOKAL (1.jpg s/d 15.jpg)
 ══════════════════════════════════════════════ */
 
 const AVATAR_COLLECTION = [
@@ -28,7 +28,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Murid Baru",
     hanzi: "初",
-    imageUrl: "/assets/avatars/1.png",
+    imageUrl: "/assets/avatars/1.jpg",
     desc: "Langkah pertama perjalanan Mandarin.",
   },
   {
@@ -37,7 +37,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Si Pendiam",
     hanzi: "静",
-    imageUrl: "/assets/avatars/2.png",
+    imageUrl: "/assets/avatars/2.jpg",
     desc: "Belajar dalam diam, tumbuh dalam hati.",
   },
   {
@@ -46,7 +46,7 @@ const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Pengembara",
     hanzi: "旅",
-    imageUrl: "/assets/avatars/3.png",
+    imageUrl: "/assets/avatars/3.jpg",
     desc: "Tak kenal lelah mencari ilmu.",
   },
 
@@ -57,7 +57,7 @@ const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Pelajar Kota",
     hanzi: "学",
-    imageUrl: "/assets/avatars/4.png",
+    imageUrl: "/assets/avatars/4.jpg",
     desc: "Semangat baru, kota baru.",
   },
   {
@@ -66,7 +66,7 @@ const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Kutu Buku",
     hanzi: "书",
-    imageUrl: "/assets/avatars/5.png",
+    imageUrl: "/assets/avatars/5.jpg",
     desc: "Buku adalah jendela dunia.",
   },
   {
@@ -75,7 +75,7 @@ const AVATAR_COLLECTION = [
     minLevel: 25,
     name: "Si Semangat",
     hanzi: "火",
-    imageUrl: "/assets/avatars/6.png",
+    imageUrl: "/assets/avatars/6.jpg",
     desc: "Antusias di setiap sesi belajar.",
   },
 
@@ -86,7 +86,7 @@ const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Seniman Hanzi",
     hanzi: "艺",
-    imageUrl: "/assets/avatars/7.png",
+    imageUrl: "/assets/avatars/7.jpg",
     desc: "Menulis hanzi seperti melukis jiwa.",
   },
   {
@@ -95,7 +95,7 @@ const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Petualang",
     hanzi: "探",
-    imageUrl: "/assets/avatars/8.png",
+    imageUrl: "/assets/avatars/8.jpg",
     desc: "Bahasa membuka pintu dunia.",
   },
   {
@@ -104,7 +104,7 @@ const AVATAR_COLLECTION = [
     minLevel: 45,
     name: "Guru Muda",
     hanzi: "师",
-    imageUrl: "/assets/avatars/9.png",
+    imageUrl: "/assets/avatars/9.jpg",
     desc: "Berbagi ilmu, tumbuh bersama.",
   },
 
@@ -115,7 +115,7 @@ const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Ksatria Mandarin",
     hanzi: "侠",
-    imageUrl: "/assets/avatars/10.png",
+    imageUrl: "/assets/avatars/10.jpg",
     desc: "Bahasa adalah senjata terkuatmu.",
   },
   {
@@ -124,7 +124,7 @@ const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Pertapa Bijak",
     hanzi: "慧",
-    imageUrl: "/assets/avatars/11.png",
+    imageUrl: "/assets/avatars/11.jpg",
     desc: "Ketenangan adalah kekuatan sejati.",
   },
   {
@@ -133,7 +133,7 @@ const AVATAR_COLLECTION = [
     minLevel: 70,
     name: "Naga Emas",
     hanzi: "龙",
-    imageUrl: "/assets/avatars/12.png",
+    imageUrl: "/assets/avatars/12.jpg",
     desc: "Kekayaan ilmu yang tak ternilai.",
   },
 
@@ -144,7 +144,7 @@ const AVATAR_COLLECTION = [
     minLevel: 81,
     name: "Huáyǔ Dàshī",
     hanzi: "大",
-    imageUrl: "/assets/avatars/13.png",
+    imageUrl: "/assets/avatars/13.jpg",
     desc: "华语大师 — Penguasa bahasa Mandarin.",
   },
   {
@@ -153,7 +153,7 @@ const AVATAR_COLLECTION = [
     minLevel: 90,
     name: "Sang Legenda",
     hanzi: "传",
-    imageUrl: "/assets/avatars/14.png",
+    imageUrl: "/assets/avatars/14.jpg",
     desc: "Namamu tercatat dalam sejarah belajar.",
   },
   {
@@ -162,7 +162,7 @@ const AVATAR_COLLECTION = [
     minLevel: 100,
     name: "Naga Merah",
     hanzi: "王",
-    imageUrl: "/assets/avatars/15.png",
+    imageUrl: "/assets/avatars/15.jpg",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
 ];
