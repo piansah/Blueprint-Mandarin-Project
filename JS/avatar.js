@@ -219,8 +219,6 @@ let _avatarCacheLoaded = false;
 function _avatarUrl(av, size = 80) {
   let expression = "";
   if (av.id.includes("t1_2")) expression = "&mouth=sad&eyes=closed";
-  else if (av.id.includes("t2_3")) expression = "&mouth=openSmile&eyes=happy";
-  else if (av.id.includes("t5_3")) expression = "&mouth=smile&eyebrows=raised";
   else expression = "&mouth=smile&eyes=smiling"; // ← ubah dari default jadi smiling
   
   return `${AVATAR_BASE}/${av.style}/svg?seed=${av.seed}&backgroundColor=${av.bg}&radius=50&size=${size}${expression}`;
