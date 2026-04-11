@@ -1,409 +1,979 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   AUTH.JS — Auth State, Login, Logout, Auth Modal
+   KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
+   FIX: Query .or() diganti dua query terpisah agar tidak 400
    ============================================================ */
 
-let currentUser = null;
-let _authInitDone = false;
-let _authListener = null;
-let _lastBackgroundLoad = 0;
-let _pendingSignedIn = false;
+let kosvokData = [];
+let kosvokSearchTerm = "";
+let kosAllData = [];
+let kosFiltered = [];
+let kosInitialized = false;
+let kosCurrentSetId = null;
+let kosCurrentDayNum = null;
+let kosSetsCache = null;
+let _kosActiveHSK = "all";
 
-/* ── Init Auth ── */
-async function initAuth() {
-  if (!QUIZ_KEYS.length) await initKeys();
+/* ── HSK Filter for Kos Deck Grid ── */
+function filterKosHSK(level) {
+  _kosActiveHSK = level;
+  _applyKosDeckFilter();
+}
 
-  if (!_authListener) {
-    const { data } = supa.auth.onAuthStateChange(async (event, session) => {
-      currentUser = session?.user || null;
-      updateAuthUI();
+function _applyKosDeckFilter() {
+  const grid = document.getElementById("kos-deck-grid");
+  if (!grid) return;
+  const searchTerm = (document.getElementById("kos-global-search")?.value || "")
+    .toLowerCase()
+    .trim();
+  if (searchTerm) return;
+  grid.querySelectorAll(".item-card[data-hsk]").forEach((card) => {
+    card.style.display =
+      _kosActiveHSK === "all" || card.dataset.hsk === _kosActiveHSK
+        ? ""
+        : "none";
+  });
+}
 
-      if (event === "SIGNED_IN") {
-        if (!_authInitDone) {
-          _pendingSignedIn = true;
-          return;
-        }
-        closeAuthModal();
-        const onLoginScreen = document
-          .getElementById("login-screen")
-          ?.classList.contains("active");
-        const anyScreenActive = !!document.querySelector(".screen.active");
-        if (onLoginScreen || !anyScreenActive) showScreen("dash");
-        loadKosvok();
-        loadScores();
-        loadDashboardCounts();
-        loadGrammarCounts();
-        updateHanziDashboard();
-      } else if (event === "SIGNED_OUT") {
-        closeAuthModal();
-        const content = document.getElementById("auth-content");
-        if (content) content.innerHTML = "";
-        localStorage.removeItem(LS_ACTIVE_QUIZ);
-        localStorage.removeItem(LS_ACTIVE_KAL);
-        showScreen("login-screen");
-        Object.keys(quizScores).forEach((k) => delete quizScores[k]);
-        Object.keys(kalScores).forEach((k) => delete kalScores[k]);
-        Object.keys(gramScores).forEach((k) => delete gramScores[k]);
-        Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
-        Object.keys(fcScores).forEach((k) => delete fcScores[k]);
-        _gramSetsCache = null;
-        _ceritaSetsCache = null;
-        void renderActList();
-        updateDailyProgress();
-        renderStats();
-        updateCeritaDashboard();
-      } else if (
-        ["TOKEN_REFRESHED", "USER_UPDATED", "INITIAL_SESSION"].includes(event)
-      ) {
-        if (currentUser && _authInitDone) {
-          const now = Date.now();
-          if (now - _lastBackgroundLoad > 30_000) {
-            _lastBackgroundLoad = now;
-            loadKosvok();
-            loadScores();
-            loadGrammarCounts();
-            updateHanziDashboard();
-          }
-        }
-      }
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL WORD SEARCH
+══════════════════════════════════════════════════════════════ */
+let _globalSearchCache = null;
+let _globalSearchTimer = null;
+
+/* Reset cache — panggil saat login/logout agar data ter-refresh */
+function resetGlobalSearchCache() {
+  _globalSearchCache = null;
+}
+
+/* FIX: Pisah query jadi dua — default sets + own sets — hindari .or() */
+async function initGlobalSearchCache() {
+  if (_globalSearchCache) return;
+
+  const userId = currentUser?.id;
+  let sets = [];
+
+  /* Query 1: default sets */
+  const { data: defaultSets, error: e1 } = await supa
+    .from("flashcard_sets")
+    .select("id, badge, title")
+    .eq("is_default", true)
+    .order("id", { ascending: true });
+
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  /* Query 2: sets milik user (jika login) */
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select("id, badge, title")
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  if (!sets.length) return;
+
+  const setIds = sets.map((s) => s.id);
+
+  /* Buat map set_id → hsk_level dari sets yang sudah diambil */
+  const setHskMap = {};
+  sets.forEach((s) => {
+    /* Ambil angka HSK dari badge "HSK 3" → 3, atau fallback ke 1 */
+    const m = (s.badge || "").match(/\d+/);
+    setHskMap[s.id] = m ? parseInt(m[0]) : (s.hsk_level || 1);
+  });
+
+  const { data, error } = await supa
+    .from("flashcard_cards")
+    .select("*")
+    .in("set_id", setIds)
+    .order("set_id", { ascending: true })
+    .order("id", { ascending: true });
+
+  /* Inject hsk_level ke tiap card dari setHskMap */
+  if (!error && data) {
+    _globalSearchCache = data.map((c) => ({
+      ...c,
+      hsk_level: setHskMap[c.set_id] || 1,
+    }));
+  }
+}
+
+/* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
+function _isIndonesianQuery(raw) {
+  if (/[\u4e00-\u9fff]/.test(raw)) return false;               // ada hanzi
+  if (/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(raw)) return false; // tone mark
+  if (/[a-z]+[1-5]/i.test(raw)) return false;                  // pinyin angka: ma1, ni3
+  return true;
+}
+
+async function onKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  const clearBtn = document.getElementById("kos-global-clear");
+  if (clearBtn) clearBtn.style.display = input?.value ? "" : "none";
+  clearTimeout(_globalSearchTimer);
+  _globalSearchTimer = setTimeout(() => _runKosGlobalSearch(), 200);
+}
+
+async function _runKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  const resultsEl = document.getElementById("kos-global-results");
+  const deckSection = document.getElementById("kos-deck-section");
+  if (!input || !resultsEl || !deckSection) return;
+
+  const raw = input.value.trim();
+
+  if (!raw) {
+    resultsEl.style.display = "none";
+    deckSection.style.display = "";
+    document.getElementById("hsk-filter-kos").style.display = "";
+    return;
+  }
+
+  deckSection.style.display = "none";
+  document.getElementById("hsk-filter-kos").style.display = "none";
+  resultsEl.style.display = "";
+  resultsEl.innerHTML =
+    '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Mencari...</div>';
+
+  if (!_globalSearchCache) {
+    resultsEl.innerHTML =
+      '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat kosakata...</div>';
+    await initGlobalSearchCache();
+  }
+  if (!_globalSearchCache) {
+    resultsEl.innerHTML =
+      '<div style="text-align:center;padding:32px;color:var(--dim);">Gagal memuat data.</div>';
+    return;
+  }
+
+  const q = raw.toLowerCase();
+  const queryTokens = _buildQueryTokens(raw);
+  const hasTone = queryTokens.some((t) => t.toned !== null);
+  const isID = _isIndonesianQuery(raw);
+
+  /* Filter berdasarkan HSK level aktif */
+  const activeHsk = _kosActiveHSK; // "all" | "hsk1" | "hsk2" | dst
+  const filteredCache = activeHsk === "all"
+    ? _globalSearchCache
+    : _globalSearchCache.filter((c) => `hsk${c.hsk_level}` === activeHsk);
+
+  const results = filteredCache.filter((c) => {
+    const hanzi = (c.hanzi || "").toLowerCase();
+    const arti = (c.arti || "").toLowerCase();
+    const py = c.pinyin || "";
+
+    // Hanzi selalu substring
+    if (hanzi.includes(q)) return true;
+
+    // Pinyin — gunakan tone match atau substring biasa
+    if (hasTone) {
+      if (_matchPinyinTokens(py, queryTokens)) return true;
+    } else {
+      const qStrip = _stripTones(q).replace(/\s+/g, "");
+      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
+      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+    }
+
+    // Arti — word-exact untuk Indonesia, substring bebas untuk pinyin/hanzi
+    if (isID) {
+      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      return artiWords.some((w) => w.startsWith(q));
+    }
+    return arti.includes(q);
+  });
+
+  if (results.length === 0) {
+    resultsEl.innerHTML = `<div style="text-align:center;padding:48px 24px;color:var(--dim);">
+      <div style="font-size:32px;margin-bottom:10px;">🔍</div>
+      <div style="font-size:14px;">Tidak ditemukan untuk "<strong style="color:var(--txt);">${raw}</strong>"</div>
+    </div>`;
+    return;
+  }
+
+  const deckMap = {};
+  if (kosSetsCache)
+    kosSetsCache.forEach((s) => {
+      deckMap[s.id] = s.badge || s.title;
     });
-    _authListener = data;
-  }
 
-  const {
-    data: { session },
-  } = await supa.auth.getSession();
-  currentUser = session?.user || null;
+  resultsEl.innerHTML = `
+    <div style="font-size:11px;color:var(--dim);padding:12px 20px 8px;">${results.length} kata ditemukan</div>
+    <div id="kos-global-list" style="display:flex;flex-direction:column;gap:6px;padding:0 16px 80px;"></div>`;
 
-  if (currentUser) {
-    _lastBackgroundLoad = Date.now();
-    if (typeof initAvatarSystem === "function") await initAvatarSystem();
-    updateAuthUI();
-    loadKosvok();
-    loadScores();
-    loadDashboardCounts();
-    loadGrammarCounts();
-    updateHanziDashboard();
-  } else {
-    updateAuthUI();
-  }
-
-  const _activeQuizKey = lsGet(LS_ACTIVE_QUIZ);
-  const _activeKalKey = lsGet(LS_ACTIVE_KAL);
-  const rawQuizKey = typeof _activeQuizKey === "string" ? _activeQuizKey : null;
-  const rawKalKey = typeof _activeKalKey === "string" ? _activeKalKey : null;
-  const quizState = rawQuizKey
-    ? (lsGet(LS_QUIZ_STATE) || {})[rawQuizKey]
-    : null;
-  const kalState = rawKalKey ? (lsGet(LS_KAL_STATE) || {})[rawKalKey] : null;
-  const quizInProgress = rawQuizKey && quizState && !quizState.submitted;
-  const kalInProgress = rawKalKey && kalState && !kalState.submitted;
-  const shouldRestoreQuiz = currentUser && quizInProgress;
-  const shouldRestoreKal = currentUser && kalInProgress;
-  if (!shouldRestoreQuiz) localStorage.removeItem(LS_ACTIVE_QUIZ);
-  if (!shouldRestoreKal) localStorage.removeItem(LS_ACTIVE_KAL);
-
-  try {
-    if (shouldRestoreQuiz) {
-      await startQuiz(rawQuizKey);
-    } else if (shouldRestoreKal) {
-      await startKalimat(rawKalKey);
-    } else {
-      if (currentUser) {
-        const obShown = checkOnboarding();
-        if (!obShown) {
-          showScreen("dash");
-          if (typeof checkTour === "function") checkTour();
-        }
-      } else {
-        showScreen("login-screen");
-      }
-    }
-  } catch (err) {
-    console.error("initAuth restore error:", err);
-    localStorage.removeItem(LS_ACTIVE_QUIZ);
-    localStorage.removeItem(LS_ACTIVE_KAL);
-    if (currentUser) showScreen("dash");
-    else showScreen("login-screen");
-  } finally {
-    _authInitDone = true;
-    document.body.classList.add("app-ready");
-
-    if (_pendingSignedIn && currentUser) {
-      _pendingSignedIn = false;
-      const onLoginScreen = document
-        .getElementById("login-screen")
-        ?.classList.contains("active");
-      const anyScreenActive = !!document.querySelector(".screen.active");
-      if (onLoginScreen || !anyScreenActive) {
-        const obShown = checkOnboarding();
-        if (!obShown) {
-          showScreen("dash");
-          if (typeof checkTour === "function") checkTour();
-        }
-      }
-      loadKosvok();
-      loadScores();
-      loadDashboardCounts();
-      loadGrammarCounts();
-      updateHanziDashboard();
-    }
-  }
-}
-
-/* ── Update Auth UI ── */
-function updateAuthUI() {
-  const fab = document.getElementById("auth-fab");
-  if (!fab) return;
-  if (currentUser) {
-    if (
-      typeof getActiveAvatarUrl === "function" &&
-      typeof _avatarCacheLoaded !== "undefined" &&
-      _avatarCacheLoaded
-    ) {
-      fab.innerHTML = `<img src="${getActiveAvatarUrl(32)}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
-    } else {
-      const avatar = currentUser.user_metadata?.avatar_url;
-      if (avatar) {
-        fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
-      } else {
-        fab.textContent = "👤";
-      }
-    }
-    fab.classList.add("logged-in");
-    document.body.classList.add("user-logged-in");
-    renderFCPersonalList();
-  } else {
-    fab.textContent = "🔒";
-    fab.classList.remove("logged-in");
-    document.body.classList.remove("user-logged-in");
-    renderFCPersonalList();
-  }
-}
-
-/* ── Auth Modal ── */
-function openAuthModal() {
-  const overlay = document.getElementById("auth-modal");
-  if (!overlay) return;
-  overlay.classList.add("active");
-
-  /* FIX: simpan posisi scroll sebelum dikunci agar tidak lompat saat tutup */
-  const scrollY = window.scrollY;
-  document.body.dataset.scrollY = scrollY;
-  document.body.style.top = `-${scrollY}px`;
-  document.body.classList.add("modal-open");
-
-  /* Push state palsu agar back button menutup modal, bukan pindah page */
-  history.pushState({ authModal: true }, "");
-
-  if (currentUser) showUserPanel();
-  else showGoogleLogin();
-}
-
-function closeAuthModal() {
-  const overlay = document.getElementById("auth-modal");
-  if (!overlay) return;
-  if (!overlay.classList.contains("active")) return;
-  overlay.classList.remove("active");
-
-  /* FIX: pulihkan posisi scroll setelah modal ditutup */
-  const scrollY = parseInt(document.body.dataset.scrollY || "0");
-  document.body.classList.remove("modal-open");
-  document.body.style.top = "";
-  window.scrollTo(0, scrollY);
-}
-
-/* Tangkap back button — tutup modal, jangan pindah page */
-window.addEventListener("popstate", (e) => {
-  const overlay = document.getElementById("auth-modal");
-  if (overlay?.classList.contains("active")) {
-    closeAuthModal();
-  }
-});
-
-function showGoogleLogin() {
-  document.getElementById("auth-content").innerHTML = `
-    <div style="text-align:center;">
-      <div style="font-size:36px;margin-bottom:12px;">坚</div>
-      <div class="modal-title">Mandarin Journey</div>
-      <div class="modal-sub" style="margin-bottom:28px;">Login untuk menyimpan & sinkronisasi Progress</div>
-      <div class="auth-msg" id="auth-msg"></div>
-      <button class="btn-google" id="btn-google-login" onclick="doGoogleLogin()">
-        <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
-        Masuk dengan Google
-      </button>
-      <div style="font-size:11px;color:var(--dim);margin-top:16px;line-height:1.6;">Dengan masuk, kamu menyetujui penyimpanan<br>data kosakata di akun kamu.</div>
+  const listEl = document.getElementById("kos-global-list");
+  window._globalResults = results;
+  listEl.innerHTML = results
+    .map((c, idx) => {
+      const deckLabel = deckMap[c.set_id]
+        ? `<span style="font-size:9px;background:rgba(232,201,109,0.12);color:var(--gold);border:1px solid rgba(232,201,109,0.25);border-radius:5px;padding:1px 6px;">${deckMap[c.set_id]}</span>`
+        : "";
+      return `<div class="kos-item" onclick="openKosWordFromGlobal(${idx})" style="cursor:pointer;">
+      <div class="kos-hz">${c.hanzi || ""}</div>
+      <div class="kos-info">
+        <div class="kos-py">${colorPy(c.pinyin || "")}</div>
+        <div class="kos-arti">${c.arti || ""}</div>
+      </div>
+      <div class="kos-meta">${deckLabel}</div>
     </div>`;
+    })
+    .join("");
 }
 
-function showUserPanel() {
-  const email = currentUser.email;
-  const googleName =
-    currentUser.user_metadata?.full_name ||
-    currentUser.user_metadata?.name ||
-    email.split("@")[0];
-  const name =
-    (typeof _profileCache !== "undefined" && _profileCache?.display_name) ||
-    googleName;
-  const avatar = currentUser.user_metadata?.avatar_url;
-  const initials = name.substring(0, 2).toUpperCase();
+function openKosWordFromGlobal(idx) {
+  const card = window._globalResults?.[idx];
+  if (!card) return;
+  const deckMap = {};
+  if (kosSetsCache)
+    kosSetsCache.forEach((s) => {
+      deckMap[s.id] = s.badge || s.title;
+    });
+  const titleEl = document.getElementById("kos-deck-title");
+  if (titleEl) titleEl.textContent = deckMap[card.set_id] || "";
+  openKosWord(card);
+}
 
-  const avatarSrc =
-    typeof getActiveAvatarUrl === "function" &&
-    typeof _avatarCacheLoaded !== "undefined" &&
-    _avatarCacheLoaded
-      ? getActiveAvatarUrl(80)
-      : avatar || null;
-  const avatarHtml = avatarSrc
-    ? `<img id="upv2-avatar-img" src="${avatarSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-    : `<div class="profile-avatar-initials">${initials}</div>`;
+function clearKosGlobalSearch() {
+  const input = document.getElementById("kos-global-search");
+  if (input) input.value = "";
+  const clearBtn = document.getElementById("kos-global-clear");
+  if (clearBtn) clearBtn.style.display = "none";
+  const resultsEl = document.getElementById("kos-global-results");
+  const deckSection = document.getElementById("kos-deck-section");
+  if (resultsEl) resultsEl.style.display = "none";
+  if (deckSection) deckSection.style.display = "";
+  const filterWrap = document.getElementById("hsk-filter-kos");
+  if (filterWrap) filterWrap.style.display = "";
+}
 
-  document.getElementById("auth-content").innerHTML = `
-    <div class="user-panel-v2">
+/* ══════════════════════════════════════════════════════════════
+   DECK LOCK — Cek apakah deck N-1 sudah selesai
+   "Selesai" = semua kartu deck N-1 ada di user_card_progress
+══════════════════════════════════════════════════════════════ */
 
-      <div class="upv2-header">
-        <div class="upv2-avatar-ring" onclick="openAvatarPicker()" title="Ganti avatar">${avatarHtml}</div>
-        <div class="upv2-name-row">
-          <span class="upv2-name" id="upv2-name-display">${name}</span>
-          <button class="upv2-rename-btn" onclick="toggleRenameInput()" title="Ganti nama">✏️</button>
-        </div>
-        <div class="upv2-rename-form" id="upv2-rename-form" style="display:none;">
-          <input class="upv2-rename-input" id="upv2-rename-input" type="text" maxlength="30" placeholder="Nama baru..." value="${name}">
-          <button class="upv2-rename-save" onclick="saveDisplayName()">Simpan</button>
-          <button class="upv2-rename-cancel" onclick="toggleRenameInput()">Batal</button>
-        </div>
-        <div class="upv2-email">${email}</div>
-        <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
-          <span id="profile-gelar-hz" class="upv2-gelar-hz"></span>
-          <span id="profile-gelar-label" class="upv2-gelar-label"></span>
-          <span id="profile-gelar-pinyin" class="upv2-gelar-pinyin"></span>
-        </div>
-      </div>
+/* Cache lock status per setId untuk sesi ini */
+let _kosLockCache = null; // Map<setId, boolean> — true = LOCKED
+let _kosDoneSet = new Set(); // Set<setId> — deck yang semua kartunya sudah direview
 
-      <div class="upv2-badge-section">
-        <div class="upv2-badge-section-header">
-          <span class="upv2-badge-label">Lencana diraih</span>
-          <span class="upv2-badge-count" id="profile-badge-count"></span>
-        </div>
-        <div id="profile-badge-grid" class="upv2-badge-grid"></div>
-      </div>
+async function _buildLockMap(sets) {
+  /* Selalu return Map kosong (semua unlocked) jika user belum login */
+  if (!currentUser) return new Map();
 
-      <div class="upv2-footer">
-        <button class="btn-ganti-avatar" onclick="openAvatarPicker()">Ganti Avatar</button>
-        <button class="btn-logout" onclick="doLogout()">Logout</button>
-      </div>
+  /* Urutkan sets berdasarkan id ascending */
+  const sorted = [...sets].sort((a, b) => a.id - b.id);
 
+  /* Ambil semua kartu untuk sets yang ada */
+  const allSetIds = sorted.map((s) => s.id);
+  const { data: allCards } = await supa
+    .from("flashcard_cards")
+    .select("id, set_id")
+    .in("set_id", allSetIds);
+
+  if (!allCards) return new Map();
+
+  /* Kelompokkan card ids per set */
+  const cardsBySet = new Map();
+  allCards.forEach((c) => {
+    if (!cardsBySet.has(c.set_id)) cardsBySet.set(c.set_id, []);
+    cardsBySet.get(c.set_id).push(c.id);
+  });
+
+  /* Ambil semua progress user — chunk per 100 agar tidak over URL limit */
+  const allCardIds = allCards.map((c) => c.id);
+  const _chunks = [];
+  for (let i = 0; i < allCardIds.length; i += 100)
+    _chunks.push(allCardIds.slice(i, i + 100));
+
+  const _progressRows = [];
+  for (const chunk of _chunks) {
+    const { data: pd } = await supa
+      .from("user_card_progress")
+      .select("card_id")
+      .eq("user_id", currentUser.id)
+      .in("card_id", chunk);
+    if (pd) _progressRows.push(...pd);
+  }
+  const progress = _progressRows;
+
+  const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
+
+  /* Hitung done set — deck yang semua kartunya sudah direview */
+  _kosDoneSet = new Set();
+  sorted.forEach((s) => {
+    const cards = cardsBySet.get(s.id) ?? [];
+    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id)))
+      _kosDoneSet.add(s.id);
+  });
+
+  /* Hitung lock status tiap deck:
+     - Deck pertama (index 0) selalu unlocked
+     - Deck N locked jika deck N-1 belum semua kartunya di-review */
+  const lockMap = new Map();
+  for (let i = 0; i < sorted.length; i++) {
+    if (i === 0) {
+      lockMap.set(sorted[i].id, false);
+      continue;
+    }
+    const prevSetId = sorted[i - 1].id;
+    const prevDone = _kosDoneSet.has(prevSetId);
+    lockMap.set(sorted[i].id, !prevDone);
+  }
+
+  return lockMap;
+}
+
+/* ── Update progress bar Daftar Kata di menu card ── */
+function _updateKosProgress(sets) {
+  const valEl = document.getElementById("mc-kos-val");
+  const fillEl = document.getElementById("mc-kos-fill");
+  if (!valEl || !fillEl) return;
+  const defaultSets = sets.filter((s) => s.is_default);
+  const total = defaultSets.length;
+  if (total === 0) return;
+  const done = defaultSets.filter((s) => _kosDoneSet.has(s.id)).length;
+  const pct = Math.round((done / total) * 100);
+  valEl.textContent = `${done} / ${total}`;
+  fillEl.style.width = pct + "%";
+}
+
+/* ── Refresh progress bar dari luar (dipanggil loadScores & showFCDone) ──
+   Rebuild _kosDoneSet dari DB agar progress card di dashboard selalu akurat
+   tanpa harus menunggu user buka layer Daftar Kata terlebih dahulu.         */
+async function refreshKosDashboardProgress() {
+  // Jika cache sudah ada, pakai cache
+  if (kosSetsCache) {
+    _kosLockCache = await _buildLockMap(kosSetsCache);
+    _updateKosProgress(kosSetsCache);
+    return;
+  }
+
+  // Jika cache belum ada, fetch langsung dari DB (seperti quiz)
+  const userId = currentUser?.id;
+  let sets = [];
+
+  // Ambil default sets
+  const { data: defaultSets, error: e1 } = await supa
+    .from("flashcard_sets")
+    .select(
+      "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+    )
+    .eq("is_default", true)
+    .order("id", { ascending: true });
+
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  // Ambil own sets jika login
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select(
+        "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+      )
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  sets.sort((a, b) => a.id - b.id);
+
+  if (!sets.length) return;
+
+  // Simpan ke cache untuk下次
+  kosSetsCache = sets;
+
+  // Update total deck di UI
+  const kosCountEl = document.getElementById("mc-kos-count");
+  if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
+
+  // Build lock map dan update progress
+  _kosLockCache = await _buildLockMap(sets);
+  _updateKosProgress(sets);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LEVEL 1 — DECK GRID
+══════════════════════════════════════════════════════════════ */
+async function renderKosDeckGrid() {
+  const grid = document.getElementById("kos-deck-grid");
+  if (!grid) return;
+
+  // Pakai cache hanya jika keduanya ada.
+  // _kosLockCache di-null-kan oleh closeFC() agar done-status selalu fresh
+  // setelah user menyelesaikan sesi flashcard.
+  if (kosSetsCache && _kosLockCache) {
+    buildKosDeckGrid(kosSetsCache, _kosLockCache);
+    _updateKosProgress(kosSetsCache);
+    return;
+  }
+
+  grid.innerHTML =
+    '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+
+  const userId = currentUser?.id;
+  let sets = [];
+
+  /* FIX: Pisah jadi dua query, tidak pakai .or() */
+  const { data: defaultSets, error: e1 } = await supa
+    .from("flashcard_sets")
+    .select(
+      "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+    )
+    .eq("is_default", true)
+    .order("id", { ascending: true });
+
+  if (!e1 && defaultSets) sets = [...defaultSets];
+
+  if (userId) {
+    const { data: ownSets, error: e2 } = await supa
+      .from("flashcard_sets")
+      .select(
+        "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+      )
+      .eq("created_by", userId)
+      .order("id", { ascending: true });
+
+    if (e2) console.warn("renderKosDeckGrid ownSets error:", e2);
+    if (!e2 && ownSets) {
+      const existingIds = new Set(sets.map((s) => s.id));
+      ownSets.forEach((s) => {
+        if (!existingIds.has(s.id)) sets.push(s);
+      });
+    }
+  }
+
+  sets.sort((a, b) => a.id - b.id);
+
+  if (!sets.length) {
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+    return;
+  }
+
+  kosSetsCache = sets;
+  const kosCountEl = document.getElementById("mc-kos-count");
+  if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
+
+  _kosLockCache = await _buildLockMap(sets);
+
+  buildKosDeckGrid(sets, _kosLockCache);
+  _updateKosProgress(sets);
+}
+
+function buildKosDeckGrid(sets, lockMap) {
+  const grid = document.getElementById("kos-deck-grid");
+  if (!grid) return;
+  grid.innerHTML = sets
+    .map((s) => {
+      const desc = s.description || "";
+      const title = s.title.replace("Flashcard", "Daftar Kata");
+      const hskLevel = (s.badge || "HSK 1").toLowerCase().replace(/\s+/g, "");
+      const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
+      const badge =
+        s.badge ||
+        (hskLevel === "hsk1"
+          ? "HSK 1"
+          : hskLevel === "hsk2"
+            ? "HSK 2"
+            : hskLevel.toUpperCase().replace("HSK", "HSK "));
+
+      const isDone = _kosDoneSet.has(s.id);
+      const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
+      const statusCls = isDone ? "done" : "new";
+
+      return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
+      <div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div>
+      <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
+      <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka</button></div>
     </div>`;
-
-  if (typeof _injectProfileFromCache === "function") _injectProfileFromCache();
-  if (typeof _injectAvatarToProfile === "function") _injectAvatarToProfile();
+    })
+    .join("");
+  _applyKosDeckFilter();
 }
 
-function toggleRenameInput() {
-  const form = document.getElementById("upv2-rename-form");
-  const nameDisplay = document.getElementById("upv2-name-display");
-  const renameBtn = document.querySelector(".upv2-rename-btn");
-  if (!form) return;
-  const isHidden = form.style.display === "none";
-  form.style.display = isHidden ? "flex" : "none";
-  if (nameDisplay) nameDisplay.style.display = isHidden ? "none" : "";
-  if (renameBtn) renameBtn.style.display = isHidden ? "none" : "";
-  if (isHidden) {
-    const input = document.getElementById("upv2-rename-input");
-    if (input) { input.focus(); input.select(); }
-  }
-}
-
-async function saveDisplayName() {
-  const input = document.getElementById("upv2-rename-input");
-  if (!input) return;
-  const newName = input.value.trim();
-  if (!newName) { showToast("Nama tidak boleh kosong", "warn"); return; }
-  if (newName.length > 30) { showToast("Maksimal 30 karakter", "warn"); return; }
-
-  const saveBtn = document.querySelector(".upv2-rename-save");
-  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Menyimpan..."; }
-
-  try {
-    const { error } = await supa.from("user_profile").upsert(
-      { user_id: currentUser.id, display_name: newName, updated_at: new Date().toISOString() },
-      { onConflict: "user_id" }
-    );
-    if (error) throw error;
-
-    /* Update cache lokal */
-    if (typeof _profileCache !== "undefined" && _profileCache) {
-      _profileCache.display_name = newName;
-    }
-
-    /* Update tampilan */
-    const nameDisplay = document.getElementById("upv2-name-display");
-    if (nameDisplay) nameDisplay.textContent = newName;
-    toggleRenameInput();
-    showToast("Nama berhasil diubah!", "ok");
-  } catch (e) {
-    showToast("Gagal menyimpan: " + e.message, "err");
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Simpan"; }
-  }
-}
-
-/* ── Google Login (from login screen) ── */
-async function doGoogleLoginScreen() {
-  const btn = document.getElementById("btn-login");
-  const msg = document.getElementById("login-msg");
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
-  const { error } = await supa.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-  });
-  if (error) {
-    btn.disabled = false;
-    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
-    if (msg) msg.textContent = "Gagal: " + error.message;
-  }
-}
-
-/* ── Google Login (from auth modal) ── */
-async function doGoogleLogin() {
-  const btn = document.getElementById("btn-google-login");
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
-  const { error } = await supa.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-  });
-  if (error) {
-    btn.disabled = false;
-    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> Masuk dengan Google`;
-    const msg = document.getElementById("auth-msg");
-    if (msg) {
-      msg.className = "auth-msg err";
-      msg.textContent = "Gagal: " + error.message;
-    }
-  }
-}
-
-/* ── Logout ── */
-async function doLogout() {
-  kosvokData = [];
+/* ══════════════════════════════════════════════════════════════
+   LEVEL 2 — ISI DECK
+══════════════════════════════════════════════════════════════ */
+async function openKosDeck(setId, title, desc) {
+  kosCurrentSetId = setId;
+  kosCurrentDayNum = setId;
   kosInitialized = false;
-  kosSetsCache = null;
-  _quizSetsCache = null;
-  _kalSetsCache = null;
-  _hanziSetsCache = null;
-  _hanziCache && Object.keys(_hanziCache).forEach((k) => delete _hanziCache[k]);
-  _gramSetsCache = null;
-  _ceritaSetsCache = null;
-  Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
-  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
-  Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
-  Object.keys(fcScores).forEach((k) => delete fcScores[k]);
-  lsSet(LS_GRAM_STATE, {});
+  kosAllData = [];
+  const titleEl = document.getElementById("kos-deck-title");
+  const subEl = document.getElementById("kos-deck-sub");
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = desc;
+  const search = document.getElementById("kos-search");
+  if (search) search.value = "";
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
+  document.getElementById("layer-kos-deck").classList.add("active");
+  _navStack = _navStack.filter((s) => s.id !== "layer-kos");
+  _navStack.push({ type: "layer", id: "layer-kos-deck" });
+  _pushAppHistory();
 
-  if (typeof resetLevelCache === "function") resetLevelCache();
-  if (typeof resetAvatarCache === "function") resetAvatarCache();
-  if (typeof resetGlobalSearchCache === "function") resetGlobalSearchCache();
+  _updateFlashcardBtn(setId);
 
-  await supa.auth.signOut();
+  await loadKosDeckData(setId);
+}
+
+function _updateFlashcardBtn(setId) {
+  const btn = document.getElementById("kos-flashcard-btn");
+  if (!btn) return;
+
+  const locked = _kosLockCache?.get(setId) ?? false;
+
+  if (locked) {
+    btn.disabled = true;
+    btn.style.opacity = "0.45";
+    btn.style.cursor = "not-allowed";
+    btn.innerHTML = "🔒 Flashcard";
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = "";
+    btn.style.cursor = "";
+    btn.innerHTML = "Flashcard";
+  }
+}
+
+async function loadKosDeckData(setId) {
+  const listEl = document.getElementById("kos-list");
+  if (!listEl) return;
+  listEl.innerHTML =
+    '<div class="kos-empty"><span class="spinner"></span></div>';
+  const { data, error } = await supa
+    .from("flashcard_cards")
+    .select("*")
+    .eq("set_id", setId)
+    .order("id", { ascending: true });
+  if (error || !data) {
+    listEl.innerHTML =
+      '<div class="kos-empty">Gagal memuat — cek koneksi</div>';
+    return;
+  }
+  const personal = (currentUser ? kosvokData : []).filter(
+    (c) => c.set_id === setId,
+  );
+  kosAllData = [...data.filter((c) => !c.added_by), ...personal];
+  kosInitialized = true;
+  filterKos();
+}
+
+function closeKosDeck() {
+  document.getElementById("layer-kos-deck").classList.remove("active");
+  document.getElementById("layer-kos").classList.add("active");
+  _navStack = _navStack.filter((s) => s.id !== "layer-kos-deck");
+  _navStack.push({ type: "layer", id: "layer-kos" });
+  _pushAppHistory();
+}
+
+/* ── Search / Filter ── */
+function filterKos() {
+  const raw = (document.getElementById("kos-search")?.value || "").trim();
+  if (!raw) {
+    kosFiltered = [...kosAllData];
+    renderKosItems();
+    return;
+  }
+  const q = raw.toLowerCase();
+  const queryTokens = _buildQueryTokens(raw);
+  const hasTone = queryTokens.some((t) => t.toned !== null);
+  const isID = _isIndonesianQuery(raw);
+
+  kosFiltered = kosAllData.filter((c) => {
+    const hanzi = (c.hanzi || "").toLowerCase();
+    const arti = (c.arti || "").toLowerCase();
+    const py = c.pinyin || "";
+
+    if (hanzi.includes(q)) return true;
+
+    if (hasTone) {
+      if (_matchPinyinTokens(py, queryTokens)) return true;
+    } else {
+      const qStrip = _stripTones(q).replace(/\s+/g, "");
+      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
+      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+    }
+
+    if (isID) {
+      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      return artiWords.some((w) => w.startsWith(q));
+    }
+    return arti.includes(q);
+  });
+  renderKosItems();
+}
+
+function renderKosItems() {
+  const listEl = document.getElementById("kos-list");
+  const countEl = document.getElementById("kos-count-label");
+  if (!listEl) return;
+  if (kosFiltered.length === 0) {
+    if (countEl) countEl.style.display = "none";
+    listEl.innerHTML =
+      '<div class="kos-empty"><div style="font-size:32px;margin-bottom:8px;">🔍</div><div>Tidak ditemukan</div></div>';
+    return;
+  }
+  if (countEl) {
+    countEl.style.display = "";
+    countEl.textContent = `${kosFiltered.length} kata`;
+  }
+  window._kosFilteredData = kosFiltered;
+
+  listEl.innerHTML = kosFiltered
+    .map((c, idx) => {
+      const hasContoh = c.contoh_hanzi || c.contoh_pinyin;
+      const contohDot = hasContoh
+        ? `<span class="kos-contoh-dot" title="Ada contoh kalimat">💬</span>`
+        : "";
+      return `<div class="kos-item" onclick="openKosWord(_kosFilteredData[${idx}])" style="cursor:pointer;">
+      <div class="kos-hz">${c.hanzi || ""}</div>
+      <div class="kos-info"><div class="kos-py">${colorPy(c.pinyin || "")}</div><div class="kos-arti">${c.arti || ""}</div></div>
+      <div class="kos-meta"><span class="kos-no">#${idx + 1}</span>${contohDot}</div>
+    </div>`;
+    })
+    .join("");
+}
+
+/* ── Open Flashcard from Kos ── */
+async function openKosFlashcard() {
+  if (!kosCurrentSetId) return;
+
+  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
+
+  if (locked) {
+    const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
+    const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
+    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
+    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
+    return;
+  }
+
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
+  startFC(`fc${kosCurrentSetId}`, kosCurrentSetId);
+}
+
+function refreshKosPersonal() {
+  if (!kosInitialized || !kosCurrentSetId) return;
+  const defaults = kosAllData.filter((c) => !c.added_by);
+  const personal = kosvokData.filter((c) => c.set_id === kosCurrentSetId);
+  kosAllData = [...defaults, ...personal];
+  filterKos();
+}
+
+function invalidateKosLockCache() {
+  _kosLockCache = null;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   KOSAKATA PERSONAL
+══════════════════════════════════════════════════════════════ */
+async function loadKosvok() {
+  if (!currentUser) return;
+  const { data, error } = await supa
+    .from("flashcard_cards")
+    .select("*")
+    .eq("added_by", currentUser.id)
+    .order("id", { ascending: false });
+  if (!error && data) {
+    kosvokData = data;
+    updateAuthUI();
+    renderFCPersonalList();
+    refreshKosPersonal();
+  }
+}
+
+function renderFCPersonalList() {
+  const listEl = document.getElementById("fc-personal-list");
+  const countEl = document.getElementById("fc-personal-count");
+  const emptyTxt = document.getElementById("fc-personal-empty-txt");
+  if (!listEl) return;
+  if (!currentUser) {
+    if (countEl) countEl.textContent = "0";
+    if (emptyTxt) emptyTxt.textContent = "Login untuk tambah kosakata personal";
+    listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;"><div style="font-size:28px;margin-bottom:8px;">🔒</div><div>Login untuk tambah kosakata personal</div><button class="btn-login-now" style="margin-top:12px;" onclick="openAuthModal()">Masuk dengan Google</button></div>`;
+    return;
+  }
+  if (countEl) countEl.textContent = kosvokData.length;
+  if (kosvokData.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;"><div style="font-size:28px;margin-bottom:8px;">✨</div><div>Belum ada kosakata personal</div><div style="margin-top:6px;font-size:11px;">Klik "+ Tambah" untuk menambahkan</div></div>`;
+    return;
+  }
+  listEl.innerHTML = kosvokData
+    .map(
+      (v) => `
+    <div class="vok-card" style="margin-bottom:8px;">
+      <div class="vok-hanzi">${v.hanzi}</div>
+      <div class="vok-info">
+        <div class="vok-pinyin">${colorPy(v.pinyin)}</div>
+        <div class="vok-arti">${v.arti}</div>
+        <div style="font-size:10px;color:var(--gold);margin-top:3px;">📌 Flashcard Set #${v.set_id}</div>
+        ${v.catatan ? `<div class="vok-catatan">📝 ${v.catatan}</div>` : ""}
+      </div>
+    </div>`,
+    )
+    .join("");
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LEVEL 3 — DETAIL KATA (contoh kalimat)
+══════════════════════════════════════════════════════════════ */
+
+let _kosWordCache = {};
+let _currentKosWord = null;
+
+async function openKosWord(card) {
+  _currentKosWord = card;
+  const subEl = document.getElementById("kos-word-sub");
+  const bodyEl = document.getElementById("kos-word-body");
+
+  const deckDesc =
+    kosSetsCache?.find((s) => s.id === card.set_id)?.description || "";
+  subEl.textContent = deckDesc;
+
+  bodyEl.innerHTML =
+    '<div style="text-align:center;padding:60px 20px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat contoh...</div>';
+
+  document.getElementById("layer-kos-word").classList.add("active");
+  _navStack.push({ type: "layer", id: "layer-kos-word" });
+  _pushAppHistory();
+
+  const _heroHz = card.hanzi || "";
+  let html = `
+    <div class="kwd-hero">
+      <div class="kwd-hz">${_heroHz}</div>
+      <div class="kwd-py">${colorPy(card.pinyin || "")}</div>
+      <div class="kwd-arti">${card.arti || ""}</div>
+      ${card.catatan ? `<div class="kwd-catatan">📝 ${card.catatan}</div>` : ""}
+      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
+    </div>`;
+
+  const hasBuiltIn = card.contoh_hanzi || card.contoh_pinyin;
+  if (hasBuiltIn) {
+    html += `
+    <div class="kwd-example-card" data-builtin-hz="${(card.contoh_hanzi || "").replace(/"/g, "&quot;")}" style="margin:16px 16px 0;cursor:pointer;">
+      ${card.contoh_hanzi ? `<div class="kwd-ex-hz">${card.contoh_hanzi}</div>` : ""}
+      ${card.contoh_pinyin ? `<div class="kwd-ex-py">${colorPy(card.contoh_pinyin)}</div>` : ""}
+      ${card.contoh_arti ? `<div class="kwd-ex-id">🇮🇩 ${card.contoh_arti}</div>` : ""}
+    </div>`;
+  }
+
+  bodyEl.innerHTML =
+    html +
+    `<div id="kwd-examples-list" style="padding-top:8px;"><div style="text-align:center;padding:28px;color:var(--dim);font-size:12px;"><span class="spinner"></span></div></div>`;
+
+  const builtInCard = bodyEl.querySelector(
+    ".kwd-example-card[data-builtin-hz]",
+  );
+  if (builtInCard) {
+    builtInCard.addEventListener("click", () => {
+      const text = builtInCard.dataset.builtinHz;
+      if (text) speakMandarin(text, 0.8);
+    });
+  }
+
+  await _loadKosWordExamples(card.hanzi);
+}
+
+async function _loadKosWordExamples(hanzi) {
+  const listEl = document.getElementById("kwd-examples-list");
+  if (!listEl) return;
+
+  try {
+    const { data: hData } = await supa
+      .from("hanzi_items")
+      .select("hanzi, pinyin, arti")
+      .ilike("hanzi", `%${hanzi}%`)
+      .limit(15);
+
+    const { data: uData } = await supa
+      .from("word_examples")
+      .select("id, hanzi, pinyin, arti, added_by")
+      .ilike("hanzi", `%${hanzi}%`)
+      .order("id", { ascending: true });
+
+    _renderKosWordExamples(listEl, hData || [], uData || []);
+  } catch (e) {
+    listEl.innerHTML = `<div style="text-align:center;padding:24px;color:var(--dim);font-size:12px;">Gagal memuat contoh.</div>`;
+  }
+}
+
+function _renderKosWordExamples(listEl, hanziItems, userExamples) {
+  let html = "";
+  const allItems = [];
+
+  hanziItems.forEach((h, idx) => {
+    allItems.push(h.hanzi || "");
+    html += `
+    <div class="kwd-example-card" data-speak-idx="${idx}" style="cursor:pointer;">
+      <div class="kwd-ex-hz">${h.hanzi}</div>
+      <div class="kwd-ex-py">${colorPy(h.pinyin)}</div>
+      <div class="kwd-ex-id">🇮🇩 ${h.arti}</div>
+    </div>`;
+  });
+
+  const baseIdx = allItems.length;
+  userExamples.forEach((u, idx) => {
+    const isOwner = currentUser && u.added_by === currentUser.id;
+    allItems.push(u.hanzi || "");
+    const actions = isOwner
+      ? `
+      <div class="kwd-ex-actions">
+        <button class="kwd-ex-btn" onclick="event.stopPropagation();openContohEdit(${u.id},'${(u.hanzi || "").replace(/'/g, "\\'")}','${(u.pinyin || "").replace(/'/g, "\\'")}','${(u.arti || "").replace(/'/g, "\\'")}')">✏️ Edit</button>
+        <button class="kwd-ex-btn del" onclick="event.stopPropagation();deleteContoh(${u.id})">✕</button>
+      </div>`
+      : "";
+    html += `
+    <div class="kwd-example-card" data-speak-idx="${baseIdx + idx}" style="cursor:pointer;">
+      ${u.hanzi ? `<div class="kwd-ex-hz">${u.hanzi}</div>` : ""}
+      ${u.pinyin ? `<div class="kwd-ex-py">${colorPy(u.pinyin)}</div>` : ""}
+      ${u.arti ? `<div class="kwd-ex-id">🇮🇩 ${u.arti}</div>` : ""}
+      ${actions}
+    </div>`;
+  });
+
+  if (!html) {
+    html = `<div class="kwd-empty">Belum ada contoh kalimat.<br>Klik <strong>+ Tambah</strong> untuk menambahkan.</div>`;
+  }
+
+  listEl.innerHTML = html;
+
+  listEl
+    .querySelectorAll(".kwd-example-card[data-speak-idx]")
+    .forEach((card) => {
+      card.addEventListener("click", () => {
+        const idx = parseInt(card.dataset.speakIdx);
+        const text = allItems[idx];
+        if (text) speakMandarin(text, 0.8);
+      });
+    });
+}
+
+function closeKosWord() {
+  document.getElementById("layer-kos-word").classList.remove("active");
+  _navStack = _navStack.filter((s) => s.id !== "layer-kos-word");
+  _pushAppHistory();
+}
+
+/* ── Contoh Kalimat Form ── */
+let _editingContohId = null;
+
+function openKosContohForm() {
+  _editingContohId = null;
+  _renderContohForm(null);
+}
+
+function openContohEdit(id, hanzi, pinyin, arti) {
+  _editingContohId = id;
+  _renderContohForm({ id, hanzi, pinyin, arti });
+}
+
+function _renderContohForm(data) {
+  document.getElementById("contoh-form-content").innerHTML = `
+    <div class="modal-title">${data ? "Edit Contoh" : "Tambah Contoh Kalimat"}</div>
+    <div class="modal-sub">Untuk kata: <strong style="color:var(--gold);font-family:'Noto Sans SC',sans-serif;">${_currentKosWord?.hanzi || ""}</strong></div>
+    <div class="auth-msg" id="contoh-msg"></div>
+    <div class="form-group">
+      <label class="form-label">Kalimat Hanzi *</label>
+      <input class="form-input" id="contoh-hanzi" placeholder="例: 请进，请坐！" value="${data?.hanzi || ""}" style="font-family:'Noto Sans SC',sans-serif;font-size:17px;">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Pinyin</label>
+      <input class="form-input" id="contoh-pinyin" placeholder="例: Qǐng jìn, qǐng zuò!" value="${data?.pinyin || ""}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Arti (Indonesia)</label>
+      <input class="form-input" id="contoh-arti" placeholder="例: Silakan masuk, silakan duduk!" value="${data?.arti || ""}">
+    </div>
+    <button class="btn-primary" id="contoh-save-btn" onclick="saveContoh()">${data ? "Simpan Perubahan" : "+ Tambah Contoh"}</button>`;
+  document.getElementById("contoh-form-modal").classList.add("active");
+  setTimeout(() => document.getElementById("contoh-hanzi")?.focus(), 100);
+}
+
+function closeContohForm() {
+  document.getElementById("contoh-form-modal").classList.remove("active");
+  _editingContohId = null;
+}
+
+async function saveContoh() {
+  const hanzi = document.getElementById("contoh-hanzi")?.value.trim();
+  const pinyin = document.getElementById("contoh-pinyin")?.value.trim() || null;
+  const arti = document.getElementById("contoh-arti")?.value.trim() || null;
+  const msg = document.getElementById("contoh-msg");
+
+  if (!hanzi) {
+    msg.className = "auth-msg err";
+    msg.textContent = "Kalimat Hanzi wajib diisi.";
+    return;
+  }
+
+  if (!currentUser) {
+    msg.className = "auth-msg err";
+    msg.textContent = "Login dulu untuk menambah contoh.";
+    return;
+  }
+
+  const btn = document.getElementById("contoh-save-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
+
+  const wordHanzi = _currentKosWord?.hanzi;
+  let error;
+
+  if (_editingContohId) {
+    ({ error } = await supa
+      .from("word_examples")
+      .update({ hanzi, pinyin, arti })
+      .eq("id", _editingContohId)
+      .eq("added_by", currentUser.id));
+  } else {
+    ({ error } = await supa.from("word_examples").insert({
+      word_hanzi: wordHanzi,
+      hanzi,
+      pinyin,
+      arti,
+      added_by: currentUser.id,
+    }));
+  }
+
+  if (error) {
+    btn.disabled = false;
+    btn.textContent = _editingContohId ? "Simpan Perubahan" : "+ Tambah Contoh";
+    msg.className = "auth-msg err";
+    msg.textContent = "Gagal: " + error.message;
+    return;
+  }
+
+  closeContohForm();
+  await _loadKosWordExamples(wordHanzi);
+}
+
+async function deleteContoh(id) {
+  if (!currentUser) return;
+  if (!confirm("Hapus contoh kalimat ini?")) return;
+  const { error } = await supa
+    .from("word_examples")
+    .delete()
+    .eq("id", id)
+    .eq("added_by", currentUser.id);
+  if (error) {
+    showToast("Gagal hapus. Coba lagi.", "err");
+    return;
+  }
+  await _loadKosWordExamples(_currentKosWord?.hanzi);
 }
