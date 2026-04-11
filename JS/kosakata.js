@@ -636,13 +636,54 @@ function renderKosItems() {
       const contohDot = hasContoh
         ? `<span class="kos-contoh-dot" title="Ada contoh kalimat">💬</span>`
         : "";
-      return `<div class="kos-item" onclick="openKosWord(_kosFilteredData[${idx}])" style="cursor:pointer;">
+      return `<div class="kos-item" data-idx="${idx}" style="cursor:pointer;">
       <div class="kos-hz">${c.hanzi || ""}</div>
       <div class="kos-info"><div class="kos-py">${colorPy(c.pinyin || "")}</div><div class="kos-arti">${c.arti || ""}</div></div>
       <div class="kos-meta"><span class="kos-no">#${idx + 1}</span>${contohDot}</div>
     </div>`;
     })
     .join("");
+
+  /* ── Long press → TTS, tap biasa → openKosWord ── */
+  listEl.querySelectorAll(".kos-item[data-idx]").forEach((el) => {
+    const idx = parseInt(el.dataset.idx);
+    const hanzi = kosFiltered[idx]?.hanzi || "";
+    let pressTimer = null;
+    let didLongPress = false;
+
+    const startPress = () => {
+      didLongPress = false;
+      pressTimer = setTimeout(() => {
+        didLongPress = true;
+        if (hanzi) speakMandarin(hanzi, 0.7);
+        /* Feedback visual singkat */
+        el.style.opacity = "0.6";
+        setTimeout(() => { el.style.opacity = ""; }, 300);
+      }, 500);
+    };
+
+    const cancelPress = () => {
+      clearTimeout(pressTimer);
+    };
+
+    el.addEventListener("touchstart", startPress, { passive: true });
+    el.addEventListener("touchend", (e) => {
+      cancelPress();
+      if (!didLongPress) openKosWord(_kosFilteredData[idx]);
+    });
+    el.addEventListener("touchmove", cancelPress, { passive: true });
+
+    /* Desktop: mousedown/mouseup */
+    el.addEventListener("mousedown", startPress);
+    el.addEventListener("mouseup", (e) => {
+      cancelPress();
+      if (!didLongPress) openKosWord(_kosFilteredData[idx]);
+    });
+    el.addEventListener("mouseleave", cancelPress);
+
+    /* Cegah context menu browser saat long press di mobile */
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
 }
 
 /* ── Open Flashcard from Kos ── */
