@@ -403,6 +403,7 @@ async function doLogout() {
 
   if (typeof resetLevelCache === "function") resetLevelCache();
   if (typeof resetAvatarCache === "function") resetAvatarCache();
+  if (typeof resetGlobalSearchCache === "function") resetGlobalSearchCache();
 
   await supa.auth.signOut();
 }
