@@ -125,39 +125,3 @@
   color: var(--red);
   border: 1px solid rgba(224, 85, 85, 0.25);
 }
-
-/* ── Hanzi Speaking — tombol row di hanzi-screen ── */
-.hanzi-action-row {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  align-items: center;
-  margin: 16px 16px 0;
-  flex-wrap: wrap;
-}
-
-.btn-hanzi-spk {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 22px;
-  border-radius: 50px;
-  border: 1px solid rgba(139, 92, 246, 0.4);
-  background: rgba(139, 92, 246, 0.1);
-  color: var(--purple);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.btn-hanzi-spk:hover {
-  background: rgba(139, 92, 246, 0.18);
-  border-color: rgba(139, 92, 246, 0.6);
-}
-
-.btn-hanzi-spk:active {
-  transform: scale(0.95);
-}
