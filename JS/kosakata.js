@@ -175,16 +175,22 @@ async function _runKosGlobalSearch() {
     // Hanzi selalu substring
     if (hanzi.includes(q)) return true;
 
-    // Pinyin — gunakan tone match atau substring biasa
+    // Pinyin matching
     if (hasTone) {
       if (_matchPinyinTokens(py, queryTokens)) return true;
     } else {
-      const qStrip = _stripTones(q).replace(/\s+/g, "");
-      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
-      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+      // Split pinyin jadi array suku kata, cek tiap suku kata startsWith query
+      // Ini mencegah "he" match "zhe" atau "she"
+      const pyLower = py.toLowerCase();
+      const qStrip = _stripTones(q);
+      const syllables = _stripTones(pyLower).split(/\s+/).filter(Boolean);
+      if (syllables.some((s) => s.startsWith(qStrip))) return true;
+      // Juga cek pinyin asli (dengan nada) untuk exact prefix
+      const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
+      if (syllablesRaw.some((s) => s.startsWith(q))) return true;
     }
 
-    // Arti — word-exact untuk Indonesia, substring bebas untuk pinyin/hanzi
+    // Arti — word-exact untuk Indonesia, substring bebas untuk lainnya
     if (isID) {
       const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
       return artiWords.some((w) => w.startsWith(q));
@@ -217,7 +223,7 @@ async function _runKosGlobalSearch() {
       const deckLabel = deckMap[c.set_id]
         ? `<span style="font-size:9px;background:rgba(232,201,109,0.12);color:var(--gold);border:1px solid rgba(232,201,109,0.25);border-radius:5px;padding:1px 6px;">${deckMap[c.set_id]}</span>`
         : "";
-      return `<div class="kos-item" onclick="openKosWordFromGlobal(${idx})" style="cursor:pointer;">
+      return `<div class="kos-item" data-gidx="${idx}" style="cursor:pointer;">
       <div class="kos-hz">${c.hanzi || ""}</div>
       <div class="kos-info">
         <div class="kos-py">${colorPy(c.pinyin || "")}</div>
@@ -227,6 +233,54 @@ async function _runKosGlobalSearch() {
     </div>`;
     })
     .join("");
+
+  /* ── Long press → TTS, tap → openKosWordFromGlobal, scroll-safe ── */
+  listEl.querySelectorAll(".kos-item[data-gidx]").forEach((el) => {
+    const idx = parseInt(el.dataset.gidx);
+    const hanzi = results[idx]?.hanzi || "";
+    let pressTimer = null;
+    let didLongPress = false;
+    let startX = 0, startY = 0, didMove = false;
+
+    el.addEventListener("touchstart", (e) => {
+      didLongPress = false; didMove = false;
+      startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      pressTimer = setTimeout(() => {
+        if (didMove) return;
+        didLongPress = true;
+        if (hanzi) speakMandarin(hanzi, 0.7);
+        el.style.opacity = "0.6";
+        setTimeout(() => { el.style.opacity = ""; }, 300);
+      }, 500);
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (e) => {
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 8 || dy > 8) { didMove = true; clearTimeout(pressTimer); }
+    }, { passive: true });
+
+    el.addEventListener("touchend", () => {
+      clearTimeout(pressTimer);
+      if (!didLongPress && !didMove) openKosWordFromGlobal(idx);
+    });
+
+    el.addEventListener("mousedown", () => {
+      didLongPress = false;
+      pressTimer = setTimeout(() => {
+        didLongPress = true;
+        if (hanzi) speakMandarin(hanzi, 0.7);
+        el.style.opacity = "0.6";
+        setTimeout(() => { el.style.opacity = ""; }, 300);
+      }, 500);
+    });
+    el.addEventListener("mouseup", () => {
+      clearTimeout(pressTimer);
+      if (!didLongPress) openKosWordFromGlobal(idx);
+    });
+    el.addEventListener("mouseleave", () => clearTimeout(pressTimer));
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
 }
 
 function openKosWordFromGlobal(idx) {
@@ -600,9 +654,12 @@ function filterKos() {
     if (hasTone) {
       if (_matchPinyinTokens(py, queryTokens)) return true;
     } else {
-      const qStrip = _stripTones(q).replace(/\s+/g, "");
-      const pyStrip = _stripTones(py.toLowerCase()).replace(/\s+/g, "");
-      if (py.toLowerCase().includes(q) || pyStrip.includes(qStrip)) return true;
+      const pyLower = py.toLowerCase();
+      const qStrip = _stripTones(q);
+      const syllables = _stripTones(pyLower).split(/\s+/).filter(Boolean);
+      if (syllables.some((s) => s.startsWith(qStrip))) return true;
+      const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
+      if (syllablesRaw.some((s) => s.startsWith(q))) return true;
     }
 
     if (isID) {
@@ -809,13 +866,31 @@ async function openKosWord(card) {
   _pushAppHistory();
 
   const _heroHz = card.hanzi || "";
+
+  const _WORD_CLASS_LABEL = {
+    noun:       "Nomina · 名词",
+    verb:       "Verba · 动词",
+    adj:        "Adjektiva · 形容词",
+    adv:        "Adverbia · 副词",
+    conj:       "Konjungsi · 连词",
+    particle:   "Partikel · 助词",
+    pron:       "Pronomina · 代词",
+    num:        "Numeralia · 数词",
+    classifier: "Klasifikator · 量词",
+    prep:       "Preposisi · 介词",
+    interj:     "Interjeksi · 叹词",
+    onom:       "Onomatope · 拟声词",
+  };
+  const wcLabel = _WORD_CLASS_LABEL[card.word_class] || "";
+
   let html = `
-    <div class="kwd-hero">
+    <div class="kwd-hero" style="position:relative;">
+      <button class="kwd-speak-icon" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊</button>
       <div class="kwd-hz">${_heroHz}</div>
       <div class="kwd-py">${colorPy(card.pinyin || "")}</div>
       <div class="kwd-arti">${card.arti || ""}</div>
+      ${wcLabel ? `<div class="kwd-word-class">${wcLabel}</div>` : ""}
       ${card.catatan ? `<div class="kwd-catatan">📝 ${card.catatan}</div>` : ""}
-      <button class="kwd-speak-btn" onclick="speakMandarin(document.querySelector('.kwd-hz').textContent, 0.7)" title="Dengar pengucapan">🔊 Dengar</button>
     </div>`;
 
   const hasBuiltIn = card.contoh_hanzi || card.contoh_pinyin;
