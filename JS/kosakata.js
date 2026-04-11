@@ -2,6 +2,7 @@
 /* ============================================================
    KOSAKATA.JS — Daftar Kata (Deck Grid, Isi Deck, Vok Forms)
    FIX: Query .or() diganti dua query terpisah agar tidak 400
+   FIX: initGlobalSearchCache pakai pagination agar semua HSK termuat
    ============================================================ */
 
 let kosvokData = [];
@@ -41,7 +42,8 @@ function _applyKosDeckFilter() {
 let _globalSearchCache = null;
 let _globalSearchTimer = null;
 
-/* FIX: Pisah query jadi dua — default sets + own sets — hindari .or() */
+/* FIX: Pisah query jadi dua — default sets + own sets — hindari .or()
+   FIX: Fetch flashcard_cards pakai pagination (1000/page) agar semua HSK termuat */
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
 
@@ -51,7 +53,7 @@ async function initGlobalSearchCache() {
   /* Query 1: default sets */
   const { data: defaultSets, error: e1 } = await supa
     .from("flashcard_sets")
-    .select("id, badge, title")
+    .select("id, badge, title, hsk_level")
     .eq("is_default", true)
     .order("id", { ascending: true });
 
@@ -61,7 +63,7 @@ async function initGlobalSearchCache() {
   if (userId) {
     const { data: ownSets, error: e2 } = await supa
       .from("flashcard_sets")
-      .select("id, badge, title")
+      .select("id, badge, title, hsk_level")
       .eq("created_by", userId)
       .order("id", { ascending: true });
 
@@ -75,15 +77,41 @@ async function initGlobalSearchCache() {
 
   if (!sets.length) return;
 
-  const setIds = sets.map((s) => s.id);
-  const { data, error } = await supa
-    .from("flashcard_cards")
-    .select("*")
-    .in("set_id", setIds)
-    .order("set_id", { ascending: true })
-    .order("id", { ascending: true });
+  /* Buat map setId -> hsk_level untuk inject ke tiap kartu */
+  const setHskMap = {};
+  sets.forEach((s) => { setHskMap[s.id] = s.hsk_level || 1; });
 
-  if (!error && data) _globalSearchCache = data;
+  const setIds = sets.map((s) => s.id);
+
+  /* FIX UTAMA: Pagination — fetch 1000 kartu per halaman
+     Supabase default limit 1000, tanpa ini HSK 4-6 terpotong */
+  const PAGE = 1000;
+  let from = 0;
+  let allCards = [];
+
+  while (true) {
+    const { data, error } = await supa
+      .from("flashcard_cards")
+      .select("*")
+      .in("set_id", setIds)
+      .order("set_id", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+
+    if (error || !data || data.length === 0) break;
+
+    allCards = allCards.concat(data);
+    if (data.length < PAGE) break; // halaman terakhir
+    from += PAGE;
+  }
+
+  if (allCards.length) {
+    /* Inject hsk_level ke tiap kartu agar bisa dipakai filter nanti */
+    _globalSearchCache = allCards.map((c) => ({
+      ...c,
+      hsk_level: setHskMap[c.set_id] || 1,
+    }));
+  }
 }
 
 /* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
