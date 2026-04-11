@@ -650,36 +650,53 @@ function renderKosItems() {
     const hanzi = kosFiltered[idx]?.hanzi || "";
     let pressTimer = null;
     let didLongPress = false;
+    let startX = 0;
+    let startY = 0;
+    let didMove = false;
 
-    const startPress = () => {
+    el.addEventListener("touchstart", (e) => {
+      didLongPress = false;
+      didMove = false;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pressTimer = setTimeout(() => {
+        if (didMove) return; // user sedang scroll, batalkan
+        didLongPress = true;
+        if (hanzi) speakMandarin(hanzi, 0.7);
+        el.style.opacity = "0.6";
+        setTimeout(() => { el.style.opacity = ""; }, 300);
+      }, 500);
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (e) => {
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 8 || dy > 8) {
+        didMove = true;
+        clearTimeout(pressTimer);
+      }
+    }, { passive: true });
+
+    el.addEventListener("touchend", () => {
+      clearTimeout(pressTimer);
+      if (!didLongPress && !didMove) openKosWord(_kosFilteredData[idx]);
+    });
+
+    /* Desktop: mousedown/mouseup */
+    el.addEventListener("mousedown", () => {
       didLongPress = false;
       pressTimer = setTimeout(() => {
         didLongPress = true;
         if (hanzi) speakMandarin(hanzi, 0.7);
-        /* Feedback visual singkat */
         el.style.opacity = "0.6";
         setTimeout(() => { el.style.opacity = ""; }, 300);
       }, 500);
-    };
-
-    const cancelPress = () => {
+    });
+    el.addEventListener("mouseup", () => {
       clearTimeout(pressTimer);
-    };
-
-    el.addEventListener("touchstart", startPress, { passive: true });
-    el.addEventListener("touchend", (e) => {
-      cancelPress();
       if (!didLongPress) openKosWord(_kosFilteredData[idx]);
     });
-    el.addEventListener("touchmove", cancelPress, { passive: true });
-
-    /* Desktop: mousedown/mouseup */
-    el.addEventListener("mousedown", startPress);
-    el.addEventListener("mouseup", (e) => {
-      cancelPress();
-      if (!didLongPress) openKosWord(_kosFilteredData[idx]);
-    });
-    el.addEventListener("mouseleave", cancelPress);
+    el.addEventListener("mouseleave", () => clearTimeout(pressTimer));
 
     /* Cegah context menu browser saat long press di mobile */
     el.addEventListener("contextmenu", (e) => e.preventDefault());
