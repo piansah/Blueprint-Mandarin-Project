@@ -444,10 +444,11 @@ function submitKalimat(silent = false) {
     msg = "Hampir sempurna! Review kalimat yang salah lalu lanjut.";
   } else if (pct >= 70) {
     grade = "📘 Cukup Baik — Perlu Sedikit Review";
-    msg = "Review Baca Hanzi untuk set ini dulu, lalu coba lagi.";
+    msg = "Review Flashcard Kumulatif untuk set ini dulu, lalu coba lagi.";
   } else {
     grade = "🔄 Review Lebih Banyak Dulu";
-    msg = "Kembali ke Quiz dan Baca Hanzi, lalu coba lagi. Pasti bisa!";
+    msg =
+      "Kembali ke Quiz dan Flashcard Kumulatif, lalu coba lagi. Pasti bisa!";
   }
 
   document.getElementById("kr-grade").textContent = grade;
