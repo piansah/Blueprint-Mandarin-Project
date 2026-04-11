@@ -72,10 +72,9 @@ function srsCalc(prev, quality) {
     ease_factor = Math.min(3.5, ease_factor + 0.1);
   }
 
-  const todayLocal = new Date().toLocaleDateString("en-CA");
-  const base = new Date(`${todayLocal}T12:00:00`);
-  base.setDate(base.getDate() + interval_days);
-  const next_review = base.toLocaleDateString("en-CA");
+  const next = new Date();
+  next.setDate(next.getDate() + interval_days);
+  const next_review = next.toISOString().split("T")[0];
 
   return { srs_level, interval_days, ease_factor, next_review };
 }
@@ -572,12 +571,12 @@ async function _doFlushPendingReviews() {
   /* Tampilkan XP toast DULU sebelum DB write */
   await _grantSessionXP(entries);
 
-  /* DB write di background */
-  Promise.all(
+  /* DB write — ditunggu agar tidak hilang kalau user langsung close */
+  await Promise.all(
     entries.map(([cardId, quality]) =>
       srsSaveReview(cardId, quality).catch(console.error),
     ),
-  ).catch(console.error);
+  );
 }
 
 async function _flushPendingReviews() {
@@ -684,7 +683,7 @@ async function showFCDone() {
   if (typeof _renderLevel === "function") _renderLevel();
 
   /* Refresh SRS banner + progress Daftar Kata — DB sudah ter-commit di atas */
-  Promise.all([
+  await Promise.all([
     typeof updateSrsDashboard === "function"
       ? updateSrsDashboard().catch(console.error)
       : Promise.resolve(),
