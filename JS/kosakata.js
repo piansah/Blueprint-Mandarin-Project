@@ -172,12 +172,6 @@ async function _runKosGlobalSearch() {
     const arti = (c.arti || "").toLowerCase();
     const py = c.pinyin || "";
 
-    // Jika query bahasa Indonesia — HANYA cek arti, skip hanzi & pinyin
-    if (isID) {
-      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
-      return artiWords.some((w) => w.startsWith(q));
-    }
-
     // Hanzi selalu substring
     if (hanzi.includes(q)) return true;
 
@@ -196,6 +190,11 @@ async function _runKosGlobalSearch() {
       if (syllablesRaw.some((s) => s.startsWith(q))) return true;
     }
 
+    // Arti — word-exact untuk Indonesia, substring bebas untuk lainnya
+    if (isID) {
+      const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      return artiWords.some((w) => w.startsWith(q));
+    }
     return arti.includes(q);
   });
 
