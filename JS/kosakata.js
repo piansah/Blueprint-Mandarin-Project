@@ -453,15 +453,10 @@ function buildKosDeckGrid(sets, lockMap) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskLevel = (s.badge || "HSK 1").toLowerCase().replace(/\s+/g, "");
+      const hskNum   = s.hsk_level || 1;
+      const hskLevel = `hsk${hskNum}`;
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
-      const badge =
-        s.badge ||
-        (hskLevel === "hsk1"
-          ? "HSK 1"
-          : hskLevel === "hsk2"
-            ? "HSK 2"
-            : hskLevel.toUpperCase().replace("HSK", "HSK "));
+      const badge    = s.badge || `HSK ${hskNum}`;
 
       const isDone = _kosDoneSet.has(s.id);
       const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
