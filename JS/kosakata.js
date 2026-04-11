@@ -41,11 +41,6 @@ function _applyKosDeckFilter() {
 let _globalSearchCache = null;
 let _globalSearchTimer = null;
 
-/* Reset cache — panggil saat login/logout agar data ter-refresh */
-function resetGlobalSearchCache() {
-  _globalSearchCache = null;
-}
-
 /* FIX: Pisah query jadi dua — default sets + own sets — hindari .or() */
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
@@ -81,15 +76,6 @@ async function initGlobalSearchCache() {
   if (!sets.length) return;
 
   const setIds = sets.map((s) => s.id);
-
-  /* Buat map set_id → hsk_level dari sets yang sudah diambil */
-  const setHskMap = {};
-  sets.forEach((s) => {
-    /* Ambil angka HSK dari badge "HSK 3" → 3, atau fallback ke 1 */
-    const m = (s.badge || "").match(/\d+/);
-    setHskMap[s.id] = m ? parseInt(m[0]) : (s.hsk_level || 1);
-  });
-
   const { data, error } = await supa
     .from("flashcard_cards")
     .select("*")
@@ -97,13 +83,7 @@ async function initGlobalSearchCache() {
     .order("set_id", { ascending: true })
     .order("id", { ascending: true });
 
-  /* Inject hsk_level ke tiap card dari setHskMap */
-  if (!error && data) {
-    _globalSearchCache = data.map((c) => ({
-      ...c,
-      hsk_level: setHskMap[c.set_id] || 1,
-    }));
-  }
+  if (!error && data) _globalSearchCache = data;
 }
 
 /* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
@@ -159,13 +139,7 @@ async function _runKosGlobalSearch() {
   const hasTone = queryTokens.some((t) => t.toned !== null);
   const isID = _isIndonesianQuery(raw);
 
-  /* Filter berdasarkan HSK level aktif */
-  const activeHsk = _kosActiveHSK; // "all" | "hsk1" | "hsk2" | dst
-  const filteredCache = activeHsk === "all"
-    ? _globalSearchCache
-    : _globalSearchCache.filter((c) => `hsk${c.hsk_level}` === activeHsk);
-
-  const results = filteredCache.filter((c) => {
+  const results = _globalSearchCache.filter((c) => {
     const hanzi = (c.hanzi || "").toLowerCase();
     const arti = (c.arti || "").toLowerCase();
     const py = c.pinyin || "";
@@ -479,15 +453,10 @@ function buildKosDeckGrid(sets, lockMap) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskLevel = (s.badge || "HSK 1").toLowerCase().replace(/\s+/g, "");
+      const hskNum   = s.hsk_level || 1;
+      const hskLevel = `hsk${hskNum}`;
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
-      const badge =
-        s.badge ||
-        (hskLevel === "hsk1"
-          ? "HSK 1"
-          : hskLevel === "hsk2"
-            ? "HSK 2"
-            : hskLevel.toUpperCase().replace("HSK", "HSK "));
+      const badge    = s.badge || `HSK ${hskNum}`;
 
       const isDone = _kosDoneSet.has(s.id);
       const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
