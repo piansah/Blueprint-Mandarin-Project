@@ -72,9 +72,10 @@ function srsCalc(prev, quality) {
     ease_factor = Math.min(3.5, ease_factor + 0.1);
   }
 
-  const next = new Date();
-  next.setDate(next.getDate() + interval_days);
-  const next_review = next.toISOString().split("T")[0];
+  const todayLocal = new Date().toLocaleDateString("en-CA");
+  const base = new Date(`${todayLocal}T12:00:00`);
+  base.setDate(base.getDate() + interval_days);
+  const next_review = base.toLocaleDateString("en-CA");
 
   return { srs_level, interval_days, ease_factor, next_review };
 }
