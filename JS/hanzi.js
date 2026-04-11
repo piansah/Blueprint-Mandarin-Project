@@ -419,3 +419,115 @@ async function renderHanziList() {
     }
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   HANZI SPEAKING MODE
+   Ambil 15 kalimat sekuensial berputar dari set yang sedang dibuka.
+   Inject langsung ke fcCards — pakai fc-screen tanpa DB query baru.
+   Offset sesi disimpan di localStorage per hanzi key.
+   ══════════════════════════════════════════════════════════════ */
+
+const LS_HANZI_SPK_OFFSET = "hsk_hanzi_spk_offset";
+const HANZI_SPK_SESSION_SIZE = 15;
+
+function startHanziSpeaking(key) {
+  /* Pastikan data sudah di-cache oleh startHanzi() */
+  const data = _hanziCache[key];
+  if (!data) {
+    showToast("Buka Baca Hanzi dulu sebelum Speaking.", "warn");
+    return;
+  }
+
+  /* Flatten semua kalimat dari semua section */
+  const allItems = [];
+  data.sections.forEach((sec) => {
+    sec.items.forEach((item) => allItems.push(item));
+  });
+
+  if (!allItems.length) {
+    showToast("Tidak ada kalimat untuk sesi speaking.", "warn");
+    return;
+  }
+
+  /* Hitung offset sesi — sekuensial berputar per 15 */
+  const offsets = lsGet(LS_HANZI_SPK_OFFSET);
+  const currentOffset = offsets[key] ?? 0;
+  const total = allItems.length;
+  const size  = Math.min(HANZI_SPK_SESSION_SIZE, total);
+
+  /* Ambil 15 kalimat mulai dari offset, wrap-around */
+  const session = [];
+  for (let i = 0; i < size; i++) {
+    session.push(allItems[(currentOffset + i) % total]);
+  }
+
+  /* Simpan offset berikutnya */
+  offsets[key] = (currentOffset + size) % total;
+  lsSet(LS_HANZI_SPK_OFFSET, offsets);
+
+  /* Format ke struktur fcCards */
+  const cards = session.map((item, idx) => ({
+    hz:   item.hz,
+    py:   item.py,
+    id:   item.id,
+    _id:  `hspk_${key}_${(currentOffset + idx) % total}`,
+    _srs: null,
+  }));
+
+  /* Inject ke flashcard engine */
+  _startFCWithCards(cards, {
+    key:   "hanzi-speaking",
+    title: data.title,
+    sub:   `Speaking · ${size} kalimat · Sesi ${Math.floor(currentOffset / size) + 1}`,
+  });
+}
+
+/* ── Inject cards langsung ke fc-screen tanpa query DB ── */
+function _startFCWithCards(cards, { key, title, sub }) {
+  /* Reset semua state flashcard */
+  currentFCKey      = key;
+  currentFCSetId    = null;
+  fcCards           = cards;
+  fcIdx             = 0;
+  fcFlipState       = 0;
+  _fcUniqueTotal    = cards.length;
+  _fcHafal          = 0;
+  _fcLupa           = 0;
+  _fcLupaIds        = new Set();
+  _fcPendingReviews = new Map();
+  _fcPrevSessionXP  = 0;
+
+  /* Navigasi ke fc-screen */
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document.querySelectorAll(".layer").forEach((l) => l.classList.remove("active"));
+  document.body.style.overflow = "";
+  document.getElementById("fc-screen").classList.add("active");
+  _navStack = [{ type: "screen", id: "fc-screen" }];
+  _pushAppHistory();
+  setFabVisible(false);
+
+  /* Set judul */
+  const titleEl = document.getElementById("fc-title");
+  const subEl   = document.getElementById("fc-sub");
+  if (titleEl) titleEl.textContent = title;
+  if (subEl)   subEl.textContent   = sub;
+
+  /* Reset card UI */
+  const cardEl = document.getElementById("fc-card");
+  if (cardEl) {
+    cardEl.style.transition = "none";
+    cardEl.classList.remove("flipped-once", "flipped-twice");
+    void cardEl.offsetWidth;
+    cardEl.style.transition = "";
+  }
+  const hzEl = document.getElementById("fc-hanzi");
+  if (hzEl) hzEl.textContent = "";
+
+  /* Sembunyikan loading & done, tampilkan card */
+  const loadEl = document.getElementById("fc-loading");
+  if (loadEl) loadEl.style.display = "none";
+  document.getElementById("fc-done-wrap").style.display = "none";
+  document.getElementById("fc-card-wrap").style.display = "";
+
+  renderFCCard();
+}

@@ -766,6 +766,13 @@ function closeFC() {
       refreshKosDashboardProgress().catch(console.error);
     if (typeof loadScores === "function") loadScores().catch(console.error);
     backToDash();
+  } else if (currentFCKey === "hanzi-speaking") {
+    /* Kembali ke hanzi-screen setelah sesi speaking kalimat */
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    document.getElementById("hanzi-screen").classList.add("active");
+    _navStack = [{ type: "screen", id: "hanzi-screen" }];
+    _pushAppHistory();
+    setFabVisible(false);
   } else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
     backToLayer("layer-kos-deck");
   else backToLayer("layer-fc");

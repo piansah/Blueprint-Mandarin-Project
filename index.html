@@ -45,7 +45,6 @@
     <link rel="stylesheet" href="CSS/hanzi.css" />
     <link rel="stylesheet" href="CSS/kalimat.css" />
     <link rel="stylesheet" href="CSS/flashcard.css" />
-    <link rel="stylesheet" href="CSS/speaking.css" />
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/avatar.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
@@ -1127,7 +1126,7 @@
         </div>
       </div>
 
-      <!-- LAYER: Flashcard Kumulatif LIST -->
+      <!-- LAYER: BACA HANZI LIST -->
       <div class="layer" id="layer-hanzi">
         <div class="layer-hd">
           <div class="btn-back" onclick="closeLayer('layer-hanzi')">❮❮</div>
@@ -1667,25 +1666,6 @@
             <p class="fc-swipe-hint" id="fc-swipe-hint">
               ❮❮ geser · ketuk kartu untuk flip · geser ❯❯
             </p>
-            <!-- Speaking toolbar — dikelola oleh speaking.js -->
-            <div id="spk-toolbar">
-              <button
-                id="spk-btn-listen"
-                class="spk-tb-btn"
-                onclick="_spkListen()"
-              >
-                <span class="spk-tb-icon">▶</span> Dengarkan
-              </button>
-              <button
-                id="spk-btn-mic"
-                class="spk-tb-btn"
-                onclick="_spkToggleRec()"
-              >
-                <span class="spk-tb-icon" id="spk-mic-icon">🎙</span>
-                <span id="spk-mic-txt">Coba Ucapkan</span>
-              </button>
-              <div id="spk-feedback" class="spk-fb spk-fb--hidden"></div>
-            </div>
           </div>
           <div id="fc-done-wrap" class="fc-done-wrap" style="display: none">
             <!-- Content rendered by _renderDoneStats() in flashcard.js -->
@@ -1694,7 +1674,7 @@
       </div>
     </div>
 
-    <!-- Flashcard Kumulatif SCREEN -->
+    <!-- BACA HANZI SCREEN -->
     <div id="hanzi-screen" class="screen">
       <div class="hanzi-hd">
         <div
@@ -1707,7 +1687,7 @@
           "
         >
           <div style="min-width: 0">
-            <h1 id="hanzi-title">Flashcard Kumulatif</h1>
+            <h1 id="hanzi-title">Baca Hanzi</h1>
             <p id="hanzi-sub"></p>
           </div>
         </div>
@@ -1755,9 +1735,14 @@
             </div>
           </div>
           <div id="hanzi-main"></div>
-          <button class="btn-reset-h" onclick="resetHanzi()">
-            🔄 Reset Semua
-          </button>
+          <div class="hanzi-action-row">
+            <button class="btn-reset-h" onclick="resetHanzi()">
+              🔄 Reset Semua
+            </button>
+            <button class="btn-hanzi-spk" onclick="startHanziSpeaking(currentHanziKey)">
+              🎙 Speaking
+            </button>
+          </div>
           <div class="h-prog-txt" id="h-prog-txt">0 dari 100 selesai</div>
         </div>
       </div>
@@ -2361,7 +2346,6 @@
     <script src="JS/kalimat.js"></script>
     <script src="JS/hanzi.js"></script>
     <script src="JS/flashcard.js"></script>
-    <script src="JS/speaking.js"></script>
     <script src="JS/grammar.js"></script>
     <script src="JS/cerita.js"></script>
     <script src="JS/auth.js"></script>
