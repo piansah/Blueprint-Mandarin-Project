@@ -1,12 +1,8 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    SPEAKING.JS — Dengarkan & Coba Ucapkan di Flashcard Screen
+   v3 — CSS dipisah ke speaking.css
    Toolbar HTML sudah ada di index.html (#spk-toolbar).
-   File ini hanya mengurus:
-     - _spkListen()      → TTS hanzi kartu aktif
-     - _spkToggleRec()   → Web Speech Recognition + feedback
-     - Reset state saat kartu berganti (patch renderFCCard)
-     - Inject CSS sekali saat load
    ============================================================ */
 
 const SR_API        = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -16,7 +12,7 @@ let _spkRecog   = null;
 let _spkIsRec   = false;
 let _spkFbTimer = null;
 
-/* ── Init: tandai tombol mic jika tidak support ── */
+/* ── Init: tandai tombol mic jika browser tidak support ── */
 document.addEventListener('DOMContentLoaded', () => {
   if (!SPK_SUPPORTED) {
     const btn = document.getElementById('spk-btn-mic');
@@ -126,14 +122,37 @@ function _spkStopRec(silent) {
   _spkSetMicUI(false);
 }
 
-/* ════════════════════ PENCOCOKAN ════════════════════ */
+/* ════════════════════════════════════════════════════
+   PENCOCOKAN — threshold 75%
+   1. Cocok hanzi PERSIS → benar
+   2. Cocok hanzi SEBAGIAN ≥75% → benar
+   3. Cocok pinyin SEBAGIAN ≥75% → benar
+════════════════════════════════════════════════════ */
 function _spkMatch(transcript, card) {
   if (!card) return false;
-  const t = transcript.toLowerCase().replace(/\s+/g, '');
-  if (t === card.hz || card.hz.includes(transcript)) return true;
-  const pyPlain = _spkStripTones(card.py).replace(/\s+/g, '');
+  const t  = transcript.toLowerCase().replace(/\s+/g, '');
+  const hz = card.hz;
+  const py = card.py;
+
+  /* Lapis 1: cocok hanzi PERSIS */
+  if (t === hz) return true;
+
+  /* Lapis 2: cocok hanzi SEBAGIAN — minimum 75% karakter */
+  if (hz.includes(t) && t.length >= 1) {
+    if (t.length / hz.length >= 0.75) return true;
+  }
+
+  /* Lapis 3: cocok pinyin — minimum 75% karakter pinyin */
+  const pyPlain = _spkStripTones(py).replace(/\s+/g, '');
   const tLatin  = _spkStripTones(t);
-  if (pyPlain.includes(tLatin) || tLatin.includes(pyPlain)) return true;
+
+  if (tLatin.length >= 2 && pyPlain.includes(tLatin)) {
+    if (tLatin.length / pyPlain.length >= 0.75) return true;
+  }
+
+  /* Lapis 3b: pinyin user lebih panjang dari kartu (edge case) */
+  if (tLatin.length >= 2 && tLatin.includes(pyPlain)) return true;
+
   return false;
 }
 
@@ -179,29 +198,3 @@ function _spkHideFb() {
   const fb = document.getElementById('spk-feedback');
   if (fb) fb.className = 'spk-fb spk-fb--hidden';
 }
-
-/* ════════════════════ CSS ════════════════════ */
-(function() {
-  if (document.getElementById('spk-styles')) return;
-  const s = document.createElement('style');
-  s.id = 'spk-styles';
-  s.textContent = [
-    '#spk-toolbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px;padding:0 16px 4px}',
-    '.spk-tb-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 22px;border-radius:50px;border:1px solid var(--bdr,rgba(255,255,255,.12));background:var(--sur,rgba(255,255,255,.05));color:var(--txt,#e8e8e8);font-family:var(--font,"Poppins",sans-serif);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;-webkit-tap-highlight-color:transparent;user-select:none}',
-    '.spk-tb-btn:hover{background:var(--sur2,rgba(255,255,255,.09));border-color:var(--bdr2,rgba(255,255,255,.22))}',
-    '.spk-tb-btn:active{transform:scale(.95)}',
-    '.spk-tb-icon{font-size:15px;line-height:1}',
-    '.spk-tb-btn.spk-tb-flash{background:rgba(232,201,109,.14);border-color:rgba(232,201,109,.4)}',
-    '.spk-tb-btn.spk-tb-recording{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.38);color:#fca5a5}',
-    '.spk-tb-btn.spk-tb-disabled{opacity:.38;cursor:not-allowed;pointer-events:none}',
-    '.spk-dot-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f87171;animation:spkPulse .7s ease-in-out infinite alternate}',
-    '@keyframes spkPulse{from{opacity:.4;transform:scale(.7)}to{opacity:1;transform:scale(1.2)}}',
-    '.spk-fb{width:100%;text-align:center;font-size:12px;padding:7px 14px;border-radius:10px;transition:opacity .2s;line-height:1.4}',
-    '.spk-fb--hidden{opacity:0;pointer-events:none;height:0;padding:0;margin:0}',
-    '.spk-fb--interim{opacity:.6;color:var(--dim2,#888);background:transparent;border:none}',
-    '.spk-fb--ok{background:rgba(74,222,128,.12);color:#86efac;border:1px solid rgba(74,222,128,.25)}',
-    '.spk-fb--warn{background:rgba(232,201,109,.12);color:var(--gold,#e8c96d);border:1px solid rgba(232,201,109,.25)}',
-    '.spk-fb--err{background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.25)}',
-  ].join('');
-  document.head.appendChild(s);
-})();

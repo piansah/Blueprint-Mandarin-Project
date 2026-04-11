@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   "/CSS/hanzi.css",
   "/CSS/kalimat.css",
   "/CSS/flashcard.css",
+  "/CSS/speaking.css",
   "/CSS/auth.css",
   "/CSS/avatar.css",
   "/CSS/profile.css",
