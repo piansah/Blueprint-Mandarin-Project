@@ -482,6 +482,14 @@ function flipFC() {
     el.classList.add("flipped-once");
     fcFlipState = 1;
 
+    const card = fcCards[fcIdx];
+    if (card?.hz) {
+      speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(card.hz);
+      utt.lang = "zh-CN";
+      utt.rate = 0.85;
+      speechSynthesis.speak(utt);
+    }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
     b1.style.display = "none";
@@ -508,19 +516,6 @@ function flipFC() {
     return;
   }
   // fcFlipState === 2: wajib swipe, tap diabaikan
-}
-
-/* ══════════════════════════════════════════════════════════════
-   SPEAK — Dipanggil hanya dari tombol "Coba Ucapkan"
-══════════════════════════════════════════════════════════════ */
-function speakFC() {
-  const card = fcCards[fcIdx];
-  if (!card?.hz) return;
-  speechSynthesis.cancel();
-  const utt = new SpeechSynthesisUtterance(card.hz);
-  utt.lang = "zh-CN";
-  utt.rate = 0.85;
-  speechSynthesis.speak(utt);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1032,7 +1027,11 @@ function openKosvok() {
 
     wrap.addEventListener(
       "touchstart",
-      (e) => handleStart(e.touches[0].clientX, e.touches[0].clientY),
+      (e) => {
+        /* Jangan intercept tap pada toolbar (Dengarkan / Coba Ucapkan) */
+        if (e.target.closest("#spk-toolbar")) return;
+        handleStart(e.touches[0].clientX, e.touches[0].clientY);
+      },
       { passive: true },
     );
 
@@ -1073,6 +1072,8 @@ function openKosvok() {
     if (Date.now() - _lastTouchEnd < 500) return;
     const wrap = getWrap();
     if (!wrap?.contains(e.target)) return;
+    /* Jangan intercept klik pada toolbar (Dengarkan / Coba Ucapkan) */
+    if (e.target.closest("#spk-toolbar")) return;
     handleStart(e.clientX, e.clientY);
   });
   document.addEventListener("mousemove", (e) => {
