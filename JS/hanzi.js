@@ -284,7 +284,9 @@ function _renderSpeakingScreen() {
 /* ── Lanjut / Selesai ── */
 function _spActionTap() {
   speechSynthesis.cancel();
-  if (typeof _spkStopRec === "function") _spkStopRec(true);
+  if (typeof _spkStopRec  === "function") _spkStopRec(true);
+  if (typeof _spkHideFb   === "function") _spkHideFb();
+  if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
   const isLast = _spIdx >= _spItems.length - 1;
   if (isLast) {
     closeSpeakingScreen();
@@ -327,71 +329,39 @@ function _spkListenHanzi() {
   }
 }
 
-/* Coba Ucapkan — re-use logic dari speaking.js tapi pakai kartu hanzi */
+/* Coba Ucapkan — monkey-patch fcCards/fcIdx sementara lalu panggil
+   _spkStartRec() / _spkToggleRec() dari speaking.js agar UI identik */
 function _spkToggleRecHanzi() {
-  const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR_API) {
-    if (typeof _spkShowFb === "function") _spkShowFb("err", "Browser tidak mendukung. Gunakan Chrome atau Edge.");
-    return;
+  // Inject kartu hanzi ke dalam slot yang dibaca speaking.js
+  const card = _spkGetHanziCard();
+  if (!card) return;
+
+  const _origCards = window.fcCards;
+  const _origIdx   = window.fcIdx;
+  window.fcCards = [card];
+  window.fcIdx   = 0;
+
+  // Panggil toggle asli dari speaking.js (handle semua UI: merah, pulse, feedback)
+  if (typeof _spkToggleRec === "function") {
+    _spkToggleRec();
   }
 
-  // Kalau sedang recording, stop
-  if (typeof _spkIsRec !== "undefined" && _spkIsRec) {
-    if (typeof _spkStopRec === "function") _spkStopRec();
-    return;
+  // Restore setelah tick agar onresult/onerror masih bisa baca fcCards[0]
+  // Restore dilakukan saat recording selesai via patch onend
+  const _origOnEnd = _spkRecog?.onend;
+  if (window._spkRecog) {
+    const _rec = window._spkRecog;
+    const _prevOnEnd = _rec.onend;
+    _rec.onend = (e) => {
+      window.fcCards = _origCards;
+      window.fcIdx   = _origIdx;
+      if (_prevOnEnd) _prevOnEnd(e);
+    };
+  } else {
+    // Tidak sedang record (toggle off) — langsung restore
+    window.fcCards = _origCards;
+    window.fcIdx   = _origIdx;
   }
-
-  // Start recording
-  if (typeof _spkStartRecWith === "function") {
-    _spkStartRecWith(_spkGetHanziCard());
-    return;
-  }
-
-  // Fallback manual jika speaking.js tidak punya _spkStartRecWith
-  _spkIsRec = true;
-  if (typeof _spkSetMicUI === "function") _spkSetMicUI(true);
-  if (typeof _spkHideFb  === "function") _spkHideFb();
-
-  const rec = new SR_API();
-  rec.lang = "zh-CN";
-  rec.interimResults = true;
-  rec.maxAlternatives = 3;
-
-  rec.onresult = (e) => {
-    const result  = e.results[0];
-    const isFinal = result.isFinal;
-    const first   = result[0].transcript.trim();
-    if (!isFinal) {
-      if (typeof _spkShowFb === "function") _spkShowFb("interim", '"' + first + '" ...');
-      return;
-    }
-    const card = _spkGetHanziCard();
-    const alternatives = [];
-    for (let i = 0; i < result.length; i++) alternatives.push(result[i].transcript.trim());
-    const matched = alternatives.some(t => typeof _spkMatch === "function" ? _spkMatch(t, card) : t === card.hz);
-    if (typeof _spkShowFb === "function") {
-      matched
-        ? _spkShowFb("ok",   "✓ Bagus! Terdeteksi: \"" + first + "\"")
-        : _spkShowFb("warn", "Kurang tepat: \"" + first + "\" — coba lagi");
-    }
-  };
-
-  rec.onerror = (e) => {
-    const msg =
-      e.error === "not-allowed" ? "Izinkan akses mikrofon di browser." :
-      e.error === "no-speech"   ? "Tidak ada suara, coba lagi." :
-                                  "Error: " + e.error;
-    if (typeof _spkShowFb === "function") _spkShowFb("err", msg);
-    _spkIsRec = false;
-    if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
-  };
-
-  rec.onend = () => {
-    _spkIsRec = false;
-    if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
-  };
-
-  rec.start();
 }
 
 function closeSpeakingScreen(fromPopState = false) {
