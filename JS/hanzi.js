@@ -265,10 +265,6 @@ function _renderSpeakingScreen() {
 
       <div id="hsp-toolbar">
         <div class="hsp-btn-row">
-          <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
-            <span class="spk-tb-icon" id="hsp-listen-icon">🔊</span>
-            <span id="hsp-listen-txt">Dengarkan</span>
-          </button>
           <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
             <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
             <span id="hsp-mic-txt">Coba Ucapkan</span>
@@ -279,7 +275,7 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-nav">
-      <button class="sp-action-btn" onclick="_spActionTap()">Lanjut →</button>
+      <button class="sp-action-btn" onclick="_spActionTap()" style="border-radius:10px;width:100%;max-width:320px;padding:14px 24px;">Lanjut →</button>
     </div>`;
 }
 
@@ -626,7 +622,7 @@ function _spkToggleRecHanzi() {
   };
 
   _spkRecog.onend = () => {
-    _spkStopRec(true);
+    _spkStopRec(false);
   };
   
   _spkRecog.start();
