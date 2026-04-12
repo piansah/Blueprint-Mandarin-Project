@@ -88,19 +88,43 @@ function _spkStartRec() {
   _spkRecog.maxAlternatives = 3;
 
   _spkRecog.onresult = (e) => {
-    const transcript = e.results[0][0].transcript.trim();
-    const isFinal    = e.results[0].isFinal;
+    const result  = e.results[0];
+    const isFinal = result.isFinal;
+    const first   = result[0].transcript.trim();
 
     if (!isFinal) {
-      _spkShowFb('interim', '"' + transcript + '" ...');
+      _spkShowFb('interim', '"' + first + '" ...');
       return;
     }
 
-    const card    = fcCards[fcIdx];
-    const matched = _spkMatch(transcript, card);
+    const card = fcCards[fcIdx];
+
+    /* Kumpulkan semua alternatif dari speech recognition */
+    const alternatives = [];
+    for (let i = 0; i < result.length; i++) {
+      alternatives.push(result[i].transcript.trim());
+    }
+
+    /* Cek match langsung dulu */
+    let matched = alternatives.some(t => _spkMatch(t, card));
+
+    /* Fallback homofon: kalau tidak match, cek apakah transcript adalah hanzi
+       yang pinyinnya (strip tones) sama dengan pinyin kartu aktif.
+       Ini menangani semua kasus homofon (她/他/它, 哪/那, dll) tanpa tabel manual. */
+    if (!matched) {
+      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, '');
+      matched = alternatives.some(t => {
+        /* Cari kartu lain di sesi ini yang hanzinya = transcript tapi pinyinnya sama */
+        const t2 = t.trim();
+        return (typeof fcCards !== 'undefined') && fcCards.some(c =>
+          c.hz === t2 && _spkStripTones(c.py).replace(/\s+/g, '') === cardPyPlain
+        );
+      });
+    }
+
     matched
-      ? _spkShowFb('ok',   '✓ Bagus! Terdeteksi: "' + transcript + '"')
-      : _spkShowFb('warn', 'Kurang tepat: "' + transcript + '" — coba lagi');
+      ? _spkShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
+      : _spkShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');
   };
 
   _spkRecog.onerror = (e) => {
