@@ -34,9 +34,17 @@ function renderQText(q) {
   }
 }
 
-/* ── Render kalimat rumpang: ganti ___ jadi <span class="blank"> ── */
+/* ── Render kalimat rumpang: ganti ___ jadi <span class="blank">,
+      wrap karakter CJK dengan <span class="hz"> ── */
 function renderRumpang(text) {
-  return text.replace(/_{2,}/g, '<span class="blank">___</span>');
+  // 1. ganti ___ jadi blank visual dulu
+  let out = text.replace(/_{2,}/g, '\x00BLANK\x00');
+  // 2. wrap semua run karakter CJK dengan .hz
+  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff60\u3000-\u303f\u300c-\u300f\u2018-\u201f]+)/g,
+    '<span class="hz">$1</span>');
+  // 3. kembalikan blank
+  out = out.replace(/\x00BLANK\x00/g, '<span class="blank">___</span>');
+  return out;
 }
 
 /* ── Load Quiz from Supabase ── */
