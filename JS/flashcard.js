@@ -482,14 +482,6 @@ function flipFC() {
     el.classList.add("flipped-once");
     fcFlipState = 1;
 
-    const card = fcCards[fcIdx];
-    if (card?.hz) {
-      speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(card.hz);
-      utt.lang = "zh-CN";
-      utt.rate = 0.85;
-      speechSynthesis.speak(utt);
-    }
   } else if (fcFlipState === 1) {
     fcFlipState = -1;
     b1.style.display = "none";
@@ -516,6 +508,19 @@ function flipFC() {
     return;
   }
   // fcFlipState === 2: wajib swipe, tap diabaikan
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SPEAK — Dipanggil hanya dari tombol "Coba Ucapkan"
+══════════════════════════════════════════════════════════════ */
+function speakFC() {
+  const card = fcCards[fcIdx];
+  if (!card?.hz) return;
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(card.hz);
+  utt.lang = "zh-CN";
+  utt.rate = 0.85;
+  speechSynthesis.speak(utt);
 }
 
 /* ══════════════════════════════════════════════════════════════
