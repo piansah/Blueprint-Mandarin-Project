@@ -532,22 +532,19 @@ function _spkListenHanzi() {
   /* Jika sedang playing → stop */
   if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
-    if (btn)    btn.classList.remove("spk-tb-recording");
     if (iconEl) iconEl.textContent = "🔊";
     if (txtEl)  txtEl.textContent  = "Dengarkan";
     return;
   }
 
   /* Set UI → playing */
-  if (btn)    btn.classList.add("spk-tb-recording");
-  if (iconEl) iconEl.innerHTML = '<span class="spk-dot-pulse"></span>';
+  if (iconEl) iconEl.textContent = "🔊";
   if (txtEl)  txtEl.textContent = "Memutar...";
 
   const u = new SpeechSynthesisUtterance(card.hz);
   u.lang = "zh-CN";
   u.rate = 0.75;
   u.onend = u.onerror = () => {
-    if (btn)    btn.classList.remove("spk-tb-recording");
     if (iconEl) iconEl.textContent = "🔊";
     if (txtEl)  txtEl.textContent  = "Dengarkan";
   };
@@ -606,11 +603,11 @@ function _spkToggleRecHanzi() {
     if (matched) bestScore = Math.max(bestScore, 85);
 
     if (bestScore >= 80) {
-      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
+      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% cocok\n"${first}"`);
     } else if (bestScore >= 60) {
-      _hspShowFb("warn", `${bestScore}% — Hampir Sesuai\n"${first}"`);
+      _hspShowFb("warn", `${bestScore}% — Hampir tepat\n"${first}"`);
     } else {
-      _hspShowFb("err",  `${bestScore}% — HUH?\n"${first}"`);
+      _hspShowFb("err",  `${bestScore}% — Kurang tepat\n"${first}"`);
     }
   };
 
