@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v6 — tampilan saja, tanpa score & progress tracking
+   v7 — done screen + XP toast + counter UI baru
    ============================================================ */
 
 let currentHanziData = null;
@@ -153,7 +153,6 @@ function advanceH(i) {
   const card = document.getElementById("hc-" + i);
   const hzEl = card?.querySelector(".h-hz");
 
-  // Sudah step2: ketuk lagi = putar ulang TTS saja, state tidak berubah
   if (hState[i] >= 2) {
     if (hzEl) speakMandarin(hzEl.textContent, 0.75);
     return;
@@ -196,18 +195,16 @@ function closeHanzi() {
    LATIHAN SPEAKING
 ══════════════════════════════════════════════════════════════ */
 
-let _spItems = [];   // flat array semua item dari deck aktif
-let _spIdx   = 0;    // index soal sekarang
+let _spItems = [];
+let _spIdx   = 0;
 
 function startHanziLatihan() {
-  // Kumpulkan semua item jadi flat array
   _spItems = [];
   currentHanziData.sections.forEach((sec) => {
     sec.items.forEach((item) => _spItems.push(item));
   });
   if (!_spItems.length) return;
 
-  // Ambil 15 acak (atau semua jika < 15)
   const pool = [..._spItems].sort(() => Math.random() - 0.5).slice(0, 15);
   _spItems = pool;
   _spIdx = 0;
@@ -217,11 +214,10 @@ function startHanziLatihan() {
 
 function _onSpeakingPopState() {
   window.removeEventListener("popstate", _onSpeakingPopState);
-  closeSpeakingScreen(true); // true = skip history.back() karena sudah dipicu popstate
+  closeSpeakingScreen(true);
 }
 
 function _renderSpeakingScreen() {
-  // Buat screen jika belum ada
   let scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) {
     scr = document.createElement("div");
@@ -230,7 +226,6 @@ function _renderSpeakingScreen() {
       "position:fixed;inset:0;z-index:200;background:var(--bg);" +
       "display:flex;flex-direction:column;font-family:var(--font-ui);";
     document.body.appendChild(scr);
-    // Push state agar back gesture/tombol fisik bisa menutup screen
     history.pushState({ speakingScreen: true }, "");
     window.addEventListener("popstate", _onSpeakingPopState);
   }
@@ -238,8 +233,6 @@ function _renderSpeakingScreen() {
   const item  = _spItems[_spIdx];
   const total = _spItems.length;
   const pct   = (((_spIdx + 1) / total) * 100).toFixed(1);
-  const isFirst = _spIdx === 0;
-  const isLast  = _spIdx === total - 1;
 
   scr.innerHTML = `
     <div class="sp-hd">
@@ -247,7 +240,10 @@ function _renderSpeakingScreen() {
         <div class="sp-hd-title">Latihan Speaking</div>
         <div class="sp-hd-sub">${currentHanziData.sub || currentHanziData.title}</div>
       </div>
-      <div class="sp-hd-num">${_spIdx + 1} / ${total}</div>
+      <div class="sp-counter">
+        <div class="sp-counter-num">${_spIdx + 1}</div>
+        <div class="sp-counter-denom">dari ${total}</div>
+      </div>
     </div>
 
     <div class="sp-prog">
@@ -296,21 +292,68 @@ function _spActionTap() {
   }
 }
 
+/* ── Done Screen (mirip flashcard) ── */
+function _showHanziDoneScreen() {
+  const scr = document.getElementById("hanzi-speaking-screen");
+  if (!scr) return;
+
+  scr.innerHTML = `
+    <div class="sp-hd">
+      <div>
+        <div class="sp-hd-title">Latihan Speaking</div>
+        <div class="sp-hd-sub">${currentHanziData.sub || currentHanziData.title}</div>
+      </div>
+    </div>
+    <div class="sp-prog">
+      <div class="sp-prog-fill" style="width:100%"></div>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;">
+      <div class="sp-done-card">
+        <div class="sp-done-emoji">🎉</div>
+        <div class="sp-done-title">Selesai!</div>
+        <div class="sp-done-sub">Kartu yang lupa akan muncul lagi besok.</div>
+        <div class="fc-done-chips">
+          <div class="fc-done-chip fc-done-chip--hafal">
+            <span class="fc-done-chip-num">${_spItems.length}</span>
+            <span class="fc-done-chip-lbl">Kalimat</span>
+          </div>
+          <div class="fc-done-chip fc-done-chip--pct">
+            <span class="fc-done-chip-num">+20</span>
+            <span class="fc-done-chip-lbl">XP</span>
+          </div>
+        </div>
+        <div class="fc-done-divider"></div>
+        <div class="fc-done-actions">
+          <button class="fc-done-btn" onclick="_restartHanziLatihan()">🔀 Ulangi</button>
+          <button class="fc-done-btn" onclick="_closeHanziDone()">Kembali</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function _restartHanziLatihan() {
+  const scr = document.getElementById("hanzi-speaking-screen");
+  if (scr) scr.remove();
+  startHanziLatihan();
+}
+
+function _closeHanziDone() {
+  const scr = document.getElementById("hanzi-speaking-screen");
+  if (scr) scr.remove();
+  window.removeEventListener("popstate", _onSpeakingPopState);
+}
+
 /* ══════════════════════════════════════════════════════════════
    HANZI SPEAKING ADAPTER
-   Menjembatani speaking.js (yang pakai fcCards/fcIdx)
-   agar bisa dipakai di hanzi speaking screen.
 ══════════════════════════════════════════════════════════════ */
 
-/* Adapter: baca kartu aktif dari _spItems/_spIdx */
 function _spkGetHanziCard() {
   if (!_spItems || !_spItems[_spIdx]) return null;
   const item = _spItems[_spIdx];
-  // Return dalam format yang dimengerti speaking.js (_spkMatch & _spkListen)
   return { hz: item.hz, py: item.py, id: item.id };
 }
 
-/* ── Local UI helpers (pakai ID hsp-* agar tidak clash dengan fc-screen) ── */
+/* ── Local UI helpers ── */
 function _hspSetMicUI(active) {
   const btn  = document.getElementById('hsp-btn-mic');
   const icon = document.getElementById('hsp-mic-icon');
@@ -334,7 +377,7 @@ function _hspShowFb(type, msg) {
   fb.textContent = msg;
   if (type !== 'interim') setTimeout(() => {
     if (fb) fb.className = 'spk-fb spk-fb--hidden';
-  }, 3500);
+  }, 6000);
 }
 
 function _hspHideFb() {
@@ -342,7 +385,29 @@ function _hspHideFb() {
   if (fb) fb.className = 'spk-fb spk-fb--hidden';
 }
 
-/* Dengarkan — pakai speakMandarin global */
+/* ── Similarity score (0–100) antara dua string hanzi ── */
+function _spkSimilarity(a, b) {
+  a = a.replace(/\s+/g, '');
+  b = b.replace(/\s+/g, '');
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+
+  const longer  = a.length >= b.length ? a : b;
+  const shorter = a.length >= b.length ? b : a;
+
+  let matches = 0;
+  const usedIdx = new Set();
+  for (let i = 0; i < shorter.length; i++) {
+    const idx = longer.indexOf(shorter[i]);
+    if (idx !== -1 && !usedIdx.has(idx)) {
+      matches++;
+      usedIdx.add(idx);
+    }
+  }
+  return Math.round((matches / longer.length) * 100);
+}
+
+/* Dengarkan */
 function _spkListenHanzi() {
   const card = _spkGetHanziCard();
   if (!card) return;
@@ -361,14 +426,13 @@ function _spkListenHanzi() {
   }
 }
 
-/* Coba Ucapkan — copy persis _spkStartRec dari speaking.js, ganti fcCards[fcIdx] */
+/* Coba Ucapkan */
 function _spkToggleRecHanzi() {
   if (!SPK_SUPPORTED) {
     _hspShowFb('err', 'Browser tidak mendukung. Gunakan Chrome atau Edge.');
     return;
   }
   if (_spkIsRec) {
-    // Override _spkSetMicUI sebelum stop agar reset UI hanzi bukan fc
     const _orig = window._spkSetMicUI;
     window._spkSetMicUI = _hspSetMicUI;
     _spkStopRec();
@@ -376,7 +440,6 @@ function _spkToggleRecHanzi() {
     return;
   }
 
-  // Override _spkSetMicUI agar semua UI call dari _spkStopRec target hanzi screen
   const _origSetMicUI = window._spkSetMicUI;
   window._spkSetMicUI = _hspSetMicUI;
 
@@ -399,28 +462,38 @@ function _spkToggleRecHanzi() {
       return;
     }
 
-    const card = _spkGetHanziCard(); // ← satu-satunya beda dari speaking.js
+    const card = _spkGetHanziCard();
 
     const alternatives = [];
     for (let i = 0; i < result.length; i++) {
       alternatives.push(result[i].transcript.trim());
     }
 
-    let matched = alternatives.some(t => _spkMatch(t, card));
+    let bestScore = 0;
+    alternatives.forEach(t => {
+      const sc = _spkSimilarity(t, card.hz);
+      if (sc > bestScore) bestScore = sc;
+    });
 
+    let matched = alternatives.some(t => _spkMatch(t, card));
     if (!matched) {
       const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, '');
       matched = alternatives.some(t => {
         const t2 = t.trim();
-        return _spItems.some(c =>   // ← pakai _spItems bukan fcCards
+        return _spItems.some(c =>
           c.hz === t2 && _spkStripTones(c.py).replace(/\s+/g, '') === cardPyPlain
         );
       });
     }
+    if (matched) bestScore = 100;
 
-    matched
-      ? _hspShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
-      : _hspShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');
+    if (bestScore >= 80) {
+      _hspShowFb('ok',   `✓ Bagus! ${bestScore}% cocok — "${first}"`);
+    } else if (bestScore >= 60) {
+      _hspShowFb('warn', `${bestScore}% — Hampir tepat, coba lagi: "${first}"`);
+    } else {
+      _hspShowFb('err',  `${bestScore}% — Kurang tepat: "${first}"`);
+    }
   };
 
   _spkRecog.onerror = (e) => {
@@ -434,7 +507,7 @@ function _spkToggleRecHanzi() {
 
   _spkRecog.onend = () => {
     _spkStopRec(true);
-    window._spkSetMicUI = _origSetMicUI; // restore
+    window._spkSetMicUI = _origSetMicUI;
   };
   _spkRecog.start();
 }
@@ -446,12 +519,17 @@ function closeSpeakingScreen(fromPopState = false) {
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
 
-  // Tandai deck ini selesai jika sudah sampai soal terakhir
+  /* Selesai sampai soal terakhir → XP toast dulu, lalu done screen */
   if (_spIdx >= _spItems.length - 1) {
     hanziDoneSessions.add(currentHanziKey);
+
+    /* XP toast muncul TEPAT saat selesai, sebelum DB write */
     showXPToast(20, "Speaking selesai");
 
-    // Simpan ke Supabase
+    /* Tampilkan done screen (screen tidak diremove) */
+    _showHanziDoneScreen();
+
+    /* Simpan ke Supabase di background */
     if (currentUser) {
       hanziScores[currentHanziKey] = 100;
       supa.from("user_scores").upsert(
@@ -467,6 +545,8 @@ function closeSpeakingScreen(fromPopState = false) {
     } else {
       updateHanziDashboard();
     }
+
+    return; /* jangan remove screen */
   }
 
   scr.remove();
@@ -523,7 +603,6 @@ async function renderHanziList() {
     _hanziSetsCache = data;
   }
 
-  // Pastikan _quizSetsCache terisi — fetch jika belum ada
   if (!_quizSetsCache) {
     const { data: qData } = await supa
       .from("quiz_sets")
@@ -554,7 +633,6 @@ async function renderHanziList() {
     })
     .join("");
 
-  // Support dropdown (baru) dan pill (lama)
   const activeItem = document.querySelector(
     "#hsk-filter-hanzi .hsk-dropdown-item.active",
   );
