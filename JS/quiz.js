@@ -15,8 +15,15 @@ let answered = {};
 let totalCorrect = 0;
 let totalAnswered = 0;
 let activeQuizTab = "all";
+let _isRestoringFromRefresh = false; // Flag untuk deteksi restore dari refresh
 
 const _quizCache = {};
+
+/* ── Cek apakah sedang dalam mode quiz aktif ── */
+function isQuizActive() {
+  const quizScreen = document.getElementById("quiz-screen");
+  return quizScreen && quizScreen.style.display !== "none";
+}
 
 /* ── Render teks soal sesuai tipe ── */
 function renderQText(q) {
@@ -96,16 +103,15 @@ async function loadQuizFromDB(key) {
 /* ── Start Quiz ── */
 async function startQuiz(key) {
   currentQuizKey = key;
+  _isRestoringFromRefresh = false;
+  
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
-  // LS_ACTIVE_QUIZ di-set oleh selectAns() saat jawaban pertama masuk —
-  // bukan di startQuiz — supaya refresh tanpa menjawab tidak restore ke quiz screen.
-
-  // Reset result panel & warn setiap kali quiz dibuka — biar tidak ghost dari sesi lama
+  
+  // Reset state
   document.getElementById("result-panel").classList.remove("show");
   document.getElementById("warn-box").classList.remove("show");
   document.getElementById("prog").style.width = "0%";
-
   document.getElementById("quiz-title").textContent = "Memuat soal...";
   document.getElementById("quiz-sub").textContent = "";
   window.scrollTo(0, 0);
@@ -119,17 +125,12 @@ async function startQuiz(key) {
     return;
   }
 
-  // LS_ACTIVE_QUIZ tidak di-set di sini — akan di-set oleh selectAns() saat
-  // jawaban pertama masuk. Ini mencegah restore quiz saat user hanya membuka
-  // quiz lalu langsung refresh/back tanpa menjawab apapun.
-
   document.getElementById("quiz-title").textContent = currentQuizData.title;
   document.getElementById("quiz-sub").textContent = currentQuizData.sub;
   document.getElementById("r-title").textContent =
     "Hasil " + currentQuizData.title.split("—")[0].trim();
 
-  // Prefetch quiz berikutnya di background — user yang buka quiz ini
-  // kemungkinan besar akan lanjut ke quiz berikutnya setelah selesai
+  // Prefetch quiz berikutnya di background
   if (_quizSetsCache) {
     const idx = _quizSetsCache.findIndex((s) => s.key === key);
     const nextKey =
@@ -137,7 +138,7 @@ async function startQuiz(key) {
         ? _quizSetsCache[idx + 1].key
         : null;
     if (nextKey && !_quizCache[nextKey]) {
-      loadQuizFromDB(nextKey).catch(() => {}); // fire-and-forget
+      loadQuizFromDB(nextKey).catch(() => {});
     }
   }
 
@@ -146,29 +147,37 @@ async function startQuiz(key) {
   const isValidSave =
     savedState && savedState.allQ && savedState.allQ.length === 100;
 
-  if (isValidSave) {
-    // Restore dari localStorage (device sama)
+  if (isValidSave && !savedState.submitted) {
+    // Restore dari localStorage (device sama) - hanya jika belum submit
+    _isRestoringFromRefresh = true;
     allQ = savedState.allQ;
     answered = savedState.answered || {};
     totalCorrect = Object.values(answered).filter((v) => v === true).length;
     totalAnswered = Object.keys(answered).length;
     renderQuiz();
     updateLive();
-    if (savedState.submitted) {
-      submitQuiz(true);
-    }
-  } else if (currentUser && quizMeta[key]?.allQ?.length === 100) {
-    // Restore dari Supabase (device lain — localStorage kosong tapi sudah submit di device lain)
+    // JANGAN set LS_ACTIVE_QUIZ saat restore dari refresh
+    // Karena ini hanya restore visual, user sudah punya session aktif
+  } else if (currentUser && quizMeta[key]?.allQ?.length === 100 && !quizMeta[key].submitted) {
+    // Restore dari Supabase (device lain)
+    _isRestoringFromRefresh = true;
     const remote = quizMeta[key];
     allQ = remote.allQ;
     answered = remote.answered || {};
     totalCorrect = Object.values(answered).filter((v) => v === true).length;
     totalAnswered = Object.keys(answered).length;
-    // Simpan ke localStorage supaya refresh berikutnya tidak perlu fetch lagi
     const ls = lsGet(LS_QUIZ_STATE);
-    ls[key] = { allQ, answered, submitted: true };
+    ls[key] = { allQ, answered, submitted: false };
     lsSet(LS_QUIZ_STATE, ls);
-    // Restore dari Supabase: submitted=true ❯❯ tidak perlu set LS_ACTIVE_QUIZ
+    renderQuiz();
+    updateLive();
+  } else if (savedState && savedState.submitted) {
+    // Sudah submit sebelumnya - langsung tampilkan hasil
+    _isRestoringFromRefresh = true;
+    allQ = savedState.allQ;
+    answered = savedState.answered || {};
+    totalCorrect = Object.values(answered).filter((v) => v === true).length;
+    totalAnswered = Object.keys(answered).length;
     renderQuiz();
     updateLive();
     submitQuiz(true);
@@ -176,6 +185,13 @@ async function startQuiz(key) {
     buildQuiz();
     renderQuiz();
     updateLive();
+  }
+  
+  // HAPUS LS_ACTIVE_QUIZ setelah restore selesai - ini kunci perbaikan!
+  // LS_ACTIVE_QUIZ hanya boleh ada saat user sedang mengerjakan dari awal,
+  // bukan saat restore dari refresh
+  if (_isRestoringFromRefresh) {
+    localStorage.removeItem(LS_ACTIVE_QUIZ);
   }
 }
 
@@ -255,7 +271,6 @@ function buildQuiz() {
     });
   });
   answered = {};
-
   totalCorrect = 0;
   totalAnswered = 0;
   activeQuizTab = "all";
@@ -293,7 +308,6 @@ function renderQuiz() {
         .map((o, i) => {
           const labs = ["A", "B", "C", "D"];
           const optLabel = q.si === 2 ? colorPy(o) : o;
-          // si=3 (rumpang): opsi berisi hanzi → tambah class opt-hz
           const optClass = q.si === 3 ? "opt opt-hz" : "opt";
           return `<button class="${optClass}" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${optLabel}</span></button>`;
         })
@@ -370,9 +384,11 @@ function selectAns(gi, sel, cor) {
   const saved = lsGet(LS_QUIZ_STATE);
   saved[currentQuizKey] = { allQ, answered, submitted: false };
   lsSet(LS_QUIZ_STATE, saved);
-  // Set active key saat pertama kali menjawab — bukan saat startQuiz —
-  // supaya restore hanya terjadi kalau user memang sedang mengerjakan
-  if (currentQuizKey) lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
+  
+  // Set active key saat pertama kali menjawab (bukan restore)
+  if (!_isRestoringFromRefresh && currentQuizKey) {
+    lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
+  }
 }
 
 /* ── Update Live Score ── */
@@ -386,8 +402,6 @@ function updateLive() {
 }
 
 /* ── Submit Quiz ── */
-
-// silent=true ❯❯ dipanggil saat restore (tanpa smooth scroll)
 function submitQuiz(silent = false) {
   const skip = 100 - totalAnswered;
   const warn = document.getElementById("warn-box");
@@ -439,9 +453,7 @@ function submitQuiz(silent = false) {
     panel.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  // Simpan score & flag submitted ke localStorage
   if (currentQuizKey) {
-    // Hanya saveScore saat bukan restore (silent=false), hindari double-save & side-effect
     if (!silent) {
       saveScore(currentQuizKey, totalCorrect, { allQ, answered });
 
@@ -453,9 +465,10 @@ function submitQuiz(silent = false) {
 
       const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Quiz selesai");
-      // Quiz selesai ❯❯ hapus restore key supaya refresh berikutnya ke dash
-      localStorage.removeItem(LS_ACTIVE_QUIZ);
     }
+    
+    // Hapus active quiz key setelah submit (baik silent maupun tidak)
+    localStorage.removeItem(LS_ACTIVE_QUIZ);
   }
 
   const badge = document.getElementById("qs-" + currentQuizKey);
@@ -487,7 +500,7 @@ function retryQuiz() {
     delete quizScores[currentQuizKey];
     deleteScore("quiz", currentQuizKey);
     const savedState = lsGet(LS_QUIZ_STATE);
-    delete savedState[currentQuizKey]; // termasuk flag submitted
+    delete savedState[currentQuizKey];
     lsSet(LS_QUIZ_STATE, savedState);
     const badge = document.getElementById("qs-" + currentQuizKey);
     if (badge) {
@@ -500,26 +513,36 @@ function retryQuiz() {
   buildQuiz();
   renderQuiz();
   updateLive();
-  // TIDAK set LS_ACTIVE_QUIZ di sini — retryQuiz bukan "sedang mengerjakan baru",
-  // soal baru akan di-set oleh selectAns() saat jawaban pertama masuk.
-  // Ini mencegah restore paksa ke quiz screen saat refresh dari dashboard.
+  // Hapus active key saat retry
+  localStorage.removeItem(LS_ACTIVE_QUIZ);
   window.scrollTo(0, 0);
 }
 
+/* ── Close Quiz & Clean Up ── */
 function closeQuiz() {
+  // Bersihkan semua state quiz
   localStorage.removeItem(LS_ACTIVE_QUIZ);
+  _isRestoringFromRefresh = false;
+  currentQuizData = null;
+  currentQuizKey = null;
+  allQ = [];
+  answered = {};
+  totalCorrect = 0;
+  totalAnswered = 0;
+  
+  // Kembali ke layer quiz
   backToLayer("layer-quiz");
 }
 
-let _quizListFetchPromise = null; // dedupe: cegah double-fetch
+let _quizListFetchPromise = null;
 
-/* ── Locked quiz toast — baca judul dari data-prev-title, zero string injection ── */
+/* ── Locked quiz toast ── */
 function _quizLockedToast(el) {
   const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
   showToast(`Selesaikan “${title}” dulu!`, "warn");
 }
 
-/* ── Helper: render quiz cards ke grid (tanpa fetch) ── */
+/* ── Helper: render quiz cards ke grid ── */
 function _renderQuizGrid() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid || !_quizSetsCache) return;
@@ -562,9 +585,6 @@ async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
 
-  // Step 1: Fetch sets data jika belum ada — dedupe supaya tidak double-fetch.
-  // FIX Bug 2: _quizListFetchPromise di-reset setelah resolve sukses (bukan hanya
-  // di error path) supaya layer yang ditutup-buka ulang tidak stuck di promise lama.
   if (!_quizSetsCache) {
     if (!_quizListFetchPromise) {
       grid.innerHTML =
@@ -575,19 +595,16 @@ async function renderQuizList() {
         .order("sort_order", { ascending: true })
         .then(({ data, error }) => {
           if (error || !data) {
-            _quizListFetchPromise = null; // reset supaya bisa retry
+            _quizListFetchPromise = null;
             throw error;
           }
           _quizSetsCache = data;
-          _quizListFetchPromise = null; // reset setelah sukses
+          _quizListFetchPromise = null;
         });
     }
-    // Tunggu fetch selesai (semua pemanggil concurrent nunggu promise yang sama)
     try {
       await _quizListFetchPromise;
     } catch {
-      // Hanya tampilkan error kalau cache masih kosong — bisa saja loadScores()
-      // sudah mengisi _quizSetsCache lebih cepat saat kita menunggu di sini
       if (!_quizSetsCache) {
         grid.innerHTML =
           '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
@@ -596,21 +613,16 @@ async function renderQuizList() {
     }
   }
 
-  // Step 2: Render langsung — cache sudah pasti terisi di sini
   _renderQuizGrid();
 
-  // Step 3: Jika user login dan scores belum ready, patch grid setelah scores datang
-  // Pasang hanya satu kali dengan flag
   if (currentUser && !_scoresHaveLoaded && !_quizScoresPatchScheduled) {
     _quizScoresPatchScheduled = true;
     scoresLoaded.then(() => {
       _quizScoresPatchScheduled = false;
       _renderQuizGrid();
-      // Prefetch quiz berikutnya setelah scores siap
       _prefetchNextQuiz();
     });
   } else if (_scoresHaveLoaded) {
-    // Scores sudah ada — langsung prefetch
     _prefetchNextQuiz();
   }
 }
