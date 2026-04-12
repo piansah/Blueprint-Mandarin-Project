@@ -364,10 +364,21 @@ function _spkListenHanzi() {
 /* Coba Ucapkan — copy persis _spkStartRec dari speaking.js, ganti fcCards[fcIdx] */
 function _spkToggleRecHanzi() {
   if (!SPK_SUPPORTED) {
-    _spkShowFb('err', 'Browser tidak mendukung. Gunakan Chrome atau Edge.');
+    _hspShowFb('err', 'Browser tidak mendukung. Gunakan Chrome atau Edge.');
     return;
   }
-  if (_spkIsRec) { _spkStopRec(); return; }
+  if (_spkIsRec) {
+    // Override _spkSetMicUI sebelum stop agar reset UI hanzi bukan fc
+    const _orig = window._spkSetMicUI;
+    window._spkSetMicUI = _hspSetMicUI;
+    _spkStopRec();
+    window._spkSetMicUI = _orig;
+    return;
+  }
+
+  // Override _spkSetMicUI agar semua UI call dari _spkStopRec target hanzi screen
+  const _origSetMicUI = window._spkSetMicUI;
+  window._spkSetMicUI = _hspSetMicUI;
 
   _spkIsRec = true;
   _hspSetMicUI(true);
@@ -421,7 +432,10 @@ function _spkToggleRecHanzi() {
     _spkStopRec(true);
   };
 
-  _spkRecog.onend = () => _spkStopRec(true);
+  _spkRecog.onend = () => {
+    _spkStopRec(true);
+    window._spkSetMicUI = _origSetMicUI; // restore
+  };
   _spkRecog.start();
 }
 
