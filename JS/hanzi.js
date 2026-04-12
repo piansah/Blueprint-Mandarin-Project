@@ -264,15 +264,15 @@ function _renderSpeakingScreen() {
         <div class="sp-card-hint">Ketuk kartu untuk dengarkan</div>
       </div>
 
-      <div id="spk-toolbar">
-        <button id="spk-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
+      <div id="hsp-toolbar">
+        <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
           <span class="spk-tb-icon">▶</span> Dengarkan
         </button>
-        <button id="spk-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
-          <span class="spk-tb-icon" id="spk-mic-icon">🎙</span>
-          <span id="spk-mic-txt">Coba Ucapkan</span>
+        <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
+          <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
+          <span id="hsp-mic-txt">Coba Ucapkan</span>
         </button>
-        <div id="spk-feedback" class="spk-fb spk-fb--hidden"></div>
+        <div id="hsp-feedback" class="spk-fb spk-fb--hidden"></div>
       </div>
     </div>
 
@@ -285,8 +285,8 @@ function _renderSpeakingScreen() {
 function _spActionTap() {
   speechSynthesis.cancel();
   if (typeof _spkStopRec  === "function") _spkStopRec(true);
-  if (typeof _spkHideFb   === "function") _spkHideFb();
-  if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
+  _hspHideFb();
+  _hspSetMicUI(false);
   const isLast = _spIdx >= _spItems.length - 1;
   if (isLast) {
     closeSpeakingScreen();
@@ -310,6 +310,38 @@ function _spkGetHanziCard() {
   return { hz: item.hz, py: item.py, id: item.id };
 }
 
+/* ── Local UI helpers (pakai ID hsp-* agar tidak clash dengan fc-screen) ── */
+function _hspSetMicUI(active) {
+  const btn  = document.getElementById('hsp-btn-mic');
+  const icon = document.getElementById('hsp-mic-icon');
+  const txt  = document.getElementById('hsp-mic-txt');
+  if (!btn) return;
+  if (active) {
+    btn.classList.add('spk-tb-recording');
+    if (icon) icon.innerHTML = '<span class="spk-dot-pulse"></span>';
+    if (txt)  txt.textContent = 'Mendengarkan...';
+  } else {
+    btn.classList.remove('spk-tb-recording');
+    if (icon) icon.textContent = '🎙';
+    if (txt)  txt.textContent  = 'Coba Ucapkan';
+  }
+}
+
+function _hspShowFb(type, msg) {
+  const fb = document.getElementById('hsp-feedback');
+  if (!fb) return;
+  fb.className   = 'spk-fb spk-fb--' + type;
+  fb.textContent = msg;
+  if (type !== 'interim') setTimeout(() => {
+    if (fb) fb.className = 'spk-fb spk-fb--hidden';
+  }, 3500);
+}
+
+function _hspHideFb() {
+  const fb = document.getElementById('hsp-feedback');
+  if (fb) fb.className = 'spk-fb spk-fb--hidden';
+}
+
 /* Dengarkan — pakai speakMandarin global */
 function _spkListenHanzi() {
   const card = _spkGetHanziCard();
@@ -322,7 +354,7 @@ function _spkListenHanzi() {
     u.lang = "zh-CN"; u.rate = 0.75;
     speechSynthesis.speak(u);
   }
-  const btn = document.getElementById("spk-btn-listen");
+  const btn = document.getElementById("hsp-btn-listen");
   if (btn) {
     btn.classList.add("spk-tb-flash");
     setTimeout(() => btn.classList.remove("spk-tb-flash"), 500);
@@ -338,8 +370,8 @@ function _spkToggleRecHanzi() {
   if (_spkIsRec) { _spkStopRec(); return; }
 
   _spkIsRec = true;
-  _spkSetMicUI(true);
-  _spkHideFb();
+  _hspSetMicUI(true);
+  _hspHideFb();
 
   _spkRecog = new SR_API();
   _spkRecog.lang            = 'zh-CN';
@@ -352,7 +384,7 @@ function _spkToggleRecHanzi() {
     const first   = result[0].transcript.trim();
 
     if (!isFinal) {
-      _spkShowFb('interim', '"' + first + '" ...');
+      _hspShowFb('interim', '"' + first + '" ...');
       return;
     }
 
@@ -376,8 +408,8 @@ function _spkToggleRecHanzi() {
     }
 
     matched
-      ? _spkShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
-      : _spkShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');
+      ? _hspShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
+      : _hspShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');
   };
 
   _spkRecog.onerror = (e) => {
@@ -385,7 +417,7 @@ function _spkToggleRecHanzi() {
       e.error === 'not-allowed' ? 'Izinkan akses mikrofon di browser.' :
       e.error === 'no-speech'   ? 'Tidak ada suara, coba lagi.' :
                                   'Error: ' + e.error;
-    _spkShowFb('err', msg);
+    _hspShowFb('err', msg);
     _spkStopRec(true);
   };
 
