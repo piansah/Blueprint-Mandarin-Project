@@ -419,7 +419,7 @@ async function renderHanziList() {
     .map((s) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
-      const desc = s.description || s.sub || "100 Kalimat Kumulatif";
+      const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
 
@@ -429,7 +429,7 @@ async function renderHanziList() {
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
-    <span class="item-date">100 Kalimat Kumulatif</span>
+    <span class="item-date">Kalimat Kumulatif</span>
     <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka"}</button>
   </div>
 </div>`;
