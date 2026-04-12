@@ -275,7 +275,7 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-nav">
-      <button class="btn-latihan-hanzi" onclick="_spActionTap()">selanjutnya</button>
+      <button class="btn-latihan-hanzi" onclick="_spActionTap()">Selanjutnya</button>
     </div>`;
 }
 
