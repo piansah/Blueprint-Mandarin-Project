@@ -449,8 +449,8 @@
 }
 .sp-nav-prev {
   flex: 1;
-  background: var(--sur2);
-  color: var(--txt);
+  background: transparent;
+  color: var(--dim2);
   border: 1px solid var(--bdr);
   padding: 13px;
   border-radius: 9px;
@@ -458,7 +458,11 @@
   font-weight: 600;
   cursor: pointer;
   font-family: var(--font-ui);
-  transition: opacity 0.2s;
+  transition: border-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.sp-nav-prev:hover {
+  border-color: var(--dim2);
+  color: var(--txt);
 }
 .sp-nav-prev:disabled {
   opacity: 0.35;
@@ -475,9 +479,21 @@
   font-weight: 600;
   cursor: pointer;
   font-family: var(--font-ui);
-  transition: opacity 0.2s;
+
+  /* Hidden until speaking answer is correct */
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
 }
-.sp-nav-next:active {
+.sp-nav-next.correct {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.sp-nav-next.correct:active {
   opacity: 0.85;
 }
 
