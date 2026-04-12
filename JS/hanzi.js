@@ -420,8 +420,10 @@ function _hspShowFb(type, msg) {
   
   if (_hspFbTimeout) clearTimeout(_hspFbTimeout);
   
-  fb.className   = "spk-fb spk-fb--" + type;
-  fb.textContent = msg.trim();
+  fb.className = "spk-fb spk-fb--" + type;
+  const _fbParts = msg.trim().split("\n");
+  fb.innerHTML = `<span style="font-weight:500;font-size:13px;">${_fbParts[0]}</span>` +
+    (_fbParts[1] ? `<br><span style="font-size:12px;opacity:0.75;">${_fbParts[1]}</span>` : "");
   
   let duration = 4000;
   
@@ -600,11 +602,11 @@ function _spkToggleRecHanzi() {
     if (matched) bestScore = Math.max(bestScore, 85);
 
     if (bestScore >= 80) {
-      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% cocok — "${first}"`);
+      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
     } else if (bestScore >= 60) {
-      _hspShowFb("warn", `${bestScore}% — Hampir tepat, coba lagi: "${first}"`);
+      _hspShowFb("warn", `${bestScore}% — Hampir Sesuai\n"${first}"`);
     } else {
-      _hspShowFb("err",  `${bestScore}% — Kurang tepat: "${first}"`);
+      _hspShowFb("err",  `${bestScore}% — Masih Jauh\n"${first}"`);
     }
   };
 
