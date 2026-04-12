@@ -133,19 +133,7 @@ function renderHanzi() {
     main.appendChild(sd);
   });
 
-  /* ── Sticky bottom bar: button Latihan ── */
-  let bar = document.getElementById("hanzi-bottom-bar");
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.id = "hanzi-bottom-bar";
-    bar.style.cssText =
-      "position:fixed;bottom:0;left:0;right:0;z-index:60;" +
-      "background:var(--sur);border-top:1px solid var(--bdr);" +
-      "padding:12px 16px;display:flex;justify-content:center;";
-    bar.innerHTML =
-      `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
-    document.getElementById("hanzi-screen").appendChild(bar);
-  }
+
 }
 
 /* ── Advance Card Step ── */
@@ -187,8 +175,6 @@ function resetHanzi() {
 /* ── Close Hanzi ── */
 function closeHanzi() {
   speechSynthesis.cancel();
-  const bar = document.getElementById("hanzi-bottom-bar");
-  if (bar) bar.remove();
   backToLayer("layer-hanzi");
 }
 
