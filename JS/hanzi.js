@@ -255,7 +255,7 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-body">
-      <div class="sp-instr">Baca kalimat ini dengan keras</div>
+      <div class="sp-instr">Baca kalimat ini dengan jelas</div>
 
       <div class="sp-card">
         <div class="sp-card-hz">${item.hz}</div>
@@ -275,7 +275,7 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-nav">
-      <button class="btn-latihan-hanzi" onclick="_spActionTap()">Lanjut</button>
+      <button class="btn-latihan-hanzi" onclick="_spActionTap()">selanjutnya</button>
     </div>`;
 }
 
@@ -549,11 +549,7 @@ function _spkListenHanzi() {
   speechSynthesis.speak(u);
 }
 
-/* Speech Recognition variables */
-let _spkIsRec = false;
-let _spkRecog = null;
-const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition;
-const SPK_SUPPORTED = !!SR_API;
+/* Speech Recognition variables — dideklarasi di speaking.js, tidak perlu redeclare */
 
 /* Coba Ucapkan */
 function _spkToggleRecHanzi() {
