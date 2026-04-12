@@ -155,7 +155,7 @@
 }
 .qtext .hz {
   font-family: var(--font-hanzi);
-  font-size: 22px;
+  font-size: 22px !important;  /* override base.css */
 }
 
 /* ── Options (Kalimat) ── */

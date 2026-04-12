@@ -176,7 +176,7 @@
 }
 .q-text .hz {
   font-family: var(--font-hanzi);
-  font-size: 22px;
+  font-size: 18px !important;  /* override base.css */
 }
 
 /* ── Options ── */

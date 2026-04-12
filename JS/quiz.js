@@ -22,11 +22,11 @@ const _quizCache = {};
 function renderQText(q) {
   switch (q.si) {
     case 0: // Hanzi ❯❯ Arti: Hanzi besar, warna default (putih)
-      return `<div class="q-text q-hanzi">${q.q}</div>`;
+      return `<div class="q-text q-hanzi"><span class="hz">${q.q}</span></div>`;
     case 1: // Pinyin ❯❯ Arti: Pinyin berwarna nada
       return `<div class="q-text q-pinyin">${colorPy(q.q)}</div>`;
     case 2: // Hanzi → Pilih Pinyin: Hanzi besar, warna default (putih)
-      return `<div class="q-text q-hanzi">${q.q}</div>`;
+      return `<div class="q-text q-hanzi"><span class="hz">${q.q}</span></div>`;
     case 3: // Kalimat rumpang: render ___ jadi blank visual
       return `<div class="q-text q-rumpang">${renderRumpang(q.q)}</div>`;
     default:
