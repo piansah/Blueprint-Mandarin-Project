@@ -1,13 +1,12 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v5 — title & sub diambil dari hanzi_sets saja (bukan hanzi_items)
+   v6 — tampilan saja, tanpa score & progress tracking
    ============================================================ */
 
 let currentHanziData = null;
 let currentHanziKey = null;
 let hState = [];
-let hDone = 0;
 
 const _hanziCache = {};
 
@@ -90,54 +89,8 @@ async function startHanzi(key) {
     (acc, sec) => acc + sec.items.length,
     0,
   );
+  hState = new Array(totalItems).fill(0);
 
-  // 1. Mulai dari localStorage
-  const saved = lsGet(LS_HAN);
-  if (saved[key] && Array.isArray(saved[key])) {
-    hState = saved[key];
-    while (hState.length < totalItems) hState.push(0);
-  } else {
-    hState = new Array(totalItems).fill(0);
-  }
-
-  // 2. Selalu fetch dari Supabase jika login
-  //    supaya reset & progress dari device lain ter-sync
-  if (currentUser) {
-    try {
-      const { data } = await supa
-        .from("user_scores")
-        .select("score, meta")
-        .eq("user_id", currentUser.id)
-        .eq("type", "hanzi")
-        .eq("key", key)
-        .maybeSingle();
-
-      if (data?.meta?.hState && Array.isArray(data.meta.hState)) {
-        const remote = data.meta.hState;
-        const remoteAllZero = remote.every((v) => v === 0);
-
-        if (remoteAllZero) {
-          // Device lain sudah reset — ikuti remote
-          hState = new Array(totalItems).fill(0);
-        } else {
-          // Merge: ambil nilai tertinggi per kartu
-          hState = Array.from(
-            { length: Math.max(totalItems, remote.length) },
-            (_, i) => Math.max(hState[i] || 0, remote[i] || 0),
-          );
-        }
-
-        // Update localStorage
-        const ls = lsGet(LS_HAN);
-        ls[key] = hState;
-        lsSet(LS_HAN, ls);
-      }
-    } catch (e) {
-      console.warn("hanzi restore error:", e);
-    }
-  }
-
-  hDone = hState.filter((s) => s >= 1).length;
   renderHanzi();
 }
 
@@ -179,8 +132,6 @@ function renderHanzi() {
     sd.appendChild(grid);
     main.appendChild(sd);
   });
-
-  updateHStats();
 }
 
 /* ── Advance Card Step ── */
@@ -196,7 +147,6 @@ function advanceH(i) {
 
   hState[i]++;
   if (hState[i] === 1) {
-    hDone++;
     if (hzEl) speakMandarin(hzEl.textContent, 0.75);
   }
 
@@ -207,58 +157,6 @@ function advanceH(i) {
 
   const hint = card.querySelector(".h-hint");
   if (hint) hint.style.display = "none";
-
-  updateHStats();
-
-  // Simpan state sementara ke localStorage
-  const saved = lsGet(LS_HAN);
-  saved[currentHanziKey] = hState;
-  lsSet(LS_HAN, saved);
-  updateDailyProgress();
-
-  // Simpan score 100 ke Supabase saat semua kartu selesai
-  if (currentUser && hDone >= hState.length) {
-    hanziScores[currentHanziKey] = 100;
-    showXPToast(36, "Hanzi selesai");
-    upsertScore("hanzi", currentHanziKey, 100).then(() => {
-      updateHanziDashboard();
-    });
-  }
-}
-
-/* ── Update Stats ── */
-function updateHStats() {
-  const total = hState.length;
-  document.getElementById("h-done").textContent = hDone;
-  document.getElementById("h-left").textContent = total;
-  document.getElementById("h-prog").style.width =
-    total > 0 ? (hDone / total) * 100 + "%" : "0%";
-  const txt = `${hDone} dari ${total} selesai`;
-  document.getElementById("h-prog-txt").textContent = txt;
-  const stickyTxt = document.getElementById("hanzi-sticky-txt");
-  if (stickyTxt) stickyTxt.textContent = txt;
-}
-
-/* ── Simpan hState ke Supabase (dipanggil saat tutup) ── */
-async function _hanziSaveState() {
-  if (!currentUser || !currentHanziKey || !hState.length) return;
-
-  const score =
-    hDone >= hState.length ? 100 : Math.round((hDone / hState.length) * 100);
-
-  hanziScores[currentHanziKey] = score;
-
-  await supa.from("user_scores").upsert(
-    {
-      user_id: currentUser.id,
-      type: "hanzi",
-      key: currentHanziKey,
-      score,
-      meta: { hState: [...hState] },
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,type,key" },
-  );
 }
 
 /* ── Reset Hanzi ── */
@@ -268,56 +166,14 @@ function resetHanzi() {
     : 0;
 
   hState = new Array(totalItems).fill(0);
-  hDone = 0;
-
-  // Hapus dari localStorage
-  const saved = lsGet(LS_HAN);
-  delete saved[currentHanziKey];
-  lsSet(LS_HAN, saved);
-
-  // Upsert state kosong ke Supabase
-  // supaya device lain tahu sudah di-reset saat buka berikutnya
-  if (currentUser) {
-    delete hanziScores[currentHanziKey];
-    supa
-      .from("user_scores")
-      .upsert(
-        {
-          user_id: currentUser.id,
-          type: "hanzi",
-          key: currentHanziKey,
-          score: 0,
-          meta: { hState: new Array(totalItems).fill(0) },
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,type,key" },
-      )
-      .then(() => updateHanziDashboard());
-  }
-  updateDailyProgress();
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderHanzi();
-  if (_hanziSetsCache) renderHanziList();
 }
 
 /* ── Close Hanzi ── */
 function closeHanzi() {
   speechSynthesis.cancel();
-  _hanziSaveState().catch((e) => console.warn("hanzi save on close error:", e));
   backToLayer("layer-hanzi");
-}
-
-/* ── Update Hanzi Progress on Dashboard ── */
-async function updateHanziDashboard() {
-  if (!HANZI_KEYS.length) await initKeys();
-  const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
-  const done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
-
-  const valEl = document.getElementById("mc-hanzi-val");
-  const fillEl = document.getElementById("mc-hanzi-fill");
-  if (valEl) valEl.textContent = `${done} / ${total || "?"}`;
-  if (fillEl)
-    fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
 /* ── Progress helper (stub) ── */
@@ -378,17 +234,12 @@ async function renderHanziList() {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "100 Kalimat Kumulatif";
-      const isDone = hanziScores[s.key] >= 100;
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
-      const doneTag =
-        isDone && !isLocked
-          ? `<span class="item-done-tag">✓ Selesai</span>`
-          : "";
 
       const lockedOnclick = `showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">
-  <div class="item-card-top"><span class="day-badge">${badge}</span>${doneTag}</div>
+  <div class="item-card-top"><span class="day-badge">${badge}</span></div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
