@@ -263,64 +263,71 @@ function _renderSpeakingScreen() {
         <div class="sp-card-arti">🇮🇩 ${item.id}</div>
       </div>
 
-      <div class="sp-mic-wrap">
-        <div class="sp-mic-label">Ketuk mikrofon untuk rekam</div>
-        <button class="sp-mic-btn" id="sp-mic-btn" onclick="_toggleMic(this)">🎙️</button>
-      </div>
     </div>
 
     <div class="sp-nav">
-      ${isFirst ? "" : `<button class="sp-nav-prev" onclick="_spNav(-1)">Sebelumnya</button>`}
-      <button class="sp-nav-next" id="sp-nav-next" onclick="${isLast ? "closeSpeakingScreen()" : "_spNav(1)"}">
-        ${isLast ? "Selesai" : "Lanjut"}
-      </button>
+      <button class="sp-action-btn" id="sp-action-btn" onclick="_spActionTap()">🎙️ Mulai Bicara</button>
     </div>`;
 }
 
-function _spNav(dir) {
-  speechSynthesis.cancel();
-  _spIdx = Math.max(0, Math.min(_spItems.length - 1, _spIdx + dir));
-  _renderSpeakingScreen();
+/* ── Single action button tap handler ── */
+function _spActionTap() {
+  const btn = document.getElementById("sp-action-btn");
+  if (!btn) return;
+
+  const isLast = _spIdx >= _spItems.length - 1;
+
+  // State: ready → lanjut/selesai
+  if (btn.dataset.state === "ready") {
+    speechSynthesis.cancel();
+    if (isLast) {
+      closeSpeakingScreen();
+    } else {
+      _spIdx++;
+      _renderSpeakingScreen();
+    }
+    return;
+  }
+
+  // State: recording
+  if (btn.dataset.state === "recording") return;
+
+  // State: idle → mulai rekam
+  if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = "zh-CN";
+    rec.interimResults = false;
+
+    btn.dataset.state = "recording";
+    btn.textContent = "⏹️ Merekam...";
+    btn.classList.remove("ready");
+
+    rec.onresult = () => {
+      _spActionSetReady(isLast);
+    };
+    rec.onerror = () => {
+      btn.dataset.state = "idle";
+      btn.textContent = "🎙️ Mulai Bicara";
+      btn.classList.remove("ready");
+    };
+    rec.onend = () => {
+      if (btn.dataset.state === "recording") {
+        _spActionSetReady(isLast);
+      }
+    };
+    rec.start();
+  } else {
+    showToast("Mikrofon tidak didukung browser ini.", "warn");
+  }
 }
 
-function _toggleMic(btn) {
-  const active = btn.dataset.active === "1";
-  if (active) {
-    btn.dataset.active = "0";
-    btn.style.background = "rgba(232,201,109,0.12)";
-    btn.style.borderColor = "var(--gold)";
-  } else {
-    btn.dataset.active = "1";
-    btn.style.background = "rgba(232,201,109,0.25)";
-    btn.style.borderColor = "var(--gold)";
-    // Web Speech API — jika tersedia
-    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const rec = new SR();
-      rec.lang = "zh-CN";
-      rec.interimResults = false;
-      rec.onresult = () => {
-        btn.dataset.active = "0";
-        btn.style.background = "rgba(232,201,109,0.12)";
-        // Unlock tombol Lanjut
-        const nextBtn = document.getElementById("sp-nav-next");
-        if (nextBtn) nextBtn.classList.add("correct");
-      };
-      rec.onerror = () => {
-        btn.dataset.active = "0";
-        btn.style.background = "rgba(232,201,109,0.12)";
-      };
-      rec.onend = () => {
-        btn.dataset.active = "0";
-        btn.style.background = "rgba(232,201,109,0.12)";
-      };
-      rec.start();
-    } else {
-      showToast("Mikrofon tidak didukung browser ini.", "warn");
-      btn.dataset.active = "0";
-      btn.style.background = "rgba(232,201,109,0.12)";
-    }
-  }
+function _spActionSetReady(isLast) {
+  const btn = document.getElementById("sp-action-btn");
+  if (!btn) return;
+  btn.dataset.state = "ready";
+  btn.classList.add("ready");
+  btn.textContent = isLast ? "✅ Selesai" : "Lanjut →";
 }
 
 function closeSpeakingScreen(fromPopState = false) {
