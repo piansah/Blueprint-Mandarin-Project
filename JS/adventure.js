@@ -1,107 +1,8 @@
-<!-- ============================================================
-     ADVENTURE SCREEN — Tambahkan ke index.html
-     Pastikan sudah <link rel="stylesheet" href="css/adventure.css">
-     ============================================================ -->
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   ADVENTURE.JS — Map, Quiz, Progress
+   ============================================================ */
 
-<!-- ① MAP SCREEN -->
-<div id="adventure-screen" class="screen">
-
-  <!-- Header -->
-  <div class="adv-hd">
-    <button class="btn-back" onclick="showScreen('dash')">❮</button>
-    <div class="adv-hd-info">
-      <h1>Petualangan</h1>
-      <p id="adv-hd-sub">Pilih chapter untuk mulai</p>
-    </div>
-    <div class="adv-xp-pill">
-      <span class="adv-xp-dot"></span>
-      <span id="adv-total-xp">0</span> XP
-    </div>
-  </div>
-
-  <!-- Body -->
-  <div class="adv-body" id="adv-body">
-    <div class="adv-loading" id="adv-loading">
-      <span class="spinner"></span> Memuat peta...
-    </div>
-  </div>
-
-</div>
-
-
-<!-- ② QUIZ SCREEN -->
-<div id="adv-quiz-screen" class="screen">
-
-  <!-- Header -->
-  <div class="adv-quiz-hd">
-    <button class="btn-back" onclick="advExitQuiz()">❮</button>
-    <div class="adv-quiz-hd-info">
-      <div class="adv-quiz-hd-title" id="adv-quiz-title">Task 1</div>
-      <div class="adv-quiz-hd-sub" id="adv-quiz-sub">Kosakata Dasar · Mudah</div>
-    </div>
-    <div class="adv-quiz-counter">
-      <div class="n"><span id="adv-q-current">1</span>/<span id="adv-q-total">20</span></div>
-      <div class="l">soal</div>
-    </div>
-  </div>
-
-  <!-- Progress Bar -->
-  <div class="adv-quiz-prog">
-    <div class="adv-quiz-prog-fill" id="adv-quiz-prog-fill"></div>
-  </div>
-
-  <!-- Body -->
-  <div class="adv-quiz-body">
-    <div class="adv-quiz-wrap" id="adv-quiz-wrap">
-      <!-- Soal di-render JS di sini -->
-    </div>
-
-    <!-- Result (hidden until done) -->
-    <div class="adv-result" id="adv-result">
-      <div class="adv-result-emoji" id="adv-result-emoji">🎉</div>
-      <div class="adv-result-title" id="adv-result-title">Luar biasa!</div>
-      <div class="adv-result-sub" id="adv-result-sub"></div>
-      <div class="adv-result-stars" id="adv-result-stars"></div>
-      <div class="adv-result-xp" id="adv-result-xp">+100 XP</div>
-      <div class="adv-result-grid">
-        <div class="adv-result-card ok">
-          <div class="n" id="adv-res-correct">0</div>
-          <div class="l">Benar</div>
-        </div>
-        <div class="adv-result-card bad">
-          <div class="n" id="adv-res-wrong">0</div>
-          <div class="l">Salah</div>
-        </div>
-        <div class="adv-result-card">
-          <div class="n" id="adv-res-pct">0%</div>
-          <div class="l">Skor</div>
-        </div>
-      </div>
-      <div class="adv-result-btns">
-        <button class="adv-result-btn secondary" onclick="advRetry()">Ulangi</button>
-        <button class="adv-result-btn primary" onclick="advBackToMap()">Kembali ke Peta</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Footer actions -->
-  <div class="adv-quiz-footer" id="adv-quiz-footer">
-    <button class="adv-btn-check" id="adv-btn-check" onclick="advCheckAnswer()" disabled>
-      Cek Jawaban
-    </button>
-    <button class="adv-btn-next" id="adv-btn-next" onclick="advNextQuestion()">
-      Lanjut →
-    </button>
-  </div>
-
-</div>
-
-
-<!-- ============================================================
-     ADVENTURE.JS — Tambahkan ke bagian bawah sebelum </body>
-     atau buat file terpisah js/adventure.js dan <script src="">
-     ============================================================ -->
-<script>
 /* ── State ── */
 const ADV = {
   chapters: [],
@@ -118,16 +19,13 @@ const ADV = {
 };
 
 /* ── Helpers ── */
-const $ = id => document.getElementById(id);
-const supabaseSchema = 'Adventure'; // nama schema
+const $adv = id => document.getElementById(id);
 
-/* ── Supabase query helper (pakai supabase client yang sudah ada) ── */
+/* ── Supabase query helper ── */
 async function advFetch(table, query = '') {
-  // Asumsi: supabase client sudah ada sebagai variabel global `supabase`
-  // atau `window.sb` — sesuaikan dengan project kamu
   const client = window.supabase || window.sb;
   const { data, error } = await client
-    .schema(supabaseSchema.toLowerCase()) // Supabase client pakai lowercase
+    .schema('adventure')
     .from(table)
     .select(query || '*');
   if (error) { console.error(table, error); return []; }
@@ -136,10 +34,10 @@ async function advFetch(table, query = '') {
 
 /* ── Init Map ── */
 async function initAdventureMap() {
-  $('adv-loading').style.display = 'block';
+  $adv('adv-loading').style.display = 'block';
 
-  // 1. Fetch chapters
   const client = window.supabase || window.sb;
+
   const { data: chapters } = await client
     .schema('adventure')
     .from('chapters')
@@ -147,7 +45,6 @@ async function initAdventureMap() {
     .eq('is_active', true)
     .order('sort_order');
 
-  // 2. Fetch tasks
   const { data: tasks } = await client
     .schema('adventure')
     .from('tasks')
@@ -155,9 +52,8 @@ async function initAdventureMap() {
     .eq('is_active', true)
     .order('sort_order');
 
-  // 3. Fetch progress user (jika login)
   let progressMap = {};
-  const user = client.auth?.user?.() || (await client.auth.getUser())?.data?.user;
+  const user = (await client.auth.getUser())?.data?.user;
   if (user) {
     const { data: prog } = await client
       .schema('adventure')
@@ -171,23 +67,21 @@ async function initAdventureMap() {
   ADV.tasks    = tasks    || [];
   ADV.progress = progressMap;
 
-  // Update total XP
   const totalXP = Object.values(progressMap).reduce((s, p) => s + (p.xp_earned || 0), 0);
-  $('adv-total-xp').textContent = totalXP;
+  $adv('adv-total-xp').textContent = totalXP;
 
-  $('adv-loading').style.display = 'none';
+  $adv('adv-loading').style.display = 'none';
   renderAdventureMap();
 }
 
 /* ── Render Map ── */
 function renderAdventureMap() {
-  const body = $('adv-body');
+  const body = $adv('adv-body');
   body.innerHTML = '';
 
   ADV.chapters.forEach(ch => {
     const chTasks = ADV.tasks.filter(t => t.chapter_id === ch.id);
 
-    // Chapter banner
     const banner = document.createElement('div');
     banner.className = 'adv-chapter-banner';
     banner.innerHTML = `
@@ -200,11 +94,9 @@ function renderAdventureMap() {
     `;
     body.appendChild(banner);
 
-    // Map nodes
     const map = buildMapNodes(chTasks, ch);
     body.appendChild(map);
 
-    // Active task card
     const activeTask = getActiveTask(chTasks);
     if (activeTask) {
       const card = buildActiveCard(activeTask);
@@ -215,25 +107,21 @@ function renderAdventureMap() {
 
 /* ── Build Map Nodes ── */
 function buildMapNodes(tasks, chapter) {
-  const positions = ['center', 'right', 'left', 'center']; // pola zig-zag
+  const positions = ['center', 'right', 'left', 'center'];
   const mapDiv = document.createElement('div');
   mapDiv.className = 'adv-map';
 
-  // Hitung tinggi total untuk SVG
   const rowH = 110;
-  // +1 untuk chest node
   const totalRows = tasks.length + 1;
   const svgH = totalRows * rowH + 40;
 
-  // SVG path
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'adv-path-svg');
   svg.setAttribute('viewBox', `0 0 300 ${svgH}`);
   svg.setAttribute('preserveAspectRatio', 'none');
   mapDiv.appendChild(svg);
 
-  // Titik tengah setiap node (untuk path)
-  const cx = [150, 220, 80, 150]; // x per posisi: center/right/left/center
+  const cx = [150, 220, 80, 150];
   const nodePoints = [];
 
   tasks.forEach((task, i) => {
@@ -245,7 +133,6 @@ function buildMapNodes(tasks, chapter) {
     const ny = i * rowH + rowH / 2 + 20;
     nodePoints.push({ x: nx, y: ny });
 
-    // State
     let prevDone = i === 0;
     if (i > 0) {
       const prevProg = ADV.progress[tasks[i-1].id];
@@ -257,11 +144,9 @@ function buildMapNodes(tasks, chapter) {
     const stateClass = isCompleted ? 'done' : isActive ? 'active' : 'locked';
     const icon = isCompleted ? '⭐' : isLocked ? '🔒' : getLevelIcon(task.level);
 
-    // Row
     const row = document.createElement('div');
     row.className = `adv-node-row ${pos}`;
 
-    // Stars HTML
     const starsHtml = Array.from({length: 5}, (_, si) =>
       `<span class="adv-star ${si < stars ? 'on' : ''}">★</span>`
     ).join('');
@@ -269,7 +154,7 @@ function buildMapNodes(tasks, chapter) {
     const label = { beginner: 'Mudah', intermediate: 'Sedang', advanced: 'Sulit' }[task.level] || task.level;
 
     row.innerHTML = `
-      <div class="adv-node-wrap ${isLocked ? 'locked' : ''}" 
+      <div class="adv-node-wrap ${isLocked ? 'locked' : ''}"
            onclick="${!isLocked ? `advStartTask('${task.id}')` : ''}">
         <div class="adv-node ${stateClass}">
           <span class="adv-node-icon">${icon}</span>
@@ -354,11 +239,10 @@ async function advStartTask(taskId) {
   if (!task) return;
 
   ADV.currentTask = task;
-  ADV.qIndex    = 0;
-  ADV.score     = 0;
-  ADV.answers   = [];
+  ADV.qIndex      = 0;
+  ADV.score       = 0;
+  ADV.answers     = [];
 
-  // Fetch questions
   const client = window.supabase || window.sb;
   const { data: questions, error } = await client
     .schema('adventure')
@@ -371,14 +255,12 @@ async function advStartTask(taskId) {
     alert('Soal belum tersedia.'); return;
   }
 
-  // Acak urutan soal
   ADV.questions = shuffleArray([...questions]);
 
-  // Setup quiz screen
   const label = { beginner: 'Mudah', intermediate: 'Sedang', advanced: 'Sulit' }[task.level] || task.level;
-  $('adv-quiz-title').textContent = task.title;
-  $('adv-quiz-sub').textContent   = `${label} · ${task.total_questions} soal`;
-  $('adv-q-total').textContent    = ADV.questions.length;
+  $adv('adv-quiz-title').textContent = task.title;
+  $adv('adv-quiz-sub').textContent   = `${label} · ${task.total_questions} soal`;
+  $adv('adv-q-total').textContent    = ADV.questions.length;
 
   showScreen('adv-quiz-screen');
   renderQuestion();
@@ -386,9 +268,9 @@ async function advStartTask(taskId) {
 
 /* ── Render Soal ── */
 function renderQuestion() {
-  const wrap = $('adv-quiz-wrap');
-  const result = $('adv-result');
-  const footer = $('adv-quiz-footer');
+  const wrap   = $adv('adv-quiz-wrap');
+  const result = $adv('adv-result');
+  const footer = $adv('adv-quiz-footer');
 
   if (ADV.qIndex >= ADV.questions.length) {
     showResult(); return;
@@ -401,19 +283,16 @@ function renderQuestion() {
   const q = ADV.questions[ADV.qIndex];
   const d = q.question_data;
 
-  // Update header counter & progress
-  $('adv-q-current').textContent = ADV.qIndex + 1;
+  $adv('adv-q-current').textContent = ADV.qIndex + 1;
   const pct = ((ADV.qIndex) / ADV.questions.length * 100).toFixed(0);
-  $('adv-quiz-prog-fill').style.width = pct + '%';
+  $adv('adv-quiz-prog-fill').style.width = pct + '%';
 
-  // Reset footer
-  $('adv-btn-check').style.display = 'flex';
-  $('adv-btn-check').disabled      = true;
-  $('adv-btn-next').classList.remove('show');
+  $adv('adv-btn-check').style.display = 'flex';
+  $adv('adv-btn-check').disabled      = true;
+  $adv('adv-btn-next').classList.remove('show');
 
-  // Reset match state
-  ADV.matchSelected  = null;
-  ADV.arrangeAnswer  = [];
+  ADV.matchSelected = null;
+  ADV.arrangeAnswer = [];
 
   const typeLabels = {
     multiple_choice: 'Pilihan Ganda',
@@ -441,17 +320,16 @@ function renderQuestion() {
   html += `<div class="adv-feedback" id="adv-feedback"></div></div>`;
   wrap.innerHTML = html;
 
-  // Post-render hooks
-  if (q.type === 'arrange') initArrange(d);
+  if (q.type === 'arrange')    initArrange(d);
   if (q.type === 'match_pair') initMatch(d);
   if (q.type === 'type_answer') {
     const inp = document.querySelector('.adv-type-input');
     if (inp) {
       inp.addEventListener('input', () => {
-        $('adv-btn-check').disabled = inp.value.trim().length === 0;
+        $adv('adv-btn-check').disabled = inp.value.trim().length === 0;
       });
       inp.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !$('adv-btn-check').disabled) advCheckAnswer();
+        if (e.key === 'Enter' && !$adv('adv-btn-check').disabled) advCheckAnswer();
       });
     }
   }
@@ -494,7 +372,6 @@ function renderListen(q, d) {
 }
 
 function renderFillBlank(q, d) {
-  // Bangun kalimat dengan slot kosong
   let sentenceHtml = '';
   d.sentence_parts.forEach((part, i) => {
     sentenceHtml += `<span class="adv-blank-sentence-part">${part}</span>`;
@@ -502,11 +379,9 @@ function renderFillBlank(q, d) {
       sentenceHtml += `<span class="adv-blank-slot" id="adv-blank-slot">___</span>`;
     }
   });
-  // Jika blank di akhir
   if (d.blank_position >= d.sentence_parts.length) {
     sentenceHtml += `<span class="adv-blank-slot" id="adv-blank-slot">___</span>`;
   }
-
   return `
     <div class="adv-soal-instr">${d.instruction}</div>
     <div class="adv-blank-sentence">${sentenceHtml}</div>
@@ -561,14 +436,14 @@ function renderTypeAnswer(q, d) {
     <div class="adv-soal-instr">${d.instruction}</div>
     <div class="adv-soal-hz">${d.hanzi}</div>
     <div class="adv-type-hint">Tulis dalam pinyin (boleh tanpa nada, contoh: wo, ni)</div>
-    <input type="text" class="adv-type-input" id="adv-type-input" 
+    <input type="text" class="adv-type-input" id="adv-type-input"
            placeholder="Ketik pinyin di sini..." autocomplete="off" autocorrect="off">
   `;
 }
 
 /* ── Arrange Init ── */
 function initArrange(d) {
-  const bank = $('adv-word-bank');
+  const bank = $adv('adv-word-bank');
   const shuffled = shuffleArray(d.words.map((w, i) => ({ w, i })));
 
   shuffled.forEach(({ w, i }) => {
@@ -584,12 +459,11 @@ function initArrange(d) {
 function advArrangeAdd(chip, word, origIndex) {
   if (chip.classList.contains('used')) return;
 
-  const zone = $('adv-arrange-zone');
-  const ph   = $('adv-arrange-ph');
+  const zone = $adv('adv-arrange-zone');
+  const ph   = $adv('adv-arrange-ph');
   if (ph) ph.style.display = 'none';
   zone.classList.add('has-words');
 
-  // Clone chip into zone
   const zoneChip = document.createElement('div');
   zoneChip.className = 'adv-chip in-zone';
   zoneChip.dataset.index = origIndex;
@@ -602,21 +476,20 @@ function advArrangeAdd(chip, word, origIndex) {
       if (ph) ph.style.display = '';
       zone.classList.remove('has-words');
     }
-    $('adv-btn-check').disabled = ADV.arrangeAnswer.length === 0;
+    $adv('adv-btn-check').disabled = ADV.arrangeAnswer.length === 0;
   };
   zone.appendChild(zoneChip);
 
   chip.classList.add('used');
   ADV.arrangeAnswer.push({ word, origIndex });
-  $('adv-btn-check').disabled = false;
+  $adv('adv-btn-check').disabled = false;
 }
 
 /* ── Match Pair Init ── */
 function initMatch(d) {
-  // Track matched pairs
-  ADV.matchData     = d;
-  ADV.matchedCount  = 0;
-  ADV.matchTotal    = d.pairs.length;
+  ADV.matchData    = d;
+  ADV.matchedCount = 0;
+  ADV.matchTotal   = d.pairs.length;
 }
 
 function advSelectMatch(el) {
@@ -625,7 +498,6 @@ function advSelectMatch(el) {
   const side = el.dataset.side;
 
   if (!ADV.matchSelected) {
-    // Deselect same side if any
     document.querySelectorAll(`.adv-match-item[data-side="${side}"].selected`)
       .forEach(e => e.classList.remove('selected'));
     el.classList.add('selected');
@@ -633,7 +505,6 @@ function advSelectMatch(el) {
     return;
   }
 
-  // Already have one selected — check if different side
   if (ADV.matchSelected.dataset.side === side) {
     ADV.matchSelected.classList.remove('selected');
     el.classList.add('selected');
@@ -641,7 +512,6 @@ function advSelectMatch(el) {
     return;
   }
 
-  // Try to match
   const left  = side === 'left'  ? el : ADV.matchSelected;
   const right = side === 'right' ? el : ADV.matchSelected;
   const pair  = ADV.matchData.pairs.find(p => p.left === left.dataset.val);
@@ -655,12 +525,10 @@ function advSelectMatch(el) {
     ADV.matchedCount++;
     ADV.matchSelected = null;
     if (ADV.matchedCount === ADV.matchTotal) {
-      // All matched!
-      $('adv-btn-check').disabled = false;
-      $('adv-btn-check').click(); // auto check
+      $adv('adv-btn-check').disabled = false;
+      $adv('adv-btn-check').click();
     }
   } else {
-    // Wrong flash
     [left, right].forEach(e => {
       e.classList.add('wrong-flash');
       e.classList.remove('selected');
@@ -691,7 +559,7 @@ function advSelectMC(btn, chosen, correct) {
 function advSelectFill(btn, chosen, answer) {
   const btns = document.querySelectorAll('.adv-opt');
   btns.forEach(b => { b.disabled = true; b.onclick = null; });
-  const slot = $('adv-blank-slot');
+  const slot = $adv('adv-blank-slot');
 
   if (chosen === answer) {
     btn.classList.add('correct');
@@ -701,7 +569,6 @@ function advSelectFill(btn, chosen, answer) {
   } else {
     btn.classList.add('wrong');
     if (slot) { slot.textContent = answer; slot.style.color = '#4ade80'; slot.style.borderColor = '#4ade80'; }
-    // show correct
     btns.forEach(b => {
       if (b.querySelector('span:last-child')?.textContent?.trim() === answer) b.classList.add('show-c');
     });
@@ -725,7 +592,6 @@ function advCheckAnswer() {
     });
 
     if (!isCorrect) {
-      // Show correct sentence
       const correctSentence = d.correct_order.map(i => d.words[i]).join(' ');
       advShowFeedback(false, `Susunan benar: ${correctSentence}`);
     } else {
@@ -735,11 +601,10 @@ function advCheckAnswer() {
     advMarkAnswer(isCorrect);
 
   } else if (q.type === 'type_answer') {
-    const inp = $('adv-type-input');
-    const val = inp.value.trim().toLowerCase().replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, m => {
-      // Normalize tone marks → bare pinyin for loose matching
-      return m.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    });
+    const inp = $adv('adv-type-input');
+    const val = inp.value.trim().toLowerCase().replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, m =>
+      m.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    );
     const accepted = d.accept.map(a => a.toLowerCase());
     const isCorrect = accepted.some(a => {
       const bare = a.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -758,7 +623,6 @@ function advCheckAnswer() {
     advMarkAnswer(isCorrect);
 
   } else if (q.type === 'match_pair') {
-    // Match pair auto-checks saat semua pair selesai
     advShowFeedback(true);
     ADV.score++;
     advMarkAnswer(true);
@@ -767,14 +631,14 @@ function advCheckAnswer() {
 
 /* ── Show Feedback ── */
 function advShowFeedback(correct, extraMsg = '') {
-  const fb = $('adv-feedback');
+  const fb = $adv('adv-feedback');
   fb.className = `adv-feedback ${correct ? 'correct' : 'wrong'}`;
   fb.innerHTML = `
     <span class="adv-feedback-title">${correct ? '✓ Benar!' : '✗ Kurang tepat'}</span>
     ${extraMsg ? `<span class="adv-feedback-ans">${extraMsg}</span>` : ''}
   `;
-  $('adv-btn-check').style.display = 'none';
-  $('adv-btn-next').classList.add('show');
+  $adv('adv-btn-check').style.display = 'none';
+  $adv('adv-btn-next').classList.add('show');
 }
 
 /* ── Mark Answer ── */
@@ -782,19 +646,17 @@ function advMarkAnswer(correct) {
   ADV.answers.push({ question_id: ADV.questions[ADV.qIndex].id, correct });
 }
 
-/* ── Audio (pakai TTS yang sudah ada di project) ── */
+/* ── Audio ── */
 function advPlayAudio(text) {
-  const btn = $('adv-listen-btn');
+  const btn = $adv('adv-listen-btn');
   if (btn) btn.classList.add('playing');
 
-  // Pakai fungsi TTS yang sudah ada — sesuaikan nama fungsinya
   if (window.speakChinese) {
     window.speakChinese(text, () => { if (btn) btn.classList.remove('playing'); });
   } else if (window.tts) {
     window.tts.speak(text, 'zh-CN');
     setTimeout(() => { if (btn) btn.classList.remove('playing'); }, 2000);
   } else {
-    // Fallback Web Speech API
     const utt = new SpeechSynthesisUtterance(text);
     utt.lang = 'zh-CN';
     utt.onend = () => { if (btn) btn.classList.remove('playing'); };
@@ -810,9 +672,9 @@ function advNextQuestion() {
 
 /* ── Show Result ── */
 function showResult() {
-  const wrap   = $('adv-quiz-wrap');
-  const result = $('adv-result');
-  const footer = $('adv-quiz-footer');
+  const wrap   = $adv('adv-quiz-wrap');
+  const result = $adv('adv-result');
+  const footer = $adv('adv-quiz-footer');
 
   wrap.style.display   = 'none';
   footer.style.display = 'none';
@@ -822,9 +684,8 @@ function showResult() {
   const correct = ADV.score;
   const pct     = Math.round((correct / total) * 100);
 
-  // Hitung bintang
   let stars = 1;
-  if (pct === 100)   stars = 5;
+  if (pct === 100)    stars = 5;
   else if (pct >= 80) stars = 4;
   else if (pct >= 60) stars = 3;
   else if (pct >= 40) stars = 2;
@@ -832,29 +693,24 @@ function showResult() {
   const xpMap = { 1: 10, 2: 40, 3: 60, 4: 80, 5: 100 };
   const xp    = xpMap[stars];
 
-  // Emoji & title
   const titles = ['', 'Ayo terus berlatih!', 'Lumayan!', 'Bagus!', 'Hebat!', 'Sempurna! 🎉'];
-  $('adv-result-title').textContent = titles[stars];
-  $('adv-result-sub').textContent   = `${pct}% jawaban benar dari ${total} soal`;
-  $('adv-result-emoji').textContent = pct === 100 ? '🎉' : pct >= 60 ? '😊' : '😅';
+  $adv('adv-result-title').textContent = titles[stars];
+  $adv('adv-result-sub').textContent   = `${pct}% jawaban benar dari ${total} soal`;
+  $adv('adv-result-emoji').textContent = pct === 100 ? '🎉' : pct >= 60 ? '😊' : '😅';
 
-  // Stars animasi
-  const starsDiv = $('adv-result-stars');
+  const starsDiv = $adv('adv-result-stars');
   starsDiv.innerHTML = Array.from({length: 5}, (_, i) =>
-    `<span class="adv-result-star ${i < stars ? 'on' : ''}" 
+    `<span class="adv-result-star ${i < stars ? 'on' : ''}"
            style="animation-delay:${i * 0.1}s">${i < stars ? '★' : '☆'}</span>`
   ).join('');
 
-  // Stats
-  $('adv-result-xp').textContent      = `+${xp} XP`;
-  $('adv-res-correct').textContent    = correct;
-  $('adv-res-wrong').textContent      = total - correct;
-  $('adv-res-pct').textContent        = pct + '%';
+  $adv('adv-result-xp').textContent   = `+${xp} XP`;
+  $adv('adv-res-correct').textContent = correct;
+  $adv('adv-res-wrong').textContent   = total - correct;
+  $adv('adv-res-pct').textContent     = pct + '%';
 
-  // Update progress bar
-  $('adv-quiz-prog-fill').style.width = '100%';
+  $adv('adv-quiz-prog-fill').style.width = '100%';
 
-  // Simpan ke Supabase
   saveProgress(stars, xp, pct, correct, total);
 }
 
@@ -864,53 +720,47 @@ async function saveProgress(stars, xp, pct, correct, total) {
   const user   = (await client.auth.getUser())?.data?.user;
   if (!user || !ADV.currentTask) return;
 
-  const taskId = ADV.currentTask.id;
+  const taskId   = ADV.currentTask.id;
   const existing = ADV.progress[taskId];
-
-  // Update hanya jika skor lebih baik
   const isBetter = !existing || stars > (existing.stars || 0);
 
   if (isBetter) {
     await client.schema('adventure').from('progress').upsert({
-      user_id:      user.id,
-      task_id:      taskId,
+      user_id:       user.id,
+      task_id:       taskId,
       stars,
-      xp_earned:    xp,
-      best_score:   pct,
-      is_completed: true,
+      xp_earned:     xp,
+      best_score:    pct,
+      is_completed:  true,
       attempt_count: (existing?.attempt_count || 0) + 1,
       completed_at:  new Date().toISOString(),
       updated_at:    new Date().toISOString(),
     }, { onConflict: 'user_id,task_id' });
 
-    // Update local state
     ADV.progress[taskId] = { ...existing, stars, xp_earned: xp, best_score: pct, is_completed: true };
   } else {
-    // Tetap update attempt_count
     await client.schema('adventure').from('progress').upsert({
-      user_id:      user.id,
-      task_id:      taskId,
+      user_id:       user.id,
+      task_id:       taskId,
       attempt_count: (existing?.attempt_count || 0) + 1,
-      updated_at:   new Date().toISOString(),
+      updated_at:    new Date().toISOString(),
     }, { onConflict: 'user_id,task_id' });
   }
 
-  // Save session log
   await client.schema('adventure').from('sessions').insert({
-    user_id:    user.id,
-    task_id:    taskId,
-    answers:    ADV.answers,
-    score:      correct,
+    user_id:     user.id,
+    task_id:     taskId,
+    answers:     ADV.answers,
+    score:       correct,
     total,
     stars,
-    xp_earned:  xp,
-    started_at: new Date(Date.now() - total * 15000).toISOString(), // estimasi
+    xp_earned:   xp,
+    started_at:  new Date(Date.now() - total * 15000).toISOString(),
     finished_at: new Date().toISOString(),
   });
 
-  // Update XP di header
   const totalXP = Object.values(ADV.progress).reduce((s, p) => s + (p.xp_earned || 0), 0) + xp;
-  $('adv-total-xp').textContent = totalXP;
+  $adv('adv-total-xp').textContent = totalXP;
 }
 
 /* ── Retry ── */
@@ -921,7 +771,7 @@ function advRetry() {
 /* ── Back to Map ── */
 function advBackToMap() {
   showScreen('adventure-screen');
-  initAdventureMap(); // refresh map dengan progress terbaru
+  initAdventureMap();
 }
 
 /* ── Exit Quiz ── */
@@ -944,4 +794,3 @@ window.showAdventure = function() {
   showScreen('adventure-screen');
   initAdventureMap();
 };
-</script>

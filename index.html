@@ -2348,6 +2348,105 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════════
+         ADVENTURE SCREENS
+         ══════════════════════════════════════════════════════════ -->
+
+    <!-- SOSIAL SCREEN (placeholder) -->
+    <div id="sosial-screen" class="screen" style="display:none">
+      <div class="adv-hd">
+        <div class="adv-hd-info"><h1>Sosial</h1><p>Coming soon</p></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:12px;color:var(--dim2)">
+        <span style="font-size:48px">👥</span>
+        <span style="font-size:15px">Fitur sosial segera hadir</span>
+      </div>
+    </div>
+
+    <!-- PROFIL SCREEN (placeholder) -->
+    <div id="profil-screen" class="screen" style="display:none">
+      <div class="adv-hd">
+        <div class="adv-hd-info"><h1>Profil</h1><p>Akun kamu</p></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:12px;color:var(--dim2)">
+        <span style="font-size:48px">👤</span>
+        <span style="font-size:15px">Halaman profil segera hadir</span>
+      </div>
+    </div>
+
+    <div id="adventure-screen" class="screen">
+      <div class="adv-hd">
+        <button class="btn-back" onclick="bnNavigate('beranda')">❮</button>
+        <div class="adv-hd-info">
+          <h1>Petualangan</h1>
+          <p id="adv-hd-sub">Pilih chapter untuk mulai</p>
+        </div>
+        <div class="adv-xp-pill">
+          <span class="adv-xp-dot"></span>
+          <span id="adv-total-xp">0</span> XP
+        </div>
+      </div>
+      <div class="adv-body" id="adv-body">
+        <div class="adv-loading" id="adv-loading">
+          <span class="spinner"></span> Memuat peta...
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="adv-quiz-screen" class="screen">
+      <div class="adv-quiz-hd">
+        <button class="btn-back" onclick="advExitQuiz()">❮</button>
+        <div class="adv-quiz-hd-info">
+          <div class="adv-quiz-hd-title" id="adv-quiz-title">Task 1</div>
+          <div class="adv-quiz-hd-sub" id="adv-quiz-sub">Kosakata Dasar · Mudah</div>
+        </div>
+        <div class="adv-quiz-counter">
+          <div class="n"><span id="adv-q-current">1</span>/<span id="adv-q-total">20</span></div>
+          <div class="l">soal</div>
+        </div>
+      </div>
+      <div class="adv-quiz-prog">
+        <div class="adv-quiz-prog-fill" id="adv-quiz-prog-fill"></div>
+      </div>
+      <div class="adv-quiz-body">
+        <div class="adv-quiz-wrap" id="adv-quiz-wrap"></div>
+        <div class="adv-result" id="adv-result">
+          <div class="adv-result-emoji" id="adv-result-emoji">🎉</div>
+          <div class="adv-result-title" id="adv-result-title">Luar biasa!</div>
+          <div class="adv-result-sub" id="adv-result-sub"></div>
+          <div class="adv-result-stars" id="adv-result-stars"></div>
+          <div class="adv-result-xp" id="adv-result-xp">+100 XP</div>
+          <div class="adv-result-grid">
+            <div class="adv-result-card ok">
+              <div class="n" id="adv-res-correct">0</div>
+              <div class="l">Benar</div>
+            </div>
+            <div class="adv-result-card bad">
+              <div class="n" id="adv-res-wrong">0</div>
+              <div class="l">Salah</div>
+            </div>
+            <div class="adv-result-card">
+              <div class="n" id="adv-res-pct">0%</div>
+              <div class="l">Skor</div>
+            </div>
+          </div>
+          <div class="adv-result-btns">
+            <button class="adv-result-btn secondary" onclick="advRetry()">Ulangi</button>
+            <button class="adv-result-btn primary" onclick="advBackToMap()">Kembali ke Peta</button>
+          </div>
+        </div>
+      </div>
+      <div class="adv-quiz-footer" id="adv-quiz-footer">
+        <button class="adv-btn-check" id="adv-btn-check" onclick="advCheckAnswer()" disabled>
+          Cek Jawaban
+        </button>
+        <button class="adv-btn-next" id="adv-btn-next" onclick="advNextQuestion()">
+          Lanjut →
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
          BOTTOM NAVIGATION
          ══════════════════════════════════════════════════════════ -->
     <nav class="bottom-nav" id="bottom-nav" role="navigation" aria-label="Navigasi utama">
@@ -2411,34 +2510,71 @@
     <script src="JS/auth.js"></script>
     <script src="JS/tour.js"></script>
     <script src="JS/app-init.js"></script>
+    <script src="JS/adventure.js"></script>
     <script>
+      /* ── showScreen fallback (jika navigation.js belum punya) ── */
+      if (typeof showScreen === 'undefined') {
+        window.showScreen = function(id) {
+          document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+          const el = document.getElementById(id);
+          if (el) el.style.display = '';
+        };
+      }
+
       /* ── Bottom Navigation ── */
       function bnNavigate(tab) {
         document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
         const el = document.getElementById('bn-' + tab);
         if (el) el.classList.add('active');
+
         switch (tab) {
           case 'beranda':
-            if (typeof showSection === 'function') showSection('dash');
-            else window.scrollTo({ top: 0, behavior: 'smooth' });
+            showScreen('dash');
             break;
           case 'petualangan':
-            if (typeof showSection === 'function') showSection('kosakata');
+            showScreen('adventure-screen');
+            initAdventureMap();
             break;
           case 'sosial':
-            console.log('Sosial coming soon');
+            showScreen('sosial-screen');
             break;
           case 'profil':
-            const fab = document.getElementById('auth-fab');
-            if (fab) fab.click();
+            showScreen('profil-screen');
             break;
         }
       }
+
       function bnSetActive(tab) {
         document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
         const el = document.getElementById('bn-' + tab);
         if (el) el.classList.add('active');
       }
+
+      /* ── Hide/show bottom nav saat masuk/keluar layer menu ── */
+      const _bnNav = document.getElementById('bottom-nav');
+
+      window.addEventListener('load', () => {
+        // Wrap openLayer — sembunyikan bottom nav
+        if (typeof openLayer === 'function') {
+          const _origOpen = openLayer;
+          window.openLayer = function(...args) {
+            _origOpen(...args);
+            if (_bnNav) _bnNav.style.display = 'none';
+            document.body.classList.remove('has-bottom-nav');
+          };
+        }
+
+        // Wrap closeLayer — tampilkan kembali bottom nav
+        if (typeof closeLayer === 'function') {
+          const _origClose = closeLayer;
+          window.closeLayer = function(...args) {
+            _origClose(...args);
+            if (_bnNav) _bnNav.style.display = '';
+            document.body.classList.add('has-bottom-nav');
+          };
+        }
+      });
+
       document.body.classList.add('has-bottom-nav');
     </script>
   </body>
