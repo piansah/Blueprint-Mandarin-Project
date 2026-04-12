@@ -257,77 +257,141 @@ function _renderSpeakingScreen() {
     <div class="sp-body">
       <div class="sp-instr">Baca kalimat ini dengan keras</div>
 
-      <div class="sp-card" onclick="speakMandarin('${item.hz.replace(/'/g,"\\'")}', 0.75)">
+      <div class="sp-card" onclick="_spkListenHanzi()">
         <div class="sp-card-hz">${item.hz}</div>
         <div class="sp-card-py">${colorPy(item.py)}</div>
         <div class="sp-card-arti">🇮🇩 ${item.id}</div>
+        <div class="sp-card-hint">Ketuk kartu untuk dengarkan</div>
       </div>
 
+      <div id="spk-toolbar">
+        <button id="spk-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
+          <span class="spk-tb-icon">▶</span> Dengarkan
+        </button>
+        <button id="spk-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
+          <span class="spk-tb-icon" id="spk-mic-icon">🎙</span>
+          <span id="spk-mic-txt">Coba Ucapkan</span>
+        </button>
+        <div id="spk-feedback" class="spk-fb spk-fb--hidden"></div>
+      </div>
     </div>
 
     <div class="sp-nav">
-      <button class="sp-action-btn" id="sp-action-btn" onclick="_spActionTap()">🎙️ Mulai Bicara</button>
+      <button class="sp-action-btn" id="sp-action-btn" onclick="_spActionTap()">Lanjut →</button>
     </div>`;
 }
 
-/* ── Single action button tap handler ── */
+/* ── Lanjut / Selesai ── */
 function _spActionTap() {
-  const btn = document.getElementById("sp-action-btn");
-  if (!btn) return;
-
+  speechSynthesis.cancel();
+  if (typeof _spkStopRec === "function") _spkStopRec(true);
   const isLast = _spIdx >= _spItems.length - 1;
-
-  // State: ready → lanjut/selesai
-  if (btn.dataset.state === "ready") {
-    speechSynthesis.cancel();
-    if (isLast) {
-      closeSpeakingScreen();
-    } else {
-      _spIdx++;
-      _renderSpeakingScreen();
-    }
-    return;
-  }
-
-  // State: recording
-  if (btn.dataset.state === "recording") return;
-
-  // State: idle → mulai rekam
-  if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR();
-    rec.lang = "zh-CN";
-    rec.interimResults = false;
-
-    btn.dataset.state = "recording";
-    btn.textContent = "⏹️ Merekam...";
-    btn.classList.remove("ready");
-
-    rec.onresult = () => {
-      _spActionSetReady(isLast);
-    };
-    rec.onerror = () => {
-      btn.dataset.state = "idle";
-      btn.textContent = "🎙️ Mulai Bicara";
-      btn.classList.remove("ready");
-    };
-    rec.onend = () => {
-      if (btn.dataset.state === "recording") {
-        _spActionSetReady(isLast);
-      }
-    };
-    rec.start();
+  if (isLast) {
+    closeSpeakingScreen();
   } else {
-    showToast("Mikrofon tidak didukung browser ini.", "warn");
+    _spIdx++;
+    _renderSpeakingScreen();
   }
 }
 
-function _spActionSetReady(isLast) {
-  const btn = document.getElementById("sp-action-btn");
-  if (!btn) return;
-  btn.dataset.state = "ready";
-  btn.classList.add("ready");
-  btn.textContent = isLast ? "✅ Selesai" : "Lanjut →";
+/* ══════════════════════════════════════════════════════════════
+   HANZI SPEAKING ADAPTER
+   Menjembatani speaking.js (yang pakai fcCards/fcIdx)
+   agar bisa dipakai di hanzi speaking screen.
+══════════════════════════════════════════════════════════════ */
+
+/* Adapter: baca kartu aktif dari _spItems/_spIdx */
+function _spkGetHanziCard() {
+  if (!_spItems || !_spItems[_spIdx]) return null;
+  const item = _spItems[_spIdx];
+  // Return dalam format yang dimengerti speaking.js (_spkMatch & _spkListen)
+  return { hz: item.hz, py: item.py, id: item.id };
+}
+
+/* Dengarkan — pakai speakMandarin global */
+function _spkListenHanzi() {
+  const card = _spkGetHanziCard();
+  if (!card) return;
+  if (typeof speakMandarin === "function") {
+    speakMandarin(card.hz, 0.75);
+  } else {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(card.hz);
+    u.lang = "zh-CN"; u.rate = 0.75;
+    speechSynthesis.speak(u);
+  }
+  const btn = document.getElementById("spk-btn-listen");
+  if (btn) {
+    btn.classList.add("spk-tb-flash");
+    setTimeout(() => btn.classList.remove("spk-tb-flash"), 500);
+  }
+}
+
+/* Coba Ucapkan — re-use logic dari speaking.js tapi pakai kartu hanzi */
+function _spkToggleRecHanzi() {
+  const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR_API) {
+    if (typeof _spkShowFb === "function") _spkShowFb("err", "Browser tidak mendukung. Gunakan Chrome atau Edge.");
+    return;
+  }
+
+  // Kalau sedang recording, stop
+  if (typeof _spkIsRec !== "undefined" && _spkIsRec) {
+    if (typeof _spkStopRec === "function") _spkStopRec();
+    return;
+  }
+
+  // Start recording
+  if (typeof _spkStartRecWith === "function") {
+    _spkStartRecWith(_spkGetHanziCard());
+    return;
+  }
+
+  // Fallback manual jika speaking.js tidak punya _spkStartRecWith
+  _spkIsRec = true;
+  if (typeof _spkSetMicUI === "function") _spkSetMicUI(true);
+  if (typeof _spkHideFb  === "function") _spkHideFb();
+
+  const rec = new SR_API();
+  rec.lang = "zh-CN";
+  rec.interimResults = true;
+  rec.maxAlternatives = 3;
+
+  rec.onresult = (e) => {
+    const result  = e.results[0];
+    const isFinal = result.isFinal;
+    const first   = result[0].transcript.trim();
+    if (!isFinal) {
+      if (typeof _spkShowFb === "function") _spkShowFb("interim", '"' + first + '" ...');
+      return;
+    }
+    const card = _spkGetHanziCard();
+    const alternatives = [];
+    for (let i = 0; i < result.length; i++) alternatives.push(result[i].transcript.trim());
+    const matched = alternatives.some(t => typeof _spkMatch === "function" ? _spkMatch(t, card) : t === card.hz);
+    if (typeof _spkShowFb === "function") {
+      matched
+        ? _spkShowFb("ok",   "✓ Bagus! Terdeteksi: \"" + first + "\"")
+        : _spkShowFb("warn", "Kurang tepat: \"" + first + "\" — coba lagi");
+    }
+  };
+
+  rec.onerror = (e) => {
+    const msg =
+      e.error === "not-allowed" ? "Izinkan akses mikrofon di browser." :
+      e.error === "no-speech"   ? "Tidak ada suara, coba lagi." :
+                                  "Error: " + e.error;
+    if (typeof _spkShowFb === "function") _spkShowFb("err", msg);
+    _spkIsRec = false;
+    if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
+  };
+
+  rec.onend = () => {
+    _spkIsRec = false;
+    if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
+  };
+
+  rec.start();
 }
 
 function closeSpeakingScreen(fromPopState = false) {

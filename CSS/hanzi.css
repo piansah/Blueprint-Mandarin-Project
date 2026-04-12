@@ -447,7 +447,7 @@
   padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
-/* ── Single Action Button ── */
+/* ── Lanjut Button ── */
 .sp-action-btn {
   width: 100%;
   padding: 14px;
@@ -456,19 +456,14 @@
   font-weight: 600;
   cursor: pointer;
   font-family: var(--font-ui);
-  border: 1px solid var(--gold);
-  background: transparent;
-  color: var(--gold);
-  transition: background 0.2s, color 0.2s, transform 0.15s;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  transition: opacity 0.2s, transform 0.15s;
 }
 .sp-action-btn:active {
   transform: scale(0.98);
   opacity: 0.85;
-}
-.sp-action-btn.ready {
-  background: var(--gold);
-  color: #000;
-  border-color: var(--gold);
 }
 
 /* ── Responsive ── */
