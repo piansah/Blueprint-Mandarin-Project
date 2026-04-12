@@ -133,7 +133,19 @@ function renderHanzi() {
     main.appendChild(sd);
   });
 
-
+  /* ── Sticky bottom bar: button Latihan ── */
+  let bar = document.getElementById("hanzi-bottom-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "hanzi-bottom-bar";
+    bar.style.cssText =
+      "position:fixed;bottom:0;left:0;right:0;z-index:60;" +
+      "background:var(--sur);border-top:1px solid var(--bdr);" +
+      "padding:12px 16px;display:flex;justify-content:center;";
+    bar.innerHTML =
+      `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
+    document.getElementById("hanzi-screen").appendChild(bar);
+  }
 }
 
 /* ── Advance Card Step ── */
@@ -175,6 +187,8 @@ function resetHanzi() {
 /* ── Close Hanzi ── */
 function closeHanzi() {
   speechSynthesis.cancel();
+  const bar = document.getElementById("hanzi-bottom-bar");
+  if (bar) bar.remove();
   backToLayer("layer-hanzi");
 }
 
@@ -201,6 +215,11 @@ function startHanziLatihan() {
   _renderSpeakingScreen();
 }
 
+function _onSpeakingPopState() {
+  window.removeEventListener("popstate", _onSpeakingPopState);
+  closeSpeakingScreen(true); // true = skip history.back() karena sudah dipicu popstate
+}
+
 function _renderSpeakingScreen() {
   // Buat screen jika belum ada
   let scr = document.getElementById("hanzi-speaking-screen");
@@ -211,6 +230,9 @@ function _renderSpeakingScreen() {
       "position:fixed;inset:0;z-index:200;background:var(--bg);" +
       "display:flex;flex-direction:column;font-family:var(--font-ui);";
     document.body.appendChild(scr);
+    // Push state agar back gesture/tombol fisik bisa menutup screen
+    history.pushState({ speakingScreen: true }, "");
+    window.addEventListener("popstate", _onSpeakingPopState);
   }
 
   const item  = _spItems[_spIdx];
@@ -221,7 +243,6 @@ function _renderSpeakingScreen() {
 
   scr.innerHTML = `
     <div class="sp-hd">
-      <button class="sp-hd-back" onclick="closeSpeakingScreen()">&#8592;</button>
       <div>
         <div class="sp-hd-title">Latihan Speaking</div>
         <div class="sp-hd-sub">${currentHanziData.sub || currentHanziData.title}</div>
@@ -300,7 +321,9 @@ function _toggleMic(btn) {
   }
 }
 
-function closeSpeakingScreen() {
+function closeSpeakingScreen(fromPopState = false) {
+  window.removeEventListener("popstate", _onSpeakingPopState);
+  if (!fromPopState) history.back();
   speechSynthesis.cancel();
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
