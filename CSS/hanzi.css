@@ -7,6 +7,30 @@
   background: var(--bg);
 }
 
+/* ── Button Latihan Hanzi (sticky bottom) ── */
+.btn-latihan-hanzi {
+  width: 100%;
+  max-width: 860px;
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  padding: 13px 22px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: all 0.2s;
+}
+.btn-latihan-hanzi:hover {
+  background: var(--gold);
+  color: #000;
+}
+.btn-latihan-hanzi:active {
+  opacity: 0.85;
+  transform: scale(0.98);
+}
+
 /* ── Hanzi Header ── */
 .hanzi-hd {
   background: var(--sur);
@@ -258,9 +282,211 @@
   margin-top: 12px;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   SPEAKING SCREEN
+══════════════════════════════════════════════════════════════ */
+
+#hanzi-speaking-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-ui);
+}
+
+/* ── Speaking Header ── */
+.sp-hd {
+  background: var(--sur);
+  border-bottom: 1px solid var(--bdr);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.sp-hd-back {
+  background: transparent;
+  border: none;
+  color: var(--dim);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+.sp-hd-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.sp-hd-sub {
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 1px;
+}
+.sp-hd-num {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* ── Speaking Progress Bar ── */
+.sp-prog {
+  height: 3px;
+  background: var(--bdr);
+  flex-shrink: 0;
+}
+.sp-prog-fill {
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.3s;
+}
+
+/* ── Speaking Body ── */
+.sp-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px 120px;
+  gap: 20px;
+  overflow-y: auto;
+}
+.sp-instr {
+  font-size: 11px;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* ── Speaking Card ── */
+.sp-card {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 28px 24px;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  user-select: none;
+}
+.sp-card:hover {
+  border-color: var(--gold);
+}
+.sp-card:active {
+  opacity: 0.85;
+}
+.sp-card-hz {
+  font-family: var(--font-hanzi);
+  font-size: 32px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.sp-card-py {
+  font-size: 14px;
+  color: var(--dim2);
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+.sp-card-arti {
+  font-size: 12px;
+  color: var(--dim);
+}
+.sp-card-hint {
+  font-size: 10px;
+  color: var(--dim);
+  margin-top: 10px;
+  letter-spacing: 0.5px;
+}
+
+/* ── Mic Button ── */
+.sp-mic-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.sp-mic-label {
+  font-size: 11px;
+  color: var(--dim);
+}
+.sp-mic-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(232, 201, 109, 0.12);
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 26px;
+  transition: background 0.2s;
+}
+.sp-mic-btn.active {
+  background: rgba(232, 201, 109, 0.3);
+}
+
+/* ── Speaking Bottom Nav ── */
+.sp-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--sur);
+  border-top: 1px solid var(--bdr);
+  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+}
+.sp-nav-prev {
+  flex: 1;
+  background: var(--sur2);
+  color: var(--txt);
+  border: 1px solid var(--bdr);
+  padding: 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: opacity 0.2s;
+}
+.sp-nav-prev:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sp-nav-next {
+  flex: 1;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  padding: 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: opacity 0.2s;
+}
+.sp-nav-next:active {
+  opacity: 0.85;
+}
+
 /* ── Responsive ── */
 @media (max-width: 640px) {
   .h-grid {
     grid-template-columns: 1fr;
+  }
+  .sp-card-hz {
+    font-size: 26px;
   }
 }
