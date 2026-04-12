@@ -1761,15 +1761,16 @@
           <div class="h-prog-txt" id="h-prog-txt">0 dari 100 selesai</div>
         </div>
       </div>
-      <div id="hanzi-bottom-bar" style="position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--sur);border-top:1px solid var(--bdr);padding:10px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <div class="sticky-pill">
         <button
           class="sticky-scroll-btn"
           onclick="document.querySelector('.btn-reset-h').scrollIntoView({ behavior: 'smooth', block: 'center' })"
           title="Scroll ke bawah"
-          style="width:100%;max-width:860px;"
         >
           ↓
         </button>
+      </div>
+      <div id="hanzi-bottom-bar" style="position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--sur);border-top:1px solid var(--bdr);padding:12px 16px;display:flex;justify-content:center;">
         <button class="btn-latihan-hanzi" onclick="startHanziLatihan()">Latihan</button>
       </div>
     </div>
