@@ -26,7 +26,7 @@
   color: var(--gold);
 }
 .kal-hd p {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--dim2);
   margin-top: 1px;
 }
@@ -131,7 +131,7 @@
   align-items: flex-start;
 }
 .qno {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--dim2);
   background: var(--sur2);
@@ -173,7 +173,7 @@
   border-radius: 7px;
   padding: 9px 11px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -319,7 +319,7 @@
   color: var(--t4);
 }
 .kal-res-msg {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--dim2);
   margin-bottom: 14px;
   line-height: 1.6;
@@ -330,7 +330,7 @@
   border: 1px solid var(--gold);
   padding: 9px 22px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   font-family: var(--font-ui);
