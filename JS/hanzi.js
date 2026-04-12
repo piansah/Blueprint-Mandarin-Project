@@ -261,7 +261,6 @@ function _renderSpeakingScreen() {
         <div class="sp-card-hz">${item.hz}</div>
         <div class="sp-card-py">${colorPy(item.py)}</div>
         <div class="sp-card-arti">🇮🇩 ${item.id}</div>
-        <div class="sp-card-hint">ketuk kartu untuk dengar</div>
       </div>
 
       <div class="sp-mic-wrap">
@@ -271,8 +270,8 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-nav">
-      <button class="sp-nav-prev" onclick="_spNav(-1)" ${isFirst ? "disabled" : ""}>Sebelumnya</button>
-      <button class="sp-nav-next" onclick="${isLast ? "closeSpeakingScreen()" : "_spNav(1)"}">
+      ${isFirst ? "" : `<button class="sp-nav-prev" onclick="_spNav(-1)">Sebelumnya</button>`}
+      <button class="sp-nav-next" id="sp-nav-next" onclick="${isLast ? "closeSpeakingScreen()" : "_spNav(1)"}">
         ${isLast ? "Selesai" : "Lanjut"}
       </button>
     </div>`;
@@ -303,6 +302,9 @@ function _toggleMic(btn) {
       rec.onresult = () => {
         btn.dataset.active = "0";
         btn.style.background = "rgba(232,201,109,0.12)";
+        // Unlock tombol Lanjut
+        const nextBtn = document.getElementById("sp-nav-next");
+        if (nextBtn) nextBtn.classList.add("correct");
       };
       rec.onerror = () => {
         btn.dataset.active = "0";
