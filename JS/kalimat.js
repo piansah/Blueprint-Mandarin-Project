@@ -69,9 +69,14 @@ function renderKalOptLabel(filter, o) {
   return filter === "hz-pinyin" ? colorPy(o) : o;
 }
 
-/* ── Render kalimat rumpang: ganti ___ jadi blank visual ── */
+/* ── Render kalimat rumpang: blank = garis saja, wrap CJK & terjemahan ── */
 function renderKalRumpang(text) {
-  return text.replace(/_{2,}/g, '<span class="blank">___</span>');
+  let out = text.replace(/_{2,}/g, '\x00BLANK\x00');
+  out = out.replace(/\(([^)]+)\)/g, '<span class="lat">($1)</span>');
+  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
+    '<span class="hz">$1</span>');
+  out = out.replace(/\x00BLANK\x00/g, '<span class="blank"> </span>');
+  return out;
 }
 
 /* ── Load Kalimat from Supabase ── */
@@ -327,6 +332,7 @@ function renderKalimat(filter) {
         const labs = ["A", "B", "C", "D"];
         const optLabel = renderKalOptLabel(q.filter, o);
         let cls = "opt2";
+        if (q.filter === "kalimat-hz") cls += " opt-hz";
         if (isAnswered) {
           if (i === q.ans) cls += " corr";
           else if (i === kalQ[q.gi].selectedIdx && !kalAnswered[q.gi])

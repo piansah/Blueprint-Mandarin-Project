@@ -38,12 +38,14 @@ function renderQText(q) {
       wrap karakter CJK dengan <span class="hz"> ── */
 function renderRumpang(text) {
   // 1. simpan blank dulu
-  let out = text.replace(/_{2,}/g, '\x00BLANK\x00');
+  let out = text.replace(/_{2,}/g, "\x00BLANK\x00");
   // 2. wrap terjemahan dalam kurung () dengan .lat agar font-ui kecil
   out = out.replace(/\(([^)]+)\)/g, '<span class="lat">($1)</span>');
   // 3. wrap karakter CJK dengan .hz
-  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
-    '<span class="hz">$1</span>');
+  out = out.replace(
+    /([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
+    '<span class="hz">$1</span>',
+  );
   // 4. blank = garis saja, tanpa teks
   out = out.replace(/\x00BLANK\x00/g, '<span class="blank"> </span>');
   return out;
