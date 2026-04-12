@@ -261,7 +261,6 @@ function _renderSpeakingScreen() {
         <div class="sp-card-hz">${item.hz}</div>
         <div class="sp-card-py">${colorPy(item.py)}</div>
         <div class="sp-card-arti">🇮🇩 ${item.id}</div>
-        <div class="sp-card-hint">Ketuk kartu untuk dengarkan</div>
       </div>
 
       <div id="hsp-toolbar">
