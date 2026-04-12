@@ -183,16 +183,32 @@ async function _runKosGlobalSearch() {
       // Ini mencegah "he" match "zhe" atau "she"
       const pyLower = py.toLowerCase();
       const qStrip = _stripTones(q);
+      const queryParts = qStrip.split(/\s+/).filter(Boolean);
       const syllables = _stripTones(pyLower).split(/\s+/).filter(Boolean);
-      if (syllables.some((s) => s.startsWith(qStrip))) return true;
-      // Juga cek pinyin asli (dengan nada) untuk exact prefix
-      const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
-      if (syllablesRaw.some((s) => s.startsWith(q))) return true;
+      if (queryParts.length > 1) {
+        // Multi-suku kata: cari urutan berurutan (misal "ni hao", "xie xie")
+        const found = syllables.some((_, i) =>
+          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp))
+        );
+        if (found) return true;
+      } else {
+        if (syllables.some((s) => s.startsWith(qStrip))) return true;
+        // Juga cek pinyin asli (dengan nada) untuk exact prefix
+        const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
+        if (syllablesRaw.some((s) => s.startsWith(q))) return true;
+      }
     }
 
     // Arti — word-exact untuk Indonesia, substring bebas untuk lainnya
     if (isID) {
       const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      const queryParts = q.split(/\s+/).filter(Boolean);
+      if (queryParts.length > 1) {
+        // Multi-kata: cari urutan berurutan (misal "terima kasih", "selamat pagi")
+        return artiWords.some((_, i) =>
+          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp))
+        );
+      }
       return artiWords.some((w) => w.startsWith(q));
     }
     return arti.includes(q);
@@ -656,14 +672,30 @@ function filterKos() {
     } else {
       const pyLower = py.toLowerCase();
       const qStrip = _stripTones(q);
+      const queryParts = qStrip.split(/\s+/).filter(Boolean);
       const syllables = _stripTones(pyLower).split(/\s+/).filter(Boolean);
-      if (syllables.some((s) => s.startsWith(qStrip))) return true;
-      const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
-      if (syllablesRaw.some((s) => s.startsWith(q))) return true;
+      if (queryParts.length > 1) {
+        // Multi-suku kata: cari urutan berurutan (misal "ni hao", "xie xie")
+        const found = syllables.some((_, i) =>
+          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp))
+        );
+        if (found) return true;
+      } else {
+        if (syllables.some((s) => s.startsWith(qStrip))) return true;
+        const syllablesRaw = pyLower.split(/\s+/).filter(Boolean);
+        if (syllablesRaw.some((s) => s.startsWith(q))) return true;
+      }
     }
 
     if (isID) {
       const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
+      const queryParts = q.split(/\s+/).filter(Boolean);
+      if (queryParts.length > 1) {
+        // Multi-kata: cari urutan berurutan (misal "terima kasih", "selamat pagi")
+        return artiWords.some((_, i) =>
+          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp))
+        );
+      }
       return artiWords.some((w) => w.startsWith(q));
     }
     return arti.includes(q);
