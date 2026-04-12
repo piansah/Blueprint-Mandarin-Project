@@ -275,7 +275,7 @@ function _renderSpeakingScreen() {
     </div>
 
     <div class="sp-nav">
-      <button class="sp-action-btn" onclick="_spActionTap()" style="border-radius:10px;width:100%;max-width:320px;padding:14px 24px;">Lanjut →</button>
+      <button class="btn-latihan-hanzi" onclick="_spActionTap()">Lanjut</button>
     </div>`;
 }
 
