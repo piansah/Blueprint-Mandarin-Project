@@ -2347,6 +2347,36 @@
       </div>
     </div>
 
+    <!-- ══════════════════════════════════════════════════════════
+         BOTTOM NAVIGATION
+         ══════════════════════════════════════════════════════════ -->
+    <nav class="bottom-nav" id="bottom-nav" role="navigation" aria-label="Navigasi utama">
+      <button class="bn-item active" id="bn-beranda" onclick="bnNavigate('beranda')" aria-label="Beranda">
+        <div class="bn-icon-wrap">
+          <span class="bn-icon">🏠</span>
+        </div>
+        <span class="bn-label">Beranda</span>
+      </button>
+      <button class="bn-item" id="bn-petualangan" onclick="bnNavigate('petualangan')" aria-label="Latihan">
+        <div class="bn-icon-wrap">
+          <span class="bn-icon">⚔️</span>
+        </div>
+        <span class="bn-label">Latihan</span>
+      </button>
+      <button class="bn-item" id="bn-sosial" onclick="bnNavigate('sosial')" aria-label="Sosial">
+        <div class="bn-icon-wrap">
+          <span class="bn-icon">👥</span>
+        </div>
+        <span class="bn-label">Sosial</span>
+      </button>
+      <button class="bn-item" id="bn-profil" onclick="bnNavigate('profil')" aria-label="Profil">
+        <div class="bn-icon-wrap">
+          <span class="bn-icon">👤</span>
+        </div>
+        <span class="bn-label">Profil</span>
+      </button>
+    </nav>
+
     <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="JS/config.js"></script>
@@ -2367,5 +2397,35 @@
     <script src="JS/auth.js"></script>
     <script src="JS/tour.js"></script>
     <script src="JS/app-init.js"></script>
+    <script>
+      /* ── Bottom Navigation ── */
+      function bnNavigate(tab) {
+        document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+        const el = document.getElementById('bn-' + tab);
+        if (el) el.classList.add('active');
+        switch (tab) {
+          case 'beranda':
+            if (typeof showSection === 'function') showSection('dash');
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+            break;
+          case 'petualangan':
+            if (typeof showSection === 'function') showSection('kosakata');
+            break;
+          case 'sosial':
+            console.log('Sosial coming soon');
+            break;
+          case 'profil':
+            const fab = document.getElementById('auth-fab');
+            if (fab) fab.click();
+            break;
+        }
+      }
+      function bnSetActive(tab) {
+        document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+        const el = document.getElementById('bn-' + tab);
+        if (el) el.classList.add('active');
+      }
+      document.body.classList.add('has-bottom-nav');
+    </script>
   </body>
 </html>

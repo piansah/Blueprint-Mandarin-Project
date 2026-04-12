@@ -611,3 +611,111 @@ body.light .act-item {
 .mc-cerita .mc-prog-fill {
   background: var(--purple); /* ungu */
 }
+
+/* ── Bottom Navigation ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: rgba(10, 10, 13, 0.88);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-top: 1px solid var(--bdr);
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  align-items: stretch;
+}
+body.light .bottom-nav {
+  background: rgba(244, 244, 248, 0.92);
+  border-top-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.07);
+}
+.bn-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 4px 11px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s;
+}
+.bn-item:active {
+  opacity: 0.6;
+}
+.bn-icon-wrap {
+  width: 36px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  transition: background 0.25s ease, transform 0.2s ease;
+}
+.bn-item.active .bn-icon-wrap {
+  background: rgba(232, 201, 109, 0.14);
+  transform: translateY(-1px);
+}
+.bn-icon {
+  font-size: 20px;
+  line-height: 1;
+  display: block;
+  transition: transform 0.2s ease;
+}
+.bn-item.active .bn-icon {
+  transform: scale(1.12);
+}
+.bn-label {
+  font-family: var(--font-ui, sans-serif);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: var(--dim2);
+  line-height: 1;
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+.bn-item.active .bn-label {
+  color: var(--gold);
+  font-weight: 700;
+}
+.bn-item.active::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: bn-dot-in 0.25s ease forwards;
+}
+@keyframes bn-dot-in {
+  from { opacity: 0; transform: translateX(-50%) scale(0.4); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.bn-item + .bn-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--bdr);
+  opacity: 0.4;
+}
+body.has-bottom-nav #dash {
+  padding-bottom: calc(68px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .bottom-nav { display: none; }
+  body.has-bottom-nav #dash { padding-bottom: 0; }
+}
