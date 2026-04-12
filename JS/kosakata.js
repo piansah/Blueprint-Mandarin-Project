@@ -868,19 +868,19 @@ async function openKosWord(card) {
   const _heroHz = card.hanzi || "";
 
   const _WORD_CLASS_LABEL = {
-    noun:       "Nomina · 名词",
-    verb:       "Verba · 动词",
-    adj:        "Adjektiva · 形容词",
-    adv:        "Adverbia · 副词",
-    conj:       "Konjungsi · 连词",
-    particle:   "Partikel · 助词",
-    pron:       "Pronomina · 代词",
-    num:        "Numeralia · 数词",
-    classifier: "Klasifikator · 量词",
-    prep:       "Preposisi · 介词",
-    interj:     "Interjeksi · 叹词",
-    onom:       "Onomatope · 拟声词",
-  };
+    noun:       "Nomina · 名词 (míngcí)",
+    verb:       "Verba · 动词 (dòngcí)",
+    adj:        "Adjektiva · 形容词 (xíngróngcí)",
+    adv:        "Adverbia · 副词 (fùcí)",
+    conj:       "Konjungsi · 连词 (liáncí)",
+    particle:   "Partikel · 助词 (zhùcí)",
+    pron:       "Pronomina · 代词 (dàicí)",
+    num:        "Numeralia · 数词 (shùcí)",
+    classifier: "Klasifikator · 量词 (liàngcí)",
+    prep:       "Preposisi · 介词 (jiècí)",
+    interj:     "Interjeksi · 叹词 (tàncí)",
+    onom:       "Onomatope · 拟声词 (nǐshēngcí)",
+};
   const wcLabel = _WORD_CLASS_LABEL[card.word_class] || "";
 
   let html = `
