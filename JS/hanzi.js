@@ -603,12 +603,19 @@ function _spkToggleRecHanzi() {
     if (matched) bestScore = Math.max(bestScore, 85);
 
     if (bestScore >= 80) {
-      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% cocok\n"${first}"`);
+      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
     } else if (bestScore >= 60) {
-      _hspShowFb("warn", `${bestScore}% — Hampir tepat\n"${first}"`);
+      _hspShowFb("warn", `${bestScore}% — Hampir Sesuai\n"${first}"`);
     } else {
-      _hspShowFb("err",  `${bestScore}% — Kurang tepat\n"${first}"`);
+      _hspShowFb("err",  `${bestScore}% — HUH WKWK?!\n"${first}"`);
     }
+  };
+
+  let _spkEnded = false;
+  const _spkDone = (skipReset) => {
+    if (_spkEnded) return;
+    _spkEnded = true;
+    _spkStopRec(skipReset);
   };
 
   _spkRecog.onerror = (e) => {
@@ -617,11 +624,11 @@ function _spkToggleRecHanzi() {
       e.error === "no-speech"   ? "Tidak ada suara, coba lagi." :
                                   "Error: " + e.error;
     _hspShowFb("err", msg);
-    _spkStopRec(true);
+    _spkDone(false);
   };
 
   _spkRecog.onend = () => {
-    _spkStopRec(false);
+    _spkDone(false);
   };
   
   _spkRecog.start();
