@@ -413,11 +413,30 @@ function _hspSetMicUI(active) {
 function _hspShowFb(type, msg) {
   const fb = document.getElementById("hsp-feedback");
   if (!fb) return;
+  
+  // Hapus timeout sebelumnya jika ada
+  if (window._hspFbTimeout) clearTimeout(window._hspFbTimeout);
+  
   fb.className   = "spk-fb spk-fb--" + type;
   fb.textContent = msg;
-  if (type !== "interim") setTimeout(() => {
+  
+  // SEMUA type feedback akan hilang otomatis, termasuk interim
+  // Tapi dengan durasi yang berbeda
+  let duration = 6000; // default
+  
+  if (type === "interim") {
+    duration = 5000;  // kuning interim: 3 detik (tapi tidak terlalu cepat)
+  } else if (type === "warn") {
+    duration = 5000;  // kuning hasil evaluasi: 4 detik
+  } else if (type === "err") {
+    duration = 5000;  // merah: 5 detik
+  } else if (type === "ok") {
+    duration = 5000;  // hijau: 2.5 detik
+  }
+  
+  window._hspFbTimeout = setTimeout(() => {
     if (fb) fb.className = "spk-fb spk-fb--hidden";
-  }, 6000);
+  }, duration);
 }
 
 function _hspHideFb() {
