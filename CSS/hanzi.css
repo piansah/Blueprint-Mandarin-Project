@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.CSS — Baca Kalimat Hanzi Screen
-   v7 — counter UI + done screen card + button row layout
+   v8 — button centered + feedback styling
    ============================================================ */
 
 #hanzi-screen {
@@ -434,58 +434,130 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   max-width: 400px;
 }
 
-/* ── Tombol Dengarkan & Coba Ucapkan sejajar dalam 1 baris ── */
+/* ── Tombol Dengarkan & Coba Ucapkan (SEIMBANG & DI TENGAH) ── */
 .hsp-btn-row {
   display: flex;
   flex-direction: row;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
   width: 100%;
 }
-.hsp-btn-row .spk-tb-btn {
-  flex: 1;
+
+.spk-tb-btn {
+  flex: 0 1 auto;
+  min-width: 130px;
+  padding: 12px 18px;
+  border-radius: 40px;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  color: var(--gold);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-/* ── Feedback Box ── */
+.spk-tb-btn:hover {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.1);
+  transform: translateY(-1px);
+}
+
+.spk-tb-btn:active {
+  transform: scale(0.97);
+}
+
+.spk-tb-btn.spk-tb-recording {
+  background: rgba(212, 175, 55, 0.2);
+  border-color: var(--gold);
+  animation: pulseMic 1.2s infinite;
+}
+
+@keyframes pulseMic {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.spk-tb-icon {
+  font-size: 14px;
+}
+
+.spk-dot-pulse {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: #fbbf24;
+  border-radius: 50%;
+  animation: pulse 1s infinite;
+  box-shadow: 0 0 4px #fbbf24;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.spk-tb-flash {
+  animation: flash 0.3s ease;
+}
+
+@keyframes flash {
+  0% { background: rgba(212, 175, 55, 0.4); }
+  100% { background: transparent; }
+}
+
+/* ── Feedback Box (durasi diatur di JS, styling diperbaiki) ── */
 .spk-fb {
   width: 100%;
   text-align: center;
-  padding: 11px 16px;
-  border-radius: 10px;
+  padding: 12px 24px;
+  border-radius: 12px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
-  transition: opacity 0.3s;
-  min-height: 44px;
+  transition: opacity 0.3s ease;
+  min-height: 48px;
   box-sizing: border-box;
+  backdrop-filter: blur(4px);
 }
+
 .spk-fb--hidden {
   opacity: 0;
   pointer-events: none;
 }
+
 .spk-fb--interim {
-  background: rgba(212, 175, 55, 0.12);
-  color: var(--gold);
-  opacity: 1;
-}
-.spk-fb--ok {
-  background: rgba(74, 222, 128, 0.15);
-  color: #4ade80;
-  opacity: 1;
-}
-.spk-fb--warn {
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(212, 175, 55, 0.15);
   color: #fbbf24;
-  opacity: 1;
+  border-left: 3px solid #fbbf24;
 }
+
+.spk-fb--ok {
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+  border-left: 3px solid #4ade80;
+}
+
+.spk-fb--warn {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  border-left: 3px solid #fbbf24;
+}
+
 .spk-fb--err {
-  background: rgba(251, 113, 133, 0.15);
+  background: rgba(251, 113, 133, 0.12);
   color: #fb7185;
-  opacity: 1;
+  border-left: 3px solid #fb7185;
 }
 
 /* ── Speaking Bottom Nav ── */
@@ -504,7 +576,7 @@
 .sp-action-btn {
   width: 100%;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: 40px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -525,7 +597,7 @@
 .sp-done-card {
   background: var(--sur);
   border: 1px solid var(--bdr);
-  border-radius: 20px;
+  border-radius: 24px;
   padding: 28px 24px 24px;
   width: 100%;
   max-width: 320px;
@@ -533,21 +605,91 @@
   text-align: center;
 }
 .sp-done-emoji {
-  font-size: 44px;
+  font-size: 48px;
   line-height: 1;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .sp-done-title {
   font-family: var(--font-serif);
   font-size: 26px;
   font-weight: 700;
   color: var(--gold);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .sp-done-sub {
   font-size: 13px;
   color: var(--dim2);
+  margin-bottom: 24px;
+}
+
+.fc-done-chips {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
   margin-bottom: 20px;
+}
+
+.fc-done-chip {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 16px;
+  padding: 8px 16px;
+  text-align: center;
+  min-width: 80px;
+}
+
+.fc-done-chip-num {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--font-serif);
+  color: var(--gold);
+  display: block;
+  line-height: 1.2;
+}
+
+.fc-done-chip-lbl {
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 4px;
+  display: block;
+}
+
+.fc-done-chip--hafal .fc-done-chip-num {
+  color: #4ade80;
+}
+
+.fc-done-chip--pct .fc-done-chip-num {
+  color: var(--gold);
+}
+
+.fc-done-divider {
+  height: 1px;
+  background: var(--bdr);
+  margin: 16px 0;
+}
+
+.fc-done-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.fc-done-btn {
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  padding: 8px 20px;
+  border-radius: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: all 0.2s;
+}
+
+.fc-done-btn:hover {
+  background: var(--gold);
+  color: #000;
 }
 
 /* ── Responsive ── */
@@ -556,6 +698,18 @@
     grid-template-columns: 1fr;
   }
   .sp-card-hz {
-    font-size: 26px;
+    font-size: 28px;
+  }
+  .spk-tb-btn {
+    min-width: 110px;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+  .fc-done-chip {
+    min-width: 70px;
+    padding: 6px 12px;
+  }
+  .fc-done-chip-num {
+    font-size: 18px;
   }
 }

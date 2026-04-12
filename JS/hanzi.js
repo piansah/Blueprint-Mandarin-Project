@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v7 — done screen + XP toast + counter UI + dashboard progress
+   v8 — fixed similarity (ignore punctuation) + feedback duration
    ============================================================ */
 
 let currentHanziData = null;
@@ -266,9 +266,6 @@ function _renderSpeakingScreen() {
 
       <div id="hsp-toolbar">
         <div class="hsp-btn-row">
-          <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
-            <span class="spk-tb-icon">▶</span> Dengarkan
-          </button>
           <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
             <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
             <span id="hsp-mic-txt">Coba Ucapkan</span>
@@ -291,7 +288,6 @@ function _spActionTap() {
   _hspSetMicUI(false);
 
   if (_spIdx >= _spItems.length - 1) {
-    /* Soal terakhir — tampilkan done screen */
     closeSpeakingScreen();
   } else {
     _spIdx++;
@@ -353,11 +349,9 @@ function _closeHanziDone() {
 
 /* ── Save progress hanzi ke Supabase & update dashboard ── */
 async function _saveHanziProgress() {
-  /* Update in-memory score dulu agar dashboard langsung update */
   hanziScores[currentHanziKey] = 100;
   updateHanziDashboard();
 
-  /* Catat streak hari ini */
   if (typeof _recordDailyStreak === "function")
     _recordDailyStreak().catch(console.error);
 
@@ -374,7 +368,6 @@ async function _saveHanziProgress() {
       },
       { onConflict: "user_id,type,key" },
     );
-    /* Refresh activity list di dashboard */
     if (typeof renderActList === "function")
       renderActList().catch(console.error);
     if (typeof _renderLevel === "function") _renderLevel();
@@ -385,7 +378,16 @@ async function _saveHanziProgress() {
 
 /* ══════════════════════════════════════════════════════════════
    HANZI SPEAKING ADAPTER
+   v2 — Fixed: ignore punctuation & spaces
 ══════════════════════════════════════════════════════════════ */
+
+/* ── NORMALISASI STRING: hapus spasi, koma, titik, tanda baca ── */
+function _normalizeChinese(str) {
+  if (!str) return '';
+  return str
+    .replace(/[，,、。．？!！；;：""''「」『』【】（）()·\s]/g, '')
+    .trim();
+}
 
 function _spkGetHanziCard() {
   if (!_spItems || !_spItems[_spIdx]) return null;
@@ -410,50 +412,62 @@ function _hspSetMicUI(active) {
   }
 }
 
+/* ── FEEDBACK dengan durasi panjang untuk merah & kuning ── */
+let _hspFbTimeout = null;
+
 function _hspShowFb(type, msg) {
   const fb = document.getElementById("hsp-feedback");
   if (!fb) return;
   
-  // Hapus timeout sebelumnya jika ada
-  if (window._hspFbTimeout) clearTimeout(window._hspFbTimeout);
+  if (_hspFbTimeout) clearTimeout(_hspFbTimeout);
   
   fb.className   = "spk-fb spk-fb--" + type;
   fb.textContent = msg;
   
-  // SEMUA type feedback akan hilang otomatis, termasuk interim
-  // Tapi dengan durasi yang berbeda
-  let duration = 6000; // default
+  let duration = 4000; // default 4 detik
   
-  if (type === "interim") {
-    duration = 5000;  // kuning interim: 3 detik (tapi tidak terlalu cepat)
-  } else if (type === "warn") {
-    duration = 5000;  // kuning hasil evaluasi: 4 detik
-  } else if (type === "err") {
-    duration = 5000;  // merah: 5 detik
-  } else if (type === "ok") {
-    duration = 5000;  // hijau: 2.5 detik
+  switch(type) {
+    case "interim":
+      duration = 3000;  // kuning interim: 3 detik
+      break;
+    case "warn":
+      duration = 4500;  // kuning hasil: 4.5 detik
+      break;
+    case "err":
+      duration = 5000;  // merah: 5 detik
+      break;
+    case "ok":
+      duration = 2500;  // hijau: 2.5 detik
+      break;
   }
   
-  window._hspFbTimeout = setTimeout(() => {
+  _hspFbTimeout = setTimeout(() => {
     if (fb) fb.className = "spk-fb spk-fb--hidden";
   }, duration);
 }
 
 function _hspHideFb() {
+  if (_hspFbTimeout) clearTimeout(_hspFbTimeout);
   const fb = document.getElementById("hsp-feedback");
   if (fb) fb.className = "spk-fb spk-fb--hidden";
 }
 
-/* ── Similarity score (0–100) antara dua string hanzi ── */
+/* ── Similarity score (0–100) antara dua string hanzi (abaikan tanda baca) ── */
 function _spkSimilarity(a, b) {
-  a = a.replace(/\s+/g, "");
-  b = b.replace(/\s+/g, "");
+  a = _normalizeChinese(a);
+  b = _normalizeChinese(b);
+  
   if (!a || !b) return 0;
   if (a === b) return 100;
-
+  
+  // Jika salah satu mengandung yang lain (misal "谢谢" dalam "谢谢你")
+  if (a.includes(b) || b.includes(a)) {
+    return 85;
+  }
+  
   const longer  = a.length >= b.length ? a : b;
   const shorter = a.length >= b.length ? b : a;
-
+  
   let matches = 0;
   const usedIdx = new Set();
   for (let i = 0; i < shorter.length; i++) {
@@ -464,6 +478,41 @@ function _spkSimilarity(a, b) {
     }
   }
   return Math.round((matches / longer.length) * 100);
+}
+
+/* ── Hapus tone dari pinyin ── */
+function _spkStripTones(py) {
+  if (!py) return '';
+  const toneMap = {
+    'ā':'a','á':'a','ǎ':'a','à':'a','ē':'e','é':'e','ě':'e','è':'e',
+    'ī':'i','í':'i','ǐ':'i','ì':'i','ō':'o','ó':'o','ǒ':'o','ò':'o',
+    'ū':'u','ú':'u','ǔ':'u','ù':'u','ǖ':'v','ǘ':'v','ǚ':'v','ǜ':'v'
+  };
+  return py.replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, m => toneMap[m] || m);
+}
+
+/* ── Cek apakah ucapan cocok dengan kartu (abaikan tanda baca) ── */
+function _spkMatch(spoken, targetCard) {
+  const spokenNorm = _normalizeChinese(spoken);
+  const targetNorm = _normalizeChinese(targetCard.hz);
+  
+  // Exact match setelah normalisasi
+  if (spokenNorm === targetNorm) return true;
+  
+  // Spoken mengandung target atau target mengandung spoken
+  if (spokenNorm.includes(targetNorm) || targetNorm.includes(spokenNorm)) {
+    return true;
+  }
+  
+  // Cek pinyin juga
+  const cardPyPlain = _spkStripTones(targetCard.py).replace(/\s+/g, "");
+  const spokenClean = spokenNorm;
+  
+  if (spokenClean === cardPyPlain) return true;
+  if (spokenClean.includes(cardPyPlain) || cardPyPlain.includes(spokenClean)) return true;
+  
+  // Fallback ke similarity score
+  return _spkSimilarity(spokenNorm, targetNorm) >= 75;
 }
 
 /* Dengarkan */
@@ -485,6 +534,12 @@ function _spkListenHanzi() {
   }
 }
 
+/* Speech Recognition variables */
+let _spkIsRec = false;
+let _spkRecog = null;
+const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SPK_SUPPORTED = !!SR_API;
+
 /* Coba Ucapkan */
 function _spkToggleRecHanzi() {
   if (!SPK_SUPPORTED) {
@@ -492,15 +547,9 @@ function _spkToggleRecHanzi() {
     return;
   }
   if (_spkIsRec) {
-    const _orig = window._spkSetMicUI;
-    window._spkSetMicUI = _hspSetMicUI;
     _spkStopRec();
-    window._spkSetMicUI = _orig;
     return;
   }
-
-  const _origSetMicUI = window._spkSetMicUI;
-  window._spkSetMicUI = _hspSetMicUI;
 
   _spkIsRec = true;
   _hspSetMicUI(true);
@@ -527,23 +576,17 @@ function _spkToggleRecHanzi() {
       alternatives.push(result[i].transcript.trim());
     }
 
+    // Gunakan _spkMatch yang sudah ignore punctuation
+    let matched = alternatives.some(t => _spkMatch(t, card));
+    
+    // Hitung best score untuk feedback
     let bestScore = 0;
     alternatives.forEach(t => {
       const sc = _spkSimilarity(t, card.hz);
       if (sc > bestScore) bestScore = sc;
     });
-
-    let matched = alternatives.some(t => _spkMatch(t, card));
-    if (!matched) {
-      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, "");
-      matched = alternatives.some(t => {
-        const t2 = t.trim();
-        return _spItems.some(c =>
-          c.hz === t2 && _spkStripTones(c.py).replace(/\s+/g, "") === cardPyPlain
-        );
-      });
-    }
-    if (matched) bestScore = 100;
+    
+    if (matched) bestScore = Math.max(bestScore, 85);
 
     if (bestScore >= 80) {
       _hspShowFb("ok",   `✓ Bagus! ${bestScore}% cocok — "${first}"`);
@@ -565,15 +608,26 @@ function _spkToggleRecHanzi() {
 
   _spkRecog.onend = () => {
     _spkStopRec(true);
-    window._spkSetMicUI = _origSetMicUI;
   };
+  
   _spkRecog.start();
+}
+
+function _spkStopRec(skipMicReset = false) {
+  if (_spkRecog) {
+    try { _spkRecog.stop(); } catch(e) {}
+    _spkRecog = null;
+  }
+  _spkIsRec = false;
+  if (!skipMicReset) _hspSetMicUI(false);
 }
 
 function closeSpeakingScreen(fromPopState = false) {
   window.removeEventListener("popstate", _onSpeakingPopState);
   if (!fromPopState) history.back();
   speechSynthesis.cancel();
+  _spkStopRec(true);
+  _hspHideFb();
 
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
@@ -582,17 +636,10 @@ function closeSpeakingScreen(fromPopState = false) {
 
   if (isFinished) {
     hanziDoneSessions.add(currentHanziKey);
-
-    /* XP toast muncul DULU sebelum DB write — sama polanya dengan flashcard */
     showXPToast(20, "Speaking selesai");
-
-    /* Tampilkan done screen — screen TIDAK diremove dulu */
     _showHanziDoneScreen();
-
-    /* Simpan progress ke DB di background */
     _saveHanziProgress().catch(console.error);
-
-    return; /* jangan remove screen */
+    return;
   }
 
   scr.remove();
@@ -665,7 +712,6 @@ async function renderHanziList() {
       const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
-      /* Tandai deck yang sudah selesai (score >= 100) */
       const isDone = hanziScores[s.key] >= 100;
 
       const lockedOnclick = `showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
