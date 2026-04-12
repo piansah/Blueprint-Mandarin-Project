@@ -60,12 +60,6 @@ function _spkListen() {
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   }
-
-  const btn = document.getElementById('spk-btn-listen');
-  if (btn) {
-    btn.classList.add('spk-tb-flash');
-    setTimeout(() => btn.classList.remove('spk-tb-flash'), 500);
-  }
 }
 
 /* ════════════════════ COBA UCAPKAN ════════════════════ */
