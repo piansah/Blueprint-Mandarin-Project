@@ -266,9 +266,6 @@ function _renderSpeakingScreen() {
 
       <div id="hsp-toolbar">
         <div class="hsp-btn-row">
-          <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
-            <span class="spk-tb-icon">▶</span> Dengarkan
-          </button>
           <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
             <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
             <span id="hsp-mic-txt">Coba Ucapkan</span>
