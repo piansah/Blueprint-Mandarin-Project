@@ -146,8 +146,7 @@ function renderHanzi() {
       "position:fixed;bottom:0;left:0;right:0;z-index:60;" +
       "background:var(--sur);border-top:1px solid var(--bdr);" +
       "padding:12px 16px;display:flex;justify-content:center;";
-    bar.innerHTML =
-      `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
+    bar.innerHTML = `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
     document.getElementById("hanzi-screen").appendChild(bar);
   }
 }
@@ -200,7 +199,7 @@ function closeHanzi() {
 ══════════════════════════════════════════════════════════════ */
 
 let _spItems = [];
-let _spIdx   = 0;
+let _spIdx = 0;
 
 function startHanziLatihan() {
   _spItems = [];
@@ -234,9 +233,9 @@ function _renderSpeakingScreen() {
     window.addEventListener("popstate", _onSpeakingPopState);
   }
 
-  const item  = _spItems[_spIdx];
+  const item = _spItems[_spIdx];
   const total = _spItems.length;
-  const pct   = (((_spIdx + 1) / total) * 100).toFixed(1);
+  const pct = (((_spIdx + 1) / total) * 100).toFixed(1);
 
   scr.innerHTML = `
     <div class="sp-hd">
@@ -386,9 +385,9 @@ async function _saveHanziProgress() {
 
 /* ── NORMALISASI STRING: hapus spasi, koma, titik, tanda baca ── */
 function _normalizeChinese(str) {
-  if (!str) return '';
+  if (!str) return "";
   return str
-    .replace(/[，,、。．？!！；;：""''「」『』【】（）()·\s]/g, '')
+    .replace(/[，,、。．？!！；;：""''「」『』【】（）()·\s]/g, "")
     .trim();
 }
 
@@ -400,18 +399,18 @@ function _spkGetHanziCard() {
 
 /* ── Local UI helpers ── */
 function _hspSetMicUI(active) {
-  const btn  = document.getElementById("hsp-btn-mic");
+  const btn = document.getElementById("hsp-btn-mic");
   const icon = document.getElementById("hsp-mic-icon");
-  const txt  = document.getElementById("hsp-mic-txt");
+  const txt = document.getElementById("hsp-mic-txt");
   if (!btn) return;
   if (active) {
     btn.classList.add("spk-tb-recording");
     if (icon) icon.innerHTML = '<span class="spk-dot-pulse"></span>';
-    if (txt)  txt.textContent = "Mendengarkan...";
+    if (txt) txt.textContent = "Mendengarkan...";
   } else {
     btn.classList.remove("spk-tb-recording");
     if (icon) icon.textContent = "🎙";
-    if (txt)  txt.textContent  = "Coba Ucapkan";
+    if (txt) txt.textContent = "Coba Ucapkan";
   }
 }
 
@@ -421,31 +420,34 @@ let _hspFbTimeout = null;
 function _hspShowFb(type, msg) {
   const fb = document.getElementById("hsp-feedback");
   if (!fb) return;
-  
+
   if (_hspFbTimeout) clearTimeout(_hspFbTimeout);
-  
+
   fb.className = "spk-fb spk-fb--" + type;
   const _fbParts = msg.trim().split("\n");
-  fb.innerHTML = `<span style="font-weight:500;font-size:13px;">${_fbParts[0]}</span>` +
-    (_fbParts[1] ? `<br><span style="font-size:12px;opacity:0.75;">${_fbParts[1]}</span>` : "");
-  
+  fb.innerHTML =
+    `<span style="font-weight:500;font-size:13px;">${_fbParts[0]}</span>` +
+    (_fbParts[1]
+      ? `<br><span style="font-size:12px;opacity:0.75;">${_fbParts[1]}</span>`
+      : "");
+
   let duration = 4000;
-  
-  switch(type) {
+
+  switch (type) {
     case "interim":
-      duration = 3000;  // kuning interim: 3 detik
+      duration = 3000; // kuning interim: 3 detik
       break;
     case "warn":
-      duration = 4500;  // kuning hasil: 4.5 detik
+      duration = 4500; // kuning hasil: 4.5 detik
       break;
     case "err":
-      duration = 5000;  // merah: 5 detik
+      duration = 5000; // merah: 5 detik
       break;
     case "ok":
-      duration = 2500;  // hijau: 2.5 detik
+      duration = 2500; // hijau: 2.5 detik
       break;
   }
-  
+
   _hspFbTimeout = setTimeout(() => {
     if (fb) fb.className = "spk-fb spk-fb--hidden";
   }, duration);
@@ -461,18 +463,18 @@ function _hspHideFb() {
 function _spkSimilarity(a, b) {
   a = _normalizeChinese(a);
   b = _normalizeChinese(b);
-  
+
   if (!a || !b) return 0;
   if (a === b) return 100;
-  
+
   // Jika salah satu mengandung yang lain (misal "谢谢" dalam "谢谢你")
   if (a.includes(b) || b.includes(a)) {
     return 85;
   }
-  
-  const longer  = a.length >= b.length ? a : b;
+
+  const longer = a.length >= b.length ? a : b;
   const shorter = a.length >= b.length ? b : a;
-  
+
   let matches = 0;
   const usedIdx = new Set();
   for (let i = 0; i < shorter.length; i++) {
@@ -487,35 +489,57 @@ function _spkSimilarity(a, b) {
 
 /* ── Hapus tone dari pinyin ── */
 function _spkStripTones(py) {
-  if (!py) return '';
+  if (!py) return "";
   const toneMap = {
-    'ā':'a','á':'a','ǎ':'a','à':'a','ē':'e','é':'e','ě':'e','è':'e',
-    'ī':'i','í':'i','ǐ':'i','ì':'i','ō':'o','ó':'o','ǒ':'o','ò':'o',
-    'ū':'u','ú':'u','ǔ':'u','ù':'u','ǖ':'v','ǘ':'v','ǚ':'v','ǜ':'v'
+    ā: "a",
+    á: "a",
+    ǎ: "a",
+    à: "a",
+    ē: "e",
+    é: "e",
+    ě: "e",
+    è: "e",
+    ī: "i",
+    í: "i",
+    ǐ: "i",
+    ì: "i",
+    ō: "o",
+    ó: "o",
+    ǒ: "o",
+    ò: "o",
+    ū: "u",
+    ú: "u",
+    ǔ: "u",
+    ù: "u",
+    ǖ: "v",
+    ǘ: "v",
+    ǚ: "v",
+    ǜ: "v",
   };
-  return py.replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, m => toneMap[m] || m);
+  return py.replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, (m) => toneMap[m] || m);
 }
 
 /* ── Cek apakah ucapan cocok dengan kartu (abaikan tanda baca) ── */
 function _spkMatch(spoken, targetCard) {
   const spokenNorm = _normalizeChinese(spoken);
   const targetNorm = _normalizeChinese(targetCard.hz);
-  
+
   // Exact match setelah normalisasi
   if (spokenNorm === targetNorm) return true;
-  
+
   // Spoken mengandung target atau target mengandung spoken
   if (spokenNorm.includes(targetNorm) || targetNorm.includes(spokenNorm)) {
     return true;
   }
-  
+
   // Cek pinyin juga
   const cardPyPlain = _spkStripTones(targetCard.py).replace(/\s+/g, "");
   const spokenClean = spokenNorm;
-  
+
   if (spokenClean === cardPyPlain) return true;
-  if (spokenClean.includes(cardPyPlain) || cardPyPlain.includes(spokenClean)) return true;
-  
+  if (spokenClean.includes(cardPyPlain) || cardPyPlain.includes(spokenClean))
+    return true;
+
   // Fallback ke similarity score
   return _spkSimilarity(spokenNorm, targetNorm) >= 75;
 }
@@ -525,28 +549,28 @@ function _spkListenHanzi() {
   const card = _spkGetHanziCard();
   if (!card) return;
 
-  const btn      = document.getElementById("hsp-btn-listen");
-  const iconEl   = document.getElementById("hsp-listen-icon");
-  const txtEl    = document.getElementById("hsp-listen-txt");
+  const btn = document.getElementById("hsp-btn-listen");
+  const iconEl = document.getElementById("hsp-listen-icon");
+  const txtEl = document.getElementById("hsp-listen-txt");
 
   /* Jika sedang playing → stop */
   if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
     if (iconEl) iconEl.textContent = "🔊";
-    if (txtEl)  txtEl.textContent  = "Dengarkan";
+    if (txtEl) txtEl.textContent = "Dengarkan";
     return;
   }
 
   /* Set UI → playing */
   if (iconEl) iconEl.textContent = "🔊";
-  if (txtEl)  txtEl.textContent = "Memutar...";
+  if (txtEl) txtEl.textContent = "Memutar...";
 
   const u = new SpeechSynthesisUtterance(card.hz);
   u.lang = "zh-CN";
   u.rate = 0.75;
   u.onend = u.onerror = () => {
     if (iconEl) iconEl.textContent = "🔊";
-    if (txtEl)  txtEl.textContent  = "Dengarkan";
+    if (txtEl) txtEl.textContent = "Dengarkan";
   };
   speechSynthesis.cancel(); // clear queue dulu
   speechSynthesis.speak(u);
@@ -570,14 +594,14 @@ function _spkToggleRecHanzi() {
   _hspHideFb();
 
   _spkRecog = new SR_API();
-  _spkRecog.lang            = "zh-CN";
-  _spkRecog.interimResults  = true;
+  _spkRecog.lang = "zh-CN";
+  _spkRecog.interimResults = true;
   _spkRecog.maxAlternatives = 3;
 
   _spkRecog.onresult = (e) => {
-    const result  = e.results[0];
+    const result = e.results[0];
     const isFinal = result.isFinal;
-    const first   = result[0].transcript.trim();
+    const first = result[0].transcript.trim();
 
     if (!isFinal) {
       _hspShowFb("interim", '"' + first + '" ...');
@@ -591,52 +615,63 @@ function _spkToggleRecHanzi() {
     }
 
     // Gunakan _spkMatch yang sudah ignore punctuation
-    let matched = alternatives.some(t => _spkMatch(t, card));
-    
+    let matched = alternatives.some((t) => _spkMatch(t, card));
+
     // Hitung best score untuk feedback
     let bestScore = 0;
-    alternatives.forEach(t => {
+    alternatives.forEach((t) => {
       const sc = _spkSimilarity(t, card.hz);
       if (sc > bestScore) bestScore = sc;
     });
-    
+
     if (matched) bestScore = Math.max(bestScore, 85);
 
     if (bestScore >= 80) {
-      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
+      _hspShowFb("ok", `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
     } else if (bestScore >= 60) {
       _hspShowFb("warn", `${bestScore}% — Hampir Sesuai\n"${first}"`);
     } else {
-      _hspShowFb("err",  `${bestScore}% — HUH WKWK?!\n"${first}"`);
+      _hspShowFb("err", `${bestScore}% — HUH WKWK?!\n"${first}"`);
     }
   };
 
   let _spkEnded = false;
-  const _spkDone = (skipReset) => {
+  const _spkDone = () => {
     if (_spkEnded) return;
     _spkEnded = true;
-    _spkStopRec(skipReset);
+    if (_spkRecog) {
+      try {
+        _spkRecog.stop();
+      } catch (e) {}
+      _spkRecog = null;
+    }
+    _spkIsRec = false;
+    _hspSetMicUI(false);
   };
 
   _spkRecog.onerror = (e) => {
     const msg =
-      e.error === "not-allowed" ? "Izinkan akses mikrofon di browser." :
-      e.error === "no-speech"   ? "Tidak ada suara, coba lagi." :
-                                  "Error: " + e.error;
+      e.error === "not-allowed"
+        ? "Izinkan akses mikrofon di browser."
+        : e.error === "no-speech"
+          ? "Tidak ada suara, coba lagi."
+          : "Error: " + e.error;
     _hspShowFb("err", msg);
-    _spkDone(false);
+    _spkDone();
   };
 
   _spkRecog.onend = () => {
-    _spkDone(false);
+    _spkDone();
   };
-  
+
   _spkRecog.start();
 }
 
 function _spkStopRec(skipMicReset = false) {
   if (_spkRecog) {
-    try { _spkRecog.stop(); } catch(e) {}
+    try {
+      _spkRecog.stop();
+    } catch (e) {}
     _spkRecog = null;
   }
   _spkIsRec = false;
@@ -668,13 +703,18 @@ function closeSpeakingScreen(fromPopState = false) {
 
 /* ── Update Hanzi Dashboard ── */
 function updateHanziDashboard() {
-  const total = _hanziSetsCache ? _hanziSetsCache.length : (typeof HANZI_KEYS !== "undefined" ? HANZI_KEYS.length : 0);
-  const done  = Object.values(hanziScores).filter((sc) => sc >= 100).length;
+  const total = _hanziSetsCache
+    ? _hanziSetsCache.length
+    : typeof HANZI_KEYS !== "undefined"
+      ? HANZI_KEYS.length
+      : 0;
+  const done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
 
-  const valEl  = document.getElementById("mc-hanzi-val");
+  const valEl = document.getElementById("mc-hanzi-val");
   const fillEl = document.getElementById("mc-hanzi-fill");
-  if (valEl)  valEl.textContent  = `${done} / ${total || "?"}`;
-  if (fillEl) fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
+  if (valEl) valEl.textContent = `${done} / ${total || "?"}`;
+  if (fillEl)
+    fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
 /* ── Hitung berapa quiz harian HSK tertentu yang sudah selesai ── */
