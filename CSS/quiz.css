@@ -184,25 +184,32 @@
 /* Tipe B — pinyin latin */
 .q-text.q-pinyin {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 18px;
 }
 /* Tipe D — kalimat rumpang (campuran) */
 .q-text.q-rumpang {
-  font-family: var(--font-ui);
-  font-size: 10px;
+  font-family: var(--font-hanzi);
+  font-size: 22px;
+  line-height: 1.5;
 }
 .q-text.q-rumpang .hz {
   font-family: var(--font-hanzi);
   font-size: 22px;
 }
-/* Blank slot ___ */
+/* Teks latin dalam rumpang (terjemahan dalam kurung) */
+.q-text.q-rumpang .lat {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--dim2);
+}
+/* Blank slot — garis bawah saja, tanpa teks ___ */
 .q-text .blank {
   display: inline-block;
-  border-bottom: 2px solid var(--gold);
-  min-width: 40px;
-  color: var(--gold);
-  font-family: var(--font-ui);
-  font-size: 10px;
+  border-bottom: 2px solid var(--dim2);
+  min-width: 48px;
+  color: transparent;
+  font-size: 22px;
+  vertical-align: middle;
 }
 
 /* ── Options ── */
@@ -217,7 +224,7 @@
   border-radius: 7px;
   padding: 9px 12px;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -226,8 +233,13 @@
   color: var(--txt);
   font-family: var(--font-ui);
 }
-/* Tipe C — opsi berisi pinyin berwarna, ukuran sama 10px */
-.opt .py { font-size: 10px; }
+/* Tipe C — opsi pinyin, sama dengan arti */
+.opt .py { font-size: 13px; }
+/* Tipe D — opsi hanzi */
+.opt.opt-hz {
+  font-family: var(--font-hanzi);
+  font-size: 18px;
+}
 .opt:hover:not(:disabled) {
   border-color: var(--gold);
   color: var(--gold);

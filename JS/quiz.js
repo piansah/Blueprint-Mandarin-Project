@@ -37,13 +37,15 @@ function renderQText(q) {
 /* ── Render kalimat rumpang: ganti ___ jadi <span class="blank">,
       wrap karakter CJK dengan <span class="hz"> ── */
 function renderRumpang(text) {
-  // 1. ganti ___ jadi blank visual dulu
+  // 1. simpan blank dulu
   let out = text.replace(/_{2,}/g, '\x00BLANK\x00');
-  // 2. wrap semua run karakter CJK dengan .hz
-  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff60\u3000-\u303f\u300c-\u300f\u2018-\u201f]+)/g,
+  // 2. wrap terjemahan dalam kurung () dengan .lat agar font-ui kecil
+  out = out.replace(/\(([^)]+)\)/g, '<span class="lat">($1)</span>');
+  // 3. wrap karakter CJK dengan .hz
+  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
     '<span class="hz">$1</span>');
-  // 3. kembalikan blank
-  out = out.replace(/\x00BLANK\x00/g, '<span class="blank">___</span>');
+  // 4. blank = garis saja, tanpa teks
+  out = out.replace(/\x00BLANK\x00/g, '<span class="blank"> </span>');
   return out;
 }
 
@@ -289,7 +291,9 @@ function renderQuiz() {
         .map((o, i) => {
           const labs = ["A", "B", "C", "D"];
           const optLabel = q.si === 2 ? colorPy(o) : o;
-          return `<button class="opt" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${optLabel}</span></button>`;
+          // si=3 (rumpang): opsi berisi hanzi → tambah class opt-hz
+          const optClass = q.si === 3 ? "opt opt-hz" : "opt";
+          return `<button class="${optClass}" id="opt-${q.gi}-${i}" onclick="selectAns(${q.gi},${i},${q.ans})" data-c="${i === q.ans}"><span class="opt-lbl">${labs[i]}</span><span>${optLabel}</span></button>`;
         })
         .join("");
 
