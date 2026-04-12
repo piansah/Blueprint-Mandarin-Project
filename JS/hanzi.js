@@ -257,7 +257,7 @@ function _renderSpeakingScreen() {
     <div class="sp-body">
       <div class="sp-instr">Baca kalimat ini dengan keras</div>
 
-      <div class="sp-card" onclick="_spkListenHanzi()">
+      <div class="sp-card">
         <div class="sp-card-hz">${item.hz}</div>
         <div class="sp-card-py">${colorPy(item.py)}</div>
         <div class="sp-card-arti">🇮🇩 ${item.id}</div>
@@ -265,6 +265,10 @@ function _renderSpeakingScreen() {
 
       <div id="hsp-toolbar">
         <div class="hsp-btn-row">
+          <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
+            <span class="spk-tb-icon" id="hsp-listen-icon">🔊</span>
+            <span id="hsp-listen-txt">Dengarkan</span>
+          </button>
           <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
             <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
             <span id="hsp-mic-txt">Coba Ucapkan</span>
@@ -421,9 +425,9 @@ function _hspShowFb(type, msg) {
   if (_hspFbTimeout) clearTimeout(_hspFbTimeout);
   
   fb.className   = "spk-fb spk-fb--" + type;
-  fb.textContent = msg;
+  fb.textContent = msg.trim();
   
-  let duration = 4000; // default 4 detik
+  let duration = 4000;
   
   switch(type) {
     case "interim":
@@ -514,23 +518,39 @@ function _spkMatch(spoken, targetCard) {
   return _spkSimilarity(spokenNorm, targetNorm) >= 75;
 }
 
-/* Dengarkan */
+/* Dengarkan — toggle stop/play */
 function _spkListenHanzi() {
   const card = _spkGetHanziCard();
   if (!card) return;
-  if (typeof speakMandarin === "function") {
-    speakMandarin(card.hz, 0.75);
-  } else {
+
+  const btn      = document.getElementById("hsp-btn-listen");
+  const iconEl   = document.getElementById("hsp-listen-icon");
+  const txtEl    = document.getElementById("hsp-listen-txt");
+
+  /* Jika sedang playing → stop */
+  if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(card.hz);
-    u.lang = "zh-CN"; u.rate = 0.75;
-    speechSynthesis.speak(u);
+    if (btn)    btn.classList.remove("spk-tb-recording");
+    if (iconEl) iconEl.textContent = "🔊";
+    if (txtEl)  txtEl.textContent  = "Dengarkan";
+    return;
   }
-  const btn = document.getElementById("hsp-btn-listen");
-  if (btn) {
-    btn.classList.add("spk-tb-flash");
-    setTimeout(() => btn.classList.remove("spk-tb-flash"), 500);
-  }
+
+  /* Set UI → playing */
+  if (btn)    btn.classList.add("spk-tb-recording");
+  if (iconEl) iconEl.innerHTML = '<span class="spk-dot-pulse"></span>';
+  if (txtEl)  txtEl.textContent = "Memutar...";
+
+  const u = new SpeechSynthesisUtterance(card.hz);
+  u.lang = "zh-CN";
+  u.rate = 0.75;
+  u.onend = u.onerror = () => {
+    if (btn)    btn.classList.remove("spk-tb-recording");
+    if (iconEl) iconEl.textContent = "🔊";
+    if (txtEl)  txtEl.textContent  = "Dengarkan";
+  };
+  speechSynthesis.cancel(); // clear queue dulu
+  speechSynthesis.speak(u);
 }
 
 /* Speech Recognition variables */
