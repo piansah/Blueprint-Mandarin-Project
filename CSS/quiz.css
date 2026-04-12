@@ -206,7 +206,7 @@
 .q-text .blank {
   display: inline-block;
   border-bottom: 2px solid var(--dim2);
-  min-width: 48px;
+  min-width: 32px;
   color: transparent;
   font-size: 22px;
   vertical-align: bottom;
