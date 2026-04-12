@@ -142,8 +142,7 @@ function renderHanzi() {
       "position:fixed;bottom:0;left:0;right:0;z-index:60;" +
       "background:var(--sur);border-top:1px solid var(--bdr);" +
       "padding:12px 16px;display:flex;justify-content:center;";
-    bar.innerHTML =
-      `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
+    bar.innerHTML = `<button class="btn-latihan-hanzi" onclick="startHanziLatihan()">📝 Latihan</button>`;
     document.getElementById("hanzi-screen").appendChild(bar);
   }
 }
@@ -196,8 +195,8 @@ function closeHanzi() {
    LATIHAN SPEAKING
 ══════════════════════════════════════════════════════════════ */
 
-let _spItems = [];   // flat array semua item dari deck aktif
-let _spIdx   = 0;    // index soal sekarang
+let _spItems = []; // flat array semua item dari deck aktif
+let _spIdx = 0; // index soal sekarang
 
 function startHanziLatihan() {
   // Kumpulkan semua item jadi flat array
@@ -235,11 +234,11 @@ function _renderSpeakingScreen() {
     window.addEventListener("popstate", _onSpeakingPopState);
   }
 
-  const item  = _spItems[_spIdx];
+  const item = _spItems[_spIdx];
   const total = _spItems.length;
-  const pct   = (((_spIdx + 1) / total) * 100).toFixed(1);
+  const pct = (((_spIdx + 1) / total) * 100).toFixed(1);
   const isFirst = _spIdx === 0;
-  const isLast  = _spIdx === total - 1;
+  const isLast = _spIdx === total - 1;
 
   scr.innerHTML = `
     <div class="sp-hd">
@@ -284,8 +283,8 @@ function _renderSpeakingScreen() {
 /* ── Lanjut / Selesai ── */
 function _spActionTap() {
   speechSynthesis.cancel();
-  if (typeof _spkStopRec  === "function") _spkStopRec(true);
-  if (typeof _spkHideFb   === "function") _spkHideFb();
+  if (typeof _spkStopRec === "function") _spkStopRec(true);
+  if (typeof _spkHideFb === "function") _spkHideFb();
   if (typeof _spkSetMicUI === "function") _spkSetMicUI(false);
   const isLast = _spIdx >= _spItems.length - 1;
   if (isLast) {
@@ -319,7 +318,8 @@ function _spkListenHanzi() {
   } else {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(card.hz);
-    u.lang = "zh-CN"; u.rate = 0.75;
+    u.lang = "zh-CN";
+    u.rate = 0.75;
     speechSynthesis.speak(u);
   }
   const btn = document.getElementById("spk-btn-listen");
@@ -329,39 +329,75 @@ function _spkListenHanzi() {
   }
 }
 
-/* Coba Ucapkan — monkey-patch fcCards/fcIdx sementara lalu panggil
-   _spkStartRec() / _spkToggleRec() dari speaking.js agar UI identik */
+/* Coba Ucapkan — implementasi mandiri, UI identik dengan speaking.js */
 function _spkToggleRecHanzi() {
-  // Inject kartu hanzi ke dalam slot yang dibaca speaking.js
-  const card = _spkGetHanziCard();
-  if (!card) return;
-
-  const _origCards = window.fcCards;
-  const _origIdx   = window.fcIdx;
-  window.fcCards = [card];
-  window.fcIdx   = 0;
-
-  // Panggil toggle asli dari speaking.js (handle semua UI: merah, pulse, feedback)
-  if (typeof _spkToggleRec === "function") {
-    _spkToggleRec();
+  const SR_API = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR_API) {
+    _spkShowFb("err", "Browser tidak mendukung. Gunakan Chrome atau Edge.");
+    return;
+  }
+  if (_spkIsRec) {
+    _spkStopRec();
+    return;
   }
 
-  // Restore setelah tick agar onresult/onerror masih bisa baca fcCards[0]
-  // Restore dilakukan saat recording selesai via patch onend
-  const _origOnEnd = _spkRecog?.onend;
-  if (window._spkRecog) {
-    const _rec = window._spkRecog;
-    const _prevOnEnd = _rec.onend;
-    _rec.onend = (e) => {
-      window.fcCards = _origCards;
-      window.fcIdx   = _origIdx;
-      if (_prevOnEnd) _prevOnEnd(e);
-    };
-  } else {
-    // Tidak sedang record (toggle off) — langsung restore
-    window.fcCards = _origCards;
-    window.fcIdx   = _origIdx;
-  }
+  _spkIsRec = true;
+  _spkSetMicUI(true);
+  _spkHideFb();
+
+  _spkRecog = new SR_API();
+  _spkRecog.lang = "zh-CN";
+  _spkRecog.interimResults = true;
+  _spkRecog.maxAlternatives = 3;
+
+  _spkRecog.onresult = (e) => {
+    const result = e.results[0];
+    const isFinal = result.isFinal;
+    const first = result[0].transcript.trim();
+
+    if (!isFinal) {
+      _spkShowFb("interim", '"' + first + '" ...');
+      return;
+    }
+
+    const card = _spkGetHanziCard();
+    const alternatives = [];
+    for (let i = 0; i < result.length; i++) {
+      alternatives.push(result[i].transcript.trim());
+    }
+
+    let matched = alternatives.some((t) => _spkMatch(t, card));
+
+    if (!matched) {
+      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, "");
+      matched = alternatives.some((t) => {
+        const t2 = t.trim();
+        return _spItems.some(
+          (c) =>
+            c.hz === t2 &&
+            _spkStripTones(c.py).replace(/\s+/g, "") === cardPyPlain,
+        );
+      });
+    }
+
+    matched
+      ? _spkShowFb("ok", '✓ Bagus! Terdeteksi: "' + first + '"')
+      : _spkShowFb("warn", 'Kurang tepat: "' + first + '" — coba lagi');
+  };
+
+  _spkRecog.onerror = (e) => {
+    const msg =
+      e.error === "not-allowed"
+        ? "Izinkan akses mikrofon di browser."
+        : e.error === "no-speech"
+          ? "Tidak ada suara, coba lagi."
+          : "Error: " + e.error;
+    _spkShowFb("err", msg);
+    _spkStopRec(true);
+  };
+
+  _spkRecog.onend = () => _spkStopRec(true);
+  _spkRecog.start();
 }
 
 function closeSpeakingScreen(fromPopState = false) {
@@ -379,16 +415,19 @@ function closeSpeakingScreen(fromPopState = false) {
     // Simpan ke Supabase
     if (currentUser) {
       hanziScores[currentHanziKey] = 100;
-      supa.from("user_scores").upsert(
-        {
-          user_id: currentUser.id,
-          type: "hanzi",
-          key: currentHanziKey,
-          score: 100,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,type,key" },
-      ).then(() => updateHanziDashboard());
+      supa
+        .from("user_scores")
+        .upsert(
+          {
+            user_id: currentUser.id,
+            type: "hanzi",
+            key: currentHanziKey,
+            score: 100,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,type,key" },
+        )
+        .then(() => updateHanziDashboard());
     } else {
       updateHanziDashboard();
     }
@@ -400,12 +439,13 @@ function closeSpeakingScreen(fromPopState = false) {
 /* ── Update Hanzi Dashboard ── */
 function updateHanziDashboard() {
   const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
-  const done  = Object.values(hanziScores).filter((sc) => sc >= 100).length;
+  const done = Object.values(hanziScores).filter((sc) => sc >= 100).length;
 
-  const valEl  = document.getElementById("mc-hanzi-val");
+  const valEl = document.getElementById("mc-hanzi-val");
   const fillEl = document.getElementById("mc-hanzi-fill");
-  if (valEl)  valEl.textContent  = `${done} / ${total || "?"}`;
-  if (fillEl) fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
+  if (valEl) valEl.textContent = `${done} / ${total || "?"}`;
+  if (fillEl)
+    fillEl.style.width = total > 0 ? (done / total) * 100 + "%" : "0%";
 }
 
 /* ── Hitung berapa quiz harian HSK tertentu yang sudah selesai ── */
