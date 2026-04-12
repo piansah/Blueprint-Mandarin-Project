@@ -1,12 +1,16 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    HANZI.JS — Baca Kalimat Hanzi Engine
-   v7 — done screen + XP toast + counter UI baru
+   v7 — done screen + XP toast + counter UI + dashboard progress
    ============================================================ */
 
 let currentHanziData = null;
 let currentHanziKey = null;
 let hState = [];
+
+/* Set untuk lacak sesi yang sudah selesai di sesi aktif — deklarasi lokal
+   agar tidak bergantung variabel global yang belum tentu ada */
+const hanziDoneSessions = new Set();
 
 const _hanziCache = {};
 
@@ -261,30 +265,33 @@ function _renderSpeakingScreen() {
       </div>
 
       <div id="hsp-toolbar">
-        <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
-          <span class="spk-tb-icon">▶</span> Dengarkan
-        </button>
-        <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
-          <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
-          <span id="hsp-mic-txt">Coba Ucapkan</span>
-        </button>
+        <div class="hsp-btn-row">
+          <button id="hsp-btn-listen" class="spk-tb-btn" onclick="_spkListenHanzi()">
+            <span class="spk-tb-icon">▶</span> Dengarkan
+          </button>
+          <button id="hsp-btn-mic" class="spk-tb-btn" onclick="_spkToggleRecHanzi()">
+            <span class="spk-tb-icon" id="hsp-mic-icon">🎙</span>
+            <span id="hsp-mic-txt">Coba Ucapkan</span>
+          </button>
+        </div>
         <div id="hsp-feedback" class="spk-fb spk-fb--hidden"></div>
       </div>
     </div>
 
     <div class="sp-nav">
-      <button class="sp-action-btn" id="sp-action-btn" onclick="_spActionTap()">Lanjut →</button>
+      <button class="sp-action-btn" onclick="_spActionTap()">Lanjut →</button>
     </div>`;
 }
 
 /* ── Lanjut / Selesai ── */
 function _spActionTap() {
   speechSynthesis.cancel();
-  if (typeof _spkStopRec  === "function") _spkStopRec(true);
+  if (typeof _spkStopRec === "function") _spkStopRec(true);
   _hspHideFb();
   _hspSetMicUI(false);
-  const isLast = _spIdx >= _spItems.length - 1;
-  if (isLast) {
+
+  if (_spIdx >= _spItems.length - 1) {
+    /* Soal terakhir — tampilkan done screen */
     closeSpeakingScreen();
   } else {
     _spIdx++;
@@ -292,7 +299,7 @@ function _spActionTap() {
   }
 }
 
-/* ── Done Screen (mirip flashcard) ── */
+/* ── Done Screen ── */
 function _showHanziDoneScreen() {
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
@@ -338,9 +345,42 @@ function _restartHanziLatihan() {
 }
 
 function _closeHanziDone() {
+  window.removeEventListener("popstate", _onSpeakingPopState);
+  speechSynthesis.cancel();
   const scr = document.getElementById("hanzi-speaking-screen");
   if (scr) scr.remove();
-  window.removeEventListener("popstate", _onSpeakingPopState);
+}
+
+/* ── Save progress hanzi ke Supabase & update dashboard ── */
+async function _saveHanziProgress() {
+  /* Update in-memory score dulu agar dashboard langsung update */
+  hanziScores[currentHanziKey] = 100;
+  updateHanziDashboard();
+
+  /* Catat streak hari ini */
+  if (typeof _recordDailyStreak === "function")
+    _recordDailyStreak().catch(console.error);
+
+  if (!currentUser) return;
+
+  try {
+    await supa.from("user_scores").upsert(
+      {
+        user_id: currentUser.id,
+        type: "hanzi",
+        key: currentHanziKey,
+        score: 100,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" },
+    );
+    /* Refresh activity list di dashboard */
+    if (typeof renderActList === "function")
+      renderActList().catch(console.error);
+    if (typeof _renderLevel === "function") _renderLevel();
+  } catch (e) {
+    console.error("saveHanziProgress error:", e);
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -355,40 +395,40 @@ function _spkGetHanziCard() {
 
 /* ── Local UI helpers ── */
 function _hspSetMicUI(active) {
-  const btn  = document.getElementById('hsp-btn-mic');
-  const icon = document.getElementById('hsp-mic-icon');
-  const txt  = document.getElementById('hsp-mic-txt');
+  const btn  = document.getElementById("hsp-btn-mic");
+  const icon = document.getElementById("hsp-mic-icon");
+  const txt  = document.getElementById("hsp-mic-txt");
   if (!btn) return;
   if (active) {
-    btn.classList.add('spk-tb-recording');
+    btn.classList.add("spk-tb-recording");
     if (icon) icon.innerHTML = '<span class="spk-dot-pulse"></span>';
-    if (txt)  txt.textContent = 'Mendengarkan...';
+    if (txt)  txt.textContent = "Mendengarkan...";
   } else {
-    btn.classList.remove('spk-tb-recording');
-    if (icon) icon.textContent = '🎙';
-    if (txt)  txt.textContent  = 'Coba Ucapkan';
+    btn.classList.remove("spk-tb-recording");
+    if (icon) icon.textContent = "🎙";
+    if (txt)  txt.textContent  = "Coba Ucapkan";
   }
 }
 
 function _hspShowFb(type, msg) {
-  const fb = document.getElementById('hsp-feedback');
+  const fb = document.getElementById("hsp-feedback");
   if (!fb) return;
-  fb.className   = 'spk-fb spk-fb--' + type;
+  fb.className   = "spk-fb spk-fb--" + type;
   fb.textContent = msg;
-  if (type !== 'interim') setTimeout(() => {
-    if (fb) fb.className = 'spk-fb spk-fb--hidden';
+  if (type !== "interim") setTimeout(() => {
+    if (fb) fb.className = "spk-fb spk-fb--hidden";
   }, 6000);
 }
 
 function _hspHideFb() {
-  const fb = document.getElementById('hsp-feedback');
-  if (fb) fb.className = 'spk-fb spk-fb--hidden';
+  const fb = document.getElementById("hsp-feedback");
+  if (fb) fb.className = "spk-fb spk-fb--hidden";
 }
 
 /* ── Similarity score (0–100) antara dua string hanzi ── */
 function _spkSimilarity(a, b) {
-  a = a.replace(/\s+/g, '');
-  b = b.replace(/\s+/g, '');
+  a = a.replace(/\s+/g, "");
+  b = b.replace(/\s+/g, "");
   if (!a || !b) return 0;
   if (a === b) return 100;
 
@@ -429,7 +469,7 @@ function _spkListenHanzi() {
 /* Coba Ucapkan */
 function _spkToggleRecHanzi() {
   if (!SPK_SUPPORTED) {
-    _hspShowFb('err', 'Browser tidak mendukung. Gunakan Chrome atau Edge.');
+    _hspShowFb("err", "Browser tidak mendukung. Gunakan Chrome atau Edge.");
     return;
   }
   if (_spkIsRec) {
@@ -448,7 +488,7 @@ function _spkToggleRecHanzi() {
   _hspHideFb();
 
   _spkRecog = new SR_API();
-  _spkRecog.lang            = 'zh-CN';
+  _spkRecog.lang            = "zh-CN";
   _spkRecog.interimResults  = true;
   _spkRecog.maxAlternatives = 3;
 
@@ -458,12 +498,11 @@ function _spkToggleRecHanzi() {
     const first   = result[0].transcript.trim();
 
     if (!isFinal) {
-      _hspShowFb('interim', '"' + first + '" ...');
+      _hspShowFb("interim", '"' + first + '" ...');
       return;
     }
 
     const card = _spkGetHanziCard();
-
     const alternatives = [];
     for (let i = 0; i < result.length; i++) {
       alternatives.push(result[i].transcript.trim());
@@ -477,31 +516,31 @@ function _spkToggleRecHanzi() {
 
     let matched = alternatives.some(t => _spkMatch(t, card));
     if (!matched) {
-      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, '');
+      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, "");
       matched = alternatives.some(t => {
         const t2 = t.trim();
         return _spItems.some(c =>
-          c.hz === t2 && _spkStripTones(c.py).replace(/\s+/g, '') === cardPyPlain
+          c.hz === t2 && _spkStripTones(c.py).replace(/\s+/g, "") === cardPyPlain
         );
       });
     }
     if (matched) bestScore = 100;
 
     if (bestScore >= 80) {
-      _hspShowFb('ok',   `✓ Bagus! ${bestScore}% cocok — "${first}"`);
+      _hspShowFb("ok",   `✓ Bagus! ${bestScore}% cocok — "${first}"`);
     } else if (bestScore >= 60) {
-      _hspShowFb('warn', `${bestScore}% — Hampir tepat, coba lagi: "${first}"`);
+      _hspShowFb("warn", `${bestScore}% — Hampir tepat, coba lagi: "${first}"`);
     } else {
-      _hspShowFb('err',  `${bestScore}% — Kurang tepat: "${first}"`);
+      _hspShowFb("err",  `${bestScore}% — Kurang tepat: "${first}"`);
     }
   };
 
   _spkRecog.onerror = (e) => {
     const msg =
-      e.error === 'not-allowed' ? 'Izinkan akses mikrofon di browser.' :
-      e.error === 'no-speech'   ? 'Tidak ada suara, coba lagi.' :
-                                  'Error: ' + e.error;
-    _hspShowFb('err', msg);
+      e.error === "not-allowed" ? "Izinkan akses mikrofon di browser." :
+      e.error === "no-speech"   ? "Tidak ada suara, coba lagi." :
+                                  "Error: " + e.error;
+    _hspShowFb("err", msg);
     _spkStopRec(true);
   };
 
@@ -516,35 +555,23 @@ function closeSpeakingScreen(fromPopState = false) {
   window.removeEventListener("popstate", _onSpeakingPopState);
   if (!fromPopState) history.back();
   speechSynthesis.cancel();
+
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
 
-  /* Selesai sampai soal terakhir → XP toast dulu, lalu done screen */
-  if (_spIdx >= _spItems.length - 1) {
+  const isFinished = _spIdx >= _spItems.length - 1;
+
+  if (isFinished) {
     hanziDoneSessions.add(currentHanziKey);
 
-    /* XP toast muncul TEPAT saat selesai, sebelum DB write */
+    /* XP toast muncul DULU sebelum DB write — sama polanya dengan flashcard */
     showXPToast(20, "Speaking selesai");
 
-    /* Tampilkan done screen (screen tidak diremove) */
+    /* Tampilkan done screen — screen TIDAK diremove dulu */
     _showHanziDoneScreen();
 
-    /* Simpan ke Supabase di background */
-    if (currentUser) {
-      hanziScores[currentHanziKey] = 100;
-      supa.from("user_scores").upsert(
-        {
-          user_id: currentUser.id,
-          type: "hanzi",
-          key: currentHanziKey,
-          score: 100,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,type,key" },
-      ).then(() => updateHanziDashboard());
-    } else {
-      updateHanziDashboard();
-    }
+    /* Simpan progress ke DB di background */
+    _saveHanziProgress().catch(console.error);
 
     return; /* jangan remove screen */
   }
@@ -554,7 +581,7 @@ function closeSpeakingScreen(fromPopState = false) {
 
 /* ── Update Hanzi Dashboard ── */
 function updateHanziDashboard() {
-  const total = _hanziSetsCache ? _hanziSetsCache.length : HANZI_KEYS.length;
+  const total = _hanziSetsCache ? _hanziSetsCache.length : (typeof HANZI_KEYS !== "undefined" ? HANZI_KEYS.length : 0);
   const done  = Object.values(hanziScores).filter((sc) => sc >= 100).length;
 
   const valEl  = document.getElementById("mc-hanzi-val");
@@ -619,15 +646,17 @@ async function renderHanziList() {
       const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const isLocked = s.unlock_after > 0 && quizDone < s.unlock_after;
+      /* Tandai deck yang sudah selesai (score >= 100) */
+      const isDone = hanziScores[s.key] >= 100;
 
       const lockedOnclick = `showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">
-  <div class="item-card-top"><span class="day-badge">${badge}</span></div>
+      return `<div class="item-card${isLocked ? " locked" : ""}${isDone ? " done" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">
+  <div class="item-card-top"><span class="day-badge">${badge}</span>${isDone ? '<span class="item-done-badge">✓ Selesai</span>' : ""}</div>
   <div class="item-title">${s.title || s.key}</div>
   <div class="item-desc">${desc}</div>
   <div class="item-meta">
     <span class="item-date">Kalimat Kumulatif</span>
-    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : "Buka"}</button>
+    <button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `startHanzi('${s.key}')`}">${isLocked ? "🔒" : isDone ? "Ulangi" : "Buka"}</button>
   </div>
 </div>`;
     })
