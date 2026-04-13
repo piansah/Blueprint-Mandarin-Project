@@ -2,6 +2,7 @@
 /* ============================================================
    FLASHCARD.JS — Flashcard Engine + SRS (SM-2 Full) + Swipe/Touch/Mouse/Keyboard
    FIX: Query .or() di renderFCGrid diganti dua query terpisah
+   FIX: Event listener cleanup — listeners hanya aktif saat FC screen aktif
 
    SRS Rules:
    - Hafal (quality=5):
@@ -34,6 +35,20 @@ let _fcPendingReviews = new Map();
 
 /* XP State */
 let _fcPrevSessionXP = 0;
+
+/* Event listener references for cleanup */
+let _fcEventListeners = {
+  mousedown: null,
+  mousemove: null,
+  mouseup: null,
+  keydown: null,
+  touchstart: null,
+  touchmove: null,
+  touchend: null,
+  touchcancel: null,
+};
+let _fcIsActive = false;
+let _fcWrapElement = null;
 
 /* ══════════════════════════════════════════════════════════════
    HELPERS
@@ -146,6 +161,284 @@ async function srsFetchProgress(cardIds) {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   EVENT LISTENER MANAGEMENT — Hanya aktif saat FC screen terbuka
+══════════════════════════════════════════════════════════════ */
+function _isFCActive() {
+  return _fcIsActive && !!document.getElementById("fc-screen")?.classList.contains("active");
+}
+
+function _getFCCard() {
+  return document.getElementById("fc-card");
+}
+
+function _getFCOvR() {
+  return document.getElementById("fc-ov-right");
+}
+
+function _getFCOvL() {
+  return document.getElementById("fc-ov-left");
+}
+
+function _getFCWrap() {
+  return document.getElementById("fc-card-wrap");
+}
+
+/* Reset card position helper */
+function _resetCardPos() {
+  const el = _getFCCard();
+  if (!el) return;
+  el.classList.remove("is-dragging");
+  el.style.transform = "";
+  el.style.opacity = "";
+  const r = _getFCOvR();
+  if (r) r.style.opacity = "0";
+  const l = _getFCOvL();
+  if (l) l.style.opacity = "0";
+}
+
+/* Swipe animation state */
+let _fcSwipeAnimating = false;
+let _fcDragState = { sx: 0, sy: 0, sTime: 0, dragging: false };
+
+function _applyDrag(dx) {
+  const el = _getFCCard();
+  if (!el) return;
+  el.style.transform = `translateX(${dx}px) rotate(${dx * 0.07}deg)`;
+  const ratio = Math.min(Math.abs(dx) / 90, 1);
+  const r = _getFCOvR();
+  if (r) r.style.opacity = dx > 0 ? ratio : "0";
+  const l = _getFCOvL();
+  if (l) l.style.opacity = dx < 0 ? ratio : "0";
+}
+
+function _handleStart(clientX, clientY) {
+  if (!_isFCActive() || _fcSwipeAnimating) return;
+  _fcDragState.sx = clientX;
+  _fcDragState.sy = clientY;
+  _fcDragState.sTime = Date.now();
+  _fcDragState.dragging = true;
+  const el = _getFCCard();
+  if (el) el.classList.add("is-dragging");
+}
+
+function _handleMove(clientX, clientY) {
+  if (!_fcDragState.dragging || !_isFCActive()) return;
+  const dx = clientX - _fcDragState.sx;
+  const dy = clientY - _fcDragState.sy;
+  if (Math.abs(dx) > Math.abs(dy)) _applyDrag(dx);
+}
+
+function _dismissCard(dir) {
+  if (_fcSwipeAnimating) return;
+  _fcSwipeAnimating = true;
+
+  const el = _getFCCard();
+  if (!el) {
+    _fcSwipeAnimating = false;
+    return;
+  }
+
+  const quality = dir > 0 ? 5 : 0;
+  const card = fcCards[fcIdx];
+
+  /* Buffer review — catat review pertama yang jujur per kartu */
+  if (card) {
+    const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
+    const isHafalBaru = quality === 5 && !_fcLupaIds.has(card._id);
+    if ((isHafalBaru || isFirstLupa) && !_fcPendingReviews.has(card._id)) {
+      _fcPendingReviews.set(card._id, quality);
+    }
+  }
+
+  el.style.setProperty("--fc-tx", dir > 0 ? "130%" : "-130%");
+  el.style.setProperty("--fc-rot", dir > 0 ? "18deg" : "-18deg");
+  el.style.animation = "fcSwipeOut .32s cubic-bezier(.4,0,.6,1) forwards";
+
+  el.addEventListener(
+    "animationend",
+    () => {
+      el.style.animation = "";
+      _resetCardPos();
+      _fcSwipeAnimating = false;
+      if (dir > 0) fcNavHafal();
+      else fcNavLupa();
+    },
+    { once: true },
+  );
+}
+
+function _handleEnd(clientX, clientY) {
+  if (!_fcDragState.dragging || !_isFCActive()) {
+    _fcDragState.dragging = false;
+    return;
+  }
+  _fcDragState.dragging = false;
+  const dx = clientX - _fcDragState.sx;
+  const dy = clientY - _fcDragState.sy;
+  const dist = Math.hypot(dx, dy);
+  const dt = Date.now() - _fcDragState.sTime;
+
+  if (dist < 10 && dt < 300) {
+    _resetCardPos();
+    flipFC();
+    return;
+  }
+
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 60) {
+    _dismissCard(dx > 0 ? 1 : -1);
+  } else {
+    const el = _getFCCard();
+    if (el) {
+      el.classList.remove("is-dragging");
+      el.style.transition = "transform .25s ease, opacity .25s ease";
+      _resetCardPos();
+      setTimeout(() => {
+        if (el) el.style.transition = "";
+      }, 260);
+    }
+  }
+}
+
+/* Keyboard handler */
+function _handleKeydown(e) {
+  if (!_isFCActive()) return;
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    _dismissCard(1);
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    _dismissCard(-1);
+  } else if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    flipFC();
+  }
+}
+
+/* Touch handlers */
+let _lastTouchEnd = 0;
+
+function _handleTouchStart(e) {
+  if (!_isFCActive()) return;
+  /* Jangan intercept tap pada toolbar (Dengarkan / Coba Ucapkan) */
+  if (e.target.closest("#spk-toolbar")) return;
+  _handleStart(e.touches[0].clientX, e.touches[0].clientY);
+}
+
+function _handleTouchMove(e) {
+  if (!_fcDragState.dragging || !_isFCActive()) return;
+  const dx = e.touches[0].clientX - _fcDragState.sx;
+  const dy = e.touches[0].clientY - _fcDragState.sy;
+  if (Math.abs(dx) > Math.abs(dy) + 5) e.preventDefault();
+  _handleMove(e.touches[0].clientX, e.touches[0].clientY);
+}
+
+function _handleTouchEnd(e) {
+  if (!_isFCActive()) return;
+  _lastTouchEnd = Date.now();
+  _handleEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+}
+
+function _handleTouchCancel() {
+  _fcDragState.dragging = false;
+  _resetCardPos();
+}
+
+/* Mouse handlers */
+function _handleMouseDown(e) {
+  if (!_isFCActive() || e.button !== 0 || _fcSwipeAnimating) return;
+  if (Date.now() - _lastTouchEnd < 500) return;
+  const wrap = _getFCWrap();
+  if (!wrap?.contains(e.target)) return;
+  /* Jangan intercept klik pada toolbar (Dengarkan / Coba Ucapkan) */
+  if (e.target.closest("#spk-toolbar")) return;
+  _handleStart(e.clientX, e.clientY);
+}
+
+function _handleMouseMove(e) {
+  if (_fcDragState.dragging && _isFCActive()) _handleMove(e.clientX, e.clientY);
+}
+
+function _handleMouseUp(e) {
+  if (!_fcDragState.dragging || !_isFCActive() || e.button !== 0) return;
+  if (Date.now() - _lastTouchEnd < 500) return;
+  _handleEnd(e.clientX, e.clientY);
+}
+
+/* Attach all event listeners */
+function _attachFCEventListeners() {
+  if (_fcEventListeners.mousedown) return; // already attached
+
+  _fcEventListeners.mousedown = _handleMouseDown;
+  _fcEventListeners.mousemove = _handleMouseMove;
+  _fcEventListeners.mouseup = _handleMouseUp;
+  _fcEventListeners.keydown = _handleKeydown;
+  _fcEventListeners.touchstart = _handleTouchStart;
+  _fcEventListeners.touchmove = _handleTouchMove;
+  _fcEventListeners.touchend = _handleTouchEnd;
+  _fcEventListeners.touchcancel = _handleTouchCancel;
+
+  document.addEventListener("mousedown", _fcEventListeners.mousedown);
+  document.addEventListener("mousemove", _fcEventListeners.mousemove);
+  document.addEventListener("mouseup", _fcEventListeners.mouseup);
+  document.addEventListener("keydown", _fcEventListeners.keydown);
+
+  const wrap = _getFCWrap();
+  if (wrap) {
+    wrap.addEventListener("touchstart", _fcEventListeners.touchstart, { passive: true });
+    wrap.addEventListener("touchmove", _fcEventListeners.touchmove, { passive: false });
+    wrap.addEventListener("touchend", _fcEventListeners.touchend, { passive: true });
+    wrap.addEventListener("touchcancel", _fcEventListeners.touchcancel, { passive: true });
+  }
+}
+
+/* Detach all event listeners */
+function _detachFCEventListeners() {
+  if (!_fcEventListeners.mousedown) return;
+
+  document.removeEventListener("mousedown", _fcEventListeners.mousedown);
+  document.removeEventListener("mousemove", _fcEventListeners.mousemove);
+  document.removeEventListener("mouseup", _fcEventListeners.mouseup);
+  document.removeEventListener("keydown", _fcEventListeners.keydown);
+
+  const wrap = _getFCWrap();
+  if (wrap) {
+    wrap.removeEventListener("touchstart", _fcEventListeners.touchstart);
+    wrap.removeEventListener("touchmove", _fcEventListeners.touchmove);
+    wrap.removeEventListener("touchend", _fcEventListeners.touchend);
+    wrap.removeEventListener("touchcancel", _fcEventListeners.touchcancel);
+  }
+
+  _fcEventListeners = {
+    mousedown: null,
+    mousemove: null,
+    mouseup: null,
+    keydown: null,
+    touchstart: null,
+    touchmove: null,
+    touchend: null,
+    touchcancel: null,
+  };
+}
+
+/* Activate FC mode — attach listeners and set flag */
+function _activateFCMode() {
+  if (_fcIsActive) return;
+  _fcIsActive = true;
+  _fcSwipeAnimating = false;
+  _fcDragState = { sx: 0, sy: 0, sTime: 0, dragging: false };
+  _attachFCEventListeners();
+}
+
+/* Deactivate FC mode — detach listeners and reset flag */
+function _deactivateFCMode() {
+  if (!_fcIsActive) return;
+  _fcIsActive = false;
+  _fcSwipeAnimating = false;
+  _fcDragState.dragging = false;
+  _detachFCEventListeners();
+}
+
+/* ══════════════════════════════════════════════════════════════
    START FC DUE — Review semua kartu due lintas semua deck
 ══════════════════════════════════════════════════════════════ */
 async function startFCDue() {
@@ -162,6 +455,9 @@ async function startFCDue() {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
+
+  /* Activate FC event listeners */
+  _activateFCMode();
 
   document
     .querySelectorAll(".layer")
@@ -304,6 +600,9 @@ async function startFC(key, setId) {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
+
+  /* Activate FC event listeners */
+  _activateFCMode();
 
   closeLayer("layer-fc", true);
   document
@@ -770,6 +1069,10 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
+  
+  /* Deactivate FC event listeners */
+  _deactivateFCMode();
+  
   // Invalidate lock cache — saat user kembali ke layer Daftar Kata,
   // renderKosDeckGrid() akan rebuild done-status dari DB yang sudah terupdate.
   if (typeof invalidateKosLockCache === "function") invalidateKosLockCache();
@@ -907,219 +1210,3 @@ function openKosvok() {
   openLayer("layer-fc");
   renderFCGrid();
 }
-
-/* ══════════════════════════════════════════════════════════════
-   SWIPE ENGINE — Touch + Mouse + Keyboard
-══════════════════════════════════════════════════════════════ */
-(function () {
-  let sx = 0,
-    sy = 0,
-    sTime = 0,
-    dragging = false;
-  const MIN_SWIPE = 60;
-  const MAX_TAP_MOV = 10;
-  const MAX_TAP_MS = 300;
-  let _lastTouchEnd = 0;
-  let _animating = false;
-
-  const isFC = () =>
-    !!document.getElementById("fc-screen")?.classList.contains("active");
-  const getCard = () => document.getElementById("fc-card");
-  const getOvR = () => document.getElementById("fc-ov-right");
-  const getOvL = () => document.getElementById("fc-ov-left");
-  const getWrap = () => document.getElementById("fc-card-wrap");
-
-  function resetCardPos() {
-    const el = getCard();
-    if (!el) return;
-    el.classList.remove("is-dragging");
-    el.style.transform = "";
-    el.style.opacity = "";
-    const r = getOvR();
-    if (r) r.style.opacity = "0";
-    const l = getOvL();
-    if (l) l.style.opacity = "0";
-  }
-
-  function dismissCard(dir) {
-    if (_animating) return;
-    _animating = true;
-
-    const el = getCard();
-    if (!el) {
-      _animating = false;
-      return;
-    }
-
-    const quality = dir > 0 ? 5 : 0;
-    const card = fcCards[fcIdx];
-
-    /* Buffer review — catat review pertama yang jujur per kartu */
-    if (card) {
-      const isFirstLupa = quality === 0 && !_fcLupaIds.has(card._id);
-      const isHafalBaru = quality === 5 && !_fcLupaIds.has(card._id);
-      if ((isHafalBaru || isFirstLupa) && !_fcPendingReviews.has(card._id)) {
-        _fcPendingReviews.set(card._id, quality);
-      }
-    }
-
-    el.style.setProperty("--fc-tx", dir > 0 ? "130%" : "-130%");
-    el.style.setProperty("--fc-rot", dir > 0 ? "18deg" : "-18deg");
-    el.style.animation = "fcSwipeOut .32s cubic-bezier(.4,0,.6,1) forwards";
-
-    el.addEventListener(
-      "animationend",
-      () => {
-        el.style.animation = "";
-        resetCardPos();
-        _animating = false;
-        if (dir > 0) fcNavHafal();
-        else fcNavLupa();
-      },
-      { once: true },
-    );
-  }
-
-  function applyDrag(dx) {
-    const el = getCard();
-    if (!el) return;
-    el.style.transform = `translateX(${dx}px) rotate(${dx * 0.07}deg)`;
-    const ratio = Math.min(Math.abs(dx) / 90, 1);
-    const r = getOvR();
-    if (r) r.style.opacity = dx > 0 ? ratio : "0";
-    const l = getOvL();
-    if (l) l.style.opacity = dx < 0 ? ratio : "0";
-  }
-
-  function handleStart(clientX, clientY) {
-    if (!isFC() || _animating) return;
-    sx = clientX;
-    sy = clientY;
-    sTime = Date.now();
-    dragging = true;
-    const el = getCard();
-    if (el) el.classList.add("is-dragging");
-  }
-
-  function handleMove(clientX, clientY) {
-    if (!dragging || !isFC()) return;
-    const dx = clientX - sx,
-      dy = clientY - sy;
-    if (Math.abs(dx) > Math.abs(dy)) applyDrag(dx);
-  }
-
-  function handleEnd(clientX, clientY) {
-    if (!dragging || !isFC()) return;
-    dragging = false;
-    const dx = clientX - sx,
-      dy = clientY - sy;
-    const dist = Math.hypot(dx, dy);
-    const dt = Date.now() - sTime;
-
-    if (dist < MAX_TAP_MOV && dt < MAX_TAP_MS) {
-      resetCardPos();
-      flipFC();
-      return;
-    }
-
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= MIN_SWIPE) {
-      dismissCard(dx > 0 ? 1 : -1);
-    } else {
-      const el = getCard();
-      if (el) {
-        el.classList.remove("is-dragging");
-        el.style.transition = "transform .25s ease, opacity .25s ease";
-        resetCardPos();
-        setTimeout(() => {
-          el.style.transition = "";
-        }, 260);
-      }
-    }
-  }
-
-  /* ── Touch ── */
-  function attachListeners() {
-    const wrap = getWrap();
-    if (!wrap) return;
-
-    wrap.addEventListener(
-      "touchstart",
-      (e) => {
-        /* Jangan intercept tap pada toolbar (Dengarkan / Coba Ucapkan) */
-        if (e.target.closest("#spk-toolbar")) return;
-        handleStart(e.touches[0].clientX, e.touches[0].clientY);
-      },
-      { passive: true },
-    );
-
-    wrap.addEventListener(
-      "touchmove",
-      (e) => {
-        if (!dragging || !isFC()) return;
-        const dx = e.touches[0].clientX - sx,
-          dy = e.touches[0].clientY - sy;
-        if (Math.abs(dx) > Math.abs(dy) + 5) e.preventDefault();
-        handleMove(e.touches[0].clientX, e.touches[0].clientY);
-      },
-      { passive: false },
-    );
-
-    wrap.addEventListener(
-      "touchend",
-      (e) => {
-        _lastTouchEnd = Date.now();
-        handleEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-      },
-      { passive: true },
-    );
-
-    wrap.addEventListener(
-      "touchcancel",
-      () => {
-        dragging = false;
-        resetCardPos();
-      },
-      { passive: true },
-    );
-  }
-
-  /* ── Mouse ── */
-  document.addEventListener("mousedown", (e) => {
-    if (!isFC() || e.button !== 0 || _animating) return;
-    if (Date.now() - _lastTouchEnd < 500) return;
-    const wrap = getWrap();
-    if (!wrap?.contains(e.target)) return;
-    /* Jangan intercept klik pada toolbar (Dengarkan / Coba Ucapkan) */
-    if (e.target.closest("#spk-toolbar")) return;
-    handleStart(e.clientX, e.clientY);
-  });
-  document.addEventListener("mousemove", (e) => {
-    if (dragging && isFC()) handleMove(e.clientX, e.clientY);
-  });
-  document.addEventListener("mouseup", (e) => {
-    if (!dragging || !isFC() || e.button !== 0) return;
-    if (Date.now() - _lastTouchEnd < 500) return;
-    handleEnd(e.clientX, e.clientY);
-  });
-
-  /* ── Keyboard: ❯❯ Hafal, ❮❮ Lupa, Space/Enter flip ── */
-  document.addEventListener("keydown", (e) => {
-    if (!isFC()) return;
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      dismissCard(1);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      dismissCard(-1);
-    } else if (e.key === " " || e.key === "Enter") {
-      e.preventDefault();
-      flipFC();
-    }
-  });
-
-  if (document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", attachListeners);
-  else attachListeners();
-})();
-
-/* ✅ Toast XP muncul TEPAT saat done screen — DB write jalan di background */
