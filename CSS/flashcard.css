@@ -70,7 +70,7 @@
   perspective: 800px;
   flex: 1;
   min-height: 0;
-  max-height: min(500px, 45dvh);
+  height: clamp(400px, 50dvh, 500px);
   margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
