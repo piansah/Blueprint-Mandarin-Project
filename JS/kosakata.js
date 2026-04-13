@@ -605,12 +605,12 @@ function _updateFlashcardBtn(setId) {
   const locked = _kosLockCache?.get(setId) ?? false;
 
   if (locked) {
-    btn.disabled = true;
+    btn.dataset.locked = "1";
     btn.style.opacity = "0.45";
     btn.style.cursor = "not-allowed";
     btn.innerHTML = "🔒 Flashcard";
   } else {
-    btn.disabled = false;
+    delete btn.dataset.locked;
     btn.style.opacity = "";
     btn.style.cursor = "";
     btn.innerHTML = "Flashcard";
@@ -624,12 +624,12 @@ function _updateNadaBtn(setId) {
   const locked = _kosLockCache?.get(setId) ?? false;
 
   if (locked) {
-    btn.disabled = true;
+    btn.dataset.locked = "1";
     btn.style.opacity = "0.45";
     btn.style.cursor = "not-allowed";
     btn.innerHTML = "🔒 Latihan Nada";
   } else {
-    btn.disabled = false;
+    delete btn.dataset.locked;
     btn.style.opacity = "";
     btn.style.cursor = "";
     btn.innerHTML = "🎵 Latihan Nada";
@@ -830,6 +830,22 @@ async function openKosFlashcard() {
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
   startFC(`fc${kosCurrentSetId}`, kosCurrentSetId);
+}
+
+function openKosNada() {
+  if (!kosCurrentSetId) return;
+
+  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
+
+  if (locked) {
+    const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
+    const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
+    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
+    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
+    return;
+  }
+
+  startNadaLatihan(kosAllData, kosCurrentTitle);
 }
 
 function refreshKosPersonal() {

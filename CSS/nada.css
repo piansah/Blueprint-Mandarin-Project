@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   font-family: var(--font-ui);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 /* ── Header ── */
@@ -58,20 +58,13 @@
 }
 
 /* ── Progress ── */
-.nada-prog {
-  height: 3px;
-  background: var(--bdr);
-  flex-shrink: 0;
-}
-.nada-prog-fill {
-  height: 100%;
-  background: var(--gold);
-  transition: width 0.3s;
-}
+.nada-prog { height: 3px; background: var(--bdr); flex-shrink: 0; }
+.nada-prog-fill { height: 100%; background: var(--gold); transition: width 0.3s; }
 
 /* ── Body ── */
 .nada-body {
   flex: 1;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,22 +98,18 @@
   text-align: center;
   cursor: pointer;
   position: relative;
-  transition:
-    border-color 0.3s,
-    background 0.3s;
+  transition: border-color 0.3s, background 0.3s;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-.nada-card:active {
-  transform: scale(0.985);
-}
+.nada-card:active { transform: scale(0.985); }
 .nada-card.correct {
   border-color: var(--green);
-  background: rgba(74, 222, 128, 0.04);
+  background: rgba(74,222,128,0.04);
 }
 .nada-card.wrong {
   border-color: var(--red);
-  background: rgba(224, 85, 85, 0.04);
+  background: rgba(224,85,85,0.04);
 }
 
 /* ── TTS icon (pojok kanan atas) ── */
@@ -133,47 +122,41 @@
   pointer-events: none;
   transition: opacity 0.2s;
 }
-.nada-card:active .nada-tts-icon {
-  opacity: 0.7;
-}
+.nada-card:active .nada-tts-icon { opacity: 0.7; }
 
 .nada-hz {
   font-family: var(--font-hanzi);
-  font-size: 64px;
+  font-size: 56px;
   line-height: 1.1;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   transition: all 0.2s;
   width: 100%;
   text-align: center;
   display: block;
 }
 
-/* ── Reveal setelah jawab ── */
+/* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
 .nada-py-reveal {
-  font-size: 18px;
+  font-size: 17px;
   font-family: var(--font-serif);
   color: var(--gold);
-  margin-top: 6px;
+  margin-top: 4px;
+  min-height: 26px;
   opacity: 0;
   transform: translateY(4px);
   transition: all 0.3s;
-  min-height: 0;
 }
-.nada-py-reveal.show {
-  opacity: 1;
-  transform: translateY(0);
-}
+.nada-py-reveal.show { opacity: 1; transform: translateY(0); }
 
 .nada-arti-reveal {
   font-size: 13px;
   color: var(--dim2);
-  margin-top: 4px;
+  margin-top: 2px;
+  min-height: 20px;
   opacity: 0;
   transition: opacity 0.3s 0.1s;
 }
-.nada-arti-reveal.show {
-  opacity: 1;
-}
+.nada-arti-reveal.show { opacity: 1; }
 
 /* ── Legenda ── */
 .nada-legend {
@@ -195,23 +178,14 @@
   padding: 4px 10px;
 }
 .nada-dot {
-  width: 7px;
-  height: 7px;
+  width: 7px; height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
-.nada-dot.t1 {
-  background: var(--t1);
-}
-.nada-dot.t2 {
-  background: var(--t2);
-}
-.nada-dot.t3 {
-  background: var(--t3);
-}
-.nada-dot.t4 {
-  background: var(--t4);
-}
+.nada-dot.t1 { background: var(--t1); }
+.nada-dot.t2 { background: var(--t2); }
+.nada-dot.t3 { background: var(--t3); }
+.nada-dot.t4 { background: var(--t4); }
 
 /* ── Pilihan Nada ── */
 .nada-choices {
@@ -234,19 +208,17 @@
   gap: 4px;
 }
 .nada-choice:hover:not(:disabled) {
-  border-color: rgba(232, 201, 109, 0.4);
-  background: rgba(232, 201, 109, 0.06);
+  border-color: rgba(232,201,109,0.4);
+  background: rgba(232,201,109,0.06);
   transform: translateY(-1px);
 }
-.nada-choice:disabled {
-  cursor: default;
-}
+.nada-choice:disabled { cursor: default; }
 .nada-choice.correct-ans {
-  background: rgba(74, 222, 128, 0.1);
+  background: rgba(74,222,128,0.1);
   border-color: var(--green);
 }
 .nada-choice.wrong-ans {
-  background: rgba(224, 85, 85, 0.1);
+  background: rgba(224,85,85,0.1);
   border-color: var(--red);
 }
 
@@ -265,18 +237,10 @@
   color: var(--dim2);
   text-align: center;
 }
-.nada-choice.t1 .nada-choice-mark {
-  color: var(--t1);
-}
-.nada-choice.t2 .nada-choice-mark {
-  color: var(--t2);
-}
-.nada-choice.t3 .nada-choice-mark {
-  color: var(--t3);
-}
-.nada-choice.t4 .nada-choice-mark {
-  color: var(--t4);
-}
+.nada-choice.t1 .nada-choice-mark { color: var(--t1); }
+.nada-choice.t2 .nada-choice-mark { color: var(--t2); }
+.nada-choice.t3 .nada-choice-mark { color: var(--t3); }
+.nada-choice.t4 .nada-choice-mark { color: var(--t4); }
 
 /* ── Feedback ── */
 .nada-feedback {
@@ -291,28 +255,22 @@
   transition: all 0.3s;
   pointer-events: none;
 }
-.nada-feedback.show {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
+.nada-feedback.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .nada-feedback.ok {
-  background: rgba(74, 222, 128, 0.1);
-  border: 1px solid rgba(74, 222, 128, 0.3);
+  background: rgba(74,222,128,0.1);
+  border: 1px solid rgba(74,222,128,0.3);
   color: var(--green);
 }
 .nada-feedback.err {
-  background: rgba(224, 85, 85, 0.1);
-  border: 1px solid rgba(224, 85, 85, 0.3);
+  background: rgba(224,85,85,0.1);
+  border: 1px solid rgba(224,85,85,0.3);
   color: var(--red);
 }
 
 /* ── Nav ── */
 .nada-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: 0; left: 0; right: 0;
   background: var(--bg);
   border-top: 1px solid var(--bdr);
   padding: 12px 16px;
@@ -329,17 +287,13 @@
   background: var(--gold);
   color: #000;
   border: none;
-  transition:
-    opacity 0.2s,
-    transform 0.15s;
+  transition: opacity 0.2s, transform 0.15s;
 }
 .nada-next-btn:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.nada-next-btn:not(:disabled):active {
-  transform: scale(0.98);
-}
+.nada-next-btn:not(:disabled):active { transform: scale(0.98); }
 
 /* ── Done Card ── */
 .nada-done-card {
@@ -351,10 +305,7 @@
   max-width: 320px;
   text-align: center;
 }
-.nada-done-emoji {
-  font-size: 48px;
-  margin-bottom: 12px;
-}
+.nada-done-emoji { font-size: 48px; margin-bottom: 12px; }
 .nada-done-title {
   font-family: var(--font-serif);
   font-size: 26px;
@@ -370,13 +321,7 @@
 
 /* ── Responsive ── */
 @media (max-width: 360px) {
-  .nada-hz {
-    font-size: 52px;
-  }
-  .nada-choice-mark {
-    font-size: 22px;
-  }
-  .nada-choices {
-    gap: 8px;
-  }
+  .nada-hz { font-size: 44px; }
+  .nada-choice-mark { font-size: 22px; }
+  .nada-choices { gap: 8px; }
 }
