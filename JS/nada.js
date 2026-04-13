@@ -72,13 +72,10 @@ function _nadaBuildPool(cards) {
     const syl  = _nadaFirstSyl(c.pinyin);
     const tone = _nadaGetTone(syl);
     const base = _nadaStripTone(syl);
-    // Sisa pinyin setelah suku kata pertama (misal " hǎo" dari "nǐ hǎo")
-    const rest = c.pinyin.slice(syl.length);
     return {
       hz: c.hanzi, py: c.pinyin, arti: c.arti || '',
       syl, tone, base,
-      // variants = full pinyin, cuma suku kata pertama yang diganti nadanya
-      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n) + rest),
+      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n)),
     };
   });
 }
@@ -143,7 +140,7 @@ function _nadaRenderScreen() {
 
       <div class="nada-card" id="nada-card" onclick="_nadaPlay()" role="button" tabindex="0">
         <div class="nada-tts-icon">🔊</div>
-        <div class="nada-hz placeholder" id="nada-hz">${q.hz}</div>
+        <div class="nada-hz placeholder" id="nada-hz">?</div>
         <div class="nada-py-reveal" id="nada-py-reveal"></div>
         <div class="nada-arti-reveal" id="nada-arti-reveal"></div>
       </div>
@@ -211,10 +208,18 @@ function _nadaAnswer(selected) {
   if (card) card.classList.add(correct ? 'correct' : 'wrong');
 
   const hzEl = document.getElementById('nada-hz');
-  if (hzEl) hzEl.classList.remove('placeholder');
+  if (hzEl) {
+    hzEl.textContent = q.hz;
+    hzEl.classList.remove('placeholder');
+  }
 
   const pyEl = document.getElementById('nada-py-reveal');
-  if (pyEl) { pyEl.textContent = q.py; pyEl.classList.add('show'); }
+  if (pyEl) {
+    pyEl.textContent = q.py;
+    const toneColors = { 1: 'var(--t1)', 2: 'var(--t2)', 3: 'var(--t3)', 4: 'var(--t4)' };
+    pyEl.style.color = toneColors[q.tone] || 'var(--gold)';
+    pyEl.classList.add('show');
+  }
 
   const artiEl = document.getElementById('nada-arti-reveal');
   if (artiEl) { artiEl.textContent = '🇮🇩 ' + q.arti; artiEl.classList.add('show'); }
