@@ -72,10 +72,13 @@ function _nadaBuildPool(cards) {
     const syl  = _nadaFirstSyl(c.pinyin);
     const tone = _nadaGetTone(syl);
     const base = _nadaStripTone(syl);
+    // Sisa pinyin setelah suku kata pertama (misal " hǎo" dari "nǐ hǎo")
+    const rest = c.pinyin.slice(syl.length);
     return {
       hz: c.hanzi, py: c.pinyin, arti: c.arti || '',
       syl, tone, base,
-      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n)),
+      // variants = full pinyin, cuma suku kata pertama yang diganti nadanya
+      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n) + rest),
     };
   });
 }
