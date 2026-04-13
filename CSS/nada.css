@@ -132,10 +132,22 @@
   width: 100%;
   text-align: center;
   display: block;
-  transition: opacity 0.25s;
+  transition: color 0.25s;
+  position: relative;
 }
 .nada-hz.placeholder {
-  opacity: 0;
+  color: transparent;
+}
+.nada-hz.placeholder::before {
+  content: '?';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, sans-serif;
+  font-size: 56px;
+  color: var(--dim);
 }
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
