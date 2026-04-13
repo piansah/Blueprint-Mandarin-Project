@@ -544,36 +544,21 @@ function _spkMatch(spoken, targetCard) {
   return _spkSimilarity(spokenNorm, targetNorm) >= 75;
 }
 
-/* Dengarkan — toggle stop/play */
+/* Dengarkan — multi-tap cycle kecepatan, tanpa badge */
 function _spkListenHanzi() {
   const card = _spkGetHanziCard();
   if (!card) return;
 
-  const btn = document.getElementById("hsp-btn-listen");
   const iconEl = document.getElementById("hsp-listen-icon");
-  const txtEl = document.getElementById("hsp-listen-txt");
+  const txtEl  = document.getElementById("hsp-listen-txt");
 
-  /* Jika sedang playing → stop */
-  if (speechSynthesis.speaking) {
-    speechSynthesis.cancel();
-    if (iconEl) iconEl.textContent = "🔊";
-    if (txtEl) txtEl.textContent = "Dengarkan";
-    return;
-  }
+  speakMandarin(card.hz, null, true);
 
-  /* Set UI → playing */
+  // Update UI label sesuai step aktif
+  const stepIdx = (_ttsTapCount - 1) % _TTS_SPEEDS.length;
+  const labels  = ["Dengarkan", "🐢 Pelan", "🐌 Lebih Pelan"];
   if (iconEl) iconEl.textContent = "🔊";
-  if (txtEl) txtEl.textContent = "Memutar...";
-
-  const u = new SpeechSynthesisUtterance(card.hz);
-  u.lang = "zh-CN";
-  u.rate = 0.75;
-  u.onend = u.onerror = () => {
-    if (iconEl) iconEl.textContent = "🔊";
-    if (txtEl) txtEl.textContent = "Dengarkan";
-  };
-  speechSynthesis.cancel(); // clear queue dulu
-  speechSynthesis.speak(u);
+  if (txtEl)  txtEl.textContent  = labels[stepIdx] || "Dengarkan";
 }
 
 /* Speech Recognition variables — dideklarasi di speaking.js, tidak perlu redeclare */

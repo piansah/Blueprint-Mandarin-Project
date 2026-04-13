@@ -223,16 +223,16 @@ let _ttsVoices = [];
 let _ttsCurrentText = null; // teks yang sedang diputar
 
 /* Multi-tap speed cycle:
-   Ketuk 1 → normal (1.0×), Ketuk 2 → pelan (0.6×),
-   Ketuk 3 → lebih pelan (0.4×), Ketuk 4 → reset ke normal */
+   Ketuk 1 → Normal (1.0×), Ketuk 2 → Pelan (0.6×),
+   Ketuk 3 → Lebih Pelan (0.4×), Ketuk 4 → kembali Normal */
 const _TTS_SPEEDS = [
   { rate: 1.0, label: "Normal" },
   { rate: 0.6, label: "Pelan" },
   { rate: 0.4, label: "Lebih Pelan" },
 ];
-let _ttsTapCount  = 0;   // jumlah ketukan sejak teks ini pertama diputar
-let _ttsTapText   = null; // teks yang sedang di-track untuk multi-tap
-let _ttsTapTimer  = null; // reset tap-count jika terlalu lama tidak diputar lagi
+let _ttsTapCount = 0;   // jumlah ketukan sejak teks ini pertama diputar
+let _ttsTapText  = null; // teks yang sedang di-track untuk multi-tap
+let _ttsTapTimer = null; // reset tap-count jika >8 detik tidak diputar
 
 function _loadTTSVoices() {
   _ttsVoices = window.speechSynthesis.getVoices();
@@ -243,32 +243,29 @@ if (window.speechSynthesis) {
   window.speechSynthesis.onvoiceschanged = _loadTTSVoices;
 }
 
-function speakMandarin(text, _ignoredRate) {
-  // _ignoredRate diabaikan — kecepatan dikontrol oleh multi-tap cycle
+/* silent = true → skip badge (untuk grammar, nada, speaking) */
+function speakMandarin(text, _ignoredRate, silent = false) {
   if (!window.speechSynthesis || !text) return;
 
-  // Kalau teks berbeda dari yang sedang di-track ❯❯ reset counter
+  // Kalau teks berbeda dari yang sedang di-track → reset counter
   if (text !== _ttsTapText) {
     _ttsTapCount = 0;
     _ttsTapText  = text;
   }
 
-  // Hitung step saat ini (0, 1, 2, lalu kembali ke 0)
   const stepIdx = _ttsTapCount % _TTS_SPEEDS.length;
   const { rate, label } = _TTS_SPEEDS[stepIdx];
   _ttsTapCount++;
 
-  // Reset tap counter setelah 8 detik tidak diketuk (anggap sesi baru)
+  // Reset tap counter setelah 8 detik idle
   if (_ttsTapTimer) clearTimeout(_ttsTapTimer);
   _ttsTapTimer = setTimeout(() => {
     _ttsTapCount = 0;
     _ttsTapText  = null;
   }, 8000);
 
-  // Tampilkan badge kecepatan kecil di dekat tombol TTS
-  _ttsShowSpeedBadge(label, rate);
+  if (!silent) _ttsShowSpeedBadge(label, rate);
 
-  // Cancel utterance sebelumnya lalu mainkan dengan rate baru
   speechSynthesis.cancel();
   _ttsCurrentText = text;
 
@@ -288,7 +285,7 @@ function speakMandarin(text, _ignoredRate) {
   speechSynthesis.speak(utter);
 }
 
-/* ── Badge kecil yang muncul sebentar menunjukkan kecepatan aktif ── */
+/* ── Badge kecil penanda kecepatan aktif ── */
 let _ttsBadgeTimer = null;
 function _ttsShowSpeedBadge(label, rate) {
   let badge = document.getElementById("tts-speed-badge");
@@ -315,11 +312,8 @@ function _ttsShowSpeedBadge(label, rate) {
     ].join(";");
     document.body.appendChild(badge);
   }
-
-  // Ikon sesuai kecepatan
   const icon = rate >= 1.0 ? "🔊" : rate >= 0.6 ? "🐢" : "🐌";
   badge.textContent = `${icon} ${label}`;
-
   if (_ttsBadgeTimer) clearTimeout(_ttsBadgeTimer);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -327,7 +321,6 @@ function _ttsShowSpeedBadge(label, rate) {
       badge.style.transform = "translateX(-50%) translateY(0)";
     });
   });
-
   _ttsBadgeTimer = setTimeout(() => {
     badge.style.opacity = "0";
     badge.style.transform = "translateX(-50%) translateY(6px)";

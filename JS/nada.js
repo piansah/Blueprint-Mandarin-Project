@@ -217,14 +217,8 @@ function _nadaRenderScreen() {
 /* ── Play TTS ── */
 function _nadaPlay() {
   const q = _nadaItems[_nadaIdx];
-  if (!q || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(q.hz);
-  u.lang = 'zh-CN';
-  u.rate = 0.75;
-  const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('zh'));
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
+  if (!q) return;
+  speakMandarin(q.hz, null, true);
 }
 
 /* ── Answer ── */
@@ -353,7 +347,7 @@ function _nadaOnPopState() {
 function _nadaClose(fromPopState = false) {
   window.removeEventListener('popstate', _nadaOnPopState);
   if (!fromPopState) history.back();
-  speechSynthesis.cancel();
+  cancelTTS();
   const scr = document.getElementById('nada-screen');
   if (scr) scr.remove();
 }
