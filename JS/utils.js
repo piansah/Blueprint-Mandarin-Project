@@ -222,6 +222,18 @@ function _matchPinyinTokens(pyDB, queryTokens) {
 let _ttsVoices = [];
 let _ttsCurrentText = null; // teks yang sedang diputar
 
+/* Multi-tap speed cycle:
+   Ketuk 1 → normal (1.0×), Ketuk 2 → pelan (0.6×),
+   Ketuk 3 → lebih pelan (0.4×), Ketuk 4 → reset ke normal */
+const _TTS_SPEEDS = [
+  { rate: 1.0, label: "Normal" },
+  { rate: 0.6, label: "Pelan" },
+  { rate: 0.4, label: "Lebih Pelan" },
+];
+let _ttsTapCount  = 0;   // jumlah ketukan sejak teks ini pertama diputar
+let _ttsTapText   = null; // teks yang sedang di-track untuk multi-tap
+let _ttsTapTimer  = null; // reset tap-count jika terlalu lama tidak diputar lagi
+
 function _loadTTSVoices() {
   _ttsVoices = window.speechSynthesis.getVoices();
 }
@@ -231,25 +243,38 @@ if (window.speechSynthesis) {
   window.speechSynthesis.onvoiceschanged = _loadTTSVoices;
 }
 
-function speakMandarin(text, rate = 0.6) {
+function speakMandarin(text, _ignoredRate) {
+  // _ignoredRate diabaikan — kecepatan dikontrol oleh multi-tap cycle
   if (!window.speechSynthesis || !text) return;
 
-  // Toggle: kalau teks yang sama sedang diputar ❯❯ stop saja
-  if (_ttsCurrentText === text && speechSynthesis.speaking) {
-    speechSynthesis.cancel();
-    _ttsCurrentText = null;
-    return;
+  // Kalau teks berbeda dari yang sedang di-track ❯❯ reset counter
+  if (text !== _ttsTapText) {
+    _ttsTapCount = 0;
+    _ttsTapText  = text;
   }
 
-  // Cancel dulu, lalu delay sebelum speak — fix bug Chrome di mana
-  // cancel() tidak selesai secara synchronous sehingga utterance baru
-  // masuk queue sebelum cancel efektif (suara lama tetap jalan)
+  // Hitung step saat ini (0, 1, 2, lalu kembali ke 0)
+  const stepIdx = _ttsTapCount % _TTS_SPEEDS.length;
+  const { rate, label } = _TTS_SPEEDS[stepIdx];
+  _ttsTapCount++;
+
+  // Reset tap counter setelah 8 detik tidak diketuk (anggap sesi baru)
+  if (_ttsTapTimer) clearTimeout(_ttsTapTimer);
+  _ttsTapTimer = setTimeout(() => {
+    _ttsTapCount = 0;
+    _ttsTapText  = null;
+  }, 8000);
+
+  // Tampilkan badge kecepatan kecil di dekat tombol TTS
+  _ttsShowSpeedBadge(label, rate);
+
+  // Cancel utterance sebelumnya lalu mainkan dengan rate baru
   speechSynthesis.cancel();
   _ttsCurrentText = text;
 
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "zh-CN";
-  utter.rate = rate;
+  utter.lang  = "zh-CN";
+  utter.rate  = rate;
   utter.pitch = 1;
 
   const zhVoice = _ttsVoices.find(
@@ -257,19 +282,64 @@ function speakMandarin(text, rate = 0.6) {
   );
   if (zhVoice) utter.voice = zhVoice;
 
-  utter.onend = () => {
-    _ttsCurrentText = null;
-  };
-  utter.onerror = () => {
-    _ttsCurrentText = null;
-  };
+  utter.onend  = () => { _ttsCurrentText = null; };
+  utter.onerror = () => { _ttsCurrentText = null; };
 
   speechSynthesis.speak(utter);
+}
+
+/* ── Badge kecil yang muncul sebentar menunjukkan kecepatan aktif ── */
+let _ttsBadgeTimer = null;
+function _ttsShowSpeedBadge(label, rate) {
+  let badge = document.getElementById("tts-speed-badge");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "tts-speed-badge";
+    badge.style.cssText = [
+      "position:fixed",
+      "bottom:96px",
+      "left:50%",
+      "transform:translateX(-50%) translateY(6px)",
+      "background:rgba(20,20,36,0.92)",
+      "border:1px solid rgba(232,201,109,0.35)",
+      "border-radius:20px",
+      "padding:5px 14px",
+      "font-family:'Poppins',sans-serif",
+      "font-size:12px",
+      "color:#e8c96d",
+      "pointer-events:none",
+      "z-index:9998",
+      "opacity:0",
+      "transition:opacity 0.18s ease, transform 0.18s ease",
+      "white-space:nowrap",
+    ].join(";");
+    document.body.appendChild(badge);
+  }
+
+  // Ikon sesuai kecepatan
+  const icon = rate >= 1.0 ? "🔊" : rate >= 0.6 ? "🐢" : "🐌";
+  badge.textContent = `${icon} ${label}`;
+
+  if (_ttsBadgeTimer) clearTimeout(_ttsBadgeTimer);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      badge.style.opacity = "1";
+      badge.style.transform = "translateX(-50%) translateY(0)";
+    });
+  });
+
+  _ttsBadgeTimer = setTimeout(() => {
+    badge.style.opacity = "0";
+    badge.style.transform = "translateX(-50%) translateY(6px)";
+  }, 1600);
 }
 
 /* Hentikan TTS dan reset state — panggil ini, bukan speechSynthesis.cancel() langsung */
 function cancelTTS() {
   _ttsCurrentText = null;
+  _ttsTapCount    = 0;
+  _ttsTapText     = null;
+  if (_ttsTapTimer) { clearTimeout(_ttsTapTimer); _ttsTapTimer = null; }
   speechSynthesis.cancel();
 }
 
