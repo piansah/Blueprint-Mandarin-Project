@@ -29,7 +29,10 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   white-space: nowrap; /* FIX: teks tombol tidak wrap */
@@ -80,8 +83,14 @@
 }
 
 @keyframes spkPulse {
-  from { opacity: 0.4; transform: scale(0.7); }
-  to   { opacity: 1;   transform: scale(1.2); }
+  from {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.2);
+  }
 }
 
 /* ── Feedback strip ── */
@@ -92,11 +101,15 @@
   padding: 7px 14px;
   border-radius: 10px;
   transition: opacity 0.2s;
-  line-height: 1.4;
+  line-height: 1;
 }
 
 .spk-fb--hidden {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
+  height: 0;
+  padding: 0;
+  margin: 0;
 }
 
 .spk-fb--interim {

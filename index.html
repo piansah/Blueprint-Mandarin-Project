@@ -1666,21 +1666,23 @@
             </p>
             <!-- Speaking toolbar — dikelola oleh speaking.js -->
             <div id="spk-toolbar">
-              <button
-                id="spk-btn-listen"
-                class="spk-tb-btn"
-                onclick="_spkListen()"
-              >
-                <span class="spk-tb-icon">▶</span> Dengarkan
-              </button>
-              <button
-                id="spk-btn-mic"
-                class="spk-tb-btn"
-                onclick="_spkToggleRec()"
-              >
-                <span class="spk-tb-icon" id="spk-mic-icon">🎙</span>
-                <span id="spk-mic-txt">Coba Ucapkan</span>
-              </button>
+              <div class="spk-btn-row">
+                <button
+                  id="spk-btn-listen"
+                  class="spk-tb-btn"
+                  onclick="_spkListen()"
+                >
+                  <span class="spk-tb-icon">▶</span> Dengarkan
+                </button>
+                <button
+                  id="spk-btn-mic"
+                  class="spk-tb-btn"
+                  onclick="_spkToggleRec()"
+                >
+                  <span class="spk-tb-icon" id="spk-mic-icon">🎙</span>
+                  <span id="spk-mic-txt">Coba Ucapkan</span>
+                </button>
+              </div>
               <div id="spk-feedback" class="spk-fb spk-fb--hidden"></div>
             </div>
           </div>
