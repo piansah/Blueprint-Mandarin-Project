@@ -382,13 +382,15 @@ async function loadScores() {
       .select("key, score, type, meta")
       .eq("user_id", currentUser.id),
     !_quizSetsCache
-      ? supa
-          .from("quiz_sets")
-          .select("key, title, sub, badge, hsk_level")
-          .order("sort_order", { ascending: true })
-          .then(({ data, error }) => {
-            if (!error && data) _quizSetsCache = data;
-          })
+      ? (typeof _ensureQuizSetsCache === 'function'
+          ? _ensureQuizSetsCache()
+          : supa
+              .from("quiz_sets")
+              .select("key, title, sub, badge, hsk_level")
+              .order("sort_order", { ascending: true })
+              .then(({ data, error }) => {
+                if (!error && data) _quizSetsCache = data;
+              }))
       : Promise.resolve(),
     !_kalSetsCache
       ? supa
@@ -444,7 +446,27 @@ async function loadScores() {
 
   renderStats();
 
-  // Jalankan semua operasi post-load secara paralel — tidak ada dependensi antar mereka
+  // Update UI yang hanya butuh scores (sudah ada di memori) — jalankan SEKARANG,
+  // sebelum await operasi berat di bawah, supaya progress bar dashboard dan
+  // quiz/kal list langsung tampil tanpa menunggu loadStreak/renderActList.
+  updateDailyProgress();
+  updateGrammarDashboard();
+  updateHanziDashboard();
+  updateCeritaDashboard();
+  if (_quizSetsCache) renderQuizList();
+  if (_kalSetsCache) renderKalList();
+  if (_gramSetsCache) renderGrammarList();
+  if (typeof refreshKosDashboardProgress === "function")
+    refreshKosDashboardProgress().catch(console.error);
+
+  // Sinyal ke renderQuizList bahwa scores sudah siap (untuk patch grid jika
+  // renderQuizList dipanggil sebelum loadScores selesai — misal user buka layer cepat)
+  signalScoresLoaded();
+
+  // Prefetch quiz berikutnya di background — tanpa await, tidak blokir UI
+  _prefetchNextQuiz();
+
+  // Jalankan operasi berat secara paralel — tidak ada dependensi dari UI di atas
   await Promise.all([
     loadStreak(),
     renderActList(),
@@ -452,30 +474,8 @@ async function loadScores() {
     updateSrsDashboard(),
   ]);
 
-  // Update UI yang hanya butuh data yang sudah ada di memori (sync).
-  // _quizSetsCache dan _kalSetsCache dijamin sudah terisi di atas — tidak perlu
-  // guard "if cache" lagi, tapi tetap defensive untuk keamanan.
-  if (_quizSetsCache) renderQuizList();
-  if (_kalSetsCache) renderKalList();
-  updateDailyProgress();
-  updateGrammarDashboard();
-  if (_gramSetsCache) renderGrammarList();
-  updateHanziDashboard();
-  updateCeritaDashboard();
-  // Refresh progress bar Daftar Kata jika kosSetsCache sudah terisi sebelumnya.
-  // Ini menyamakan perilaku Daftar Kata dengan menu lain yang progressnya diupdate
-  // langsung dari loadScores() tanpa menunggu user buka layer.
-  if (typeof refreshKosDashboardProgress === "function")
-    refreshKosDashboardProgress().catch(console.error);
-
   // Cek unlock untuk Kalimat dan Hanzi, tampilkan toast jika ada yang baru terbuka
   checkUnlockAndNotify().catch(console.error);
-
-  // Sinyal ke renderQuizList bahwa scores sudah siap (untuk patch grid)
-  signalScoresLoaded();
-
-  // Prefetch quiz berikutnya di background — tanpa await, tidak blokir UI
-  _prefetchNextQuiz();
 }
 
 /* ── Cek unlock untuk Kalimat dan Hanzi setelah scores update ──

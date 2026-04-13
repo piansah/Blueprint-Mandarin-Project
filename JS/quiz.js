@@ -536,6 +536,26 @@ function closeQuiz() {
 
 let _quizListFetchPromise = null;
 
+/* ── Kick off quiz_sets fetch segera saat script di-load ─────
+   Supaya saat user buka layer atau loadScores() selesai,
+   _quizSetsCache sudah terisi tanpa spinner tambahan.
+   Jika loadScores() sudah mengisi cache duluan → skip.       */
+function _ensureQuizSetsCache() {
+  if (_quizSetsCache || _quizListFetchPromise) return _quizListFetchPromise;
+  _quizListFetchPromise = supa
+    .from("quiz_sets")
+    .select("key, title, sub, badge, hsk_level")
+    .order("sort_order", { ascending: true })
+    .then(({ data, error }) => {
+      _quizListFetchPromise = null;
+      if (!error && data) _quizSetsCache = data;
+    })
+    .catch(() => { _quizListFetchPromise = null; });
+  return _quizListFetchPromise;
+}
+// Mulai prefetch segera di background (fire-and-forget)
+_ensureQuizSetsCache();
+
 /* ── Locked quiz toast ── */
 function _quizLockedToast(el) {
   const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
@@ -586,30 +606,17 @@ async function renderQuizList() {
   if (!grid) return;
 
   if (!_quizSetsCache) {
-    if (!_quizListFetchPromise) {
+    // Gunakan promise bersama — tidak akan double-fetch
+    const p = _ensureQuizSetsCache();
+    if (p) {
       grid.innerHTML =
         '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-      _quizListFetchPromise = supa
-        .from("quiz_sets")
-        .select("key, title, sub, badge, hsk_level")
-        .order("sort_order", { ascending: true })
-        .then(({ data, error }) => {
-          if (error || !data) {
-            _quizListFetchPromise = null;
-            throw error;
-          }
-          _quizSetsCache = data;
-          _quizListFetchPromise = null;
-        });
+      try { await p; } catch { /* handled inside _ensureQuizSetsCache */ }
     }
-    try {
-      await _quizListFetchPromise;
-    } catch {
-      if (!_quizSetsCache) {
-        grid.innerHTML =
-          '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-        return;
-      }
+    if (!_quizSetsCache) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+      return;
     }
   }
 
