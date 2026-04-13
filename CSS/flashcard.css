@@ -71,7 +71,7 @@
   /* height: clamp(280px, 45dvh, 440px); */
   flex: 1;
   min-height: 0;
-  max-height: clamp(400px, 45dvh, 500px);
+  max-height: min(500px, max(400px, 45dvh));
   margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
