@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    SPEAKING.JS — Dengarkan & Coba Ucapkan di Flashcard Screen
-   v3 — CSS dipisah ke speaking.css
+   v4 — _spkSimilarity pakai Levenshtein distance
    Toolbar HTML sudah ada di index.html (#spk-toolbar).
    ============================================================ */
 
@@ -178,27 +178,34 @@ function _normalizeChinese(str) {
     .trim();
 }
 
+/* Hitung edit distance antara dua string (insert / delete / replace = 1 langkah) */
+function _levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  /* Optimasi: pakai dua baris saja, bukan matriks penuh */
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  let curr = new Array(n + 1);
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      curr[j] = a[i - 1] === b[j - 1]
+        ? prev[j - 1]
+        : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
+    }
+    [prev, curr] = [curr, prev];
+  }
+  return prev[n];
+}
+
 function _spkSimilarity(a, b) {
   a = _normalizeChinese(a);
   b = _normalizeChinese(b);
   if (!a || !b) return 0;
   if (a === b) return 100;
-  if (a.includes(b) || b.includes(a)) {
-    const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
-    return Math.round(85 * ratio);
-  }
-  const longer = a.length >= b.length ? a : b;
-  const shorter = a.length >= b.length ? b : a;
-  let matches = 0;
-  const usedIdx = new Set();
-  for (let i = 0; i < shorter.length; i++) {
-    const idx = longer.indexOf(shorter[i]);
-    if (idx !== -1 && !usedIdx.has(idx)) {
-      matches++;
-      usedIdx.add(idx);
-    }
-  }
-  return Math.round((matches / longer.length) * 100);
+
+  /* Untuk hanzi: pakai Levenshtein langsung */
+  const maxLen = Math.max(a.length, b.length);
+  const dist = _levenshtein(a, b);
+  return Math.max(0, Math.round((1 - dist / maxLen) * 100));
 }
 
 function _spkMatch(transcript, card) {
