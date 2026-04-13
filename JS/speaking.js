@@ -206,6 +206,7 @@ function _spkSetMicUI(active) {
 function _spkShowFb(type, msg) {
   const fb = document.getElementById('spk-feedback');
   if (!fb) return;
+  fb.style.display = '';
   fb.className   = 'spk-fb spk-fb--' + type;
   fb.textContent = msg;
   if (_spkFbTimer) clearTimeout(_spkFbTimer);
@@ -214,5 +215,7 @@ function _spkShowFb(type, msg) {
 
 function _spkHideFb() {
   const fb = document.getElementById('spk-feedback');
-  if (fb) fb.className = 'spk-fb spk-fb--hidden';
+  if (!fb) return;
+  fb.className = 'spk-fb spk-fb--hidden';
+  fb.style.display = 'none';
 }
