@@ -131,9 +131,18 @@
   margin-bottom: 4px;
   transition: all 0.2s;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  text-align: center;
+  display: block;
+}
+.nada-hz.placeholder {
+  font-family: system-ui, sans-serif;
+  font-size: 56px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: auto;
 }
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
