@@ -14,6 +14,20 @@ const hanziDoneSessions = new Set();
 
 const _hanziCache = {};
 
+/* ── Counter tap kartu (in-memory, per sesi) ── */
+let _hanziTapCount = 0;
+
+function _hanziUpdateTapCounter() {
+  const total = currentHanziData
+    ? currentHanziData.sections.reduce((acc, sec) => acc + sec.items.length, 0)
+    : 0;
+  const txtEl = document.getElementById("h-prog-txt");
+  const fillEl = document.getElementById("h-prog");
+  if (txtEl) txtEl.textContent = `${_hanziTapCount} dari ${total} selesai`;
+  if (fillEl && total > 0)
+    fillEl.style.width = ((_hanziTapCount / total) * 100) + "%";
+}
+
 /* ── Load Hanzi from Supabase ── */
 async function loadHanziFromDB(key) {
   if (_hanziCache[key]) return _hanziCache[key];
@@ -94,6 +108,8 @@ async function startHanzi(key) {
     0,
   );
   hState = new Array(totalItems).fill(0);
+  _hanziTapCount = 0;
+  _hanziUpdateTapCounter();
 
   renderHanzi();
 }
@@ -169,7 +185,11 @@ function advanceH(i) {
   card.className = "h-card" + (hState[i] === 1 ? " step1" : " step2");
 
   if (hState[i] >= 1) document.getElementById("hpy-" + i).classList.add("show");
-  if (hState[i] >= 2) document.getElementById("har-" + i).classList.add("show");
+  if (hState[i] >= 2) {
+    document.getElementById("har-" + i).classList.add("show");
+    _hanziTapCount++;
+    _hanziUpdateTapCounter();
+  }
 
   const hint = card.querySelector(".h-hint");
   if (hint) hint.style.display = "none";
@@ -182,6 +202,8 @@ function resetHanzi() {
     : 0;
 
   hState = new Array(totalItems).fill(0);
+  _hanziTapCount = 0;
+  _hanziUpdateTapCounter();
   window.scrollTo({ top: 0, behavior: "smooth" });
   renderHanzi();
 }
@@ -352,6 +374,7 @@ function _closeHanziDone() {
 /* ── Save progress hanzi ke Supabase & update dashboard ── */
 async function _saveHanziProgress() {
   hanziScores[currentHanziKey] = 100;
+  _saveHanziScoresLS();
   updateHanziDashboard();
 
   if (typeof _recordDailyStreak === "function")
