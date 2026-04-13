@@ -129,20 +129,13 @@
   font-size: 56px;
   line-height: 1.1;
   margin-bottom: 4px;
-  transition: all 0.2s;
   width: 100%;
   text-align: center;
   display: block;
+  transition: opacity 0.25s;
 }
 .nada-hz.placeholder {
-  font-family: system-ui, sans-serif;
-  font-size: 56px;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  width: auto;
+  opacity: 0;
 }
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */

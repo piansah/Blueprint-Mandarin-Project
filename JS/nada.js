@@ -140,7 +140,7 @@ function _nadaRenderScreen() {
 
       <div class="nada-card" id="nada-card" onclick="_nadaPlay()" role="button" tabindex="0">
         <div class="nada-tts-icon">🔊</div>
-        <div class="nada-hz placeholder" id="nada-hz">?</div>
+        <div class="nada-hz placeholder" id="nada-hz">${q.hz}</div>
         <div class="nada-py-reveal" id="nada-py-reveal"></div>
         <div class="nada-arti-reveal" id="nada-arti-reveal"></div>
       </div>
@@ -208,10 +208,7 @@ function _nadaAnswer(selected) {
   if (card) card.classList.add(correct ? 'correct' : 'wrong');
 
   const hzEl = document.getElementById('nada-hz');
-  if (hzEl) {
-    hzEl.textContent = q.hz;
-    hzEl.classList.remove('placeholder');
-  }
+  if (hzEl) hzEl.classList.remove('placeholder');
 
   const pyEl = document.getElementById('nada-py-reveal');
   if (pyEl) { pyEl.textContent = q.py; pyEl.classList.add('show'); }
