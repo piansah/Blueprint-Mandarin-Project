@@ -291,12 +291,12 @@ function _spkShowFb(type, msg) {
     (parts[1] ? `<br><span class="spk-fb-hanzi">${parts[1]}</span>` : "");
   const duration =
     type === "ok"
-      ? 2500
+      ? 3500
       : type === "warn"
-        ? 4500
+        ? 6500
         : type === "err"
-          ? 5000
-          : 3000;
+          ? 65000
+          : 5000;
   _spkFbTimer = setTimeout(_spkHideFb, duration);
 }
 
