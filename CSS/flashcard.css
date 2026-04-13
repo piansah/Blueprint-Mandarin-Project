@@ -70,8 +70,8 @@
   perspective: 800px;
   flex: 1;
   min-height: 0;
-  max-height: 480px;
-  margin-bottom: 16px;
+  max-height: 420px;
+  margin-bottom: 0;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
