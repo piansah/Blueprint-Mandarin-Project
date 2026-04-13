@@ -133,21 +133,24 @@
   text-align: center;
   display: block;
   transition: color 0.25s;
-  position: relative;
 }
 .nada-hz.placeholder {
   color: transparent;
 }
-.nada-hz.placeholder::before {
+
+/* ? ditaruh di card supaya benar-benar center */
+.nada-card:has(.nada-hz.placeholder)::after {
   content: '?';
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: system-ui, sans-serif;
-  font-size: 56px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  font-style: italic;
+  font-size: 72px;
   color: var(--dim);
+  pointer-events: none;
+  line-height: 1;
 }
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
