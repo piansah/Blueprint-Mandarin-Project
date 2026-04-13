@@ -1,19 +1,16 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    NADA.JS — Latihan Nada Mandarin
-   Dipanggil dari halaman kosakata deck:
-     startNadaLatihan(kosAllData, title)
    ============================================================ */
 
 /* ── State ── */
-let _nadaItems  = [];   // array soal hasil generate dari kosakata
-let _nadaIdx    = 0;
-let _nadaMode   = 0;    // 0=dengar, 1=lihat pinyin
-let _nadaTotal  = 10;
+let _nadaItems   = [];
+let _nadaIdx     = 0;
+let _nadaTotal   = 10;
 let _nadaCorrect = 0;
 let _nadaWrong   = 0;
 let _nadaAnswered = false;
-let _nadaTitle  = '';
+let _nadaTitle   = '';
 
 /* ── Tone helpers ── */
 const _NADATM = {
@@ -58,35 +55,26 @@ function _nadaApplyTone(syl, n) {
   return syl;
 }
 
-/* Ambil suku kata pertama dari pinyin (misal "nǐ hǎo" → "nǐ") */
 function _nadaFirstSyl(py) {
   return py.trim().split(/\s+/)[0];
 }
 
-/* ── Generate soal dari kosAllData ── */
+/* ── Generate soal ── */
 function _nadaBuildPool(cards) {
-  // Filter: hanya kata yang punya nada jelas (1-4) di suku kata pertama
   const valid = cards.filter(c => {
     if (!c.hanzi || !c.pinyin) return false;
     const t = _nadaGetTone(_nadaFirstSyl(c.pinyin));
     return t >= 1 && t <= 4;
   });
-
   if (!valid.length) return [];
-
-  // Shuffle dan ambil max 10
   const shuffled = _nadaShuffle([...valid]);
   return shuffled.slice(0, Math.min(10, shuffled.length)).map(c => {
-    const syl    = _nadaFirstSyl(c.pinyin);
-    const tone   = _nadaGetTone(syl);
-    const base   = _nadaStripTone(syl);
+    const syl  = _nadaFirstSyl(c.pinyin);
+    const tone = _nadaGetTone(syl);
+    const base = _nadaStripTone(syl);
     return {
-      hz:       c.hanzi,
-      py:       c.pinyin,
-      arti:     c.arti || '',
-      syl,
-      tone,
-      base,
+      hz: c.hanzi, py: c.pinyin, arti: c.arti || '',
+      syl, tone, base,
       variants: [1,2,3,4].map(n => _nadaApplyTone(base, n)),
     };
   });
@@ -108,13 +96,11 @@ function startNadaLatihan(cards, title) {
   _nadaIdx     = 0;
   _nadaCorrect = 0;
   _nadaWrong   = 0;
-  _nadaMode    = 0;
 
   if (!_nadaTotal) {
     showToast('Tidak ada kata dengan nada untuk dilatih.', 'warn');
     return;
   }
-
   _nadaRenderScreen();
 }
 
@@ -149,26 +135,14 @@ function _nadaRenderScreen() {
       <div class="nada-prog-fill" style="width:${pct}%"></div>
     </div>
 
-    <div class="nada-mode-tabs">
-      <button class="nada-tab${_nadaMode===0?' active':''}" onclick="_nadaSwitchMode(0)">🔊 Dengar</button>
-      <button class="nada-tab${_nadaMode===1?' active':''}" onclick="_nadaSwitchMode(1)">👁 Lihat Pinyin</button>
-    </div>
-
     <div class="nada-body">
-      <div class="nada-instr" id="nada-instr">
-        ${_nadaMode===0 ? 'Dengarkan, lalu pilih nada yang benar' : 'Pinyin tanpa nada — pilih nada yang benar'}
-      </div>
+      <div class="nada-instr">Dengarkan, lalu pilih nada yang benar</div>
 
-      <div class="nada-card" id="nada-card">
-        <div class="nada-hz" id="nada-hz">${_nadaMode===0 ? '？' : q.hz}</div>
-        ${_nadaMode===0
-          ? `<button class="nada-play-btn" id="nada-play" onclick="_nadaPlay()">🔊</button>`
-          : `<div class="nada-py-stripped" id="nada-py-stripped">${_nadaStripTone(q.syl)}</div>`
-        }
+      <div class="nada-card" id="nada-card" onclick="_nadaPlay()" role="button" tabindex="0">
+        <div class="nada-tts-icon">🔊</div>
+        <div class="nada-hz" id="nada-hz">？</div>
         <div class="nada-py-reveal" id="nada-py-reveal"></div>
         <div class="nada-arti-reveal" id="nada-arti-reveal"></div>
-
-        <div class="nada-variants" id="nada-variants"></div>
       </div>
 
       <div class="nada-legend">
@@ -192,29 +166,14 @@ function _nadaRenderScreen() {
     </div>
 
     <div class="nada-nav">
-      <button class="nada-next-btn" id="nada-next" onclick="_nadaNext()">Lanjut →</button>
+      <button class="nada-next-btn" id="nada-next" onclick="_nadaNext()" disabled>Lanjut →</button>
     </div>
   `;
 
-  // Auto-play di mode dengar
-  if (_nadaMode === 0) {
-    setTimeout(() => _nadaPlay(), 400);
-  }
+  setTimeout(() => _nadaPlay(), 400);
 }
 
-/* ── Switch mode ── */
-function _nadaSwitchMode(m) {
-  _nadaMode    = m;
-  _nadaIdx     = 0;
-  _nadaCorrect = 0;
-  _nadaWrong   = 0;
-  _nadaItems   = _nadaBuildPool(_nadaItems.map(i => ({
-    hanzi: i.hz, pinyin: i.py, arti: i.arti
-  })));
-  _nadaRenderScreen();
-}
-
-/* ── Play audio ── */
+/* ── Play TTS ── */
 function _nadaPlay() {
   const q = _nadaItems[_nadaIdx];
   if (!q || !window.speechSynthesis) return;
@@ -224,11 +183,6 @@ function _nadaPlay() {
   u.rate = 0.75;
   const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('zh'));
   if (v) u.voice = v;
-  const btn = document.getElementById('nada-play');
-  if (btn) { btn.classList.add('playing'); btn.textContent = '🔊'; }
-  u.onend = u.onerror = () => {
-    if (btn) btn.classList.remove('playing');
-  };
   speechSynthesis.speak(u);
 }
 
@@ -242,7 +196,6 @@ function _nadaAnswer(selected) {
 
   if (correct) _nadaCorrect++; else _nadaWrong++;
 
-  // Warnai pilihan
   for (let n = 1; n <= 4; n++) {
     const btn = document.getElementById('nada-c' + n);
     if (!btn) continue;
@@ -251,7 +204,6 @@ function _nadaAnswer(selected) {
     else if (n === selected && !correct) btn.classList.add('wrong-ans');
   }
 
-  // Reveal card
   const card = document.getElementById('nada-card');
   if (card) card.classList.add(correct ? 'correct' : 'wrong');
 
@@ -264,16 +216,6 @@ function _nadaAnswer(selected) {
   const artiEl = document.getElementById('nada-arti-reveal');
   if (artiEl) { artiEl.textContent = '🇮🇩 ' + q.arti; artiEl.classList.add('show'); }
 
-  // Tampilkan semua varian nada
-  const varEl = document.getElementById('nada-variants');
-  if (varEl) {
-    varEl.innerHTML = q.variants.map((v, i) =>
-      `<span class="nada-var t${i+1}">${v}</span>`
-    ).join('');
-    varEl.classList.add('show');
-  }
-
-  // Feedback
   const fb = document.getElementById('nada-feedback');
   if (fb) {
     fb.textContent = correct
@@ -282,9 +224,8 @@ function _nadaAnswer(selected) {
     fb.className = 'nada-feedback show ' + (correct ? 'ok' : 'err');
   }
 
-  // Tampilkan tombol lanjut
   const next = document.getElementById('nada-next');
-  if (next) next.classList.add('show');
+  if (next) next.disabled = false;
 }
 
 /* ── Next ── */
@@ -299,7 +240,7 @@ function _nadaNext() {
 
 /* ── Done Screen ── */
 function _nadaShowDone() {
-  const pct = Math.round(_nadaCorrect / _nadaTotal * 100);
+  const pct   = Math.round(_nadaCorrect / _nadaTotal * 100);
   const emoji = pct >= 80 ? '🎉' : pct >= 60 ? '💪' : '📚';
   const title = pct >= 80 ? 'Hebat!' : pct >= 60 ? 'Lumayan!' : 'Terus Berlatih!';
 

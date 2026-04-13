@@ -61,32 +61,6 @@
 .nada-prog { height: 3px; background: var(--bdr); flex-shrink: 0; }
 .nada-prog-fill { height: 100%; background: var(--gold); transition: width 0.3s; }
 
-/* ── Mode Tabs ── */
-.nada-mode-tabs {
-  display: flex;
-  gap: 8px;
-  padding: 14px 16px 0;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.nada-tab {
-  padding: 7px 18px;
-  border-radius: 20px;
-  border: 1px solid var(--bdr);
-  background: transparent;
-  color: var(--dim2);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.2s;
-}
-.nada-tab.active {
-  background: rgba(232,201,109,0.1);
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
 /* ── Body ── */
 .nada-body {
   flex: 1;
@@ -116,8 +90,13 @@
   padding: 28px 24px 20px;
   width: 100%;
   text-align: center;
+  cursor: pointer;
+  position: relative;
   transition: border-color 0.3s, background 0.3s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
+.nada-card:active { transform: scale(0.985); }
 .nada-card.correct {
   border-color: var(--green);
   background: rgba(74,222,128,0.04);
@@ -127,46 +106,24 @@
   background: rgba(224,85,85,0.04);
 }
 
+/* ── TTS icon (pojok kanan atas) ── */
+.nada-tts-icon {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 14px;
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.nada-card:active .nada-tts-icon { opacity: 0.7; }
+
 .nada-hz {
   font-family: var(--font-hanzi);
   font-size: 64px;
   line-height: 1.1;
   margin-bottom: 10px;
   transition: all 0.2s;
-}
-
-.nada-py-stripped {
-  font-size: 26px;
-  font-family: var(--font-serif);
-  color: var(--dim2);
-  margin-bottom: 4px;
-  letter-spacing: 1px;
-}
-
-/* ── Play Button ── */
-.nada-play-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: rgba(232,201,109,0.1);
-  border: 1px solid rgba(232,201,109,0.3);
-  color: var(--gold);
-  font-size: 20px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 10px;
-  transition: all 0.2s;
-}
-.nada-play-btn:hover { background: rgba(232,201,109,0.2); }
-.nada-play-btn:active { transform: scale(0.95); }
-.nada-play-btn.playing {
-  animation: nadaPulse 1s infinite;
-}
-@keyframes nadaPulse {
-  0%,100% { box-shadow: 0 0 0 0 rgba(232,201,109,0.3); }
-  50% { box-shadow: 0 0 0 8px rgba(232,201,109,0); }
 }
 
 /* ── Reveal setelah jawab ── */
@@ -190,31 +147,6 @@
   transition: opacity 0.3s 0.1s;
 }
 .nada-arti-reveal.show { opacity: 1; }
-
-/* ── Varian nada ── */
-.nada-variants {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--bdr);
-  opacity: 0;
-  transition: opacity 0.4s 0.2s;
-}
-.nada-variants.show { opacity: 1; }
-.nada-var {
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 13px;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-}
-.nada-var.t1 { color: var(--t1); border-color: rgba(224,85,85,0.3); }
-.nada-var.t2 { color: var(--t2); border-color: rgba(232,210,62,0.3); }
-.nada-var.t3 { color: var(--t3); border-color: rgba(74,222,128,0.3); }
-.nada-var.t4 { color: var(--t4); border-color: rgba(96,165,250,0.3); }
 
 /* ── Legenda ── */
 .nada-legend {
@@ -345,12 +277,13 @@
   background: var(--gold);
   color: #000;
   border: none;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s, transform 0.15s;
+  transition: opacity 0.2s, transform 0.15s;
 }
-.nada-next-btn.show { opacity: 1; pointer-events: auto; }
-.nada-next-btn:active { transform: scale(0.98); }
+.nada-next-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.nada-next-btn:not(:disabled):active { transform: scale(0.98); }
 
 /* ── Done Card ── */
 .nada-done-card {
