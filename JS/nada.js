@@ -12,8 +12,12 @@ let _nadaWrong = 0;
 let _nadaAnswered = false;
 let _nadaTitle = "";
 
-/* Cache history nada dari Supabase: Map<hanzi, { correct, wrong }> */
-let _nadaHistoryCache = new Map();
+/* ── Adaptive: cache history per kata (key = hz) ──
+   Format: { [hz]: { correct: N, wrong: N } }
+   Di-load dari DB saat startNadaLatihan, di-update tiap jawab.
+   ── */
+let _nadaWordHistory = {};
+let _nadaSourceCards = []; // simpan pool asli untuk restart adaptif
 
 /* ── Tone helpers ── */
 const _NADATM = {
@@ -180,6 +184,23 @@ function _nadaColorPy(py) {
 }
 
 /* ── Generate soal ── */
+/* ══════════════════════════════════════════════
+   ADAPTIVE POOL — bobot kata salah lebih tinggi
+   Error rate = wrong / (correct + wrong)
+   Bobot: error rate 0% → 1×, 100% → 4×
+   Pool dipilih weighted-random, tanpa duplikat.
+══════════════════════════════════════════════ */
+
+function _nadaWordWeight(hz) {
+  const h = _nadaWordHistory[hz];
+  if (!h) return 2; // kata baru: prioritas sedang (lebih tinggi dari yg sudah benar)
+  const total = h.correct + h.wrong;
+  if (total === 0) return 2;
+  const errorRate = h.wrong / total;
+  // Bobot 1 (hampir selalu benar) s/d 4 (selalu salah)
+  return 1 + Math.round(errorRate * 3);
+}
+
 function _nadaBuildPool(cards) {
   const valid = cards.filter((c) => {
     if (!c.hanzi || !c.pinyin) return false;
@@ -188,33 +209,31 @@ function _nadaBuildPool(cards) {
   });
   if (!valid.length) return [];
 
-  /* ── Adaptive weighting berdasarkan history ──
-     Error rate tinggi → weight tinggi → lebih sering muncul.
-     Kata baru (belum ada history) → weight 1 (normal).
-     Rumus weight: 1 + (wrong / max(1, correct+wrong)) × 3
-     Artinya: error rate 100% → weight 4, error rate 0% → weight 1 */
+  // Buat weighted pool: setiap kartu masuk sebanyak bobotnya
   const weighted = [];
   for (const c of valid) {
-    const h = _nadaHistoryCache.get(c.hanzi);
-    let weight = 1;
-    if (h) {
-      const total = h.correct + h.wrong;
-      const errorRate = total > 0 ? h.wrong / total : 0;
-      weight = Math.round(1 + errorRate * 3);
-    }
-    for (let w = 0; w < weight; w++) weighted.push(c);
+    const w = _nadaWordWeight(c.hanzi);
+    for (let i = 0; i < w; i++) weighted.push(c);
   }
 
-  const shuffled = _nadaShuffle(weighted);
-
-  /* Deduplikasi — ambil 10 unik */
-  const seen = new Set();
+  // Pilih 10 unik dengan weighted-random
   const picked = [];
-  for (const c of shuffled) {
-    if (seen.has(c.hanzi)) continue;
-    seen.add(c.hanzi);
+  const usedHz = new Set();
+  const pool = _nadaShuffle([...weighted]);
+  for (const c of pool) {
+    if (usedHz.has(c.hanzi)) continue;
+    usedHz.add(c.hanzi);
     picked.push(c);
     if (picked.length >= 10) break;
+  }
+  // Fallback: kalau kurang dari 10, isi dari valid yang belum terpilih
+  if (picked.length < 10) {
+    for (const c of _nadaShuffle([...valid])) {
+      if (usedHz.has(c.hanzi)) continue;
+      usedHz.add(c.hanzi);
+      picked.push(c);
+      if (picked.length >= 10) break;
+    }
   }
 
   return picked.map((c) => {
@@ -234,6 +253,92 @@ function _nadaBuildPool(cards) {
   });
 }
 
+/* ── Load history dari DB (user_scores type="nada") ──
+   key = hanzi, meta = { correct: N, wrong: N }
+   Panggil sekali saat startNadaLatihan. Fire-and-forget ok,
+   tapi kita await di entry point supaya pool langsung adaptif.
+── */
+async function _nadaLoadHistory() {
+  _nadaWordHistory = {};
+  if (typeof currentUser === "undefined" || !currentUser) return;
+  try {
+    const { data, error } = await supa
+      .from("user_scores")
+      .select("key, meta")
+      .eq("user_id", currentUser.id)
+      .eq("type", "nada");
+    if (error || !data) return;
+    for (const row of data) {
+      if (row.meta && typeof row.meta.correct === "number") {
+        _nadaWordHistory[row.key] = {
+          correct: row.meta.correct || 0,
+          wrong: row.meta.wrong || 0,
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("_nadaLoadHistory:", e);
+  }
+}
+
+/* ── Simpan hasil per kata ke DB (upsert) ──
+   type="nada", key=hz, score=persen benar kumulatif, meta={correct,wrong}
+── */
+async function _nadaSaveWordResult(hz, isCorrect) {
+  if (typeof currentUser === "undefined" || !currentUser) return;
+
+  // Update cache lokal dulu
+  if (!_nadaWordHistory[hz]) _nadaWordHistory[hz] = { correct: 0, wrong: 0 };
+  if (isCorrect) _nadaWordHistory[hz].correct++;
+  else _nadaWordHistory[hz].wrong++;
+
+  const h = _nadaWordHistory[hz];
+  const total = h.correct + h.wrong;
+  const score = total > 0 ? Math.round((h.correct / total) * 100) : 0;
+
+  try {
+    await supa.from("user_scores").upsert(
+      {
+        user_id: currentUser.id,
+        type: "nada",
+        key: hz,
+        score,
+        meta: { correct: h.correct, wrong: h.wrong },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" }
+    );
+  } catch (e) {
+    console.warn("_nadaSaveWordResult:", e);
+  }
+}
+
+/* ── Simpan skor sesi ke DB (1 row per title/deck) ──
+   type="nada_session", key=title, score=persen benar sesi
+── */
+async function _nadaSaveSession(score) {
+  if (typeof currentUser === "undefined" || !currentUser) return;
+  try {
+    const key = _nadaTitle.replace(/\s+/g, "_").slice(0, 60) || "latihan_nada";
+    await supa.from("user_scores").upsert(
+      {
+        user_id: currentUser.id,
+        type: "nada_session",
+        key,
+        score,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" }
+    );
+    // Catat aktivitas harian jika fungsi tersedia
+    if (typeof _recordDailyStreak === "function") {
+      _recordDailyStreak().catch(console.error);
+    }
+  } catch (e) {
+    console.warn("_nadaSaveSession:", e);
+  }
+}
+
 function _nadaShuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -242,64 +347,16 @@ function _nadaShuffle(arr) {
   return arr;
 }
 
-/* ── Load history dari Supabase ── */
-async function _nadaLoadHistory(hanziList) {
-  if (!currentUser || !hanziList.length) return;
-  try {
-    const { data, error } = await supa
-      .from("user_scores")
-      .select("key, meta")
-      .eq("user_id", currentUser.id)
-      .eq("type", "nada_history")
-      .in("key", hanziList);
-    if (error || !data) return;
-    _nadaHistoryCache = new Map(
-      data.map((r) => [
-        r.key,
-        { correct: r.meta?.correct ?? 0, wrong: r.meta?.wrong ?? 0 },
-      ]),
-    );
-  } catch (e) {
-    console.error("_nadaLoadHistory:", e);
-  }
-}
-
-/* ── Simpan hasil jawaban ke Supabase (upsert) ── */
-async function _nadaSaveHistory(hanzi, isCorrect) {
-  if (!currentUser || !hanzi) return;
-  const prev = _nadaHistoryCache.get(hanzi) ?? { correct: 0, wrong: 0 };
-  const next = {
-    correct: prev.correct + (isCorrect ? 1 : 0),
-    wrong: prev.wrong + (isCorrect ? 0 : 1),
-  };
-  _nadaHistoryCache.set(hanzi, next);
-  try {
-    await supa.from("user_scores").upsert(
-      {
-        user_id: currentUser.id,
-        type: "nada_history",
-        key: hanzi,
-        score: 0,
-        meta: next,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,type,key" },
-    );
-  } catch (e) {
-    console.error("_nadaSaveHistory:", e);
-  }
-}
-
 /* ── Entry Point ── */
 async function startNadaLatihan(cards, title) {
   _nadaTitle = title || "Latihan Nada";
+  _nadaSourceCards = cards; // simpan untuk restart adaptif
   _nadaIdx = 0;
   _nadaCorrect = 0;
   _nadaWrong = 0;
 
-  /* Load history dulu sebelum build pool agar weighting akurat */
-  const hanziList = cards.map((c) => c.hanzi).filter(Boolean);
-  await _nadaLoadHistory(hanziList);
+  // Load history dulu agar pool langsung adaptif sejak soal pertama
+  await _nadaLoadHistory();
 
   _nadaItems = _nadaBuildPool(cards);
   _nadaTotal = _nadaItems.length;
@@ -408,8 +465,8 @@ function _nadaAnswer(selected) {
   if (correct) _nadaCorrect++;
   else _nadaWrong++;
 
-  /* Simpan hasil ke Supabase untuk adaptive weighting sesi berikutnya */
-  _nadaSaveHistory(q.hz, correct);
+  // Simpan hasil per kata ke DB (fire-and-forget, non-blocking)
+  _nadaSaveWordResult(q.hz, correct).catch(console.warn);
 
   for (let n = 1; n <= 4; n++) {
     const btn = document.getElementById("nada-c" + n);
@@ -443,41 +500,20 @@ function _nadaAnswer(selected) {
   const fb = document.getElementById("nada-feedback");
   if (fb) {
     const pyColored = _nadaColorPy(q.py);
-    fb.innerHTML = correct
-      ? `✓ Benar! ${q.hz} = ${pyColored} — ${q.arti}`
-      : `✗ Salah. Yang benar nada ${q.tone}: ${pyColored}`;
+    const sandhiNote = _nadaSandhiNote(q);
+    const sandhiHtml = sandhiNote
+      ? `<div class="nada-sandhi">${sandhiNote}</div>`
+      : "";
+    fb.innerHTML =
+      (correct
+        ? `✓ Benar! ${q.hz} = ${pyColored} — ${q.arti}`
+        : `✗ Salah. Yang benar nada ${q.tone}: ${pyColored}`) + sandhiHtml;
     fb.className = "nada-feedback show " + (correct ? "ok" : "err");
   }
 
   const next = document.getElementById("nada-next");
   if (next) next.disabled = false;
 }
-const stripped1 =
-  _nadaStripTone(
-    firstSyl,
-  ).toLowerCase(); /* ── Rule 1: Nada 3 + Nada 3 → nada 2 ── */
-
-if (t1 === 3 && t2 === 3) {
-  const spoken = _nadaApplyTone(_nadaStripTone(firstSyl), 2);
-
-  return `💡 Dalam percakapan, <b>${firstSyl}</b> diucapkan nada 2 → <b>${spoken}</b> karena diikuti <b>${secondSyl}</b> (nada 3). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
-} /* ── Rule 2: 不 + nada 4 → 不 jadi nada 2 ── */
-
-if (stripped1 === "bu" && t1 === 4 && t2 === 4) {
-  return `💡 Dalam percakapan, <b>bù</b> diucapkan nada 2 → <b>bú</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
-} /* ── Rule 3: 一 berubah sesuai nada berikutnya ── */
-
-if (stripped1 === "yi" && t1 === 1) {
-  if (t2 === 4) {
-    return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 2 → <b>yí</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
-  }
-
-  if (t2 >= 1 && t2 <= 3) {
-    return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 4 → <b>yì</b> karena diikuti <b>${secondSyl}</b> (nada ${t2}). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
-  }
-}
-
-return null;
 
 /* ── Next ── */
 function _nadaNext() {
@@ -534,7 +570,11 @@ function _nadaShowDone() {
     </div>
   `;
 
-  if (typeof showXPToast === "function") showXPToast(10, "Latihan Nada");
+  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  if (typeof showXPToast === "function") showXPToast(xp, "Latihan Nada");
+
+  // Simpan skor sesi ke DB
+  _nadaSaveSession(pct).catch(console.warn);
 }
 
 /* ── Restart ── */
@@ -542,13 +582,13 @@ function _nadaRestart() {
   _nadaIdx = 0;
   _nadaCorrect = 0;
   _nadaWrong = 0;
-  _nadaItems = _nadaBuildPool(
-    _nadaItems.map((i) => ({
-      hanzi: i.hz,
-      pinyin: i.py,
-      arti: i.arti,
-    })),
-  );
+  // Gunakan source cards asli agar pool adaptif mempertimbangkan semua kata,
+  // bukan hanya 10 yang muncul di sesi sebelumnya.
+  const base = _nadaSourceCards.length
+    ? _nadaSourceCards
+    : _nadaItems.map((i) => ({ hanzi: i.hz, pinyin: i.py, arti: i.arti }));
+  _nadaItems = _nadaBuildPool(base);
+  _nadaTotal = _nadaItems.length;
   _nadaRenderScreen();
 }
 
@@ -564,4 +604,47 @@ function _nadaClose(fromPopState = false) {
   speechSynthesis.cancel();
   const scr = document.getElementById("nada-screen");
   if (scr) scr.remove();
+}
+/* ══════════════════════════════════════════════
+   TONE SANDHI DETECTOR
+   Detect perubahan nada berdasarkan konteks:
+   1. Nada 3 + Nada 3 → suku kata pertama jadi nada 2
+   2. 不 (nada 4) + nada 4 → 不 jadi nada 2
+   3. 一 + nada 4 → jadi nada 2
+      一 + nada 1/2/3 → jadi nada 4
+   Return: string catatan, atau null kalau tidak ada sandhi.
+══════════════════════════════════════════════ */
+function _nadaSandhiNote(q) {
+  const syls = q.py.trim().split(/\s+/);
+  if (syls.length < 2) return null;
+
+  const firstSyl = syls[0];
+  const secondSyl = syls[1];
+  const t1 = _nadaGetTone(firstSyl);
+  const t2 = _nadaGetTone(secondSyl);
+
+  const stripped1 = _nadaStripTone(firstSyl).toLowerCase();
+
+  /* ── Rule 1: Nada 3 + Nada 3 → nada 2 ── */
+  if (t1 === 3 && t2 === 3) {
+    const spoken = _nadaApplyTone(_nadaStripTone(firstSyl), 2);
+    return `💡 Dalam percakapan, <b>${firstSyl}</b> diucapkan nada 2 → <b>${spoken}</b> karena diikuti <b>${secondSyl}</b> (nada 3). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+  }
+
+  /* ── Rule 2: 不 + nada 4 → 不 jadi nada 2 ── */
+  if (stripped1 === "bu" && t1 === 4 && t2 === 4) {
+    return `💡 Dalam percakapan, <b>bù</b> diucapkan nada 2 → <b>bú</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+  }
+
+  /* ── Rule 3: 一 berubah sesuai nada berikutnya ── */
+  if (stripped1 === "yi" && t1 === 1) {
+    if (t2 === 4) {
+      return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 2 → <b>yí</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+    }
+    if (t2 >= 1 && t2 <= 3) {
+      return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 4 → <b>yì</b> karena diikuti <b>${secondSyl}</b> (nada ${t2}). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+    }
+  }
+
+  return null;
 }
