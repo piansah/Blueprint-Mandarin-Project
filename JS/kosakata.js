@@ -593,6 +593,7 @@ async function openKosDeck(setId, title, desc) {
   _pushAppHistory();
 
   _updateFlashcardBtn(setId);
+  _updateNadaBtn(setId);
 
   await loadKosDeckData(setId);
 }
@@ -613,6 +614,25 @@ function _updateFlashcardBtn(setId) {
     btn.style.opacity = "";
     btn.style.cursor = "";
     btn.innerHTML = "Flashcard";
+  }
+}
+
+function _updateNadaBtn(setId) {
+  const btn = document.getElementById("kos-nada-btn");
+  if (!btn) return;
+
+  const locked = _kosLockCache?.get(setId) ?? false;
+
+  if (locked) {
+    btn.disabled = true;
+    btn.style.opacity = "0.45";
+    btn.style.cursor = "not-allowed";
+    btn.innerHTML = "🔒 Latihan Nada";
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = "";
+    btn.style.cursor = "";
+    btn.innerHTML = "🎵 Latihan Nada";
   }
 }
 
