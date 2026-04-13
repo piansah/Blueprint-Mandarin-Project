@@ -183,7 +183,10 @@ function _spkSimilarity(a, b) {
   b = _normalizeChinese(b);
   if (!a || !b) return 0;
   if (a === b) return 100;
-  if (a.includes(b) || b.includes(a)) return 85;
+  if (a.includes(b) || b.includes(a)) {
+    const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+    return Math.round(85 * ratio);
+  }
   const longer = a.length >= b.length ? a : b;
   const shorter = a.length >= b.length ? b : a;
   let matches = 0;
