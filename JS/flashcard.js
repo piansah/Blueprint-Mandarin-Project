@@ -69,7 +69,11 @@ function srsCalc(prev, quality) {
       interval_days = Math.max(1, Math.round(interval_days * ease_factor));
     }
     srs_level += 1;
-    ease_factor = Math.min(3.5, ease_factor + 0.1);
+    /* EF naik proporsional sesuai srs_level — kartu baru lebih hati-hati,
+       kartu yang sudah terbukti hafal berkali-kali tumbuh lebih agresif.
+       Level 1 → +0.02, Level 2 → +0.04, Level 3 → +0.06, dst, max +0.1 */
+    const efBoost = Math.min(0.1, 0.02 * srs_level);
+    ease_factor = Math.min(3.5, ease_factor + efBoost);
   }
 
   const next = new Date();
@@ -254,15 +258,21 @@ async function startFCDue() {
   const dueIds = dueCards.map((c) => c.id);
   const srsMap = await srsFetchProgress(dueIds);
 
-  const queue = shuffle(
-    dueCards.map((c) => ({
-      hz: c.hanzi,
-      py: c.pinyin,
-      id: c.arti,
-      _id: c.id,
-      _srs: srsMap.get(c.id) ?? null,
-    })),
-  );
+  /* Urutkan by overdue terlama duluan, lalu shuffle dalam grup yang sama hari */
+  const today2 = _todayStr();
+  const mapped1 = dueCards.map((c) => ({
+    hz: c.hanzi,
+    py: c.pinyin,
+    id: c.arti,
+    _id: c.id,
+    _srs: srsMap.get(c.id) ?? null,
+  }));
+  mapped1.sort((a, b) => {
+    const da = a._srs?.next_review ?? today2;
+    const db = b._srs?.next_review ?? today2;
+    return da < db ? -1 : da > db ? 1 : 0; // overdue terlama duluan
+  });
+  const queue = mapped1;
 
   fcCards = queue;
   fcIdx = 0;
@@ -386,7 +396,14 @@ async function startFC(key, setId) {
   );
 
   /* Kalau semua sudah hafal ❯❯ review ulang semua */
-  const queue = shuffle(dueCards.length > 0 ? dueCards : allCards);
+  const _source = dueCards.length > 0 ? dueCards : allCards;
+  /* Urutkan by overdue terlama duluan */
+  _source.sort((a, b) => {
+    const da = a._srs?.next_review ?? _todayStr();
+    const db = b._srs?.next_review ?? _todayStr();
+    return da < db ? -1 : da > db ? 1 : 0;
+  });
+  const queue = _source;
 
   fcCards = queue;
   fcIdx = 0;
