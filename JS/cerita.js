@@ -10,6 +10,13 @@ let currentCeritaData = null; // { title, title_zh, paragraphs:[], vocab:{} }
 let _ceritaCache = {};
 let _ceritaSetsCache = null;
 
+/* ── Comprehension Quiz State ── */
+let _cqItems = []; // 3 soal hasil generate AI
+let _cqIdx = 0; // soal aktif
+let _cqCorrect = 0;
+let _cqAnswered = false;
+let _cqLoading = false;
+
 let _ceritaScrolling = false;
 let _ceritaScrollIv = null;
 let _ceritaSpeed = 1;
@@ -199,12 +206,29 @@ function renderCeritaBody() {
   const body = document.getElementById("cerita-body");
   const vocabWords = Object.keys(vocab).sort((a, b) => b.length - a.length);
 
+  /* Reset/sembunyikan panel quiz dari sesi sebelumnya */
+  const oldPanel = document.getElementById("cerita-cq-panel");
+  if (oldPanel) oldPanel.style.display = "none";
+
   body.innerHTML = currentCeritaData.paragraphs
     .map((para, pi) => {
       const marked = markVocab(para, vocabWords, vocab);
       return `<p class="cerita-para" style="font-size:${_ceritaFontSize}px;" id="cerita-para-${pi}">${marked}<button class="cerita-speak-btn" data-para="${pi}" title="Dengar paragraf ini">🔊</button></p>`;
     })
     .join("");
+
+  /* ── Inject tombol Uji Pemahaman + panel di bawah paragraf terakhir ── */
+  const quizBtnHtml = `
+    <div class="cerita-quiz-trigger" id="cerita-quiz-trigger">
+      <div class="cerita-quiz-divider"></div>
+      <button class="cerita-quiz-btn" onclick="startCeritaQuiz()">
+        <span class="cerita-quiz-btn-icon">📝</span>
+        <span>Uji Pemahaman</span>
+        <span class="cerita-quiz-btn-sub">3 soal tentang cerita ini</span>
+      </button>
+    </div>
+    <div class="cerita-cq-panel" id="cerita-cq-panel" style="display:none;"></div>`;
+  body.insertAdjacentHTML("beforeend", quizBtnHtml);
 
   body.querySelectorAll(".cerita-speak-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -491,6 +515,256 @@ function _doCeritaReset() {
   setTimeout(() => {
     _ceritaResetting = false;
   }, 500);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPREHENSION QUIZ — Generate via Claude API
+══════════════════════════════════════════════════════════════ */
+
+/* ── Entry: buka panel quiz ── */
+async function startCeritaQuiz() {
+  if (_cqLoading) return;
+
+  const panel = document.getElementById("cerita-cq-panel");
+  if (!panel) return;
+
+  // Reset state
+  _cqItems = [];
+  _cqIdx = 0;
+  _cqCorrect = 0;
+  _cqAnswered = false;
+
+  // Tampilkan panel + loading
+  panel.style.display = "block";
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  _cqRenderLoading();
+
+  // Generate soal
+  _cqLoading = true;
+  try {
+    _cqItems = await _cqGenerate();
+  } catch (e) {
+    console.warn("_cqGenerate error:", e);
+    _cqItems = [];
+  }
+  _cqLoading = false;
+
+  if (!_cqItems.length) {
+    panel.innerHTML = `<div class="cq-error">Gagal membuat soal. Coba lagi nanti.</div>`;
+    return;
+  }
+
+  _cqRenderQuestion();
+}
+
+/* ── Generate soal via Claude API ── */
+async function _cqGenerate() {
+  if (!currentCeritaData) return [];
+
+  const fullText = currentCeritaData.paragraphs.join(" ");
+  // Batasi panjang teks agar tidak melebihi token limit
+  const excerpt = fullText.slice(0, 1200);
+
+  const prompt = `Kamu adalah guru Bahasa Mandarin. Buat tepat 3 soal pilihan ganda tentang isi cerita berikut.
+
+Cerita: "${excerpt}"
+
+Aturan WAJIB:
+- Setiap soal harus bisa dijawab HANYA dari isi cerita di atas
+- Pertanyaan dalam Bahasa Indonesia yang singkat
+- Setiap soal punya tepat 3 pilihan jawaban (a, b, c)
+- Satu jawaban benar, dua pengecoh masuk akal
+- correctIndex adalah 0, 1, atau 2 (index array)
+- Sertakan penjelasan singkat (1 kalimat) mengapa jawaban benar
+
+Balas HANYA dengan JSON valid ini, tidak ada teks lain:
+{"questions":[{"q":"...","options":["...","...","..."],"correctIndex":0,"explanation":"..."},{"q":"...","options":["...","...","..."],"correctIndex":1,"explanation":"..."},{"q":"...","options":["...","...","..."],"correctIndex":2,"explanation":"..."}]}`;
+
+  const resp = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+
+  const data = await resp.json();
+  const raw = (data.content || []).map((b) => b.text || "").join("");
+
+  // Strip markdown fences kalau ada
+  const clean = raw.replace(/```json|```/gi, "").trim();
+  const parsed = JSON.parse(clean);
+  return parsed.questions || [];
+}
+
+/* ── Render: loading ── */
+function _cqRenderLoading() {
+  const panel = document.getElementById("cerita-cq-panel");
+  if (!panel) return;
+  panel.innerHTML = `
+    <div class="cq-header">
+      <span class="cq-badge">Uji Pemahaman</span>
+    </div>
+    <div class="cq-loading">
+      <span class="spinner"></span> Menyiapkan soal...
+    </div>`;
+}
+
+/* ── Render: soal aktif ── */
+function _cqRenderQuestion() {
+  const panel = document.getElementById("cerita-cq-panel");
+  if (!panel || !_cqItems.length) return;
+
+  const q = _cqItems[_cqIdx];
+  const pct = (((_cqIdx + 1) / _cqItems.length) * 100).toFixed(0);
+  _cqAnswered = false;
+
+  panel.innerHTML = `
+    <div class="cq-header">
+      <span class="cq-badge">Uji Pemahaman</span>
+      <span class="cq-counter">${_cqIdx + 1} / ${_cqItems.length}</span>
+    </div>
+    <div class="cq-prog"><div class="cq-prog-fill" style="width:${pct}%"></div></div>
+    <div class="cq-qnum">Soal ${_cqIdx + 1}</div>
+    <div class="cq-qtext">${q.q}</div>
+    <div class="cq-opts" id="cq-opts">
+      ${q.options
+        .map(
+          (opt, i) => `
+        <button class="cq-opt" id="cq-opt-${i}" onclick="_cqAnswer(${i})">
+          <span class="cq-opt-lbl">${["A", "B", "C"][i]}</span>
+          <span>${opt}</span>
+        </button>`,
+        )
+        .join("")}
+    </div>
+    <div class="cq-feedback" id="cq-feedback"></div>
+    <div class="cq-nav">
+      <button class="cq-next-btn" id="cq-next" onclick="_cqNext()" disabled>
+        ${_cqIdx === _cqItems.length - 1 ? "Lihat Hasil" : "Lanjut →"}
+      </button>
+    </div>`;
+}
+
+/* ── Jawab soal ── */
+function _cqAnswer(selected) {
+  if (_cqAnswered) return;
+  _cqAnswered = true;
+
+  const q = _cqItems[_cqIdx];
+  const correct = selected === q.correctIndex;
+  if (correct) _cqCorrect++;
+
+  // Warnai semua opsi
+  for (let i = 0; i < q.options.length; i++) {
+    const btn = document.getElementById("cq-opt-" + i);
+    if (!btn) continue;
+    btn.disabled = true;
+    if (i === q.correctIndex) btn.classList.add("cq-opt--correct");
+    else if (i === selected && !correct) btn.classList.add("cq-opt--wrong");
+  }
+
+  // Feedback
+  const fb = document.getElementById("cq-feedback");
+  if (fb) {
+    fb.className = "cq-feedback cq-feedback--" + (correct ? "ok" : "err");
+    fb.innerHTML =
+      (correct ? "✓ Benar! " : "✗ Salah. ") + (q.explanation || "");
+  }
+
+  // Enable next
+  const next = document.getElementById("cq-next");
+  if (next) next.disabled = false;
+
+  // Simpan hasil ke DB (fire-and-forget)
+  _cqSaveResult(correct).catch(console.warn);
+}
+
+/* ── Simpan hasil per soal ke user_scores ──
+   type="cerita_quiz", key=ceritaKey, score=persen benar kumulatif
+── */
+async function _cqSaveResult(isCorrect) {
+  if (!currentUser || !currentCeritaKey) return;
+  // Hitung skor sementara (sampai soal saat ini)
+  const answered = _cqIdx + 1;
+  const score = Math.round((_cqCorrect / answered) * 100);
+  try {
+    await supa.from("user_scores").upsert(
+      {
+        user_id: currentUser.id,
+        type: "cerita_quiz",
+        key: currentCeritaKey,
+        score,
+        meta: { correct: _cqCorrect, total: _cqItems.length },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" },
+    );
+  } catch (e) {
+    console.warn("_cqSaveResult:", e);
+  }
+}
+
+/* ── Lanjut ke soal berikutnya atau tampilkan hasil ── */
+function _cqNext() {
+  _cqIdx++;
+  if (_cqIdx >= _cqItems.length) {
+    _cqShowDone();
+    return;
+  }
+  _cqRenderQuestion();
+}
+
+/* ── Done screen ── */
+function _cqShowDone() {
+  const panel = document.getElementById("cerita-cq-panel");
+  if (!panel) return;
+
+  const pct = Math.round((_cqCorrect / _cqItems.length) * 100);
+  const wrong = _cqItems.length - _cqCorrect;
+  const emoji = pct >= 80 ? "🎉" : pct >= 60 ? "💪" : "📚";
+  const title =
+    pct >= 80 ? "Hebat!" : pct >= 60 ? "Lumayan!" : "Terus Berlatih!";
+
+  panel.innerHTML = `
+    <div class="cq-header">
+      <span class="cq-badge">Uji Pemahaman</span>
+    </div>
+    <div class="cq-done">
+      <div class="cq-done-emoji">${emoji}</div>
+      <div class="cq-done-title">${title}</div>
+      <div class="cq-done-sub">${_cqCorrect} dari ${_cqItems.length} soal benar</div>
+      <div class="fc-done-chips">
+        <div class="fc-done-chip fc-done-chip--hafal">
+          <span class="fc-done-chip-num">${_cqCorrect}</span>
+          <span class="fc-done-chip-lbl">Benar</span>
+        </div>
+        <div class="fc-done-chip fc-done-chip--lupa">
+          <span class="fc-done-chip-num">${wrong}</span>
+          <span class="fc-done-chip-lbl">Salah</span>
+        </div>
+        <div class="fc-done-chip fc-done-chip--pct">
+          <span class="fc-done-chip-num">${pct}%</span>
+          <span class="fc-done-chip-lbl">Skor</span>
+        </div>
+      </div>
+      <div class="fc-done-divider"></div>
+      <div class="fc-done-actions">
+        <button class="fc-done-btn" onclick="startCeritaQuiz()">🔀 Coba Lagi</button>
+        <button class="fc-done-btn" onclick="_cqClose()">Tutup</button>
+      </div>
+    </div>`;
+
+  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  if (typeof showXPToast === "function") showXPToast(xp, "Uji Pemahaman");
+}
+
+/* ── Tutup panel quiz ── */
+function _cqClose() {
+  const panel = document.getElementById("cerita-cq-panel");
+  if (panel) panel.style.display = "none";
 }
 
 /* ── Tutup & Kembali ───────────────────────────────────────── */
