@@ -11,7 +11,7 @@ let _ceritaCache = {};
 let _ceritaSetsCache = null;
 
 /* ── Comprehension Quiz State ── */
-let _cqItems = []; // 3 soal hasil generate AI
+let _cqItems = []; // 3 soal hasil fetch dari DB
 let _cqIdx = 0; // soal aktif
 let _cqCorrect = 0;
 let _cqAnswered = false;
@@ -518,7 +518,7 @@ function _doCeritaReset() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   COMPREHENSION QUIZ — Generate via Claude API
+   COMPREHENSION QUIZ — Fetch dari cerita_sets.quiz_questions
 ══════════════════════════════════════════════════════════════ */
 
 /* ── Entry: buka panel quiz ── */
@@ -539,7 +539,7 @@ async function startCeritaQuiz() {
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
   _cqRenderLoading();
 
-  // Generate soal
+  // Fetch soal dari DB
   _cqLoading = true;
   try {
     _cqItems = await _cqGenerate();
@@ -550,53 +550,29 @@ async function startCeritaQuiz() {
   _cqLoading = false;
 
   if (!_cqItems.length) {
-    panel.innerHTML = `<div class="cq-error">Gagal membuat soal. Coba lagi nanti.</div>`;
+    panel.innerHTML = `<div class="cq-error">Soal belum tersedia untuk cerita ini.</div>`;
     return;
   }
 
   _cqRenderQuestion();
 }
 
-/* ── Generate soal via Claude API ── */
+/* ── Fetch soal dari cerita_sets.quiz_questions (jsonb) ── */
 async function _cqGenerate() {
-  if (!currentCeritaData) return [];
+  const { data, error } = await supa
+    .from("cerita_sets")
+    .select("quiz_questions")
+    .eq("key", currentCeritaKey)
+    .single();
 
-  const fullText = currentCeritaData.paragraphs.join(" ");
-  // Batasi panjang teks agar tidak melebihi token limit
-  const excerpt = fullText.slice(0, 1200);
+  if (error || !data?.quiz_questions?.length) return [];
 
-  const prompt = `Kamu adalah guru Bahasa Mandarin. Buat tepat 3 soal pilihan ganda tentang isi cerita berikut.
+  // Shuffle & ambil maks 3 soal
+  const shuffled = [...data.quiz_questions]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
 
-Cerita: "${excerpt}"
-
-Aturan WAJIB:
-- Setiap soal harus bisa dijawab HANYA dari isi cerita di atas
-- Pertanyaan dalam Bahasa Indonesia yang singkat
-- Setiap soal punya tepat 3 pilihan jawaban (a, b, c)
-- Satu jawaban benar, dua pengecoh masuk akal
-- correctIndex adalah 0, 1, atau 2 (index array)
-- Sertakan penjelasan singkat (1 kalimat) mengapa jawaban benar
-
-Balas HANYA dengan JSON valid ini, tidak ada teks lain:
-{"questions":[{"q":"...","options":["...","...","..."],"correctIndex":0,"explanation":"..."},{"q":"...","options":["...","...","..."],"correctIndex":1,"explanation":"..."},{"q":"...","options":["...","...","..."],"correctIndex":2,"explanation":"..."}]}`;
-
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: prompt }],
-    }),
-  });
-
-  const data = await resp.json();
-  const raw = (data.content || []).map((b) => b.text || "").join("");
-
-  // Strip markdown fences kalau ada
-  const clean = raw.replace(/```json|```/gi, "").trim();
-  const parsed = JSON.parse(clean);
-  return parsed.questions || [];
+  return shuffled;
 }
 
 /* ── Render: loading ── */
@@ -687,7 +663,6 @@ function _cqAnswer(selected) {
 ── */
 async function _cqSaveResult(isCorrect) {
   if (!currentUser || !currentCeritaKey) return;
-  // Hitung skor sementara (sampai soal saat ini)
   const answered = _cqIdx + 1;
   const score = Math.round((_cqCorrect / answered) * 100);
   try {
@@ -697,7 +672,6 @@ async function _cqSaveResult(isCorrect) {
         type: "cerita_quiz",
         key: currentCeritaKey,
         score,
-        meta: { correct: _cqCorrect, total: _cqItems.length },
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,type,key" },
