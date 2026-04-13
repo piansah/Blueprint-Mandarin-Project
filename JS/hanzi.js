@@ -47,6 +47,7 @@ function _clearHanziReadProgress(key) {
   } catch {}
 }
 
+
 function _hanziUpdateTapCounter() {
   const total = currentHanziData
     ? currentHanziData.sections.reduce((acc, sec) => acc + sec.items.length, 0)
@@ -425,7 +426,6 @@ function _closeHanziDone() {
 /* ── Save progress hanzi ke Supabase & update dashboard ── */
 async function _saveHanziProgress() {
   hanziScores[currentHanziKey] = 100;
-  _saveHanziScoresLS();
   updateHanziDashboard();
 
   if (typeof _recordDailyStreak === 'function')
