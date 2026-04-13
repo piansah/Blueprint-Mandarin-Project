@@ -434,7 +434,7 @@ function _nadaRenderScreen() {
     </div>
 
     <div class="nada-nav">
-      <button class="nada-next-btn" id="nada-next" onclick="_nadaNext()" disabled>Lanjut →</button>
+      <button class="nada-next-btn" id="nada-next" onclick="_nadaNext()" disabled>Lanjut</button>
     </div>
   `;
 

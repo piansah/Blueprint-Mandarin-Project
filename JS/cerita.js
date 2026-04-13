@@ -619,7 +619,7 @@ function _cqRenderQuestion() {
     <div class="cq-feedback" id="cq-feedback"></div>
     <div class="cq-nav">
       <button class="cq-next-btn" id="cq-next" onclick="_cqNext()" disabled>
-        ${_cqIdx === _cqItems.length - 1 ? "Lihat Hasil" : "Lanjut →"}
+        ${_cqIdx === _cqItems.length - 1 ? "Lihat Hasil" : "Lanjut"}
       </button>
     </div>`;
 }
