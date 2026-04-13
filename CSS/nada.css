@@ -126,7 +126,7 @@
 
 .nada-hz {
   font-family: var(--font-hanzi);
-  font-size: 52px;
+  font-size: 48px;
   line-height: 1.1;
   margin-bottom: 4px;
   width: 100%;
@@ -155,7 +155,7 @@
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
 .nada-py-reveal {
-  font-size: 20px;
+  font-size: 22px;
   font-family: var(--font-serif);
   color: var(--gold);
   margin-top: 4px;
