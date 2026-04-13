@@ -210,7 +210,7 @@ function _nadaAnswer(selected) {
   const hzEl = document.getElementById('nada-hz');
   if (hzEl) {
     hzEl.textContent = q.hz;
-    hzEl.classList.remove('placeholder');
+    // hzEl.classList.remove('placeholder');
   }
 
   const pyEl = document.getElementById('nada-py-reveal');
