@@ -115,7 +115,7 @@ function _spkStartRec() {
         );
       });
     }
-
+ 
     matched
       ? _spkShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
       : _spkShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');

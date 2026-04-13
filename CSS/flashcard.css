@@ -78,15 +78,12 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
   position: relative;
-  display: flex;
-  flex-direction: column;
 }
 
 /* ── Card ── */
 .fc-card {
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  height: 100%;
   position: relative;
   transform-style: preserve-3d;
   transition: transform 0.4s ease;
