@@ -51,7 +51,7 @@ function _spkListen() {
   if (!card?.hz) return;
 
   if (typeof speakMandarin === 'function') {
-    speakMandarin(card.hz, 0.75);
+    speakMandarin(card.hz, null, true);
   } else {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(card.hz);
