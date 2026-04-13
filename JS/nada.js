@@ -55,8 +55,39 @@ function _nadaApplyTone(syl, n) {
   return syl;
 }
 
+/* ── Ambil suku kata pertama pinyin (support spasi & sambung) ──
+   Contoh: "zàijiàn" → "zài", "nǐ hǎo" → "nǐ"              */
 function _nadaFirstSyl(py) {
-  return py.trim().split(/\s+/)[0];
+  const trimmed = py.trim();
+  // Kalau ada spasi, split langsung
+  if (/\s/.test(trimmed)) return trimmed.split(/\s+/)[0];
+  // Tanpa spasi: cari batas suku kata pertama dengan pola pinyin
+  // Suku kata = (konsonan awal opsional) + vokal(+) + (konsonan akhir opsional)
+  // Vokal pinyin termasuk yang bertanda nada
+  const TONED = 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
+  const VOWELS = 'aeiouüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ';
+  const INITIALS = ['zh','ch','sh','b','p','m','f','d','t','n','l','g','k','h','j','q','x','r','z','c','s','y','w'];
+  let i = 0;
+  // Coba cocokkan konsonan awal (initial)
+  for (const ini of INITIALS) {
+    if (trimmed.toLowerCase().startsWith(ini)) { i = ini.length; break; }
+  }
+  // Lanjut selama masih vokal atau karakter bertanda nada
+  let hasVowel = false;
+  while (i < trimmed.length) {
+    const ch = trimmed[i];
+    if (VOWELS.includes(ch)) { hasVowel = true; i++; }
+    else if (hasVowel) break;
+    else break;
+  }
+  // Konsonan akhir suku kata: n, ng, r (tapi 'ng' tidak split 'ng' dari 'n')
+  if (hasVowel && i < trimmed.length) {
+    const rest = trimmed.slice(i).toLowerCase();
+    if (rest.startsWith('ng')) i += 2;
+    else if (rest[0] === 'n' && !VOWELS.includes(rest[1] || '')) i += 1;
+    else if (rest[0] === 'r' && !VOWELS.includes(rest[1] || '')) i += 1;
+  }
+  return i > 0 ? trimmed.slice(0, i) : trimmed.split(/\s+/)[0];
 }
 
 /* ── Render pinyin dengan warna per suku kata sesuai nadanya ── */
