@@ -12,6 +12,7 @@ let kosFiltered = [];
 let kosInitialized = false;
 let kosCurrentSetId = null;
 let kosCurrentDayNum = null;
+let kosCurrentTitle = '';
 let kosSetsCache = null;
 let _kosActiveHSK = "all";
 
@@ -576,6 +577,7 @@ function buildKosDeckGrid(sets, lockMap) {
 async function openKosDeck(setId, title, desc) {
   kosCurrentSetId = setId;
   kosCurrentDayNum = setId;
+  kosCurrentTitle = title || '';
   kosInitialized = false;
   kosAllData = [];
   const titleEl = document.getElementById("kos-deck-title");
