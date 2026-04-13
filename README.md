@@ -1,27 +1,23 @@
-Berikut temuan-temuan yang layak dioptimalkan, dari yang paling impactful:
+Terima kasih sudah share semua file! Saya baca semuanya untuk memahami keseluruhan project sebelum mencari temuan baru.Sudah cukup data. Berikut temuan-temuannya:
 
 ---
 
-**1. `loadGrammarScores()` di grammar.js — REDUNDANT**
+**1. `_recordDailyStreak()` tidak ada throttle — dipanggil terlalu sering**
 
-Fungsi ini fetch `user_scores` tipe `grammar` sendiri ke Supabase, padahal `loadScores()` di `dashboard.js` **sudah melakukan hal yang sama** dan mengisi `gramScores` yang sama. `loadGrammarScores` tidak dipanggil dari mana pun (grep tidak menemukan caller selain deklarasinya sendiri), jadi fungsi ini bisa dihapus sepenuhnya — ini **1 network request yang sia-sia** kalau pernah dipanggil.
+Setiap kali dipanggil, fungsi ini melakukan: upsert ke `daily_streaks` → `loadStreak()` → fetch `daily_streaks` → `renderHeatmap()`. Dipanggil dari 5 tempat berbeda: `cerita.js` (setiap save score, setiap 5% scroll), `flashcard.js` (done screen), `hanzi.js`, `nada.js`, `dashboard.js`. Dalam satu sesi baca cerita saja bisa terpanggil 20× karena `_ceritaUpsertScore` → `_recordDailyStreak` tiap 5% progress. Solusinya: tambahkan guard "sudah tercatat hari ini" — kalau tanggal belum berubah, skip upsert dan `loadStreak()`.
 
-**2. `renderHeatmap()` dipanggil 3 kali di `loadStreak()`**
+**2. `loadGrammarCounts()` tidak ada guard "sudah ada data"**
 
-Di dalam `loadStreak()` ada 3 branch yang masing-masing memanggil `renderHeatmap()`. Masalahnya, `renderHeatmap()` sendiri juga fetch ke Supabase (`daily_streaks` lagi untuk total days). Artinya data `daily_streaks` di-fetch **dua kali dalam satu flow** — sekali di `loadStreak()`, sekali lagi di `renderHeatmap()`. Solusinya: pass `activeDates` dari `loadStreak()` ke `renderHeatmap()` agar tidak fetch ulang.
+Setiap kali dipanggil (4× di `auth.js` saja), langsung fetch ke Supabase tanpa cek apakah `_gramTotalCount` sudah terisi. Padahal hasilnya statis — jumlah grammar pattern tidak berubah antar sesi. Solusi: tambah `if (_gramTotalCount !== null) { updateGrammarDashboard(); return; }` di awal fungsi.
 
-**3. `loadGrammarCounts()` dipanggil berlebihan di `auth.js`**
+**3. `updateCeritaDashboard()` fetch `cerita_sets` jika `_ceritaSetsCache` null**
 
-`auth.js` memanggil `loadGrammarCounts()` di 4 tempat berbeda (SIGNED_IN, TOKEN_REFRESHED, setelah getSession, dan `_pendingSignedIn`). Sedangkan `loadScores()` juga memanggil ini jika `_gramTotalCount === null`. Throttle-nya sudah ada tapi tidak konsisten dipakai di semua path.
+Dipanggil dari banyak tempat (`_saveCeritaScore`, `_doCeritaReset`, `SIGNED_OUT`). Kalau `_ceritaSetsCache` belum terisi (sebelum user buka layer cerita), tiap panggilan fetch `count` ke Supabase. Tidak besar tapi mudah dihindari dengan cache sederhana seperti `_ceritaTotalCount` (persis pola `_gramTotalCount`).
 
-**4. `document.addEventListener` di flashcard.js tidak pernah di-remove**
+**4. `speaking.js` mempatch `renderFCCard` via monkey-patch global**
 
-Listener `mousedown`, `mousemove`, `mouseup`, dan `keydown` didaftarkan ke `document` (bukan ke element FC), dan tidak ada `removeEventListener` saat user keluar dari flashcard screen. Ini tidak crash, tapi listener tetap aktif di semua screen — diproteksi dengan `if (!isFC()) return` di dalam handler, yang artinya tetap ada overhead kecil di setiap event.
+`_patchRenderFCCard()` menyimpan referensi `renderFCCard` lama dan menggantinya di `window`. Ini rapuh — kalau `speaking.js` load sebelum `flashcard.js`, patch gagal dan fallback ke `DOMContentLoaded` yang sudah terlambat jika script `defer`. Solusi lebih bersih: panggil `_spkReset()` langsung dari dalam `renderFCCard()` di `flashcard.js` dengan guard `typeof _spkReset === "function"`.
 
-**5. `_levenshtein` di speaking.js (yang baru kita buat) — sudah optimal**
+**5. `_cqSaveResult()` di cerita — upsert ke DB tiap jawaban soal, tidak perlu**
 
-Tidak ada masalah.
-
----
-
-Yang paling worth dikerjakan sekarang adalah **poin 1 (hapus `loadGrammarScores`)** dan **poin 2 (eliminasi double fetch heatmap)**.
+Setiap soal dijawab langsung upsert ke `user_scores`. Padahal `_cqShowDone()` sudah ada dan lebih tepat untuk simpan skor final. Upsert per-soal ini artinya 1–3 network request per quiz yang bisa di-batch menjadi 1 di done screen.

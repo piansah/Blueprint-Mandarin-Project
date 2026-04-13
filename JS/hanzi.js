@@ -582,15 +582,13 @@ function _spkMatch(spoken, targetCard) {
 function _spkListenHanzi() {
   const card = _spkGetHanziCard();
   if (!card) return;
-
   const iconEl = document.getElementById('hsp-listen-icon');
   const txtEl  = document.getElementById('hsp-listen-txt');
-
   speakMandarin(card.hz, null, true);
-
   const stepIdx = (_ttsTapCount - 1) % _TTS_SPEEDS.length;
-  const labels  = ['Dengarkan', '🐢 Pelan', '🐌 Lebih Pelan'];
-  if (iconEl) iconEl.textContent = '🔊';
+  const labels  = ['Dengarkan', 'Pelan', 'Lebih Pelan'];
+  const icons   = ['🔊', '🐢', '🐌'];
+  if (iconEl) iconEl.textContent = icons[stepIdx] || '🔊';
   if (txtEl)  txtEl.textContent  = labels[stepIdx] || 'Dengarkan';
 }
 
