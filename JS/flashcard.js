@@ -533,8 +533,17 @@ function flipFC() {
     if (hint) hint.textContent = "« Lupa · Ketuk kartu · Hafal »";
   } else if (fcFlipState === -1) {
     return;
+  } else if (fcFlipState === 2) {
+    /* Tap 3+: TTS ulang — bantu user yang stuck atau ingin dengar lagi */
+    const card = fcCards[fcIdx];
+    if (card?.hz) {
+      speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(card.hz);
+      utt.lang = "zh-CN";
+      utt.rate = 0.85;
+      speechSynthesis.speak(utt);
+    }
   }
-  // fcFlipState === 2: wajib swipe, tap diabaikan
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -772,8 +781,7 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
-  if (typeof window._fcDetachDocListeners === "function")
-    window._fcDetachDocListeners();
+  if (typeof window._fcDetachDocListeners === "function") window._fcDetachDocListeners();
   // Invalidate lock cache — saat user kembali ke layer Daftar Kata,
   // renderKosDeckGrid() akan rebuild done-status dari DB yang sudah terupdate.
   if (typeof invalidateKosLockCache === "function") invalidateKosLockCache();
@@ -1049,8 +1057,6 @@ function openKosvok() {
     wrap.addEventListener(
       "touchstart",
       (e) => {
-        /* Jangan intercept tap pada toolbar (Dengarkan / Coba Ucapkan) */
-        if (e.target.closest("#spk-toolbar")) return;
         handleStart(e.touches[0].clientX, e.touches[0].clientY);
       },
       { passive: true },
@@ -1087,14 +1093,12 @@ function openKosvok() {
     );
   }
 
-  /* ── Mouse ── */
+  /* ── Mouse (named agar bisa di-remove saat keluar FC screen) ── */
   function _fcMouseDown(e) {
     if (!isFC() || e.button !== 0 || _animating) return;
     if (Date.now() - _lastTouchEnd < 500) return;
     const wrap = getWrap();
     if (!wrap?.contains(e.target)) return;
-    /* Jangan intercept klik pada toolbar (Dengarkan / Coba Ucapkan) */
-    if (e.target.closest("#spk-toolbar")) return;
     handleStart(e.clientX, e.clientY);
   }
   function _fcMouseMove(e) {
@@ -1105,6 +1109,7 @@ function openKosvok() {
     if (Date.now() - _lastTouchEnd < 500) return;
     handleEnd(e.clientX, e.clientY);
   }
+
   /* ── Keyboard: ❯❯ Hafal, ❮❮ Lupa, Space/Enter flip ── */
   function _fcKeyDown(e) {
     if (!isFC()) return;
@@ -1125,17 +1130,14 @@ function openKosvok() {
   document.addEventListener("mouseup", _fcMouseUp);
   document.addEventListener("keydown", _fcKeyDown);
 
-  /* Cleanup saat user keluar dari flashcard screen */
-  function _fcDetachDocListeners() {
+  /* ── Attach/Detach — dipanggil dari startFC/closeFC ── */
+  window._fcDetachDocListeners = function () {
     document.removeEventListener("mousedown", _fcMouseDown);
     document.removeEventListener("mousemove", _fcMouseMove);
     document.removeEventListener("mouseup", _fcMouseUp);
     document.removeEventListener("keydown", _fcKeyDown);
-  }
-  /* Expose untuk dipanggil dari closeFC() / startFC() di luar IIFE */
-  window._fcDetachDocListeners = _fcDetachDocListeners;
+  };
   window._fcAttachDocListeners = function () {
-    /* Pastikan tidak ada duplikat sebelum menambahkan */
     document.removeEventListener("mousedown", _fcMouseDown);
     document.removeEventListener("mousemove", _fcMouseMove);
     document.removeEventListener("mouseup", _fcMouseUp);
