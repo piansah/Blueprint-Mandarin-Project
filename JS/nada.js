@@ -281,35 +281,40 @@ async function _nadaLoadHistory() {
   }
 }
 
-/* ── Simpan hasil per kata ke DB (upsert) ──
-   type="nada", key=hz, score=persen benar kumulatif, meta={correct,wrong}
+/* ── Simpan hasil per kata ke in-memory cache (tidak langsung ke DB) ──
+   DB write dibatch di akhir sesi via _nadaFlushWordHistory().
 ── */
-async function _nadaSaveWordResult(hz, isCorrect) {
-  if (typeof currentUser === "undefined" || !currentUser) return;
-
-  // Update cache lokal dulu
+function _nadaSaveWordResult(hz, isCorrect) {
+  // Update cache lokal
   if (!_nadaWordHistory[hz]) _nadaWordHistory[hz] = { correct: 0, wrong: 0 };
   if (isCorrect) _nadaWordHistory[hz].correct++;
   else _nadaWordHistory[hz].wrong++;
+}
 
-  const h = _nadaWordHistory[hz];
-  const total = h.correct + h.wrong;
-  const score = total > 0 ? Math.round((h.correct / total) * 100) : 0;
-
+/* ── Batch upsert semua hasil kata ke DB sekaligus di akhir sesi ──
+   Dipanggil dari _nadaShowDone() sebelum _nadaSaveSession().
+── */
+async function _nadaFlushWordHistory() {
+  if (typeof currentUser === "undefined" || !currentUser) return;
+  const rows = Object.entries(_nadaWordHistory).map(([hz, h]) => {
+    const total = h.correct + h.wrong;
+    const score = total > 0 ? Math.round((h.correct / total) * 100) : 0;
+    return {
+      user_id: currentUser.id,
+      type: "nada",
+      key: hz,
+      score,
+      meta: { correct: h.correct, wrong: h.wrong },
+      updated_at: new Date().toISOString(),
+    };
+  });
+  if (!rows.length) return;
   try {
-    await supa.from("user_scores").upsert(
-      {
-        user_id: currentUser.id,
-        type: "nada",
-        key: hz,
-        score,
-        meta: { correct: h.correct, wrong: h.wrong },
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,type,key" }
-    );
+    await supa
+      .from("user_scores")
+      .upsert(rows, { onConflict: "user_id,type,key" });
   } catch (e) {
-    console.warn("_nadaSaveWordResult:", e);
+    console.warn("_nadaFlushWordHistory:", e);
   }
 }
 
@@ -465,8 +470,8 @@ function _nadaAnswer(selected) {
   if (correct) _nadaCorrect++;
   else _nadaWrong++;
 
-  // Simpan hasil per kata ke DB (fire-and-forget, non-blocking)
-  _nadaSaveWordResult(q.hz, correct).catch(console.warn);
+  // Update in-memory history (DB write dibatch di akhir sesi)
+  _nadaSaveWordResult(q.hz, correct);
 
   for (let n = 1; n <= 4; n++) {
     const btn = document.getElementById("nada-c" + n);
@@ -573,7 +578,8 @@ function _nadaShowDone() {
   const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
   if (typeof showXPToast === "function") showXPToast(xp, "Latihan Nada");
 
-  // Simpan skor sesi ke DB
+  // Batch upsert semua hasil kata, lalu simpan skor sesi
+  _nadaFlushWordHistory().catch(console.warn);
   _nadaSaveSession(pct).catch(console.warn);
 }
 

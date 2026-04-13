@@ -41,7 +41,10 @@ async function initAuth() {
           ?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
         if (onLoginScreen || !anyScreenActive) showScreen("dash");
-        _lastBackgroundLoad = Date.now();
+        /* Throttle: skip jika baru saja load dalam 5 detik (misal dari finally block) */
+        const now = Date.now();
+        if (now - _lastBackgroundLoad < 5_000) return;
+        _lastBackgroundLoad = now;
         loadKosvok();
         loadScores();
         loadDashboardCounts();
@@ -62,7 +65,8 @@ async function initAuth() {
         _gramSetsCache = null;
         _ceritaSetsCache = null;
         _ceritaTotalCount = null;
-        if (typeof _streakRecordedDate !== "undefined") _streakRecordedDate = null;
+        if (typeof _streakRecordedDate !== "undefined")
+          _streakRecordedDate = null;
         void renderActList();
         updateDailyProgress();
         renderStats();
@@ -157,6 +161,9 @@ async function initAuth() {
           if (typeof checkTour === "function") checkTour();
         }
       }
+      /* Set timestamp agar SIGNED_IN handler yang mungkin sudah lebih dulu
+         tidak memicu loadScores ganda dalam 30 detik ke depan */
+      _lastBackgroundLoad = Date.now();
       loadKosvok();
       loadScores();
       loadDashboardCounts();
@@ -273,7 +280,8 @@ function showUserPanel() {
     const img = document.createElement("img");
     img.id = "upv2-avatar-img";
     img.src = avatarSrc;
-    img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%;";
+    img.style.cssText =
+      "width:100%;height:100%;object-fit:cover;border-radius:50%;";
     ring.appendChild(img);
   } else {
     const div = document.createElement("div");
@@ -304,7 +312,10 @@ function toggleRenameInput() {
   if (renameBtn) renameBtn.style.display = isHidden ? "none" : "";
   if (isHidden) {
     const input = document.getElementById("upv2-rename-input");
-    if (input) { input.focus(); input.select(); }
+    if (input) {
+      input.focus();
+      input.select();
+    }
   }
 }
 
@@ -312,17 +323,32 @@ async function saveDisplayName() {
   const input = document.getElementById("upv2-rename-input");
   if (!input) return;
   const newName = input.value.trim();
-  if (!newName) { showToast("Nama tidak boleh kosong", "warn"); return; }
-  if (newName.length > 30) { showToast("Maksimal 30 karakter", "warn"); return; }
+  if (!newName) {
+    showToast("Nama tidak boleh kosong", "warn");
+    return;
+  }
+  if (newName.length > 30) {
+    showToast("Maksimal 30 karakter", "warn");
+    return;
+  }
 
   const saveBtn = document.querySelector(".upv2-rename-save");
-  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Menyimpan..."; }
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Menyimpan...";
+  }
 
   try {
-    const { error } = await supa.from("user_profile").upsert(
-      { user_id: currentUser.id, display_name: newName, updated_at: new Date().toISOString() },
-      { onConflict: "user_id" }
-    );
+    const { error } = await supa
+      .from("user_profile")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          display_name: newName,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
     if (error) throw error;
 
     /* Update cache lokal */
@@ -337,7 +363,10 @@ async function saveDisplayName() {
     showToast("Nama berhasil diubah!", "ok");
   } catch (e) {
     showToast("Gagal menyimpan: " + e.message, "err");
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Simpan"; }
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Simpan";
+    }
   }
 }
 

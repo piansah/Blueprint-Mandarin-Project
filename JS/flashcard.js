@@ -35,6 +35,9 @@ let _fcPendingReviews = new Map();
 /* XP State */
 let _fcPrevSessionXP = 0;
 
+/* Flag: showFCDone() sudah memanggil loadScores() — closeFC() tidak perlu panggil lagi */
+let _fcScoresFresh = false;
+
 /* ══════════════════════════════════════════════════════════════
    HELPERS
 ══════════════════════════════════════════════════════════════ */
@@ -162,16 +165,14 @@ async function startFCDue() {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
-
-  document
-    .querySelectorAll(".layer")
-    .forEach((l) => l.classList.remove("active"));
+  _fcScoresFresh = false;
   document.body.style.overflow = "";
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
-  if (typeof window._fcAttachDocListeners === "function") window._fcAttachDocListeners();
+  if (typeof window._fcAttachDocListeners === "function")
+    window._fcAttachDocListeners();
   _navStack = [{ type: "screen", id: "fc-screen" }];
   _pushAppHistory();
   setFabVisible(false);
@@ -225,7 +226,10 @@ async function startFCDue() {
 
   /* progressMap: card_id → { next_review, last_reviewed } */
   const progressMap = new Map(
-    (allProgress ?? []).map((p) => [p.card_id, { next_review: p.next_review, last_reviewed: p.last_reviewed }]),
+    (allProgress ?? []).map((p) => [
+      p.card_id,
+      { next_review: p.next_review, last_reviewed: p.last_reviewed },
+    ]),
   );
 
   /* Ambil SEMUA kartu dari semua deck default */
@@ -245,7 +249,7 @@ async function startFCDue() {
      supaya Review Due tidak menarik semua kartu DB yang belum dibuka user. */
   const dueCards = allCards.filter((c) => {
     const p = progressMap.get(c.id);
-    if (!p) return false;                  // belum pernah dibuka, skip
+    if (!p) return false; // belum pernah dibuka, skip
     return p.next_review <= today;
   });
 
@@ -305,13 +309,15 @@ async function startFC(key, setId) {
   _fcLupaIds = new Set();
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
+  _fcScoresFresh = false;
 
   closeLayer("layer-fc", true);
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
-  if (typeof window._fcAttachDocListeners === "function") window._fcAttachDocListeners();
+  if (typeof window._fcAttachDocListeners === "function")
+    window._fcAttachDocListeners();
   _navStack = [{ type: "screen", id: "fc-screen" }];
   _pushAppHistory();
   setFabVisible(false);
@@ -726,7 +732,10 @@ async function showFCDone() {
       : Promise.resolve(),
   ]).then(() => {
     /* Setelah banner terupdate, reload scores penuh untuk sinkronisasi XP */
-    if (typeof loadScores === "function") loadScores().catch(console.error);
+    if (typeof loadScores === "function") {
+      _fcScoresFresh = true;
+      loadScores().catch(console.error);
+    }
   });
 }
 
@@ -784,19 +793,22 @@ function restartFC() {
 
 function closeFC() {
   speechSynthesis.cancel();
-  if (typeof window._fcDetachDocListeners === "function") window._fcDetachDocListeners();
+  if (typeof window._fcDetachDocListeners === "function")
+    window._fcDetachDocListeners();
   // Invalidate lock cache — saat user kembali ke layer Daftar Kata,
   // renderKosDeckGrid() akan rebuild done-status dari DB yang sudah terupdate.
   if (typeof invalidateKosLockCache === "function") invalidateKosLockCache();
   if (typeof loadSRSStats === "function") loadSRSStats().catch(console.error);
   if (currentFCKey === "due") {
     /* Refresh SRS banner + progress Daftar Kata langsung saat kembali ke dashboard.
-       loadScores() juga dipanggil untuk sinkronisasi XP/level. */
+       loadScores() dipanggil hanya kalau belum fresh dari showFCDone(). */
     if (typeof updateSrsDashboard === "function")
       updateSrsDashboard().catch(console.error);
     if (typeof refreshKosDashboardProgress === "function")
       refreshKosDashboardProgress().catch(console.error);
-    if (typeof loadScores === "function") loadScores().catch(console.error);
+    if (!_fcScoresFresh && typeof loadScores === "function")
+      loadScores().catch(console.error);
+    _fcScoresFresh = false;
     backToDash();
   } else if (kosCurrentSetId && currentFCKey === `fc${kosCurrentSetId}`)
     backToLayer("layer-kos-deck");
