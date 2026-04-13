@@ -79,13 +79,13 @@
   pointer-events: none;
 }
 
-.spk-fb span:first-child {
-  font-size: 13px;
+.spk-fb-label {
   font-weight: 500;
+  font-size: 13px;
 }
-.spk-fb span:last-child {
-  font-size: 12px;
-  opacity: 0.75;
+.spk-fb-hanzi {
+  font-size: 13px;
+  font-weight: 700;
 }
 
 /* ── Dot pulse animasi saat recording ── */

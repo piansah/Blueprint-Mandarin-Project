@@ -284,8 +284,8 @@ function _spkShowFb(type, msg) {
   fb.className = "spk-fb spk-fb--" + type;
   const parts = msg.trim().split("\n");
   fb.innerHTML =
-    `<span>${parts[0]}</span>` +
-    (parts[1] ? `<br><span>${parts[1]}</span>` : "");
+    `<span class="spk-fb-label">${parts[0]}</span>` +
+    (parts[1] ? `<br><span class="spk-fb-hanzi">${parts[1]}</span>` : "");
   const duration =
     type === "ok"
       ? 2500
