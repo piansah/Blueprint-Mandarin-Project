@@ -68,10 +68,9 @@
 /* ── Card Wrap & Perspective ── */
 .fc-card-wrap {
   perspective: 800px;
-  /* height: clamp(280px, 45dvh, 440px); */
   flex: 1;
   min-height: 0;
-  max-height: min(500px, max(400px, 45dvh));
+  max-height: min(500px, 45dvh);
   margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
