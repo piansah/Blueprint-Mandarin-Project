@@ -793,6 +793,7 @@ function flipFC() {
   const b2 = el.querySelector(".fc-back2");
 
   if (fcFlipState === 0) {
+    // TAP 1: muncul pinyin + TTS
     b1.style.display = "";
     b2.style.display = "none";
     el.classList.add("flipped-once");
@@ -804,9 +805,11 @@ function flipFC() {
       const utt = new SpeechSynthesisUtterance(card.hz);
       utt.lang = "zh-CN";
       utt.rate = 0.85;
-      speechSynthesis.speak(utt);
+      speechSynthesis.speak(utt); // ✅ TTS di sini
     }
-  } else if (fcFlipState === 1) {
+  } 
+  else if (fcFlipState === 1) {
+    // TAP 2: animasi ke arti
     fcFlipState = -1;
     b1.style.display = "none";
     b2.style.display = "";
@@ -817,21 +820,19 @@ function flipFC() {
       if (fcFlipState === -1) fcFlipState = 2;
     };
     const t = setTimeout(unlock, 600);
-    el.addEventListener(
-      "transitionend",
-      () => {
-        clearTimeout(t);
-        unlock();
-      },
-      { once: true },
-    );
+    el.addEventListener("transitionend", () => {
+      clearTimeout(t);
+      unlock();
+    }, { once: true });
 
+    // ❗ Ini BUKAN TTS, cuma ganti teks petunjuk
     const hint = document.getElementById("fc-swipe-hint");
     if (hint) hint.textContent = "« Lupa · Ketuk kartu · Hafal »";
-  } else if (fcFlipState === -1) {
-    return;
+  } 
+  else if (fcFlipState === -1) {
+    return; // sedang animasi, tap diabaikan
   }
-  // fcFlipState === 2: wajib swipe, tap diabaikan
+  // fcFlipState === 2: tap diabaikan (tidak ada kode)
 }
 
 /* ══════════════════════════════════════════════════════════════
