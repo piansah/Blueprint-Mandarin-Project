@@ -751,6 +751,22 @@ body.light .ob-fc-c1 {
 }
 
 /* ── Responsive: layar sempit ── */
+@media (max-width: 430px) {
+  /* Perkecil tombol & finish-bar agar tidak makan terlalu banyak ruang */
+  .ob-btn {
+    padding: 12px;
+    font-size: 13px;
+    border-radius: 12px;
+  }
+
+  .ob-finish-bar {
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 48px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 20px));
+  }
+}
+
 @media (max-width: 390px) {
   .ob-bottom {
     padding-left: 24px;
@@ -761,5 +777,18 @@ body.light .ob-fc-c1 {
   }
   .ob-sub {
     font-size: 12px;
+  }
+
+  .ob-btn {
+    padding: 11px;
+    font-size: 13px;
+    border-radius: 11px;
+  }
+
+  .ob-finish-bar {
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-top: 44px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
   }
 }
