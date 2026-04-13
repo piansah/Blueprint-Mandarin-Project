@@ -92,7 +92,7 @@
   transform: rotateY(180deg);
 }
 .fc-card.flipped-twice {
-  transform: rotateY(360deg);
+  transform: rotateY(180deg);
 }
 .fc-card.is-dragging {
   transition: none !important;
