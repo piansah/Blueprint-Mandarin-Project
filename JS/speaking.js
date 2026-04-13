@@ -115,10 +115,22 @@ function _spkStartRec() {
         );
       });
     }
- 
-    matched
-      ? _spkShowFb('ok',   '✓ Bagus! Terdeteksi: "' + first + '"')
-      : _spkShowFb('warn', 'Kurang tepat: "' + first + '" — coba lagi');
+
+    /* Hitung best score untuk feedback */
+    let bestScore = 0;
+    alternatives.forEach(t => {
+      const sc = _spkSimilarity(t, card.hz);
+      if (sc > bestScore) bestScore = sc;
+    });
+    if (matched) bestScore = Math.max(bestScore, 85);
+
+    if (bestScore >= 80) {
+      _spkShowFb('ok',   `✓ Bagus! ${bestScore}% Tepat Sekali!\n"${first}"`);
+    } else if (bestScore >= 60) {
+      _spkShowFb('warn', `${bestScore}% — Hampir Sesuai\n"${first}"`);
+    } else {
+      _spkShowFb('err',  `${bestScore}% — HUH WKWK?!\n"${first}"`);
+    }
   };
 
   _spkRecog.onerror = (e) => {
@@ -146,6 +158,28 @@ function _spkStopRec(silent) {
    2. Cocok hanzi SEBAGIAN ≥75% → benar
    3. Cocok pinyin SEBAGIAN ≥75% → benar
 ════════════════════════════════════════════════════ */
+function _normalizeChinese(str) {
+  if (!str) return '';
+  return str.replace(/[，,、。．？!！；;：""''「」『』【】（）()·\s]/g, '').trim();
+}
+
+function _spkSimilarity(a, b) {
+  a = _normalizeChinese(a);
+  b = _normalizeChinese(b);
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  if (a.includes(b) || b.includes(a)) return 85;
+  const longer  = a.length >= b.length ? a : b;
+  const shorter = a.length >= b.length ? b : a;
+  let matches = 0;
+  const usedIdx = new Set();
+  for (let i = 0; i < shorter.length; i++) {
+    const idx = longer.indexOf(shorter[i]);
+    if (idx !== -1 && !usedIdx.has(idx)) { matches++; usedIdx.add(idx); }
+  }
+  return Math.round((matches / longer.length) * 100);
+}
+
 function _spkMatch(transcript, card) {
   if (!card) return false;
   const t  = transcript.toLowerCase().replace(/\s+/g, '');
@@ -206,13 +240,18 @@ function _spkSetMicUI(active) {
 function _spkShowFb(type, msg) {
   const fb = document.getElementById('spk-feedback');
   if (!fb) return;
-  fb.className   = 'spk-fb spk-fb--' + type;
-  fb.textContent = msg;
   if (_spkFbTimer) clearTimeout(_spkFbTimer);
-  if (type !== 'interim') _spkFbTimer = setTimeout(_spkHideFb, 3500);
+  fb.className = 'spk-fb spk-fb--' + type;
+  const parts = msg.trim().split('\n');
+  fb.innerHTML =
+    `<span style="font-weight:500;font-size:13px;">${parts[0]}</span>` +
+    (parts[1] ? `<br><span style="font-size:12px;opacity:0.75;">${parts[1]}</span>` : '');
+  const duration = type === 'ok' ? 2500 : type === 'warn' ? 4500 : type === 'err' ? 5000 : 3000;
+  _spkFbTimer = setTimeout(_spkHideFb, duration);
 }
 
 function _spkHideFb() {
+  if (_spkFbTimer) clearTimeout(_spkFbTimer);
   const fb = document.getElementById('spk-feedback');
   if (fb) fb.className = 'spk-fb spk-fb--hidden';
 }

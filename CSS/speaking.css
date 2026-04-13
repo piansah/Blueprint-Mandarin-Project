@@ -7,12 +7,19 @@
 /* ── Toolbar wrapper ── */
 #spk-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
   gap: 10px;
-  justify-content: center;
   margin-top: 14px;
   padding: 0 16px 4px;
-  flex-shrink: 0; /* FIX: jangan diperkecil saat ruang sempit */
+  flex-shrink: 0;
+}
+
+/* ── Baris tombol ── */
+.spk-btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
 }
 
 /* ── Tombol dasar ── */
@@ -96,11 +103,7 @@
 }
 
 .spk-fb--hidden {
-  opacity: 0;
-  pointer-events: none;
-  height: 0;
-  padding: 0;
-  margin: 0;
+  display: none;
 }
 
 .spk-fb--interim {
@@ -135,6 +138,9 @@
     margin-top: 10px;
     padding: 0 12px 4px;
   }
+  .spk-btn-row {
+    gap: 8px;
+  }
 
   .spk-tb-btn {
     padding: 8px 16px;
@@ -152,6 +158,9 @@
     gap: 6px;
     margin-top: 8px;
     padding: 0 8px 2px;
+  }
+  .spk-btn-row {
+    gap: 6px;
   }
 
   .spk-tb-btn {
