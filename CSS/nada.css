@@ -131,8 +131,9 @@
   margin-bottom: 4px;
   transition: all 0.2s;
   width: 100%;
-  text-align: center;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ── Reveal setelah jawab (space di-reserve dari awal agar card tidak resize) ── */
