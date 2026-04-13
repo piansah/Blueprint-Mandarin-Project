@@ -59,6 +59,15 @@ function _nadaFirstSyl(py) {
   return py.trim().split(/\s+/)[0];
 }
 
+/* ── Render pinyin dengan warna per suku kata sesuai nadanya ── */
+function _nadaColorPy(py) {
+  return py.trim().split(/\s+/).map(syl => {
+    const t = _nadaGetTone(syl);
+    if (t >= 1 && t <= 4) return `<span class="t${t}">${syl}</span>`;
+    return `<span class="t0">${syl}</span>`;
+  }).join(' ');
+}
+
 /* ── Generate soal ── */
 function _nadaBuildPool(cards) {
   const valid = cards.filter(c => {
@@ -72,10 +81,11 @@ function _nadaBuildPool(cards) {
     const syl  = _nadaFirstSyl(c.pinyin);
     const tone = _nadaGetTone(syl);
     const base = _nadaStripTone(syl);
+    const rest = c.pinyin.slice(syl.length); // sisa pinyin setelah suku kata pertama
     return {
       hz: c.hanzi, py: c.pinyin, arti: c.arti || '',
       syl, tone, base,
-      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n)),
+      variants: [1,2,3,4].map(n => _nadaApplyTone(base, n) + rest),
     };
   });
 }
@@ -156,7 +166,7 @@ function _nadaRenderScreen() {
         ${[1,2,3,4].map(n => `
           <button class="nada-choice t${n}" id="nada-c${n}" onclick="_nadaAnswer(${n})">
             <span class="nada-choice-num">NADA ${n}</span>
-            <span class="nada-choice-mark">${_nadaApplyTone(q.base, n)}</span>
+            <span class="nada-choice-mark">${_nadaColorPy(q.variants[n-1])}</span>
             <span class="nada-choice-desc">${['datar tinggi','naik','turun-naik','turun tajam'][n-1]}</span>
           </button>
         `).join('')}
@@ -215,9 +225,7 @@ function _nadaAnswer(selected) {
 
   const pyEl = document.getElementById('nada-py-reveal');
   if (pyEl) {
-    pyEl.textContent = q.py;
-    const toneColors = { 1: 'var(--t1)', 2: 'var(--t2)', 3: 'var(--t3)', 4: 'var(--t4)' };
-    pyEl.style.color = toneColors[q.tone] || 'var(--gold)';
+    pyEl.innerHTML = _nadaColorPy(q.py);
     pyEl.classList.add('show');
   }
 
@@ -226,9 +234,10 @@ function _nadaAnswer(selected) {
 
   const fb = document.getElementById('nada-feedback');
   if (fb) {
-    fb.textContent = correct
-      ? `✓ Benar! ${q.hz} = ${q.py} — ${q.arti}`
-      : `✗ Salah. Yang benar nada ${q.tone}: ${q.py}`;
+    const pyColored = _nadaColorPy(q.py);
+    fb.innerHTML = correct
+      ? `✓ Benar! ${q.hz} = ${pyColored} — ${q.arti}`
+      : `✗ Salah. Yang benar nada ${q.tone}: ${pyColored}`;
     fb.className = 'nada-feedback show ' + (correct ? 'ok' : 'err');
   }
 

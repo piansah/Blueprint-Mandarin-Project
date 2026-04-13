@@ -157,6 +157,7 @@
 .nada-py-reveal {
   font-size: 22px;
   font-family: var(--font-serif);
+  color: var(--gold);
   margin-top: 4px;
   min-height: 26px;
   opacity: 0;
@@ -253,10 +254,6 @@
   color: var(--dim2);
   text-align: center;
 }
-.nada-choice.t1 .nada-choice-mark { color: var(--t1); }
-.nada-choice.t2 .nada-choice-mark { color: var(--t2); }
-.nada-choice.t3 .nada-choice-mark { color: var(--t3); }
-.nada-choice.t4 .nada-choice-mark { color: var(--t4); }
 
 /* ── Feedback ── */
 .nada-feedback {
