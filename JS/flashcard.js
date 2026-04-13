@@ -422,6 +422,9 @@ async function startFC(key, setId) {
    RENDER KARTU
 ══════════════════════════════════════════════════════════════ */
 function renderFCCard() {
+  /* Beri tahu speaking.js untuk reset state mic & feedback tiap ganti kartu */
+  if (typeof _spkReset === "function") _spkReset();
+
   if (fcIdx >= fcCards.length) {
     showFCDone();
     return;

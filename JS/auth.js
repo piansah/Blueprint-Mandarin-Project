@@ -9,6 +9,18 @@ let _authListener = null;
 let _lastBackgroundLoad = 0;
 let _pendingSignedIn = false;
 
+/* ── Guard loadGrammarCounts: skip jika data sudah ada ──
+   Hasilnya statis (jumlah grammar pattern tidak berubah antar sesi),
+   jadi cukup fetch sekali. Reset ke null dilakukan saat SIGNED_OUT / doLogout. */
+function _loadGrammarCountsIfNeeded() {
+  if (typeof _gramTotalCount !== "undefined" && _gramTotalCount !== null) {
+    /* Data sudah ada — cukup update UI tanpa fetch ulang */
+    if (typeof updateGrammarDashboard === "function") updateGrammarDashboard();
+    return;
+  }
+  if (typeof loadGrammarCounts === "function") loadGrammarCounts();
+}
+
 /* ── Init Auth ── */
 async function initAuth() {
   if (!QUIZ_KEYS.length) await initKeys();
@@ -33,7 +45,7 @@ async function initAuth() {
         loadKosvok();
         loadScores();
         loadDashboardCounts();
-        loadGrammarCounts();
+        _loadGrammarCountsIfNeeded();
         updateHanziDashboard();
       } else if (event === "SIGNED_OUT") {
         closeAuthModal();
@@ -49,6 +61,8 @@ async function initAuth() {
         Object.keys(fcScores).forEach((k) => delete fcScores[k]);
         _gramSetsCache = null;
         _ceritaSetsCache = null;
+        _ceritaTotalCount = null;
+        if (typeof _streakRecordedDate !== "undefined") _streakRecordedDate = null;
         void renderActList();
         updateDailyProgress();
         renderStats();
@@ -62,7 +76,7 @@ async function initAuth() {
             _lastBackgroundLoad = now;
             loadKosvok();
             loadScores();
-            loadGrammarCounts();
+            _loadGrammarCountsIfNeeded();
             updateHanziDashboard();
           }
         }
@@ -83,7 +97,7 @@ async function initAuth() {
     loadKosvok();
     loadScores();
     loadDashboardCounts();
-    loadGrammarCounts();
+    _loadGrammarCountsIfNeeded();
     updateHanziDashboard();
   } else {
     updateAuthUI();
@@ -146,7 +160,7 @@ async function initAuth() {
       loadKosvok();
       loadScores();
       loadDashboardCounts();
-      loadGrammarCounts();
+      _loadGrammarCountsIfNeeded();
       updateHanziDashboard();
     }
   }
@@ -375,6 +389,8 @@ async function doLogout() {
   _hanziCache && Object.keys(_hanziCache).forEach((k) => delete _hanziCache[k]);
   _gramSetsCache = null;
   _ceritaSetsCache = null;
+  _ceritaTotalCount = null;
+  if (typeof _streakRecordedDate !== "undefined") _streakRecordedDate = null;
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(gramScores).forEach((k) => delete gramScores[k]);
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);

@@ -863,6 +863,13 @@ function updateGrammarDashboard() {
 
 /* ── Load Dashboard Grammar Count ── */
 async function loadGrammarCounts() {
+  /* Guard: hasilnya statis — skip fetch jika sudah ada.
+     Reset ke null dilakukan saat SIGNED_OUT / doLogout di auth.js. */
+  if (_gramTotalCount !== null) {
+    updateGrammarDashboard();
+    return;
+  }
+
   const { count } = await supa
     .from("grammar_patterns")
     .select("id", { count: "exact", head: true });

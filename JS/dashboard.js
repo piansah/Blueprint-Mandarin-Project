@@ -273,11 +273,16 @@ function _getDayIntensity(date) {
   }
 }
 
-/* ── Catat aktivitas hari ini ke daily_streaks ── */
+/* ── Catat aktivitas hari ini ke daily_streaks ──
+   Guard: cukup upsert & loadStreak sekali per hari.
+   Kalau tanggal belum berubah sejak terakhir tercatat, skip upsert & fetch. */
+let _streakRecordedDate = null; // format "YYYY-MM-DD" WIB
 async function _recordDailyStreak() {
   if (!currentUser) return;
   const today = _todayWIB();
   _incrementDayIntensity(today);
+  if (_streakRecordedDate === today) return; // sudah tercatat hari ini — skip
+  _streakRecordedDate = today; // optimistic set agar panggilan paralel tidak dobel
   await supa
     .from("daily_streaks")
     .upsert(

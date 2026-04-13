@@ -23,22 +23,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-/* ── Patch renderFCCard: reset speaking state tiap ganti kartu ── */
-(function _patchRenderFCCard() {
-  function _tryPatch() {
-    if (typeof renderFCCard !== "function") return false;
-    const _orig = renderFCCard;
-    window.renderFCCard = function (...args) {
-      _spkReset();
-      _orig.apply(this, args);
-    };
-    return true;
-  }
-  if (!_tryPatch()) {
-    document.addEventListener("DOMContentLoaded", _tryPatch);
-  }
-})();
-
+/* ── _spkReset dipanggil langsung dari renderFCCard() di flashcard.js ──
+   Tidak ada monkey-patch — flashcard.js memanggil _spkReset() dengan guard
+   "typeof _spkReset === 'function'" sehingga aman meski speaking.js belum load. */
 function _spkReset() {
   _spkStopRec(true);
   _spkHideFb();

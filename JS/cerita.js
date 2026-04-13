@@ -653,25 +653,20 @@ function _cqAnswer(selected) {
   // Enable next
   const next = document.getElementById("cq-next");
   if (next) next.disabled = false;
-
-  // Simpan hasil ke DB (fire-and-forget)
-  _cqSaveResult(correct).catch(console.warn);
 }
 
-/* ── Simpan hasil per soal ke user_scores ──
-   type="cerita_quiz", key=ceritaKey, score=persen benar kumulatif
-── */
-async function _cqSaveResult(isCorrect) {
+/* ── Simpan hasil quiz ke user_scores — dipanggil HANYA di _cqShowDone ──
+   Tidak lagi upsert per soal. Satu network request saja di akhir sesi. */
+async function _cqSaveResult() {
   if (!currentUser || !currentCeritaKey) return;
-  const answered = _cqIdx + 1;
-  const score = Math.round((_cqCorrect / answered) * 100);
+  const pct = Math.round((_cqCorrect / _cqItems.length) * 100);
   try {
     await supa.from("user_scores").upsert(
       {
         user_id: currentUser.id,
         type: "cerita_quiz",
         key: currentCeritaKey,
-        score,
+        score: pct,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,type,key" },
@@ -733,6 +728,9 @@ function _cqShowDone() {
 
   const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
   if (typeof showXPToast === "function") showXPToast(xp, "Uji Pemahaman");
+
+  /* Simpan skor final — satu request saja setelah semua soal selesai */
+  _cqSaveResult().catch(console.warn);
 }
 
 /* ── Tutup panel quiz ── */
@@ -757,15 +755,21 @@ function closeCerita() {
 }
 
 /* ── Update Dashboard Card ─────────────────────────────────── */
+let _ceritaTotalCount = null; // cache jumlah total cerita — statis, cukup fetch sekali
 async function updateCeritaDashboard() {
-  let total = _ceritaSetsCache ? _ceritaSetsCache.length : null;
-  if (total === null) {
-    const { count } = await supa
-      .from("cerita_sets")
-      .select("id", { count: "exact", head: true })
-      .eq("is_published", true);
-    total = count ?? 0;
+  /* Gunakan cache jika sudah ada, fallback ke _ceritaSetsCache, baru fetch */
+  if (_ceritaTotalCount === null) {
+    if (_ceritaSetsCache) {
+      _ceritaTotalCount = _ceritaSetsCache.length;
+    } else {
+      const { count } = await supa
+        .from("cerita_sets")
+        .select("id", { count: "exact", head: true })
+        .eq("is_published", true);
+      _ceritaTotalCount = count ?? 0;
+    }
   }
+  const total = _ceritaTotalCount;
 
   // Selesai = score >= 95
   const done = Object.keys(ceritaScores).filter(
