@@ -217,8 +217,14 @@ function _nadaRenderScreen() {
 /* ── Play TTS ── */
 function _nadaPlay() {
   const q = _nadaItems[_nadaIdx];
-  if (!q) return;
-  speakMandarin(q.hz, null, true);
+  if (!q || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(q.hz);
+  u.lang = 'zh-CN';
+  u.rate = 0.75;
+  const v = speechSynthesis.getVoices().find(x => x.lang.startsWith('zh'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
 }
 
 /* ── Answer ── */
@@ -260,9 +266,13 @@ function _nadaAnswer(selected) {
   const fb = document.getElementById('nada-feedback');
   if (fb) {
     const pyColored = _nadaColorPy(q.py);
-    fb.innerHTML = correct
+    const sandhiNote = _nadaSandhiNote(q);
+    const sandhiHtml = sandhiNote
+      ? `<div class="nada-sandhi">${sandhiNote}</div>`
+      : '';
+    fb.innerHTML = (correct
       ? `✓ Benar! ${q.hz} = ${pyColored} — ${q.arti}`
-      : `✗ Salah. Yang benar nada ${q.tone}: ${pyColored}`;
+      : `✗ Salah. Yang benar nada ${q.tone}: ${pyColored}`) + sandhiHtml;
     fb.className = 'nada-feedback show ' + (correct ? 'ok' : 'err');
   }
 
@@ -347,7 +357,50 @@ function _nadaOnPopState() {
 function _nadaClose(fromPopState = false) {
   window.removeEventListener('popstate', _nadaOnPopState);
   if (!fromPopState) history.back();
-  cancelTTS();
+  speechSynthesis.cancel();
   const scr = document.getElementById('nada-screen');
   if (scr) scr.remove();
+}
+/* ══════════════════════════════════════════════
+   TONE SANDHI DETECTOR
+   Detect perubahan nada berdasarkan konteks:
+   1. Nada 3 + Nada 3 → suku kata pertama jadi nada 2
+   2. 不 (nada 4) + nada 4 → 不 jadi nada 2
+   3. 一 + nada 4 → jadi nada 2
+      一 + nada 1/2/3 → jadi nada 4
+   Return: string catatan, atau null kalau tidak ada sandhi.
+══════════════════════════════════════════════ */
+function _nadaSandhiNote(q) {
+  const syls = q.py.trim().split(/\s+/);
+  if (syls.length < 2) return null;
+
+  const firstSyl  = syls[0];
+  const secondSyl = syls[1];
+  const t1 = _nadaGetTone(firstSyl);
+  const t2 = _nadaGetTone(secondSyl);
+
+  const stripped1 = _nadaStripTone(firstSyl).toLowerCase();
+
+  /* ── Rule 1: Nada 3 + Nada 3 → nada 2 ── */
+  if (t1 === 3 && t2 === 3) {
+    const spoken = _nadaApplyTone(_nadaStripTone(firstSyl), 2);
+    return `💡 Dalam percakapan, <b>${firstSyl}</b> diucapkan nada 2 → <b>${spoken}</b> karena diikuti <b>${secondSyl}</b> (nada 3). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+  }
+
+  /* ── Rule 2: 不 + nada 4 → 不 jadi nada 2 ── */
+  if (stripped1 === 'bu' && t1 === 4 && t2 === 4) {
+    return `💡 Dalam percakapan, <b>bù</b> diucapkan nada 2 → <b>bú</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+  }
+
+  /* ── Rule 3: 一 berubah sesuai nada berikutnya ── */
+  if (stripped1 === 'yi' && t1 === 1) {
+    if (t2 === 4) {
+      return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 2 → <b>yí</b> karena diikuti <b>${secondSyl}</b> (nada 4). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+    }
+    if (t2 >= 1 && t2 <= 3) {
+      return `💡 Dalam percakapan, <b>yī</b> diucapkan nada 4 → <b>yì</b> karena diikuti <b>${secondSyl}</b> (nada ${t2}). Ini disebut <i>tone sandhi</i> (变调 biàndiào).`;
+    }
+  }
+
+  return null;
 }
