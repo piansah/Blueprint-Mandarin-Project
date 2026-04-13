@@ -35,7 +35,7 @@ function _todayWIB() {
 }
 
 /* ── Render Heatmap Aktivitas ── */
-async function renderHeatmap() {
+async function renderHeatmap(prefetchedDates) {
   await new Promise((r) => requestAnimationFrame(r));
   const wrap = document.getElementById("heatmap-wrap");
   const streakLabel = document.getElementById("heatmap-streak-label");
@@ -49,9 +49,9 @@ async function renderHeatmap() {
   const WEEKS = Math.floor((containerW + GAP) / (CELL + GAP));
   const TOTAL_DAYS = WEEKS * 7;
 
-  // Ambil data daily_streaks dari Supabase jika user login
-  let activeDates = new Set();
-  if (currentUser) {
+  // Gunakan data yang sudah di-fetch loadStreak() jika tersedia — hindari double-fetch
+  let activeDates = prefetchedDates instanceof Set ? prefetchedDates : new Set();
+  if (!(prefetchedDates instanceof Set) && currentUser) {
     const since = (() => {
       const d = new Date();
       d.setDate(d.getDate() - TOTAL_DAYS - 7);
@@ -207,7 +207,7 @@ async function loadStreak() {
     if (!data || data.length === 0) {
       _currentStreak = 0;
       _renderStreak();
-      renderHeatmap();
+      renderHeatmap(new Set());
       return;
     }
 
@@ -227,7 +227,7 @@ async function loadStreak() {
     if (!startFrom) {
       _currentStreak = 0;
       _renderStreak();
-      renderHeatmap();
+      renderHeatmap(dates);
       return;
     }
 
@@ -242,7 +242,7 @@ async function loadStreak() {
     }
     _currentStreak = streak;
     _renderStreak();
-    renderHeatmap();
+    renderHeatmap(dates);
   } finally {
     _streakLoading = false;
   }

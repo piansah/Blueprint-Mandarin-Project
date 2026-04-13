@@ -102,25 +102,6 @@ function _gramDeleteSession(slug) {
   }
 }
 
-/* ── Load Grammar Scores ── */
-async function loadGrammarScores() {
-  if (!currentUser) return;
-  const { data, error } = await supa
-    .from("user_scores")
-    .select("key, score")
-    .eq("user_id", currentUser.id)
-    .eq("type", "grammar");
-  if (error) {
-    console.error("loadGrammarScores:", error);
-    return;
-  }
-  Object.keys(gramScores).forEach((k) => delete gramScores[k]);
-  data.forEach((r) => {
-    gramScores[r.key] = r.score;
-  });
-  updateGrammarDashboard();
-  if (_gramSetsCache) renderGrammarList();
-}
 
 /* ── Render Grammar List ── */
 async function renderGrammarList() {

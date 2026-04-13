@@ -29,6 +29,7 @@ async function initAuth() {
           ?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
         if (onLoginScreen || !anyScreenActive) showScreen("dash");
+        _lastBackgroundLoad = Date.now();
         loadKosvok();
         loadScores();
         loadDashboardCounts();
