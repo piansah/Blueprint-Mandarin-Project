@@ -82,15 +82,12 @@ function _spkStartRec() {
   _spkRecog.interimResults = true;
   _spkRecog.maxAlternatives = 3;
 
-  let _lastInterim = null;
-
   _spkRecog.onresult = (e) => {
     const result = e.results[0];
     const isFinal = result.isFinal;
     const first = result[0].transcript.trim();
 
     if (!isFinal) {
-      _lastInterim = result;
       _spkShowFb("interim", '"' + first + '" ...');
       return;
     }
@@ -153,58 +150,7 @@ function _spkStartRec() {
     _spkStopRec(true);
   };
 
-  _spkRecog.onend = () => {
-    /* Kalau onresult tidak pernah final tapi ada interim — proses sebagai final */
-    if (_lastInterim) {
-      const result = _lastInterim;
-      _lastInterim = null;
-      const first = result[0].transcript.trim();
-      const card = fcCards[fcIdx];
-      const alternatives = [];
-      for (let i = 0; i < result.length; i++)
-        alternatives.push(result[i].transcript.trim());
-      let matched = alternatives.some((t) => _spkMatch(t, card));
-      if (!matched) {
-        const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, "");
-        matched = alternatives.some((t) => {
-          const t2 = t.trim();
-          return (
-            typeof fcCards !== "undefined" &&
-            fcCards.some(
-              (c) =>
-                c.hz === t2 &&
-                _spkStripTones(c.py).replace(/\s+/g, "") === cardPyPlain,
-            )
-          );
-        });
-      }
-      let bestScore = 0;
-      alternatives.forEach((t) => {
-        const sc = _spkSimilarity(t, card.hz);
-        if (sc > bestScore) bestScore = sc;
-      });
-      if (matched) bestScore = Math.max(bestScore, 85);
-      if (bestScore >= 80)
-        _spkShowFb(
-          "ok",
-          `✓ Bagus! ${bestScore}% Tepat Sekali!
-"${first}"`,
-        );
-      else if (bestScore >= 60)
-        _spkShowFb(
-          "warn",
-          `${bestScore}% — Hampir Sesuai
-"${first}"`,
-        );
-      else
-        _spkShowFb(
-          "err",
-          `${bestScore}% — HUH WKWK?!
-"${first}"`,
-        );
-    }
-    _spkStopRec(true);
-  };
+  _spkRecog.onend = () => _spkStopRec(true);
   _spkRecog.start();
 }
 
@@ -237,7 +183,10 @@ function _spkSimilarity(a, b) {
   b = _normalizeChinese(b);
   if (!a || !b) return 0;
   if (a === b) return 100;
-  if (a.includes(b) || b.includes(a)) return 85;
+  if (a.includes(b) || b.includes(a)) {
+    const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+    return Math.round(85 * ratio);
+  }
   const longer = a.length >= b.length ? a : b;
   const shorter = a.length >= b.length ? b : a;
   let matches = 0;
