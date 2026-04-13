@@ -142,7 +142,7 @@
   word-break: keep-all;
 }
 .fc-hint {
-  font-size: 16px;
+  font-size: 24px;
   color: var(--dim);
   margin-top: 6px;
 }
