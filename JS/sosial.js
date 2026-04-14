@@ -163,17 +163,21 @@
           return;
         }
 
+        // ========== GUNAKAN FUNGSI DARI UTILS.JS ==========
+        // Kelompokkan scores per user
         const userScoresMap = new Map();
         scores.forEach((s) => {
           if (!userScoresMap.has(s.user_id)) userScoresMap.set(s.user_id, []);
           userScoresMap.get(s.user_id).push({ type: s.type, score: s.score });
         });
 
+        // Hitung XP per user
         const userXPMap = new Map();
         for (const [userId, userScores] of userScoresMap.entries()) {
           const totalXP = calculateXPFromScores(userScores);
           userXPMap.set(userId, totalXP);
         }
+        // =================================================
 
         const userIds = Array.from(userXPMap.keys());
         if (userIds.length === 0) {
@@ -183,10 +187,9 @@
           return;
         }
 
-        // ========== PERBAIKAN: tambah custom_avatar_url ==========
         const { data: profiles, error: profError } = await supa
           .from("user_profile")
-          .select("user_id, display_name, selected_avatar, custom_avatar_url")
+          .select("user_id, display_name, selected_avatar")
           .in("user_id", userIds);
         if (profError) console.error(profError);
 
@@ -202,7 +205,6 @@
             xp: totalXP,
             display_name: displayName,
             selected_avatar: profile?.selected_avatar || null,
-            custom_avatar_url: profile?.custom_avatar_url || null, // ← TAMBAH
             isMe: userId === currentUser.id,
           });
         }
@@ -395,14 +397,13 @@
     function _renderSosialSkeleton() {
       /* ... */
     }
-    function _getAvatarChar(item, displayName = null) {
-      // PRIORITAS 1: Custom avatar user ini
-      if (item && item.custom_avatar_url) {
-        return `<img src="${item.custom_avatar_url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
+    function _getAvatarChar(selectedAvatarId, displayName = null) {
+      // PRIORITAS 1: Cek custom avatar dari _customAvatarUrl (global dari avatar.js)
+      if (typeof _customAvatarUrl !== "undefined" && _customAvatarUrl) {
+        return `<img src="${_customAvatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
       }
 
-      // PRIORITAS 2: Avatar koleksi
-      const selectedAvatarId = item?.selected_avatar;
+      // PRIORITAS 2: Cek avatar koleksi
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
@@ -414,9 +415,9 @@
         }
       }
 
-      // Fallback
+      // Fallback: huruf pertama display name
       if (displayName && displayName.length > 0) {
-        return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">${displayName.charAt(0).toUpperCase()}</span>`;
+        return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--font-hanzi);font-size:18px;">${displayName.charAt(0).toUpperCase()}</span>`;
       }
 
       return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">?</span>`;
