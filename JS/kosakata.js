@@ -354,11 +354,22 @@ async function _buildLockMap(sets) {
     cardsBySet.get(c.set_id).push(c.id);
   });
 
-  // LANGSUNG QUERY tanpa chunk
-  const { data: progress } = await supa
-    .from("user_card_progress")
-    .select("card_id")
-    .eq("user_id", currentUser.id);
+  // KEMBALI KE VERSI LAMA (dengan chunking)
+  const allCardIds = allCards.map((c) => c.id);
+  const _chunks = [];
+  for (let i = 0; i < allCardIds.length; i += 100)
+    _chunks.push(allCardIds.slice(i, i + 100));
+
+  const _progressRows = [];
+  for (const chunk of _chunks) {
+    const { data: pd } = await supa
+      .from("user_card_progress")
+      .select("card_id")
+      .eq("user_id", currentUser.id)
+      .in("card_id", chunk);
+    if (pd) _progressRows.push(...pd);
+  }
+  const progress = _progressRows;
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
 
