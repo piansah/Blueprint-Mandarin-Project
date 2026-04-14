@@ -65,10 +65,6 @@
   overflow: hidden; /* tambah */
 }
 
-#fc-card-wrap.loading {
-  opacity: 0;
-}
-
 .fc-counter {
   display: none;
 }
@@ -82,7 +78,6 @@
   margin-bottom: 12px;
   cursor: pointer;
   user-select: none;
-  transition: opacity 0.15s ease;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: none;

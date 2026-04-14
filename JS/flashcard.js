@@ -205,27 +205,27 @@ async function startFCDue() {
     cardEl.style.transition = "";
   }
 
-  /* Loading indicator */
-  const wrap = document.querySelector(".fc-wrap");
-  let loadEl = document.getElementById("fc-loading");
-  if (!loadEl) {
-    loadEl = document.createElement("div");
-    loadEl.id = "fc-loading";
-    loadEl.style.cssText =
-      "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
-    loadEl.innerHTML = '<span class="spinner"></span>Memuat kartu...';
-    wrap.insertBefore(loadEl, wrap.firstChild);
-  }
-  loadEl.style.display = "";
+//   /* Loading indicator */
+//   const wrap = document.querySelector(".fc-wrap");
+//   let loadEl = document.getElementById("fc-loading");
+//   if (!loadEl) {
+//     loadEl = document.createElement("div");
+//     loadEl.id = "fc-loading";
+//     loadEl.style.cssText =
+//       "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
+//     loadEl.innerHTML = '<span class="spinner"></span>Memuat kartu...';
+//     wrap.insertBefore(loadEl, wrap.firstChild);
+//   }
+//   loadEl.style.display = "";
 
-  const today = _todayStr();
-  const user = await _getUser();
+//   const today = _todayStr();
+//   const user = await _getUser();
 
-  if (!user) {
-    loadEl.style.display = "none";
-    if (subEl) subEl.textContent = "Login dulu untuk review due";
-    return;
-  }
+//   if (!user) {
+//     loadEl.style.display = "none";
+//     if (subEl) subEl.textContent = "Login dulu untuk review due";
+//     return;
+//   }
 
   /* Ambil semua progress user */
   const { data: allProgress } = await supa
