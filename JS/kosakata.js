@@ -336,14 +336,11 @@ let _kosLockCache = null; // Map<setId, boolean> — true = LOCKED
 let _kosDoneSet = new Set(); // Set<setId> — deck yang semua kartunya sudah direview
 
 async function _buildLockMap(sets) {
-  /* Selalu return Map kosong (semua unlocked) jika user belum login */
   if (!currentUser) return new Map();
 
-  /* Urutkan sets berdasarkan id ascending */
   const sorted = [...sets].sort((a, b) => a.id - b.id);
-
-  /* Ambil semua kartu untuk sets yang ada */
   const allSetIds = sorted.map((s) => s.id);
+  
   const { data: allCards } = await supa
     .from("flashcard_cards")
     .select("id, set_id")
@@ -351,43 +348,30 @@ async function _buildLockMap(sets) {
 
   if (!allCards) return new Map();
 
-  /* Kelompokkan card ids per set */
   const cardsBySet = new Map();
   allCards.forEach((c) => {
     if (!cardsBySet.has(c.set_id)) cardsBySet.set(c.set_id, []);
     cardsBySet.get(c.set_id).push(c.id);
   });
 
-  /* Ambil semua progress user — chunk per 100 agar tidak over URL limit */
-  const allCardIds = allCards.map((c) => c.id);
-  const _chunks = [];
-  for (let i = 0; i < allCardIds.length; i += 100)
-    _chunks.push(allCardIds.slice(i, i + 100));
-
-  const _progressRows = [];
-  for (const chunk of _chunks) {
-    const { data: pd } = await supa
-      .from("user_card_progress")
-      .select("card_id")
-      .eq("user_id", currentUser.id)
-      .in("card_id", chunk);
-    if (pd) _progressRows.push(...pd);
-  }
-  const progress = _progressRows;
+  // LANGSUNG QUERY tanpa chunk
+  const { data: progress } = await supa
+    .from("user_card_progress")
+    .select("card_id")
+    .eq("user_id", currentUser.id);
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
 
-  /* Hitung done set — deck yang semua kartunya sudah direview */
-  _kosDoneSet = new Set();
+  // Hitung done set
+  _kosDoneSet.clear();
   sorted.forEach((s) => {
     const cards = cardsBySet.get(s.id) ?? [];
-    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id)))
+    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id))) {
       _kosDoneSet.add(s.id);
+    }
   });
 
-  /* Hitung lock status tiap deck:
-     - Deck pertama (index 0) selalu unlocked
-     - Deck N locked jika deck N-1 belum semua kartunya di-review */
+  // Hitung lock status
   const lockMap = new Map();
   for (let i = 0; i < sorted.length; i++) {
     if (i === 0) {
