@@ -272,7 +272,7 @@ function _renderProfileFull() {
     </div>
 
     <!-- LENCANA -->
-    <div class="prof-section">
+    <div class="prof-section" style="border-bottom:none">
       <div class="prof-section-header">
         <div class="prof-section-title">Lencana Diraih</div>
         ${_buildBadgeCountHTML()}
