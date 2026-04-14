@@ -431,6 +431,10 @@ function renderFCCard() {
   /* Beri tahu speaking.js untuk reset state mic & feedback tiap ganti kartu */
   if (typeof _spkReset === "function") _spkReset();
 
+  /* Pastikan toolbar speaking tampil saat kartu aktif */
+  const spkToolbar = document.getElementById("spk-toolbar");
+  if (spkToolbar) spkToolbar.style.display = "";
+
   if (fcIdx >= fcCards.length) {
     showFCDone();
     return;
@@ -691,6 +695,10 @@ async function showFCDone() {
   }
 
   document.getElementById("fc-card-wrap").style.display = "none";
+
+  /* Sembunyikan toolbar speaking saat done screen */
+  const spkToolbar = document.getElementById("spk-toolbar");
+  if (spkToolbar) spkToolbar.style.display = "none";
 
   const doneWrap = document.getElementById("fc-done-wrap");
   const screen = document.getElementById("fc-screen");
