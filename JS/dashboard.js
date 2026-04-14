@@ -50,7 +50,8 @@ async function renderHeatmap(prefetchedDates) {
   const TOTAL_DAYS = WEEKS * 7;
 
   // Gunakan data yang sudah di-fetch loadStreak() jika tersedia — hindari double-fetch
-  let activeDates = prefetchedDates instanceof Set ? prefetchedDates : new Set();
+  let activeDates =
+    prefetchedDates instanceof Set ? prefetchedDates : new Set();
   if (!(prefetchedDates instanceof Set) && currentUser) {
     const since = (() => {
       const d = new Date();
@@ -360,7 +361,22 @@ function _renderLevel() {
     if (elLevel) elLevel.textContent = level;
     if (elSub) elSub.textContent = `${userXP} XP`;
     if (elLevel && tier) elLevel.style.color = tier.color;
-    if (typeof checkBadgeUnlock === "function") checkBadgeUnlock(userXP);
+    if (typeof checkBadgeUnlock === "function") {
+      // Hitung stats untuk sistem lencana baru
+      const kosakataCount = Object.keys(fcScores).length * 20;
+      const sesiCount =
+        Object.keys(quizScores).length +
+        Object.keys(kalScores).length +
+        Object.keys(gramScores).length +
+        Object.keys(hanziScores).length +
+        Object.keys(ceritaScores).length +
+        Object.keys(fcScores).length;
+      checkBadgeUnlock(userXP, {
+        streak: typeof _currentStreak !== "undefined" ? _currentStreak : 0,
+        kosakata: kosakataCount,
+        sesi: sesiCount,
+      });
+    }
   } else {
     const maxXP = _calcMaxXP();
     const level =
@@ -387,15 +403,15 @@ async function loadScores() {
       .select("key, score, type, meta")
       .eq("user_id", currentUser.id),
     !_quizSetsCache
-      ? (typeof _ensureQuizSetsCache === 'function'
-          ? _ensureQuizSetsCache()
-          : supa
-              .from("quiz_sets")
-              .select("key, title, sub, badge, hsk_level")
-              .order("sort_order", { ascending: true })
-              .then(({ data, error }) => {
-                if (!error && data) _quizSetsCache = data;
-              }))
+      ? typeof _ensureQuizSetsCache === "function"
+        ? _ensureQuizSetsCache()
+        : supa
+            .from("quiz_sets")
+            .select("key, title, sub, badge, hsk_level")
+            .order("sort_order", { ascending: true })
+            .then(({ data, error }) => {
+              if (!error && data) _quizSetsCache = data;
+            })
       : Promise.resolve(),
     !_kalSetsCache
       ? supa
@@ -410,7 +426,9 @@ async function loadScores() {
     !_hanziSetsCache
       ? supa
           .from("hanzi_sets")
-          .select("key, title, sub, description, badge, hsk_level, sort_order, unlock_after")
+          .select(
+            "key, title, sub, description, badge, hsk_level, sort_order, unlock_after",
+          )
           .order("hsk_level", { ascending: true })
           .order("sort_order", { ascending: true })
           .then(({ data, error }) => {
@@ -493,15 +511,16 @@ async function checkUnlockAndNotify() {
     for (const s of _kalSetsCache) {
       // Hitung berapa quiz harian HSK ini yang sudah selesai
       const quizDone = _quizSetsCache.filter(
-        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined
+        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined,
       ).length;
-      
+
       // Cek apakah baru saja terbuka (sebelumnya locked, sekarang unlocked)
-      const wasLocked = !_lastUnlockNotifiedKal.has(s.key) && 
-                        s.unlock_after > 0 && 
-                        quizDone < s.unlock_after;
+      const wasLocked =
+        !_lastUnlockNotifiedKal.has(s.key) &&
+        s.unlock_after > 0 &&
+        quizDone < s.unlock_after;
       const nowUnlocked = s.unlock_after > 0 && quizDone >= s.unlock_after;
-      
+
       if (wasLocked && nowUnlocked) {
         _lastUnlockNotifiedKal.add(s.key);
         showToast(`🎉 Quiz Kumulatif "${s.title}" telah terbuka!`, "success");
@@ -514,18 +533,22 @@ async function checkUnlockAndNotify() {
     for (const s of _hanziSetsCache) {
       // Hitung berapa quiz harian HSK ini yang sudah selesai
       const quizDone = _quizSetsCache.filter(
-        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined
+        (q) => q.hsk_level === s.hsk_level && quizScores[q.key] !== undefined,
       ).length;
-      
+
       // Cek apakah baru saja terbuka (sebelumnya locked, sekarang unlocked)
-      const wasLocked = !_lastUnlockNotifiedHan.has(s.key) && 
-                        s.unlock_after > 0 && 
-                        quizDone < s.unlock_after;
+      const wasLocked =
+        !_lastUnlockNotifiedHan.has(s.key) &&
+        s.unlock_after > 0 &&
+        quizDone < s.unlock_after;
       const nowUnlocked = s.unlock_after > 0 && quizDone >= s.unlock_after;
-      
+
       if (wasLocked && nowUnlocked) {
         _lastUnlockNotifiedHan.add(s.key);
-        showToast(`🎉 Flashcard Kumulatif "${s.title}" telah terbuka!`, "success");
+        showToast(
+          `🎉 Flashcard Kumulatif "${s.title}" telah terbuka!`,
+          "success",
+        );
       }
     }
   }

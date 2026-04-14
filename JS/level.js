@@ -134,92 +134,141 @@ const TITLES = [
 ];
 
 /* ══════════════════════════════════════════════
-   4. BADGE / LENCANA — 9 badge, tiap 10 quiz nilai 100
-   Tema: elemen & fenomena alam yang melambangkan
-   ketekunan dan kesempurnaan.
+   4. BADGE / LENCANA — 19 badge berbasis aktivitas
+   Kategori: Streak, Kosakata, Sesi Belajar, XP
+   check(stats) menerima { streak, kosakata, sesi, xp }
 ══════════════════════════════════════════════ */
 
 const BADGES = [
+  /* ── Streak ── */
   {
-    count: 10,
-    id: "b1",
-    hanzi: "初",
-    label: "Langkah Pertama",
-    desc: "10 quiz sempurna — awal dari segalanya.",
+    id: "s1", hanzi: "火", label: "Api Kecil",
+    desc: "7 hari streak berturut-turut.",
+    cat: "streak",
+    check: (s) => s.streak >= 7,
   },
   {
-    count: 20,
-    id: "b2",
-    hanzi: "进",
-    label: "Melangkah Maju",
-    desc: "20 quiz sempurna — terus melangkah ke depan.",
+    id: "s2", hanzi: "炎", label: "Kobaran Api",
+    desc: "14 hari streak berturut-turut.",
+    cat: "streak",
+    check: (s) => s.streak >= 14,
   },
   {
-    count: 30,
-    id: "b3",
-    hanzi: "成",
-    label: "Mulai Terbentuk",
-    desc: "30 quiz sempurna — fondasi yang kokoh.",
+    id: "s3", hanzi: "焰", label: "Api Abadi",
+    desc: "21 hari streak berturut-turut.",
+    cat: "streak",
+    check: (s) => s.streak >= 21,
+  },
+
+  /* ── Kosakata ── */
+  {
+    id: "v1", hanzi: "字", label: "Mengenal Huruf",
+    desc: "Hafal 100 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 100,
   },
   {
-    count: 40,
-    id: "b4",
-    hanzi: "熟",
-    label: "Semakin Fasih",
-    desc: "40 quiz sempurna — tangan yang sudah terlatih.",
+    id: "v2", hanzi: "词", label: "Pelajar Kata",
+    desc: "Hafal 300 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 300,
   },
   {
-    count: 50,
-    id: "b5",
-    hanzi: "中",
-    label: "Di Tengah Jalan",
-    desc: "50 quiz sempurna — separuh perjalanan telah usai.",
+    id: "v3", hanzi: "语", label: "Kaya Kosakata",
+    desc: "Hafal 500 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 500,
   },
   {
-    count: 60,
-    id: "b6",
-    hanzi: "通",
-    label: "Menembus Batas",
-    desc: "60 quiz sempurna — pemahaman yang mengalir bebas.",
+    id: "v4", hanzi: "文", label: "Cakap Berbahasa",
+    desc: "Hafal 1.000 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 1000,
   },
   {
-    count: 70,
-    id: "b7",
-    hanzi: "精",
-    label: "Semakin Presisi",
-    desc: "70 quiz sempurna — ketepatan yang terasah.",
+    id: "v5", hanzi: "典", label: "Kamus Berjalan",
+    desc: "Hafal 2.000 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 2000,
   },
   {
-    count: 80,
-    id: "b8",
-    hanzi: "卓",
-    label: "Menonjol",
-    desc: "80 quiz sempurna — melampaui kebanyakan.",
+    id: "v6", hanzi: "博", label: "Penguasa Kata",
+    desc: "Hafal 3.600 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 3600,
   },
   {
-    count: 90,
-    id: "b9",
-    hanzi: "极",
-    label: "Hampir Puncak",
-    desc: "90 quiz sempurna — ujung jari menyentuh langit.",
+    id: "v7", hanzi: "圣", label: "Maestro Leksikon",
+    desc: "Hafal 5.400 kosakata.",
+    cat: "kosakata",
+    check: (s) => s.kosakata >= 5400,
+  },
+
+  /* ── Sesi Belajar ── */
+  {
+    id: "e1", hanzi: "晨", label: "Fajar Rajin",
+    desc: "Selesaikan 10 sesi belajar.",
+    cat: "sesi",
+    check: (s) => s.sesi >= 10,
+  },
+  {
+    id: "e2", hanzi: "勤", label: "Tekun Belajar",
+    desc: "Selesaikan 25 sesi belajar.",
+    cat: "sesi",
+    check: (s) => s.sesi >= 25,
+  },
+  {
+    id: "e3", hanzi: "恒", label: "Tak Kenal Lelah",
+    desc: "Selesaikan 50 sesi belajar.",
+    cat: "sesi",
+    check: (s) => s.sesi >= 50,
+  },
+  {
+    id: "e4", hanzi: "毅", label: "Pejuang Sejati",
+    desc: "Selesaikan 100 sesi belajar.",
+    cat: "sesi",
+    check: (s) => s.sesi >= 100,
+  },
+
+  /* ── XP ── */
+  {
+    id: "x1", hanzi: "星", label: "Bintang Baru",
+    desc: "Raih 500 XP.",
+    cat: "xp",
+    check: (s) => s.xp >= 500,
+  },
+  {
+    id: "x2", hanzi: "月", label: "Cahaya Bulan",
+    desc: "Raih 1.000 XP.",
+    cat: "xp",
+    check: (s) => s.xp >= 1000,
+  },
+  {
+    id: "x3", hanzi: "日", label: "Sinar Matahari",
+    desc: "Raih 2.000 XP.",
+    cat: "xp",
+    check: (s) => s.xp >= 2000,
+  },
+  {
+    id: "x4", hanzi: "龙", label: "Naga Muda",
+    desc: "Raih 3.000 XP.",
+    cat: "xp",
+    check: (s) => s.xp >= 3000,
+  },
+  {
+    id: "x5", hanzi: "仙", label: "Pendekar",
+    desc: "Raih 5.000 XP.",
+    cat: "xp",
+    check: (s) => s.xp >= 5000,
   },
 ];
 
 /* ══════════════════════════════════════════════
-   5. HITUNG PERFECT QUIZ COUNT
-   Dari quizScores global — berapa yang bernilai 100.
-══════════════════════════════════════════════ */
-
-function _calcPerfectQuizCount() {
-  if (typeof quizScores === "undefined") return 0;
-  return Object.values(quizScores).filter((s) => s === 100).length;
-}
-
-/* ══════════════════════════════════════════════
-   6. CEK & SIMPAN UNLOCK KE user_profile
+   5. CEK & SIMPAN UNLOCK KE user_profile
    Dipanggil dari _renderLevel() di dashboard.js.
-   - Baca user_profile dari Supabase
-   - Bandingkan dengan threshold saat ini
+   Parameter stats: { userXP, streak, kosakata, sesi }
+   - Baca user_profile dari Supabase (sekali per sesi)
+   - Bandingkan dengan threshold BADGES
    - Kalau ada yang baru unlock → simpan + toast
 ══════════════════════════════════════════════ */
 
@@ -231,7 +280,7 @@ async function _loadUserProfile() {
   if (_profileCache) return _profileCache;
   const { data, error } = await supa
     .from("user_profile")
-    .select("badges, title_id, perfect_quiz_count, selected_avatar")
+    .select("badges, title_id, selected_avatar")
     .eq("user_id", currentUser.id)
     .maybeSingle();
   if (error) {
@@ -241,7 +290,6 @@ async function _loadUserProfile() {
   _profileCache = data || {
     badges: [],
     title_id: null,
-    perfect_quiz_count: 0,
     selected_avatar: null,
   };
   /* Sync avatar cache */
@@ -304,15 +352,20 @@ function _showUnlockToast(type, item) {
 
 /* ── Main: cek unlock ── */
 let _badgeCheckTs = 0;
-async function checkBadgeUnlock(userXP) {
+async function checkBadgeUnlock(userXP, extraStats) {
   if (!currentUser) return;
 
   const now = Date.now();
   if (now - _badgeCheckTs < 10_000) return; // throttle 10 detik
   _badgeCheckTs = now;
 
-  const level = calcLevel(userXP);
-  const perfectCount = _calcPerfectQuizCount();
+  const level    = calcLevel(userXP);
+  const stats    = {
+    xp:       userXP || 0,
+    streak:   (extraStats && extraStats.streak)   ?? (typeof _currentStreak !== "undefined" ? _currentStreak : 0),
+    kosakata: (extraStats && extraStats.kosakata) ?? 0,
+    sesi:     (extraStats && extraStats.sesi)     ?? 0,
+  };
 
   // Lazy-load profil — hanya sekali per sesi, tidak blokir render
   if (!_profileFetchDone) {
@@ -323,13 +376,13 @@ async function checkBadgeUnlock(userXP) {
   if (!_profileCache) return;
 
   const unlockedBadges = new Set(_profileCache.badges || []);
-  let newBadge = null;
-  let newTitle = null;
-  let dirty = false;
+  let newBadge  = null;
+  let newTitle  = null;
+  let dirty     = false;
 
   // Cek badge baru
   for (const badge of BADGES) {
-    if (perfectCount >= badge.count && !unlockedBadges.has(badge.id)) {
+    if (badge.check(stats) && !unlockedBadges.has(badge.id)) {
       unlockedBadges.add(badge.id);
       newBadge = badge;
       dirty = true;
@@ -338,7 +391,7 @@ async function checkBadgeUnlock(userXP) {
 
   // Cek gelar baru (ambil gelar tertinggi yang layak)
   let currentTitleId = _profileCache.title_id;
-  let highestTitle = null;
+  let highestTitle   = null;
   for (const title of TITLES) {
     if (level >= title.level) highestTitle = title;
   }
@@ -351,12 +404,11 @@ async function checkBadgeUnlock(userXP) {
   // Simpan ke DB kalau ada perubahan
   if (dirty) {
     await _saveUserProfile({
-      badges: [...unlockedBadges],
+      badges:   [...unlockedBadges],
       title_id: currentTitleId,
-      perfect_quiz_count: perfectCount,
     });
     // Tampilkan toast — gelar lebih prioritas dari badge
-    if (newTitle) _showUnlockToast("title", newTitle);
+    if (newTitle)  _showUnlockToast("title", newTitle);
     else if (newBadge) _showUnlockToast("badge", newBadge);
   }
 
@@ -417,7 +469,7 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
     .map(
       (b) => `
     <div class="badge-chip badge-unlocked"
-         title="${b.label}&#10;${b.desc}&#10;Syarat: ${b.count} quiz nilai 100">
+         title="${b.label}&#10;${b.desc}">
       <span class="badge-chip-icon">${b.hanzi}</span>
       <span class="badge-chip-label">${b.label.split(" ")[0]}</span>
     </div>`,
@@ -473,14 +525,9 @@ function _injectProfileFromCache() {
   // ── Stat: level ──
   const statLevel = document.getElementById("profile-stat-level");
   if (statLevel && typeof calcLevel === "function") {
-    // Ambil XP dari dashboard.js jika tersedia
     const xp = typeof _calcUserXP === "function" ? _calcUserXP() : 0;
     statLevel.textContent = calcLevel(xp);
   }
-
-  // ── Stat: quiz sempurna ──
-  const statQuiz = document.getElementById("profile-stat-quiz");
-  if (statQuiz) statQuiz.textContent = _profileCache.perfect_quiz_count || 0;
 
   // ── Stat: gelar count ──
   const statGelar = document.getElementById("profile-stat-gelar");
@@ -506,7 +553,7 @@ function _renderProfileBadges(unlockedBadges) {
     }
 
     if (!unlockedBadges || unlockedBadges.length === 0) {
-      grid.innerHTML = `<div class="upv2-badge-empty">Belum ada lencana — selesaikan quiz dengan nilai 100</div>`;
+      grid.innerHTML = `<div class="upv2-badge-empty">Belum ada lencana — terus belajar untuk membuka lencana pertamamu!</div>`;
     } else {
       grid.innerHTML = BADGES.map((b) => {
         const unlocked = unlockedBadges.some((u) => u.id === b.id);

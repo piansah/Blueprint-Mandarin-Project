@@ -33,7 +33,7 @@ async function _loadProfileData() {
   try {
     const { data, error } = await supa
       .from('user_profile')
-      .select('display_name, selected_avatar, streak_count, created_at')
+      .select('display_name, selected_avatar, created_at')
       .eq('user_id', currentUser.id)
       .maybeSingle();
     if (!error && data) {
@@ -98,8 +98,8 @@ async function _loadProfileStats() {
       }
     } catch (_) { /* rank tidak kritis */ }
 
-    // Streak dari profil atau hitung
-    const streak = _profData?.streak_count ?? 0;
+    // Streak dari variable global dashboard.js
+    const streak = (typeof _currentStreak !== 'undefined') ? _currentStreak : 0;
 
     _profStats = { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores };
   } catch (e) {
@@ -253,7 +253,7 @@ function _renderProfileFull() {
     <div class="prof-section">
       <div class="prof-section-title">Lencana Diraih</div>
       <div class="prof-badge-grid" id="prof-badge-grid">
-        ${_buildBadgesHTML(xp, streak, kosakataCount)}
+        ${_buildBadgesHTML()}
       </div>
     </div>
 
@@ -293,25 +293,38 @@ function _xpProgressInfo(level, xp) {
   return { xpForNext: 500, xpPrev };
 }
 
-/* ── Bangun HTML lencana ── */
-const PROF_BADGES = [
-  { hz: '火', name: 'Api Semangat', desc: '7 hari streak',    check: (_, streak) => streak >= 7 },
-  { hz: '龙', name: 'Naga Muda',    desc: '100 kosakata',     check: (xp, _, vok) => vok >= 100 },
-  { hz: '晨', name: 'Fajar Rajin',  desc: 'Belajar 10 sesi',  check: (xp, _, vok, sesi) => sesi >= 10 },
-  { hz: '王', name: 'Raja Hanzi',   desc: '300 kosakata',     check: (xp, _, vok) => vok >= 300 },
-  { hz: '星', name: 'Bintang',      desc: '1.000 XP',         check: (xp) => xp >= 1000 },
-  { hz: '仙', name: 'Pendekar',     desc: '5.000 XP',         check: (xp) => xp >= 5000 },
-];
+/* ── Bangun HTML lencana dari BADGES (level.js) + _profileCache ── */
+function _buildBadgesHTML() {
+  // Gunakan BADGES dari level.js jika tersedia
+  if (typeof BADGES === 'undefined' || !Array.isArray(BADGES)) {
+    return '<div class="prof-badge-empty">Data lencana tidak tersedia.</div>';
+  }
 
-function _buildBadgesHTML(xp, streak, vok) {
-  const { sesiCount } = _profStats;
-  return PROF_BADGES.map(b => {
-    const earned = b.check(xp, streak, vok, sesiCount || 0);
+  const unlockedIds = new Set(
+    (_profileCache && _profileCache.badges) ? _profileCache.badges : []
+  );
+
+  // Hitung berapa yang sudah diraih
+  const earnedCount = BADGES.filter(b => unlockedIds.has(b.id)).length;
+
+  // Placeholder jika belum ada sama sekali
+  if (earnedCount === 0) {
     return `
-      <div class="prof-badge ${earned ? 'earned' : 'locked'}">
-        <div class="prof-badge-icon">${b.hz}</div>
+      <div class="prof-badge-placeholder">
+        <div class="prof-badge-placeholder-icon">🏅</div>
+        <div class="prof-badge-placeholder-text">Belum ada lencana diraih</div>
+        <div class="prof-badge-placeholder-sub">Terus belajar untuk membuka lencana pertamamu!</div>
+      </div>`;
+  }
+
+  // Render semua badge — earned tampil normal, locked visibility:hidden (placeholder tetap ada)
+  return BADGES.map(b => {
+    const earned = unlockedIds.has(b.id);
+    return `
+      <div class="prof-badge ${earned ? 'earned' : 'locked'}" style="${earned ? '' : 'visibility:hidden'}" title="${b.label}: ${b.desc}">
+        <div class="prof-badge-icon">${b.hanzi}</div>
         <div>
-          <div class="prof-badge-name">${b.name}</div>
+          <div class="prof-badge-name">${b.label}</div>
           <div class="prof-badge-desc">${b.desc}</div>
         </div>
       </div>`;
