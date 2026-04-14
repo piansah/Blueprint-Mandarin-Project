@@ -279,7 +279,7 @@
 
       // Urutan: rank2 (kiri), rank1 (tengah), rank3 (kanan)
       html += renderPodiumItem(rank2, "r2", "🥈");
-      html += renderPodiumItem(rank1, "r1", "🥇");
+      html += renderPodiumItem(rank1, "r1", "👑");
       html += renderPodiumItem(rank3, "r3", "🥉");
 
       html += `</div></div>`;
