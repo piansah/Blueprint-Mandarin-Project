@@ -13,22 +13,33 @@ let _isRestoringNav = false;
    BOTTOM NAVBAR CONTROLLER
 ══════════════════════════════════════════ */
 
-/**
- * Update tab aktif di bottom navbar.
- * @param {string} screenId  — ID screen yang sedang aktif
- */
-function updateNavbar(screenId) {
-  const items = document.querySelectorAll(".bnav-item");
-  items.forEach((item) => {
-    item.classList.toggle("active", item.dataset.screen === screenId);
-  });
+const _NAVBAR_SCREENS = ["dash", "sosial-screen", "profile-screen"];
 
-  // Navbar hanya tampil di 3 screen utama (dash, sosial, profile)
-  // Sembunyikan saat di dalam screen belajar atau saat layer terbuka
-  const navbarScreens = ["dash", "sosial-screen", "profile-screen"];
+/**
+ * Satu-satunya fungsi yang boleh mengatur visibilitas navbar.
+ * Selalu cek dua kondisi: screen aktif harus navbar screen DAN
+ * tidak ada layer yang sedang terbuka.
+ */
+function _syncNavbar() {
   const navbar = document.getElementById("bottom-navbar");
   if (!navbar) return;
-  navbar.style.display = navbarScreens.includes(screenId) ? "" : "none";
+
+  const activeScreen = document.querySelector(".screen.active")?.id || "dash";
+  const anyLayerOpen = document.querySelectorAll(".layer.active").length > 0;
+  const shouldShow = _NAVBAR_SCREENS.includes(activeScreen) && !anyLayerOpen;
+
+  navbar.style.display = shouldShow ? "" : "none";
+
+  // Update tab aktif
+  const items = document.querySelectorAll(".bnav-item");
+  items.forEach((item) => {
+    item.classList.toggle("active", item.dataset.screen === activeScreen);
+  });
+}
+
+/** Alias untuk kompatibilitas — selalu pakai _syncNavbar di bawahnya */
+function updateNavbar(_screenId) {
+  _syncNavbar();
 }
 
 /**
@@ -45,45 +56,9 @@ function bnavGoTo(screenId) {
   showScreen(screenId);
 }
 
-/* ── Sembunyikan/tampilkan navbar saat layer dibuka/ditutup ── */
-function _patchLayerForNavbar() {
-  // Cegah double-patch
-  if (window._navbarLayerPatched) return;
-  window._navbarLayerPatched = true;
-
-  const _origOpen = window.openLayer;
-  const _origClose = window.closeLayer;
-
-  if (typeof _origOpen === "function") {
-    window.openLayer = function (id) {
-      _origOpen(id);
-      const navbar = document.getElementById("bottom-navbar");
-      if (navbar) navbar.style.display = "none";
-    };
-  }
-
-  if (typeof _origClose === "function") {
-    window.closeLayer = function (id, suppressHistory) {
-      _origClose(id, suppressHistory);
-      // Tampilkan kembali kalau tidak ada layer lain yang masih terbuka
-      const anyLayerOpen =
-        document.querySelectorAll(".layer.active").length > 0;
-      if (!anyLayerOpen) {
-        const activeScreen = document.querySelector(".screen.active");
-        const sid = activeScreen?.id || "dash";
-        const navbarScreens = ["dash", "sosial-screen", "profile-screen"];
-        const navbar = document.getElementById("bottom-navbar");
-        if (navbar)
-          navbar.style.display = navbarScreens.includes(sid) ? "" : "none";
-      }
-    };
-  }
-}
-
 /* ── Init navbar saat app siap ── */
 function initNavbar() {
-  // Set state awal: beranda aktif
-  updateNavbar("dash");
+  _syncNavbar();
 }
 
 /* ══════════════════════════════════════════
@@ -149,6 +124,7 @@ function _restoreSnapshot(snap) {
   const anyLayer = snap.activeLayers.length > 0;
   const isDash = snap.activeScreen === "dash";
   setFabVisible(!anyLayer && isDash);
+  _syncNavbar();
   _isRestoringNav = false;
 }
 
@@ -183,6 +159,7 @@ function openLayer(id) {
   _navStack.push({ type: "layer", id });
   _pushAppHistory();
   setFabVisible(false);
+  _syncNavbar();
 }
 
 function closeLayer(id, _suppressHistory = false) {
@@ -193,16 +170,7 @@ function closeLayer(id, _suppressHistory = false) {
   const onDash = document.getElementById("dash")?.classList.contains("active");
   setFabVisible(!anyLayerOpen && !!onDash);
   if (!_suppressHistory) _pushAppHistory();
-  if (!anyLayerOpen) {
-    updateNavbar("dash");
-    setFabVisible(true);
-
-    // 🔧 FORCE dengan setTimeout
-    setTimeout(() => {
-      const navbar = document.getElementById("bottom-navbar");
-      if (navbar) navbar.style.display = "";
-    }, 50);
-  }
+  _syncNavbar();
 }
 
 /* ── Screen Navigation ── */
@@ -218,8 +186,7 @@ function showScreen(id) {
   _navStack = [{ type: "screen", id }];
   _pushAppHistory();
   setFabVisible(id === "dash");
-
-  updateNavbar(id);
+  _syncNavbar();
   if (id === "profile-screen") initProfileScreen();
   if (id === "sosial-screen" && typeof initSosialScreen === "function")
     initSosialScreen();
@@ -233,13 +200,8 @@ function backToDash() {
   document.getElementById("dash").classList.add("active");
   _navStack = [{ type: "dash" }];
   _pushAppHistory();
-  updateNavbar("dash");
-
-  // 🔧 FORCE langsung
-  const navbar = document.getElementById("bottom-navbar");
-  if (navbar) navbar.style.display = "";
-
   setFabVisible(true);
+  _syncNavbar();
 }
 
 function backToLayer(id) {
@@ -255,11 +217,8 @@ function backToLayer(id) {
   document.body.style.overflow = "hidden";
   _navStack = [{ type: "layer", id }];
   _pushAppHistory();
-
-  // 🔧 FORCE: navbar harus HILANG karena layer aktif
-  const navbar = document.getElementById("bottom-navbar");
-  if (navbar) navbar.style.display = "none";
   setFabVisible(false);
+  _syncNavbar();
 
   if (id === "layer-quiz") renderQuizList();
   if (id === "layer-kalimat") renderKalList();
@@ -272,9 +231,6 @@ function backToLayer(id) {
 /* ══════════════════════════════════════════
    BROWSER HISTORY & INITIALIZATION
 ══════════════════════════════════════════ */
-
-// Apply navbar layer patch
-_patchLayerForNavbar();
 
 setTimeout(() => {
   _appHistory = [_getSnapshot()];
