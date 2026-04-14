@@ -420,6 +420,16 @@ async function startFC(key, setId, _meta) {
   fcFlipState = 0;
   _fcUniqueTotal = fcCards.length;
 
+  /* Update subtitle setelah data berhasil dimuat */
+  if (subEl) {
+    const dueCount = dueCards.length;
+    const totalCount = allCards.length;
+    subEl.textContent =
+      dueCount > 0
+        ? `${dueCount} kartu due · total ${totalCount} kartu`
+        : `${totalCount} kartu · semua sudah review`;
+  }
+
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
   renderFCCard();
@@ -944,8 +954,10 @@ async function renderFCGrid() {
 
       /* FIX: encode meta agar title & description bisa langsung diteruskan
          tanpa query Supabase tambahan — eliminasi glitch loading screen */
-      const metaJson = JSON.stringify({ title: s.title, description: s.description || desc })
-        .replace(/'/g, "&#39;");
+      const metaJson = JSON.stringify({
+        title: s.title,
+        description: s.description || desc,
+      }).replace(/'/g, "&#39;");
       return `
         <div class="item-card" onclick="startFC('${key}', ${s.id}, JSON.parse(this.dataset.meta))" data-meta='${metaJson}'>
           <div class="item-card-top"><span class="day-badge">${badge}</span></div>
