@@ -6,7 +6,7 @@
 
 /* ── State ── */
 let _profLoaded = false;
-let _profData   = null; // cache dari Supabase
+let _profData = null; // cache dari Supabase
 
 /* ── Entry point ── */
 async function initProfileScreen() {
@@ -35,9 +35,9 @@ async function _loadProfileData() {
   if (!currentUser) return;
   try {
     const { data, error } = await supa
-      .from('user_profile')
-      .select('display_name, selected_avatar')
-      .eq('user_id', currentUser.id)
+      .from("user_profile")
+      .select("display_name, selected_avatar")
+      .eq("user_id", currentUser.id)
       .maybeSingle();
     if (!error && data) {
       _profData = data;
@@ -45,7 +45,7 @@ async function _loadProfileData() {
       _profData = {};
     }
   } catch (e) {
-    console.error('_loadProfileData:', e);
+    console.error("_loadProfileData:", e);
     _profData = {};
   }
 }
@@ -57,51 +57,76 @@ async function _loadProfileStats() {
   if (!currentUser) return;
   try {
     // XP & level dari level.js
-    const xp    = (typeof _calcUserXP === 'function') ? _calcUserXP() : 0;
-    const level = (typeof calcLevel    === 'function') ? calcLevel(xp) : 1;
+    const xp = typeof _calcUserXP === "function" ? _calcUserXP() : 0;
+    const level = typeof calcLevel === "function" ? calcLevel(xp) : 1;
 
     // ═══════════════════════════════════════════════════════════
-    // PERBAIKAN: Kosakata = total kartu dari user_card_progress
-    // SAMA PERSIS dengan dashboard "Total Kartu"
+    // PERBAIKAN: Ambil semua progress user, hitung length-nya
     // ═══════════════════════════════════════════════════════════
     const { data: progress, error: progErr } = await supa
       .from("user_card_progress")
-      .select("card_id", { count: "exact", head: true })
+      .select("card_id") // ← HAPUS head:true, ambil data array
       .eq("user_id", currentUser.id);
-    
-    const kosakataCount = (progress?.length ?? 0);
-    
+
+    // Hitung jumlah kartu dari panjang array
+    const kosakataCount = progress ? progress.length : 0;
+
     if (progErr) {
       console.error("Failed to load user_card_progress:", progErr);
     }
 
     // Ambil semua scores user — untuk sesi belajar, akurasi, dll
     const { data: scores } = await supa
-      .from('user_scores')
-      .select('key, score, type')
-      .eq('user_id', currentUser.id);
+      .from("user_scores")
+      .select("key, score, type")
+      .eq("user_id", currentUser.id);
 
     const allScores = scores || [];
 
-    // Sesi belajar = total semua baris score (tetap pakai user_scores)
+    // Sesi belajar = total semua baris score
     const sesiCount = allScores.length;
 
     // Akurasi quiz = rata-rata score dari type quiz
-    const quizRows = allScores.filter(r => r.type === 'quiz' && r.score != null);
+    const quizRows = allScores.filter(
+      (r) => r.type === "quiz" && r.score != null,
+    );
     const akurasi = quizRows.length
-      ? Math.round(quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length)
+      ? Math.round(
+          quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length,
+        )
       : 0;
 
-    // Peringkat: hitung dari XP lokal
-    let rank = '--';
+    // Peringkat
+    let rank = "--";
 
-    // Streak dari variable global dashboard.js
-    const streak = (typeof _currentStreak !== 'undefined') ? _currentStreak : 0;
+    // Streak
+    const streak = typeof _currentStreak !== "undefined" ? _currentStreak : 0;
 
-    _profStats = { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores };
+    _profStats = {
+      xp,
+      level,
+      kosakataCount,
+      sesiCount,
+      akurasi,
+      rank,
+      streak,
+      allScores,
+    };
+
+    // Debug: lihat hasilnya di console
+    console.log("Profile Stats:", { kosakataCount, sesiCount, xp });
   } catch (e) {
-    console.error('_loadProfileStats:', e);
-    _profStats = { xp: 0, level: 1, kosakataCount: 0, sesiCount: 0, akurasi: 0, rank: '--', streak: 0, allScores: [] };
+    console.error("_loadProfileStats:", e);
+    _profStats = {
+      xp: 0,
+      level: 1,
+      kosakataCount: 0,
+      sesiCount: 0,
+      akurasi: 0,
+      rank: "--",
+      streak: 0,
+      allScores: [],
+    };
   }
 }
 
@@ -110,7 +135,7 @@ async function _loadProfileStats() {
 ══════════════════════════════════════════ */
 
 function _renderProfileGuest() {
-  const scroll = document.getElementById('prof-scroll');
+  const scroll = document.getElementById("prof-scroll");
   if (!scroll) return;
   scroll.innerHTML = `
     <div class="prof-guest-wrap">
@@ -122,7 +147,7 @@ function _renderProfileGuest() {
 }
 
 function _renderProfileSkeleton() {
-  const scroll = document.getElementById('prof-scroll');
+  const scroll = document.getElementById("prof-scroll");
   if (!scroll) return;
   scroll.innerHTML = `
     <div class="prof-hero">
@@ -134,26 +159,44 @@ function _renderProfileSkeleton() {
       <div style="width:100%;height:6px;" class="prof-skeleton"></div>
     </div>
     <div class="prof-stats-grid">
-      ${Array(6).fill('<div class="prof-stat-cell"><div style="width:40px;height:16px;" class="prof-skeleton"></div><div style="width:56px;height:10px;margin-top:4px;" class="prof-skeleton"></div></div>').join('')}
+      ${Array(6).fill('<div class="prof-stat-cell"><div style="width:40px;height:16px;" class="prof-skeleton"></div><div style="width:56px;height:10px;margin-top:4px;" class="prof-skeleton"></div></div>').join("")}
     </div>`;
 }
 
 function _renderProfileFull() {
-  const scroll = document.getElementById('prof-scroll');
+  const scroll = document.getElementById("prof-scroll");
   if (!scroll) return;
 
-  const { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores } = _profStats;
-  const displayName    = _profData?.display_name || _profileCache?.display_name || currentUser?.email?.split('@')[0] || 'Pelajar';
-  const email          = currentUser?.email || '';
-  const avatarUrl      = (typeof getActiveAvatarUrl === 'function') ? getActiveAvatarUrl() : '';
+  const {
+    xp,
+    level,
+    kosakataCount,
+    sesiCount,
+    akurasi,
+    rank,
+    streak,
+    allScores,
+  } = _profStats;
+  const displayName =
+    _profData?.display_name ||
+    _profileCache?.display_name ||
+    currentUser?.email?.split("@")[0] ||
+    "Pelajar";
+  const email = currentUser?.email || "";
+  const avatarUrl =
+    typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
 
   // Gelar dari level.js
-  const gelar = (typeof _getGelarByLevel === 'function') ? _getGelarByLevel(level) : { hz: '初心', pinyin: 'Chūxīn' };
+  const gelar =
+    typeof _getGelarByLevel === "function"
+      ? _getGelarByLevel(level)
+      : { hz: "初心", pinyin: "Chūxīn" };
 
   // XP progress ke level berikutnya
   const { xpForNext, xpPrev } = _xpProgressInfo(level, xp);
-  const xpPct  = xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
-  const xpLeft = xpForNext > 0 ? (xpPrev + xpForNext - xp) : 0;
+  const xpPct =
+    xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
+  const xpLeft = xpForNext > 0 ? xpPrev + xpForNext - xp : 0;
 
   scroll.innerHTML = `
     <!-- HERO -->
@@ -161,9 +204,11 @@ function _renderProfileFull() {
       <div class="prof-avatar-wrap" onclick="openAvatarPicker()">
         <div class="prof-avatar-ring">
           <div class="prof-avatar-inner" id="prof-avatar-inner">
-            ${avatarUrl
-              ? `<img src="${avatarUrl}" alt="Avatar">`
-              : `<span>${gelar?.hz?.[0] || '初'}</span>`}
+            ${
+              avatarUrl
+                ? `<img src="${avatarUrl}" alt="Avatar">`
+                : `<span>${gelar?.hz?.[0] || "初"}</span>`
+            }
             <div class="prof-avatar-overlay">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
@@ -181,7 +226,7 @@ function _renderProfileFull() {
         <button class="prof-name-save" id="prof-name-save" onclick="_profSaveName()">✓</button>
       </div>
       <div class="prof-email">${_escHtml(email)}</div>
-      <div class="prof-gelar">${gelar?.hz || '初心者'} — ${gelar?.label || 'Pemula'}</div>
+      <div class="prof-gelar">${gelar?.hz || "初心者"} — ${gelar?.label || "Pemula"}</div>
     </div>
 
     <!-- XP BAR -->
@@ -194,7 +239,7 @@ function _renderProfileFull() {
         <div class="prof-xp-fill" id="prof-xp-fill" style="width:0%"></div>
       </div>
       <div class="prof-xp-next">
-        ${xpLeft > 0 ? `${xpLeft.toLocaleString()} XP lagi ke Level ${level + 1}` : 'Level Maksimum 🎉'}
+        ${xpLeft > 0 ? `${xpLeft.toLocaleString()} XP lagi ke Level ${level + 1}` : "Level Maksimum 🎉"}
       </div>
     </div>
 
@@ -260,7 +305,7 @@ function _renderProfileFull() {
             <path d="M16 5V8M16 24V27M5 16H8M24 16H27" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="prof-stat-num">${akurasi > 0 ? akurasi + '%' : '--'}</div>
+        <div class="prof-stat-num">${akurasi > 0 ? akurasi + "%" : "--"}</div>
         <div class="prof-stat-lbl">Akurasi Quiz</div>
       </div>
       <div class="prof-stat-cell">
@@ -294,18 +339,20 @@ function _renderProfileFull() {
   `;
 
   // Animasi XP bar
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const fill = document.getElementById('prof-xp-fill');
-    if (fill) fill.style.width = Math.min(xpPct, 100) + '%';
-  }));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const fill = document.getElementById("prof-xp-fill");
+      if (fill) fill.style.width = Math.min(xpPct, 100) + "%";
+    }),
+  );
 }
 
 /* ── XP progress info (butuh xpPerLevel dari level.js kalau ada) ── */
 function _xpProgressInfo(level, xp) {
   // Pakai fungsi level.js kalau tersedia
-  if (typeof XP_PER_LEVEL !== 'undefined') {
-    const xpPrev   = XP_PER_LEVEL[level - 1] || 0;
-    const xpNext   = XP_PER_LEVEL[level]     || 0;
+  if (typeof XP_PER_LEVEL !== "undefined") {
+    const xpPrev = XP_PER_LEVEL[level - 1] || 0;
+    const xpNext = XP_PER_LEVEL[level] || 0;
     return { xpForNext: xpNext - xpPrev, xpPrev };
   }
   // Fallback linear 500 XP per level
@@ -315,21 +362,25 @@ function _xpProgressInfo(level, xp) {
 
 /* ── Hitung badge count untuk label pill ── */
 function _buildBadgeCountHTML() {
-  if (typeof BADGES === 'undefined' || !Array.isArray(BADGES)) return '';
-  const unlockedIds = new Set((_profileCache && _profileCache.badges) ? _profileCache.badges : []);
-  const earned = BADGES.filter(b => unlockedIds.has(b.id)).length;
-  if (earned === 0) return '';
+  if (typeof BADGES === "undefined" || !Array.isArray(BADGES)) return "";
+  const unlockedIds = new Set(
+    _profileCache && _profileCache.badges ? _profileCache.badges : [],
+  );
+  const earned = BADGES.filter((b) => unlockedIds.has(b.id)).length;
+  if (earned === 0) return "";
   return `<span class="prof-badge-count">${earned} / ${BADGES.length}</span>`;
 }
 
 /* ── Bangun HTML lencana dari BADGES (level.js) + _profileCache ── */
 function _buildBadgesHTML() {
-  if (typeof BADGES === 'undefined' || !Array.isArray(BADGES)) {
+  if (typeof BADGES === "undefined" || !Array.isArray(BADGES)) {
     return '<div class="prof-empty">Data lencana tidak tersedia.</div>';
   }
 
-  const unlockedIds = new Set((_profileCache && _profileCache.badges) ? _profileCache.badges : []);
-  const earnedCount = BADGES.filter(b => unlockedIds.has(b.id)).length;
+  const unlockedIds = new Set(
+    _profileCache && _profileCache.badges ? _profileCache.badges : [],
+  );
+  const earnedCount = BADGES.filter((b) => unlockedIds.has(b.id)).length;
 
   // Placeholder jika belum ada satu pun
   if (earnedCount === 0) {
@@ -343,10 +394,10 @@ function _buildBadgesHTML() {
 
   // Kelompokkan per kategori
   const CAT_LABELS = {
-    streak:   '🔥 Streak',
-    kosakata: '📖 Kosakata',
-    sesi:     '⏱ Sesi Belajar',
-    xp:       '⭐ XP',
+    streak: "🔥 Streak",
+    kosakata: "📖 Kosakata",
+    sesi: "⏱ Sesi Belajar",
+    xp: "⭐ XP",
   };
 
   const groups = {};
@@ -355,10 +406,10 @@ function _buildBadgesHTML() {
     groups[b.cat].push(b);
   }
 
-  let html = '';
+  let html = "";
   for (const [cat, badges] of Object.entries(groups)) {
     // Cek apakah ada yang earned di kategori ini — skip kategori yang semua locked
-    const hasEarned = badges.some(b => unlockedIds.has(b.id));
+    const hasEarned = badges.some((b) => unlockedIds.has(b.id));
     if (!hasEarned) continue;
 
     html += `<div class="prof-badge-cat-label">${CAT_LABELS[cat] || cat}</div>`;
@@ -366,16 +417,16 @@ function _buildBadgesHTML() {
     for (const b of badges) {
       const earned = unlockedIds.has(b.id);
       html += `
-        <div class="prof-badge ${earned ? 'earned' : 'locked'}" title="${b.label}: ${b.desc}">
+        <div class="prof-badge ${earned ? "earned" : "locked"}" title="${b.label}: ${b.desc}">
           <div class="prof-badge-icon">${b.hanzi}</div>
           <div class="prof-badge-info">
             <div class="prof-badge-name">${b.label}</div>
             <div class="prof-badge-desc">${b.desc}</div>
           </div>
-          ${earned ? '<div class="prof-badge-dot"></div>' : ''}
+          ${earned ? '<div class="prof-badge-dot"></div>' : ""}
         </div>`;
     }
-    html += '</div>';
+    html += "</div>";
   }
 
   return html;
@@ -383,11 +434,11 @@ function _buildBadgesHTML() {
 
 /* ── Escape HTML ── */
 function _escHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /* ══════════════════════════════════════════
@@ -395,41 +446,48 @@ function _escHtml(s) {
 ══════════════════════════════════════════ */
 
 function _profStartEditName() {
-  const nameEl  = document.getElementById('prof-name');
-  const inputEl = document.getElementById('prof-name-input');
-  const saveEl  = document.getElementById('prof-name-save');
+  const nameEl = document.getElementById("prof-name");
+  const inputEl = document.getElementById("prof-name-input");
+  const saveEl = document.getElementById("prof-name-save");
   if (!nameEl || !inputEl) return;
-  nameEl.style.display  = 'none';
-  inputEl.style.display = 'block';
-  saveEl.style.display  = 'block';
+  nameEl.style.display = "none";
+  inputEl.style.display = "block";
+  saveEl.style.display = "block";
   inputEl.value = nameEl.textContent.trim();
   inputEl.focus();
   inputEl.select();
 }
 
 async function _profSaveName() {
-  const nameEl  = document.getElementById('prof-name');
-  const inputEl = document.getElementById('prof-name-input');
-  const saveEl  = document.getElementById('prof-name-save');
+  const nameEl = document.getElementById("prof-name");
+  const inputEl = document.getElementById("prof-name-input");
+  const saveEl = document.getElementById("prof-name-save");
   if (!inputEl || !currentUser) return;
 
   const newName = inputEl.value.trim();
   if (!newName) return;
 
   if (nameEl) nameEl.textContent = newName;
-  inputEl.style.display = 'none';
-  saveEl.style.display  = 'none';
-  if (nameEl) nameEl.style.display = 'block';
+  inputEl.style.display = "none";
+  saveEl.style.display = "none";
+  if (nameEl) nameEl.style.display = "block";
 
   try {
-    await supa.from('user_profile').upsert(
-      { user_id: currentUser.id, display_name: newName, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id' }
-    );
-    if (typeof showToast === 'function') showToast('Nama disimpan!', 'ok');
+    await supa
+      .from("user_profile")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          display_name: newName,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+    if (typeof showToast === "function") showToast("Nama disimpan!", "ok");
   } catch (e) {
-    console.error('_profSaveName:', e);
-    if (typeof showToast === 'function') showToast('Gagal menyimpan nama.', 'err');
+    console.error("_profSaveName:", e);
+    if (typeof showToast === "function")
+      showToast("Gagal menyimpan nama.", "err");
   }
 }
 
@@ -443,11 +501,11 @@ function _profDoLogout() {
 
 function _profShowLogoutConfirm() {
   // Hapus modal lama kalau ada
-  const old = document.getElementById('prof-logout-modal');
+  const old = document.getElementById("prof-logout-modal");
   if (old) old.remove();
 
-  const modal = document.createElement('div');
-  modal.id = 'prof-logout-modal';
+  const modal = document.createElement("div");
+  modal.id = "prof-logout-modal";
   modal.innerHTML = `
     <div class="prof-modal-backdrop" onclick="_profHideLogoutConfirm()"></div>
     <div class="prof-modal-box">
@@ -467,27 +525,27 @@ function _profShowLogoutConfirm() {
     </div>
   `;
   document.body.appendChild(modal);
-  requestAnimationFrame(() => modal.classList.add('visible'));
+  requestAnimationFrame(() => modal.classList.add("visible"));
 }
 
 function _profHideLogoutConfirm() {
-  const modal = document.getElementById('prof-logout-modal');
+  const modal = document.getElementById("prof-logout-modal");
   if (!modal) return;
-  modal.classList.remove('visible');
+  modal.classList.remove("visible");
   setTimeout(() => modal.remove(), 200);
 }
 
 function _profConfirmLogout() {
   _profHideLogoutConfirm();
-  if (typeof doLogout === 'function') doLogout();
+  if (typeof doLogout === "function") doLogout();
 }
 
 /* ── Ganti ikon pensil header → ikon logout ── */
 function _profSetHeaderLogoutBtn() {
-  const btn = document.querySelector('#profile-screen .prof-edit-btn');
+  const btn = document.querySelector("#profile-screen .prof-edit-btn");
   if (!btn) return;
-  btn.title = 'Logout';
-  btn.setAttribute('onclick', '_profDoLogout()');
+  btn.title = "Logout";
+  btn.setAttribute("onclick", "_profDoLogout()");
   btn.innerHTML = `
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
@@ -502,6 +560,6 @@ function _profSetHeaderLogoutBtn() {
 
 function resetProfileCache() {
   _profLoaded = false;
-  _profData   = null;
-  _profStats  = {};
+  _profData = null;
+  _profStats = {};
 }
