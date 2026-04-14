@@ -23,11 +23,20 @@ function updateNavbar(screenId) {
     item.classList.toggle('active', item.dataset.screen === screenId);
   });
 
-  // Navbar hanya tampil di 3 screen utama (dash, sosial, profile)
-  const navbarScreens = ['dash', 'sosial-screen', 'profile-screen'];
+  // Daftar screen yang BOLEH menampilkan navbar
+  const allowedScreens = ['dash', 'sosial-screen', 'profile-screen'];
+  // Daftar screen belajar yang TIDAK BOLEH menampilkan navbar
+  const hiddenScreens = ['fc-screen', 'grammar-screen', 'quiz-screen', 'kalimat-screen', 'hanzi-screen', 'cerita-screen'];
+  
   const navbar = document.getElementById('bottom-navbar');
   if (!navbar) return;
-  navbar.style.display = navbarScreens.includes(screenId) ? '' : 'none';
+  
+  // Sembunyikan navbar jika screen termasuk hiddenScreens
+  if (hiddenScreens.includes(screenId)) {
+    navbar.style.display = 'none';
+  } else {
+    navbar.style.display = allowedScreens.includes(screenId) ? '' : 'none';
+  }
 }
 
 /**
@@ -220,7 +229,6 @@ function backToLayer(id) {
   _navStack = [{ type: "layer", id }];
   _pushAppHistory();
   
-  // Navbar harus hidden karena layer aktif
   const navbar = document.getElementById('bottom-navbar');
   if (navbar) navbar.style.display = 'none';
   setFabVisible(false);
