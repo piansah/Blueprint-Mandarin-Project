@@ -20,7 +20,7 @@ const hanziScores = {};
 
 // fcScores: { [key]: xp } — XP per deck flashcard, type="fc_session"
 const fcScores = {};
-const nadaScores = {};
+
 /* ── Streak Cache ── */
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
@@ -330,7 +330,6 @@ function _calcUserXP() {
     if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
   Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
-  Object.keys(nadaScores).forEach((k) => (xp += _xpFromScore(nadaScores[k])));
   return xp;
 }
 
@@ -452,7 +451,6 @@ async function loadScores() {
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(fcScores).forEach((k) => delete fcScores[k]);
-  Object.keys(nadaScores).forEach((k) => delete nadaScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") {
@@ -467,7 +465,6 @@ async function loadScores() {
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
     if (row.type === "fc_session") fcScores[row.key] = row.score;
-    if (row.type === "nada_session") nadaScores[row.key] = row.score;
   });
 
   renderStats();
@@ -961,16 +958,6 @@ function updateDailyProgress() {
   if (kv) kv.textContent = `${kalDone} / ${totalKal}`;
   if (kf) kf.style.width = (kalDone / totalKal) * 100 + "%";
 
-  /* ── FIX Bug 1: Progress bar Daftar Kata (flashcard / kos) ── */
-  const fcDone = Object.keys(fcScores).filter((k) => (fcScores[k] ?? 0) > 0).length;
-  const kosCountEl = document.getElementById("mc-kos-count");
-  const totalFC = kosCountEl ? parseInt(kosCountEl.textContent) || 0 : 0;
-  const fcVal = document.getElementById("mc-kos-val");
-  const fcFill = document.getElementById("mc-kos-fill");
-  if (fcVal) fcVal.textContent = totalFC > 0 ? `${fcDone} / ${totalFC}` : `${fcDone}`;
-  if (fcFill && totalFC > 0)
-    fcFill.style.width = Math.min((fcDone / totalFC) * 100, 100) + "%";
-
   _renderStreak();
   _renderLevel();
 
@@ -1143,3 +1130,18 @@ document.addEventListener("click", (e) => {
       .forEach((d) => d.classList.remove("open"));
   }
 });
+
+/* ── Prefetch quiz berikutnya di background ──────────────────
+   Dipanggil setelah loadScores() selesai. Cari quiz pertama
+   yang belum pernah dikerjakan, fetch soalnya ke cache — supaya
+   saat user klik "Mulai" data sudah siap di memori.
+   ─────────────────────────────────────────────────────────── */
+function _prefetchNextQuiz() {
+  if (!_quizSetsCache || !_quizSetsCache.length) return;
+  const nextSet = _quizSetsCache.find((s) => quizScores[s.key] === undefined);
+  if (!nextSet) return;
+  // loadQuizFromDB ada di quiz.js — hanya panggil jika belum ada di cache
+  if (typeof loadQuizFromDB === "function" && !_quizCache?.[nextSet.key]) {
+    loadQuizFromDB(nextSet.key).catch(() => {}); // fire-and-forget, error diabaikan
+  }
+}
