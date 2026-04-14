@@ -166,19 +166,8 @@ async function startFCDue() {
   _fcPendingReviews = new Map();
   _fcPrevSessionXP = 0;
   _fcScoresFresh = false;
-  document.body.style.overflow = "";
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  document.getElementById("fc-screen").classList.add("active");
-  if (typeof updateNavbar === "function") updateNavbar("fc-screen");
-  if (typeof window._fcAttachDocListeners === "function")
-    window._fcAttachDocListeners();
-  _navStack = [{ type: "screen", id: "fc-screen" }];
-  _pushAppHistory();
-  setFabVisible(false);
 
-  /* Reset UI */
+  /* ── TAMPILKAN LOADING STATE SEBELUM SCREEN AKTIF ── */
   const titleEl = document.getElementById("fc-title");
   const subEl = document.getElementById("fc-sub");
   if (titleEl) titleEl.textContent = "Review Due";
@@ -187,6 +176,27 @@ async function startFCDue() {
   document.getElementById("fc-card-wrap").style.display = "none";
   document.getElementById("fc-done-wrap").style.display = "none";
 
+  const hzEl = document.getElementById("fc-hanzi");
+  if (hzEl) hzEl.innerHTML = '<span class="spinner"></span>';
+
+  /* ── AKTIFKAN SCREEN ── */
+  document.body.style.overflow = "";
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
+  document.getElementById("fc-screen").classList.add("active");
+
+  /* ── UPDATE NAVBAR (HILANGKAN) ── */
+  if (typeof updateNavbar === "function") updateNavbar("fc-screen");
+
+  /* ── ATTACH LISTENERS & HISTORY ── */
+  if (typeof window._fcAttachDocListeners === "function")
+    window._fcAttachDocListeners();
+  _navStack = [{ type: "screen", id: "fc-screen" }];
+  _pushAppHistory();
+  setFabVisible(false);
+
+  /* Reset animasi kartu */
   const cardEl = document.getElementById("fc-card");
   if (cardEl) {
     cardEl.style.transition = "none";
@@ -194,10 +204,8 @@ async function startFCDue() {
     void cardEl.offsetWidth;
     cardEl.style.transition = "";
   }
-  const hzEl = document.getElementById("fc-hanzi");
-  if (hzEl) hzEl.textContent = "";
 
-  /* Loading */
+  /* Loading indicator */
   const wrap = document.querySelector(".fc-wrap");
   let loadEl = document.getElementById("fc-loading");
   if (!loadEl) {
@@ -219,13 +227,12 @@ async function startFCDue() {
     return;
   }
 
-  /* Ambil semua progress milik user (card_id + next_review + last_reviewed) */
+  /* Ambil semua progress user */
   const { data: allProgress } = await supa
     .from("user_card_progress")
     .select("card_id, next_review, last_reviewed")
     .eq("user_id", user.id);
 
-  /* progressMap: card_id → { next_review, last_reviewed } */
   const progressMap = new Map(
     (allProgress ?? []).map((p) => [
       p.card_id,
@@ -245,12 +252,10 @@ async function startFCDue() {
     return;
   }
 
-  /* Due = sudah pernah direview (ada di progressMap) DAN next_review <= today.
-     Kartu yang belum pernah direview (tidak ada di progressMap) tidak dimasukkan —
-     supaya Review Due tidak menarik semua kartu DB yang belum dibuka user. */
+  /* Filter kartu due */
   const dueCards = allCards.filter((c) => {
     const p = progressMap.get(c.id);
-    if (!p) return false; // belum pernah dibuka, skip
+    if (!p) return false;
     return p.next_review <= today;
   });
 
@@ -264,8 +269,6 @@ async function startFCDue() {
   const dueIds = dueCards.map((c) => c.id);
   const srsMap = await srsFetchProgress(dueIds);
 
-  /* Urutkan by overdue terlama duluan, lalu shuffle dalam grup yang sama hari */
-  const today2 = _todayStr();
   const mapped1 = dueCards.map((c) => ({
     hz: c.hanzi,
     py: c.pinyin,
@@ -273,19 +276,19 @@ async function startFCDue() {
     _id: c.id,
     _srs: srsMap.get(c.id) ?? null,
   }));
-  mapped1.sort((a, b) => {
-    const da = a._srs?.next_review ?? today2;
-    const db = b._srs?.next_review ?? today2;
-    return da < db ? -1 : da > db ? 1 : 0; // overdue terlama duluan
-  });
-  const queue = mapped1;
 
-  fcCards = queue;
+  mapped1.sort((a, b) => {
+    const da = a._srs?.next_review ?? _todayStr();
+    const db = b._srs?.next_review ?? _todayStr();
+    return da < db ? -1 : da > db ? 1 : 0;
+  });
+
+  fcCards = mapped1;
   fcIdx = 0;
   fcFlipState = 0;
-  _fcUniqueTotal = queue.length;
+  _fcUniqueTotal = fcCards.length;
 
-  if (subEl) subEl.textContent = `${queue.length} kartu due hari ini`;
+  if (subEl) subEl.textContent = `${fcCards.length} kartu due hari ini`;
 
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -312,27 +315,39 @@ async function startFC(key, setId) {
   _fcPrevSessionXP = 0;
   _fcScoresFresh = false;
 
+  /* ── TUTUP LAYER ── */
   closeLayer("layer-fc", true);
+
+  /* ── TAMPILKAN LOADING STATE SEBELUM SCREEN AKTIF ── */
+  const titleEl = document.getElementById("fc-title");
+  const subEl = document.getElementById("fc-sub");
+  if (titleEl) titleEl.textContent = "Flashcard";
+  if (subEl) subEl.textContent = "Memuat kosakata...";
+
+  /* Sembunyikan kartu & done, tampilkan spinner */
+  document.getElementById("fc-card-wrap").style.display = "none";
+  document.getElementById("fc-done-wrap").style.display = "none";
+
+  const hzEl = document.getElementById("fc-hanzi");
+  if (hzEl) hzEl.innerHTML = '<span class="spinner"></span>';
+
+  /* ── AKTIFKAN SCREEN ── */
   document
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
+
+  /* ── UPDATE NAVBAR (HILANGKAN) ── */
   if (typeof updateNavbar === "function") updateNavbar("fc-screen");
+
+  /* ── ATTACH LISTENERS & HISTORY ── */
   if (typeof window._fcAttachDocListeners === "function")
     window._fcAttachDocListeners();
   _navStack = [{ type: "screen", id: "fc-screen" }];
   _pushAppHistory();
   setFabVisible(false);
 
-  /* Reset UI */
-  const titleEl = document.getElementById("fc-title");
-  const subEl = document.getElementById("fc-sub");
-  if (titleEl) titleEl.textContent = "Flashcard";
-  if (subEl) subEl.textContent = "Memuat kosakata...";
-
-  document.getElementById("fc-card-wrap").style.display = "none";
-  document.getElementById("fc-done-wrap").style.display = "none";
-
+  /* Reset animasi kartu */
   const cardEl = document.getElementById("fc-card");
   if (cardEl) {
     cardEl.style.transition = "none";
@@ -340,8 +355,6 @@ async function startFC(key, setId) {
     void cardEl.offsetWidth;
     cardEl.style.transition = "";
   }
-  const hzEl = document.getElementById("fc-hanzi");
-  if (hzEl) hzEl.textContent = "";
 
   /* Ambil metadata set */
   if (currentFCSetId) {
@@ -400,25 +413,20 @@ async function startFC(key, setId) {
     _srs: srsMap.get(c.id) ?? null,
   }));
 
-  /* Kartu due: belum pernah review, atau next_review <= hari ini */
   const dueCards = allCards.filter(
     (c) => !c._srs || c._srs.next_review <= today,
   );
-
-  /* Kalau semua sudah hafal ❯❯ review ulang semua */
   const _source = dueCards.length > 0 ? dueCards : allCards;
-  /* Urutkan by overdue terlama duluan */
   _source.sort((a, b) => {
     const da = a._srs?.next_review ?? _todayStr();
     const db = b._srs?.next_review ?? _todayStr();
     return da < db ? -1 : da > db ? 1 : 0;
   });
-  const queue = _source;
 
-  fcCards = queue;
+  fcCards = _source;
   fcIdx = 0;
   fcFlipState = 0;
-  _fcUniqueTotal = queue.length;
+  _fcUniqueTotal = fcCards.length;
 
   document.getElementById("fc-done-wrap").style.display = "none";
   document.getElementById("fc-card-wrap").style.display = "none";
