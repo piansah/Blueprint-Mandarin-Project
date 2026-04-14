@@ -326,59 +326,51 @@
 
       // My rank banner (if not in top 13)
       // My rank banner (tampilkan untuk rank > 3)
+      // My rank banner (tampilkan untuk rank > 3)
       if (_sosialMyRank && _sosialMyRank.rank > 3) {
-        // Cari user dengan rank di atas user ini (rank - 1)
+        // Cari user dengan rank di atas (rank - 1)
         const rankAbove = _sosialLeaderboardCache.find(
           (item) => item.rank === _sosialMyRank.rank - 1,
         );
 
         let xpGap = 0;
         let xpPercentNext = 0;
+        let gapText = "";
 
         if (rankAbove) {
           xpGap = rankAbove.xp - _sosialMyRank.xp;
-          // Hitung persentase progress menuju rank di atas
-          // Asumsi: butuh (rankAbove.xp - myXp) XP untuk naik peringkat
-          // Target progress = myXp / rankAbove.xp * 100
+          // Hitung persentase progress ke rank atas
           xpPercentNext = Math.min(
             100,
             Math.round((_sosialMyRank.xp / rankAbove.xp) * 100),
           );
-
-          // Alternatif: jika ingin progress berdasarkan gap (bukan persentase dari target)
-          // const targetXP = rankAbove.xp;
-          // const currentXP = _sosialMyRank.xp;
-          // const neededXP = targetXP - currentXP;
-          // const progressToTarget = Math.min(100, Math.round((currentXP / targetXP) * 100));
+          gapText = `${xpGap.toLocaleString()} XP lagi`;
+        } else {
+          gapText = "Pertahankan semangatmu!";
+          xpPercentNext = 100;
         }
 
         html += `
-      <div class="my-rank-banner">
-        <div class="my-rank-left">
-          <div class="my-rank-num">#${_sosialMyRank.rank}</div>
-          <div class="my-rank-sub">Peringkatmu minggu ini</div>
-        </div>
-        <div class="my-rank-mid">
-          ${
-            rankAbove
-              ? `
-          <div class="my-rank-gap-row">
-            <span class="my-rank-gap-label">Jarak ke #${rankAbove.rank}</span>
-            <div class="my-rank-bar-wrap">
-              <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
+            <div class="my-rank-banner">
+            <div class="my-rank-left">
+                <div class="my-rank-num">#${_sosialMyRank.rank}</div>
+                <div class="my-rank-sub">Peringkatmu minggu ini</div>
             </div>
-          </div>
-          <div class="my-rank-gap-xp">${xpGap > 0 ? `${xpGap.toLocaleString()} XP lagi` : "Selamat! Kamu naik peringkat!"}</div>
-          `
-              : `<div class="my-rank-gap-xp">Pertahankan semangatmu!</div>`
-          }
-        </div>
-        <div class="my-rank-right">
-          <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
-          <div class="my-rank-xp-lbl">XP</div>
-        </div>
-      </div>
-    `;
+            <div class="my-rank-mid">
+                <div class="my-rank-gap-row">
+                <span class="my-rank-gap-label">Jarak ke #${rankAbove?.rank || "atas"}</span>
+                <div class="my-rank-bar-wrap">
+                    <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
+                </div>
+                </div>
+                <div class="my-rank-gap-xp">${gapText}</div>
+            </div>
+            <div class="my-rank-right">
+                <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
+                <div class="my-rank-xp-lbl">XP</div>
+            </div>
+            </div>
+        `;
       }
 
       container.innerHTML = html;
