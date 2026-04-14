@@ -163,7 +163,6 @@
           return;
         }
 
-        // ========== GUNAKAN FUNGSI DARI UTILS.JS ==========
         // Kelompokkan scores per user
         const userScoresMap = new Map();
         scores.forEach((s) => {
@@ -177,7 +176,6 @@
           const totalXP = calculateXPFromScores(userScores);
           userXPMap.set(userId, totalXP);
         }
-        // =================================================
 
         const userIds = Array.from(userXPMap.keys());
         if (userIds.length === 0) {
@@ -187,9 +185,10 @@
           return;
         }
 
+        // FIX: fetch custom_avatar_url tiap user agar foto profil masing-masing tampil benar
         const { data: profiles, error: profError } = await supa
           .from("user_profile")
-          .select("user_id, display_name, selected_avatar")
+          .select("user_id, display_name, selected_avatar, custom_avatar_url")
           .in("user_id", userIds);
         if (profError) console.error(profError);
 
@@ -205,6 +204,8 @@
             xp: totalXP,
             display_name: displayName,
             selected_avatar: profile?.selected_avatar || null,
+            // FIX: simpan custom_avatar_url per user, bukan ambil dari global
+            custom_avatar_url: profile?.custom_avatar_url || null,
             isMe: userId === currentUser.id,
           });
         }
@@ -248,10 +249,11 @@
 
       const renderPodiumItem = (item, rankClass, medal) => {
         if (item) {
-          // FIX: gunakan _getAvatarChar (bukan _getAvatarHtml yang tidak ada)
+          // FIX: pass custom_avatar_url milik user ini, bukan ambil dari global
           const avatarHtml = _getAvatarChar(
             item.selected_avatar,
             item.display_name,
+            item.custom_avatar_url,
           );
           const gelar = _getGelarByXP(item.xp);
           return `
@@ -290,10 +292,11 @@
       html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
       _sosialRankList.forEach((item) => {
-        // FIX: gunakan _getAvatarChar (bukan _getAvatarHtml yang tidak ada)
+        // FIX: pass custom_avatar_url milik user ini
         const avatarHtml = _getAvatarChar(
           item.selected_avatar,
           item.display_name,
+          item.custom_avatar_url,
         );
         const gelar = _getGelarByXP(item.xp);
         const xpPercent = _getXpPercent(item.xp);
@@ -362,7 +365,7 @@
         container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini.<br>Terus belajar untuk masuk leaderboard!</div></div>`;
     }
 
-    // ========== STREAK LEADERBOARD (singkat, sama seperti sebelumnya) ==========
+    // ========== STREAK LEADERBOARD ==========
     async function _loadStreakLeaderboard(period) {
       /* ... */
     }
@@ -397,13 +400,28 @@
     function _renderSosialSkeleton() {
       /* ... */
     }
-    function _getAvatarChar(selectedAvatarId, displayName = null) {
-      // PRIORITAS 1: Cek custom avatar dari _customAvatarUrl (global dari avatar.js)
-      if (typeof _customAvatarUrl !== "undefined" && _customAvatarUrl) {
-        return `<img src="${_customAvatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
+
+    /**
+     * Render avatar untuk satu user di leaderboard.
+     *
+     * FIX: Terima `customAvatarUrl` sebagai parameter eksplisit per-user,
+     * TIDAK lagi baca dari _customAvatarUrl global (yang isinya avatar kamu sendiri).
+     *
+     * @param {string|null} selectedAvatarId  - id avatar koleksi (misal "av_1")
+     * @param {string|null} displayName       - nama tampil user
+     * @param {string|null} customAvatarUrl   - custom photo URL milik user ini
+     */
+    function _getAvatarChar(
+      selectedAvatarId,
+      displayName = null,
+      customAvatarUrl = null,
+    ) {
+      // PRIORITAS 1: Custom foto milik user ini (per-user, bukan global)
+      if (customAvatarUrl) {
+        return `<img src="${customAvatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
       }
 
-      // PRIORITAS 2: Cek avatar koleksi
+      // PRIORITAS 2: Avatar koleksi yang dipilih user ini
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
@@ -422,7 +440,26 @@
 
       return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">?</span>`;
     }
+
     function _getGelarByXP(xp) {
+      // Gunakan sistem level dari level.js
+      if (
+        typeof calcLevel === "function" &&
+        typeof TITLES !== "undefined" &&
+        TITLES
+      ) {
+        const level = calcLevel(xp);
+
+        // Cari gelar tertinggi yang levelnya <= level user
+        let gelar = TITLES[0]; // default: level 10
+        for (const t of TITLES) {
+          if (level >= t.level) gelar = t;
+        }
+
+        return { hanzi: gelar.hanzi, label: gelar.label };
+      }
+
+      // Fallback jika sistem level tidak tersedia
       return { hanzi: "初学", label: "Pemula" };
     }
     function _getXpPercent(xp) {
