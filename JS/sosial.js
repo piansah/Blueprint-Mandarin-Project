@@ -307,13 +307,13 @@
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
             <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
-            <div class="sosial-list-sub">
-                <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
-            </div>
             <div class="sosial-list-progress">
                 <div class="xp-mini-bar">
                 <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
                 </div>
+            </div>
+            <div class="sosial-list-sub">
+                <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
             </div>
             </div>
             <div class="sosial-list-right">
