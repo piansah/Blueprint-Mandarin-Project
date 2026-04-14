@@ -18,7 +18,6 @@
 /* ── Header ── */
 .prof-hd {
   background: var(--sur);
-  border-bottom: 1px solid var(--bdr);
   padding: 14px 16px 12px;
   display: flex;
   align-items: center;
@@ -68,7 +67,6 @@
 /* ── Hero section ── */
 .prof-hero {
   background: var(--sur);
-  border-bottom: 1px solid var(--bdr);
   padding: 24px 16px 20px;
   display: flex;
   flex-direction: column;
@@ -142,12 +140,6 @@
   border: 2px solid var(--bg);
   white-space: nowrap;
 }
-.prof-avatar-hint {
-  font-size: 9px;
-  color: var(--dim2);
-  margin-top: -2px;
-}
-
 /* ── Nama (inline edit) ── */
 .prof-name-wrap {
   display: flex;
