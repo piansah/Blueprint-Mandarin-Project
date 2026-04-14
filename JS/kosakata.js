@@ -336,20 +336,34 @@ let _kosLockCache = null; // Map<setId, boolean> — true = LOCKED
 let _kosDoneSet = new Set(); // Set<setId> — deck yang semua kartunya sudah direview
 
 async function _buildLockMap(sets) {
-  /* Selalu return Map kosong (semua unlocked) jika user belum login */
   if (!currentUser) return new Map();
 
-  /* Urutkan sets berdasarkan id ascending */
   const sorted = [...sets].sort((a, b) => a.id - b.id);
-
-  /* Ambil semua kartu untuk sets yang ada */
   const allSetIds = sorted.map((s) => s.id);
-  const { data: allCards } = await supa
-    .from("flashcard_cards")
-    .select("id, set_id")
-    .in("set_id", allSetIds);
+  
+  /* ──────────────────────────────────────────────────────────
+     CHUNKING UNTUK SET IDS (karena 270 ID terlalu besar)
+     ────────────────────────────────────────────────────────── */
+  const SET_CHUNK_SIZE = 50;
+  const setChunks = [];
+  for (let i = 0; i < allSetIds.length; i += SET_CHUNK_SIZE) {
+    setChunks.push(allSetIds.slice(i, i + SET_CHUNK_SIZE));
+  }
+  
+  const allCards = [];
+  for (const chunk of setChunks) {
+    const { data, error } = await supa
+      .from("flashcard_cards")
+      .select("id, set_id")
+      .in("set_id", chunk);
+    if (error) {
+      console.error("_buildLockMap fetch cards error:", error);
+      continue;
+    }
+    if (data) allCards.push(...data);
+  }
 
-  if (!allCards) return new Map();
+  if (allCards.length === 0) return new Map();
 
   /* Kelompokkan card ids per set */
   const cardsBySet = new Map();
@@ -358,31 +372,28 @@ async function _buildLockMap(sets) {
     cardsBySet.get(c.set_id).push(c.id);
   });
 
-  /* Ambil semua progress user — chunk per 100 agar tidak over URL limit */
-  const allCardIds = allCards.map((c) => c.id);
-  const _chunks = [];
-  for (let i = 0; i < allCardIds.length; i += 100)
-    _chunks.push(allCardIds.slice(i, i + 100));
+  /* ──────────────────────────────────────────────────────────
+     AMBIL PROGRESS USER (tanpa chunking, langsung query)
+     ────────────────────────────────────────────────────────── */
+  const { data: progress, error: progError } = await supa
+    .from("user_card_progress")
+    .select("card_id")
+    .eq("user_id", currentUser.id);
 
-  const _progressRows = [];
-  for (const chunk of _chunks) {
-    const { data: pd } = await supa
-      .from("user_card_progress")
-      .select("card_id")
-      .eq("user_id", currentUser.id)
-      .in("card_id", chunk);
-    if (pd) _progressRows.push(...pd);
+  if (progError) {
+    console.error("_buildLockMap fetch progress error:", progError);
+    return new Map();
   }
-  const progress = _progressRows;
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
 
   /* Hitung done set — deck yang semua kartunya sudah direview */
-  _kosDoneSet = new Set();
+  _kosDoneSet.clear();
   sorted.forEach((s) => {
     const cards = cardsBySet.get(s.id) ?? [];
-    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id)))
+    if (cards.length > 0 && cards.every((id) => reviewedIds.has(id))) {
       _kosDoneSet.add(s.id);
+    }
   });
 
   /* Hitung lock status tiap deck:
