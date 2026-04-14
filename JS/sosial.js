@@ -178,7 +178,7 @@
         _sosialLastPeriod = period;
         _sosialMyRank = leaderboard.find(item => item.isMe) || null;
         _sosialTop3 = leaderboard.slice(0, 3);
-        _sosialRankList = leaderboard.slice(3, 13);
+        _sosialRankList = leaderboard.slice(3, 53); // rank 4-50
         _renderXPLeaderboard();
       } catch (err) {
         console.error(err);
@@ -219,7 +219,7 @@
         html += `</div></div>`;
       }
       const totalRank = _sosialRankList.length + 3;
-      html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
+      html += `<div class="sosial-divider">Peringkat 4–50</div>`;
       _sosialRankList.forEach(item => {
         const avatarChar = _getAvatarChar(item.selected_avatar);
         const gelar = _getGelarByXP(item.xp);
