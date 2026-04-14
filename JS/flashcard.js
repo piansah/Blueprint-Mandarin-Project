@@ -294,9 +294,6 @@ async function startFCDue() {
   document.getElementById("fc-card-wrap").style.display = "none";
   renderFCCard();
   document.getElementById("fc-card-wrap").style.display = "";
-  setTimeout(() => {
-    document.getElementById("fc-card-wrap").style.opacity = "1";
-  }, 50);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -339,8 +336,6 @@ async function startFC(key, setId) {
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
-  if (typeof updateNavbar === "function") updateNavbar("fc-screen");
-  document.getElementById("fc-card-wrap").style.opacity = "0";
 
   /* ── UPDATE NAVBAR (HILANGKAN) ── */
   if (typeof updateNavbar === "function") updateNavbar("fc-screen");
@@ -437,10 +432,6 @@ async function startFC(key, setId) {
   document.getElementById("fc-card-wrap").style.display = "none";
   renderFCCard();
   document.getElementById("fc-card-wrap").style.display = "";
-  // TAMBAHKAN INI SETELAH renderFCCard()
-  setTimeout(() => {
-    document.getElementById("fc-card-wrap").style.opacity = "1";
-  }, 50);
 }
 
 /* ══════════════════════════════════════════════════════════════

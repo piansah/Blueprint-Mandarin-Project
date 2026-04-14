@@ -18,17 +18,17 @@ let _isRestoringNav = false;
  * @param {string} screenId  — ID screen yang sedang aktif
  */
 function updateNavbar(screenId) {
-  const items = document.querySelectorAll('.bnav-item');
-  items.forEach(item => {
-    item.classList.toggle('active', item.dataset.screen === screenId);
+  const items = document.querySelectorAll(".bnav-item");
+  items.forEach((item) => {
+    item.classList.toggle("active", item.dataset.screen === screenId);
   });
 
   // Navbar hanya tampil di 3 screen utama (dash, sosial, profile)
   // Sembunyikan saat di dalam screen belajar atau saat layer terbuka
-  const navbarScreens = ['dash', 'sosial-screen', 'profile-screen'];
-  const navbar = document.getElementById('bottom-navbar');
+  const navbarScreens = ["dash", "sosial-screen", "profile-screen"];
+  const navbar = document.getElementById("bottom-navbar");
   if (!navbar) return;
-  navbar.style.display = navbarScreens.includes(screenId) ? '' : 'none';
+  navbar.style.display = navbarScreens.includes(screenId) ? "" : "none";
 }
 
 /**
@@ -38,7 +38,7 @@ function updateNavbar(screenId) {
  * - Tap "Beranda" → backToDash()
  */
 function bnavGoTo(screenId) {
-  if (screenId === 'dash') {
+  if (screenId === "dash") {
     backToDash();
     return;
   }
@@ -51,28 +51,30 @@ function _patchLayerForNavbar() {
   if (window._navbarLayerPatched) return;
   window._navbarLayerPatched = true;
 
-  const _origOpen  = window.openLayer;
+  const _origOpen = window.openLayer;
   const _origClose = window.closeLayer;
 
-  if (typeof _origOpen === 'function') {
-    window.openLayer = function(id) {
+  if (typeof _origOpen === "function") {
+    window.openLayer = function (id) {
       _origOpen(id);
-      const navbar = document.getElementById('bottom-navbar');
-      if (navbar) navbar.style.display = 'none';
+      const navbar = document.getElementById("bottom-navbar");
+      if (navbar) navbar.style.display = "none";
     };
   }
 
-  if (typeof _origClose === 'function') {
-    window.closeLayer = function(id, suppressHistory) {
+  if (typeof _origClose === "function") {
+    window.closeLayer = function (id, suppressHistory) {
       _origClose(id, suppressHistory);
       // Tampilkan kembali kalau tidak ada layer lain yang masih terbuka
-      const anyLayerOpen = document.querySelectorAll('.layer.active').length > 0;
+      const anyLayerOpen =
+        document.querySelectorAll(".layer.active").length > 0;
       if (!anyLayerOpen) {
-        const activeScreen = document.querySelector('.screen.active');
-        const sid = activeScreen?.id || 'dash';
-        const navbarScreens = ['dash', 'sosial-screen', 'profile-screen'];
-        const navbar = document.getElementById('bottom-navbar');
-        if (navbar) navbar.style.display = navbarScreens.includes(sid) ? '' : 'none';
+        const activeScreen = document.querySelector(".screen.active");
+        const sid = activeScreen?.id || "dash";
+        const navbarScreens = ["dash", "sosial-screen", "profile-screen"];
+        const navbar = document.getElementById("bottom-navbar");
+        if (navbar)
+          navbar.style.display = navbarScreens.includes(sid) ? "" : "none";
       }
     };
   }
@@ -81,7 +83,7 @@ function _patchLayerForNavbar() {
 /* ── Init navbar saat app siap ── */
 function initNavbar() {
   // Set state awal: beranda aktif
-  updateNavbar('dash');
+  updateNavbar("dash");
 }
 
 /* ══════════════════════════════════════════
@@ -187,9 +189,18 @@ function closeLayer(id, _suppressHistory = false) {
   document.getElementById(id).classList.remove("active");
   document.body.style.overflow = "";
   _navStack = _navStack.filter((s) => !(s.type === "layer" && s.id === id));
+
   const anyLayerOpen = document.querySelectorAll(".layer.active").length > 0;
-  const onDash = document.getElementById("dash")?.classList.contains("active");
-  setFabVisible(!anyLayerOpen && !!onDash);
+
+  if (!anyLayerOpen) {
+    // 🔧 PAKSA update dengan "dash" — jangan ambil dari active screen
+    updateNavbar("dash");
+    setFabVisible(true);
+  } else {
+    const navbar = document.getElementById("bottom-navbar");
+    if (navbar) navbar.style.display = "none";
+  }
+
   if (!_suppressHistory) _pushAppHistory();
 }
 
@@ -209,7 +220,8 @@ function showScreen(id) {
 
   updateNavbar(id);
   if (id === "profile-screen") initProfileScreen();
-  if (id === "sosial-screen" && typeof initSosialScreen === "function") initSosialScreen();
+  if (id === "sosial-screen" && typeof initSosialScreen === "function")
+    initSosialScreen();
 }
 
 function backToDash() {
