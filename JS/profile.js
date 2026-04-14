@@ -132,7 +132,7 @@ function _renderProfileFull() {
   if (!scroll) return;
 
   const { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores } = _profStats;
-  const displayName    = _profData?.display_name || currentUser?.email?.split('@')[0] || 'Pelajar';
+  const displayName    = _profData?.display_name || _profileCache?.display_name || currentUser?.email?.split('@')[0] || 'Pelajar';
   const email          = currentUser?.email || '';
   const avatarUrl      = (typeof getActiveAvatarUrl === 'function') ? getActiveAvatarUrl() : '';
 

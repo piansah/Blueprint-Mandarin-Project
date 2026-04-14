@@ -463,20 +463,20 @@
 
 /* ── Logout button ── */
 .prof-logout-btn {
-  margin: 14px 16px 0;
-  width: calc(100% - 32px);
-  padding: 13px;
-  border-radius: 12px;
+  margin: 14px auto 0;
+  width: auto;
+  padding: 7px 20px;
+  border-radius: 10px;
   border: 1px solid rgba(224, 85, 85, 0.3);
   background: rgba(224, 85, 85, 0.07);
   color: var(--red);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   font-family: var(--font-ui);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   transition: all 0.2s;
 }

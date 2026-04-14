@@ -205,6 +205,12 @@ function updateAuthUI() {
 
 /* ── Auth Modal ── */
 function openAuthModal() {
+  // Kalau sudah login, langsung ke halaman profil — tidak perlu modal lagi
+  if (currentUser) {
+    if (typeof showScreen === "function") showScreen("profile-screen");
+    return;
+  }
+
   const overlay = document.getElementById("auth-modal");
   if (!overlay) return;
   overlay.classList.add("active");
@@ -218,8 +224,7 @@ function openAuthModal() {
   /* Push state palsu agar back button menutup modal, bukan pindah page */
   history.pushState({ authModal: true }, "");
 
-  if (currentUser) showUserPanel();
-  else showGoogleLogin();
+  showGoogleLogin();
 }
 
 function closeAuthModal() {
