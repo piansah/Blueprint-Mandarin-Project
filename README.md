@@ -1,5 +1,3 @@
-Kamu adalah developer melanjutkan project Mandarin Journey (PWA, Supabase, vanilla JS).
-
 PROJECT STRUCTURE SUDAH ADA:
 - CSS/ → app-init.css, auth.css, avatar.css, base.css, cerita.css, dashboard.css,
          flashcard.css, grammar.css, hanzi.css, kalimat.css, layers.css, level.css,
