@@ -324,7 +324,7 @@
       });
 
       // My rank banner (if not in top 13)
-      if (_sosialMyRank && _sosialMyRank.rank > 13) {
+      if (_sosialMyRank && _sosialMyRank.rank > 3) {
         const rankAbove = _sosialRankList[_sosialRankList.length - 1];
         const xpGap = rankAbove ? rankAbove.xp - _sosialMyRank.xp : 0;
         const xpPercentNext = rankAbove
