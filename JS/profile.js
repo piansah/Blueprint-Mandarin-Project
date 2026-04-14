@@ -10,20 +10,19 @@ let _profData = null; // cache dari Supabase
 
 /* ── Entry point ── */
 async function initProfileScreen() {
-  // Ganti ikon pensil → logout di header
   _profSetHeaderLogoutBtn();
-
-  // Tampilkan guest view kalau belum login
   if (!currentUser) {
     _renderProfileGuest();
     return;
   }
-
-  // Render skeleton dulu agar terasa cepat
   _renderProfileSkeleton();
-
-  // Load data paralel
-  await Promise.all([_loadProfileData(), _loadProfileStats()]);
+  await Promise.all([
+    _loadProfileData(),
+    _loadProfileStats(),
+    typeof initAvatarSystem === "function"
+      ? initAvatarSystem()
+      : Promise.resolve(), // ← TAMBAH
+  ]);
   _renderProfileFull();
 }
 
@@ -97,7 +96,33 @@ async function _loadProfileStats() {
       : 0;
 
     // Peringkat
+    // Peringkat — ambil dari leaderboard XP
     let rank = "--";
+    try {
+      // Ambil total XP user ini
+      const { data: myScores } = await supa
+        .from("user_scores")
+        .select("score")
+        .eq("user_id", currentUser.id);
+      const myXP = (myScores || []).reduce((s, r) => s + (r.score || 0), 0);
+
+      // Hitung berapa user yang XP-nya lebih tinggi
+      const { data: allUsers } = await supa
+        .from("user_scores")
+        .select("user_id, score");
+      if (allUsers) {
+        const xpMap = new Map();
+        allUsers.forEach((r) => {
+          xpMap.set(r.user_id, (xpMap.get(r.user_id) || 0) + (r.score || 0));
+        });
+        const higher = Array.from(xpMap.values()).filter(
+          (v) => v > myXP,
+        ).length;
+        rank = `#${higher + 1}`;
+      }
+    } catch (e) {
+      rank = "--";
+    }
 
     // Streak
     const streak = typeof _currentStreak !== "undefined" ? _currentStreak : 0;
