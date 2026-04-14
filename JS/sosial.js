@@ -395,7 +395,7 @@
     function _renderSosialSkeleton() {
       /* ... */
     }
-    function _getAvatarHtml(selectedAvatarId, displayName = null) {
+    function _getAvatarChar(selectedAvatarId, displayName = null) {
       // Cari avatar dari AVATAR_COLLECTION
       if (
         selectedAvatarId &&
@@ -404,13 +404,14 @@
       ) {
         const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
         if (avatar && avatar.imageUrl) {
+          // KEMBALIKAN HTML GAMBAR, BUKAN HANZI
           return `<img src="${avatar.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
         }
       }
 
       // Fallback: huruf pertama display name
       if (displayName && displayName.length > 0) {
-        return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">${displayName.charAt(0).toUpperCase()}</span>`;
+        return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--font-hanzi);font-size:18px;">${displayName.charAt(0).toUpperCase()}</span>`;
       }
 
       return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">?</span>`;
