@@ -33,7 +33,7 @@ async function _loadProfileData() {
   try {
     const { data, error } = await supa
       .from('user_profile')
-      .select('display_name, selected_avatar, created_at')
+      .select('display_name, selected_avatar')
       .eq('user_id', currentUser.id)
       .maybeSingle();
     if (!error && data) {
@@ -57,46 +57,32 @@ async function _loadProfileStats() {
     const xp    = (typeof _calcUserXP === 'function') ? _calcUserXP() : 0;
     const level = (typeof calcLevel    === 'function') ? calcLevel(xp) : 1;
 
-    // Ambil semua scores user
+    // Ambil semua scores user — hanya kolom yang ada di tabel
     const { data: scores } = await supa
       .from('user_scores')
-      .select('key, score, xp, completed_at')
+      .select('key, score, type')
       .eq('user_id', currentUser.id);
 
     const allScores = scores || [];
 
-    // Hitung jumlah kosakata (FC)
+    // Hitung jumlah kosakata dari fc_session
     const fcDone = allScores
-      .filter(r => (r.key || '').startsWith('fc') && r.score >= 1)
+      .filter(r => r.type === 'fc_session' && r.score >= 1)
       .length;
-    // Estimasi kosakata: asumsikan tiap fc deck ≈ 20 kata
     const kosakataCount = fcDone * 20;
 
-    // Sesi belajar = baris dengan completed_at tidak null
-    const sesiCount = allScores.filter(r => r.completed_at).length;
+    // Sesi belajar = total semua baris score
+    const sesiCount = allScores.length;
 
-    // Akurasi quiz = rata-rata score dari quiz (bukan fc)
-    const quizScores = allScores.filter(r => !(r.key || '').startsWith('fc') && r.score != null);
-    const akurasi = quizScores.length
-      ? Math.round(quizScores.reduce((s, r) => s + (r.score || 0), 0) / quizScores.length)
+    // Akurasi quiz = rata-rata score dari type quiz
+    const quizRows = allScores.filter(r => r.type === 'quiz' && r.score != null);
+    const akurasi = quizRows.length
+      ? Math.round(quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length)
       : 0;
 
-    // Peringkat: ambil dari leaderboard all-time
+    // Peringkat: hitung dari XP lokal (sudah ada di memori via _calcUserXP)
+    // Tidak bisa ranking dari DB karena tidak ada kolom xp di user_scores
     let rank = '--';
-    try {
-      const { data: lb } = await supa
-        .from('user_scores')
-        .select('user_id, xp')
-        .order('xp', { ascending: false });
-      if (lb && lb.length) {
-        // Group by user_id, sum xp
-        const totals = {};
-        lb.forEach(r => { totals[r.user_id] = (totals[r.user_id] || 0) + (r.xp || 0); });
-        const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
-        const myIdx  = sorted.findIndex(([uid]) => uid === currentUser.id);
-        rank = myIdx >= 0 ? '#' + (myIdx + 1) : '--';
-      }
-    } catch (_) { /* rank tidak kritis */ }
 
     // Streak dari variable global dashboard.js
     const streak = (typeof _currentStreak !== 'undefined') ? _currentStreak : 0;
