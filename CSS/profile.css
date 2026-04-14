@@ -480,6 +480,11 @@
   cursor: pointer;
   transition: all 0.2s;
 }
+/* Menghilangkan garis di bawah section terakhir sebelum tombol logout */
+.prof-section:last-of-type {
+  border-bottom: none;
+}
+
 .prof-logout-btn:hover {
   background: rgba(224, 85, 85, 0.14);
   border-color: rgba(224, 85, 85, 0.5);
