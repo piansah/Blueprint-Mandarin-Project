@@ -335,6 +335,19 @@ async function _nadaSaveSession(score) {
       },
       { onConflict: "user_id,type,key" }
     );
+
+    /* ── FIX Bug 2: update in-memory nadaScores agar XP langsung terhitung ── */
+    if (typeof nadaScores !== "undefined") {
+      // Simpan yang lebih besar — skor tidak turun
+      const prevScore = nadaScores[key] ?? 0;
+      nadaScores[key] = Math.max(prevScore, score);
+    }
+
+    /* Refresh level & stats dashboard tanpa full loadScores() */
+    if (typeof _renderLevel === "function") _renderLevel();
+    if (typeof renderStats === "function") renderStats();
+    if (typeof updateDailyProgress === "function") updateDailyProgress();
+
     // Catat aktivitas harian jika fungsi tersedia
     if (typeof _recordDailyStreak === "function") {
       _recordDailyStreak().catch(console.error);
@@ -653,4 +666,4 @@ function _nadaSandhiNote(q) {
   }
 
   return null;
-}
+}c

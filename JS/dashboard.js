@@ -961,6 +961,16 @@ function updateDailyProgress() {
   if (kv) kv.textContent = `${kalDone} / ${totalKal}`;
   if (kf) kf.style.width = (kalDone / totalKal) * 100 + "%";
 
+  /* ── FIX Bug 1: Progress bar Daftar Kata (flashcard / kos) ── */
+  const fcDone = Object.keys(fcScores).filter((k) => (fcScores[k] ?? 0) > 0).length;
+  const kosCountEl = document.getElementById("mc-kos-count");
+  const totalFC = kosCountEl ? parseInt(kosCountEl.textContent) || 0 : 0;
+  const fcVal = document.getElementById("mc-kos-val");
+  const fcFill = document.getElementById("mc-kos-fill");
+  if (fcVal) fcVal.textContent = totalFC > 0 ? `${fcDone} / ${totalFC}` : `${fcDone}`;
+  if (fcFill && totalFC > 0)
+    fcFill.style.width = Math.min((fcDone / totalFC) * 100, 100) + "%";
+
   _renderStreak();
   _renderLevel();
 
