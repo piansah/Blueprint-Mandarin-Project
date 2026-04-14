@@ -420,6 +420,7 @@ function _updateKosProgress(sets) {
    Rebuild _kosDoneSet dari DB agar progress card di dashboard selalu akurat
    tanpa harus menunggu user buka layer Daftar Kata terlebih dahulu.         */
 async function refreshKosDashboardProgress() {
+    _kosDoneSet = new Set();
   // Jika cache sudah ada, pakai cache
   if (kosSetsCache) {
     _kosLockCache = await _buildLockMap(kosSetsCache);
