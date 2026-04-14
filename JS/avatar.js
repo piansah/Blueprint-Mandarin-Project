@@ -217,11 +217,14 @@ async function initAvatarSystem() {
   try {
     const { data, error } = await supa
       .from("user_profile")
-      .select("selected_avatar")
+      .select("selected_avatar, custom_avatar_url")  // ← tambah custom_avatar_url
       .eq("user_id", currentUser.id)
       .maybeSingle();
-    if (!error && data?.selected_avatar) {
-      _activeAvatarId = data.selected_avatar;
+    if (!error && data) {
+      if (data.custom_avatar_url && typeof _profileCache !== "undefined") {
+        _profileCache.custom_avatar_url = data.custom_avatar_url;
+      }
+      _activeAvatarId = data.selected_avatar || AVATAR_COLLECTION[0].id;
     } else {
       _activeAvatarId = AVATAR_COLLECTION[0].id;
     }
@@ -304,6 +307,16 @@ function openAvatarPicker() {
         <button class="av-picker-close" onclick="closeAvatarPicker()">✕</button>
       </div>
       <div class="av-picker-body" id="av-picker-body">
+        <!-- Opsi Upload Foto -->
+        <div class="av-upload-section">
+          <button class="av-upload-btn" onclick="uploadCustomAvatar(); closeAvatarPicker();">
+            📷 Upload Foto
+          </button>
+          <button class="av-remove-btn" onclick="removeCustomAvatar(); closeAvatarPicker();">
+            🗑️ Hapus Foto
+          </button>
+        </div>
+        <div class="av-divider"></div>
         ${_buildPickerHTML(level)}
       </div>
     </div>`;
@@ -424,4 +437,104 @@ function onSelectAvatar(avatarId) {
 function resetAvatarCache() {
   _activeAvatarId = null;
   _avatarCacheLoaded = false;
+}
+
+/* ══════════════════════════════════════════════
+   9. UPLOAD FOTO SENDIRI (Galeri/Camera)
+══════════════════════════════════════════════ */
+
+// Buka file picker untuk pilih foto
+function uploadCustomAvatar() {
+  // Buat input file hidden
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/jpeg,image/png,image/jpg,image/webp';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    // Validasi ukuran (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Ukuran foto maksimal 2MB', 'err');
+      return;
+    }
+    
+    // Validasi tipe
+    if (!file.type.startsWith('image/')) {
+      showToast('Pilih file gambar (JPEG/PNG)', 'err');
+      return;
+    }
+    
+    // Konversi ke base64 atau upload ke Supabase Storage
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const base64 = event.target.result;
+      await _saveCustomAvatar(base64);
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+// Simpan custom avatar ke Supabase
+async function _saveCustomAvatar(base64Data) {
+  if (!currentUser) return;
+  
+  try {
+    // Simpan base64 langsung ke database (untuk sederhana)
+    // Atau upload ke Supabase Storage (lebih baik)
+    await supa.from("user_profile").upsert(
+      {
+        user_id: currentUser.id,
+        custom_avatar_url: base64Data,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+    
+    // Refresh avatar yang aktif
+    _activeAvatarId = null;
+    _avatarCacheLoaded = false;
+    await initAvatarSystem();
+    
+    showToast('Foto berhasil diupload!', 'ok');
+  } catch (e) {
+    console.error("_saveCustomAvatar:", e);
+    showToast('Gagal upload foto', 'err');
+  }
+}
+
+// Hapus custom avatar (kembali ke avatar default)
+async function removeCustomAvatar() {
+  if (!currentUser) return;
+  
+  try {
+    await supa.from("user_profile").upsert(
+      {
+        user_id: currentUser.id,
+        custom_avatar_url: null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+    
+    // Reset ke avatar default (av_1)
+    _activeAvatarId = 'av_1';
+    await _saveSelectedAvatar('av_1');
+    
+    showToast('Kembali ke avatar default', 'ok');
+  } catch (e) {
+    console.error("removeCustomAvatar:", e);
+  }
+}
+
+// Get active avatar URL (prioritas: custom > selected_avatar)
+function getActiveAvatarUrl() {
+  // Cek custom avatar dulu
+  if (_profileCache?.custom_avatar_url) {
+    return _profileCache.custom_avatar_url;
+  }
+  
+  const av = AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) || AVATAR_COLLECTION[0];
+  return getAvatarUrl(av);
 }

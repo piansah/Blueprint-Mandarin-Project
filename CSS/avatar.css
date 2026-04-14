@@ -257,7 +257,9 @@
   margin: 0 auto 10px;
   background: var(--sur2);
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
   position: relative;
 }
 .upv2-avatar-ring:hover {
@@ -281,4 +283,50 @@
     width: 56px;
     height: 56px;
   }
+}
+
+/* Upload section */
+.av-upload-section {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bdr);
+}
+
+.av-upload-btn,
+.av-remove-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  font-family: var(--font-ui);
+}
+
+.av-upload-btn {
+  background: var(--gold);
+  color: #000;
+}
+
+.av-remove-btn {
+  background: rgba(224, 85, 85, 0.15);
+  color: var(--red);
+  border: 1px solid rgba(224, 85, 85, 0.3);
+}
+
+.av-upload-btn:hover {
+  opacity: 0.85;
+}
+
+.av-remove-btn:hover {
+  background: rgba(224, 85, 85, 0.25);
+}
+
+.av-divider {
+  height: 1px;
+  background: var(--bdr);
+  margin: 12px 16px;
 }
