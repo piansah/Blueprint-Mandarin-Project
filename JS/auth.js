@@ -175,29 +175,12 @@ async function initAuth() {
 
 /* ── Update Auth UI ── */
 function updateAuthUI() {
-  const fab = document.getElementById("auth-fab");
-  if (!fab) return;
+  /* auth-fab sudah dihapus dari header dashboard — profil ada di navbar.
+     Pertahankan body class dan state lain yang masih dibutuhkan. */
   if (currentUser) {
-    if (
-      typeof getActiveAvatarUrl === "function" &&
-      typeof _avatarCacheLoaded !== "undefined" &&
-      _avatarCacheLoaded
-    ) {
-      fab.innerHTML = `<img src="${getActiveAvatarUrl()}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
-    } else {
-      const avatar = currentUser.user_metadata?.avatar_url;
-      if (avatar) {
-        fab.innerHTML = `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">`;
-      } else {
-        fab.textContent = "👤";
-      }
-    }
-    fab.classList.add("logged-in");
     document.body.classList.add("user-logged-in");
     renderFCPersonalList();
   } else {
-    fab.textContent = "🔒";
-    fab.classList.remove("logged-in");
     document.body.classList.remove("user-logged-in");
     renderFCPersonalList();
   }
