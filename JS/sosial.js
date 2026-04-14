@@ -398,7 +398,15 @@
       /* ... */
     }
     function _getAvatarChar(selectedAvatarId, displayName = null) {
-      // Cari avatar dari AVATAR_COLLECTION
+      // PRIORITAS 1: Cek custom avatar dari window.getCustomAvatarUrl()
+      if (typeof window.getCustomAvatarUrl === "function") {
+        const customUrl = window.getCustomAvatarUrl();
+        if (customUrl) {
+          return `<img src="${customUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
+        }
+      }
+
+      // PRIORITAS 2: Cek avatar koleksi
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
@@ -406,7 +414,6 @@
       ) {
         const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
         if (avatar && avatar.imageUrl) {
-          // KEMBALIKAN HTML GAMBAR, BUKAN HANZI
           return `<img src="${avatar.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
         }
       }

@@ -21,29 +21,149 @@
 
 const AVATAR_COLLECTION = [
   /* ── Tier 1: Pemula (gratis) ── */
-  { id: "av_1",  tier: 1, minLevel: 0,   name: "Murid Baru",       hanzi: "初", imageUrl: "/assets/avatars/1.jpg",  desc: "Langkah pertama perjalanan Mandarin." },
-  { id: "av_2",  tier: 1, minLevel: 0,   name: "Si Pendiam",       hanzi: "静", imageUrl: "/assets/avatars/2.jpg",  desc: "Belajar dalam diam, tumbuh dalam hati." },
-  { id: "av_3",  tier: 1, minLevel: 0,   name: "Pengembara",       hanzi: "旅", imageUrl: "/assets/avatars/3.jpg",  desc: "Tak kenal lelah mencari ilmu." },
+  {
+    id: "av_1",
+    tier: 1,
+    minLevel: 0,
+    name: "Murid Baru",
+    hanzi: "初",
+    imageUrl: "/assets/avatars/1.jpg",
+    desc: "Langkah pertama perjalanan Mandarin.",
+  },
+  {
+    id: "av_2",
+    tier: 1,
+    minLevel: 0,
+    name: "Si Pendiam",
+    hanzi: "静",
+    imageUrl: "/assets/avatars/2.jpg",
+    desc: "Belajar dalam diam, tumbuh dalam hati.",
+  },
+  {
+    id: "av_3",
+    tier: 1,
+    minLevel: 0,
+    name: "Pengembara",
+    hanzi: "旅",
+    imageUrl: "/assets/avatars/3.jpg",
+    desc: "Tak kenal lelah mencari ilmu.",
+  },
 
   /* ── Tier 2: Pelajar (level 21+) ── */
-  { id: "av_4",  tier: 2, minLevel: 21,  name: "Pelajar Kota",     hanzi: "学", imageUrl: "/assets/avatars/4.jpg",  desc: "Semangat baru, kota baru." },
-  { id: "av_5",  tier: 2, minLevel: 21,  name: "Kutu Buku",        hanzi: "书", imageUrl: "/assets/avatars/5.jpg",  desc: "Buku adalah jendela dunia." },
-  { id: "av_6",  tier: 2, minLevel: 25,  name: "Si Semangat",      hanzi: "火", imageUrl: "/assets/avatars/6.jpg",  desc: "Antusias di setiap sesi belajar." },
+  {
+    id: "av_4",
+    tier: 2,
+    minLevel: 21,
+    name: "Pelajar Kota",
+    hanzi: "学",
+    imageUrl: "/assets/avatars/4.jpg",
+    desc: "Semangat baru, kota baru.",
+  },
+  {
+    id: "av_5",
+    tier: 2,
+    minLevel: 21,
+    name: "Kutu Buku",
+    hanzi: "书",
+    imageUrl: "/assets/avatars/5.jpg",
+    desc: "Buku adalah jendela dunia.",
+  },
+  {
+    id: "av_6",
+    tier: 2,
+    minLevel: 25,
+    name: "Si Semangat",
+    hanzi: "火",
+    imageUrl: "/assets/avatars/6.jpg",
+    desc: "Antusias di setiap sesi belajar.",
+  },
 
   /* ── Tier 3: Mahir (level 41+) ── */
-  { id: "av_7",  tier: 3, minLevel: 41,  name: "Seniman Hanzi",    hanzi: "艺", imageUrl: "/assets/avatars/7.jpg",  desc: "Menulis hanzi seperti melukis jiwa." },
-  { id: "av_8",  tier: 3, minLevel: 41,  name: "Petualang",        hanzi: "探", imageUrl: "/assets/avatars/8.jpg",  desc: "Bahasa membuka pintu dunia." },
-  { id: "av_9",  tier: 3, minLevel: 45,  name: "Guru Muda",        hanzi: "师", imageUrl: "/assets/avatars/9.jpg",  desc: "Berbagi ilmu, tumbuh bersama." },
+  {
+    id: "av_7",
+    tier: 3,
+    minLevel: 41,
+    name: "Seniman Hanzi",
+    hanzi: "艺",
+    imageUrl: "/assets/avatars/7.jpg",
+    desc: "Menulis hanzi seperti melukis jiwa.",
+  },
+  {
+    id: "av_8",
+    tier: 3,
+    minLevel: 41,
+    name: "Petualang",
+    hanzi: "探",
+    imageUrl: "/assets/avatars/8.jpg",
+    desc: "Bahasa membuka pintu dunia.",
+  },
+  {
+    id: "av_9",
+    tier: 3,
+    minLevel: 45,
+    name: "Guru Muda",
+    hanzi: "师",
+    imageUrl: "/assets/avatars/9.jpg",
+    desc: "Berbagi ilmu, tumbuh bersama.",
+  },
 
   /* ── Tier 4: Ahli (level 61+) ── */
-  { id: "av_10", tier: 4, minLevel: 61,  name: "Ksatria Mandarin", hanzi: "侠", imageUrl: "/assets/avatars/10.jpg", desc: "Bahasa adalah senjata terkuatmu." },
-  { id: "av_11", tier: 4, minLevel: 61,  name: "Pertapa Bijak",    hanzi: "慧", imageUrl: "/assets/avatars/11.jpg", desc: "Ketenangan adalah kekuatan sejati." },
-  { id: "av_12", tier: 4, minLevel: 70,  name: "Naga Emas",        hanzi: "龙", imageUrl: "/assets/avatars/12.jpg", desc: "Kekayaan ilmu yang tak ternilai." },
+  {
+    id: "av_10",
+    tier: 4,
+    minLevel: 61,
+    name: "Ksatria Mandarin",
+    hanzi: "侠",
+    imageUrl: "/assets/avatars/10.jpg",
+    desc: "Bahasa adalah senjata terkuatmu.",
+  },
+  {
+    id: "av_11",
+    tier: 4,
+    minLevel: 61,
+    name: "Pertapa Bijak",
+    hanzi: "慧",
+    imageUrl: "/assets/avatars/11.jpg",
+    desc: "Ketenangan adalah kekuatan sejati.",
+  },
+  {
+    id: "av_12",
+    tier: 4,
+    minLevel: 70,
+    name: "Naga Emas",
+    hanzi: "龙",
+    imageUrl: "/assets/avatars/12.jpg",
+    desc: "Kekayaan ilmu yang tak ternilai.",
+  },
 
   /* ── Tier 5: Master (level 81+) ── */
-  { id: "av_13", tier: 5, minLevel: 81,  name: "Huáyǔ Dàshī",     hanzi: "大", imageUrl: "/assets/avatars/13.jpg", desc: "华语大师 — Penguasa bahasa Mandarin." },
-  { id: "av_14", tier: 5, minLevel: 90,  name: "Sang Legenda",     hanzi: "传", imageUrl: "/assets/avatars/14.jpg", desc: "Namamu tercatat dalam sejarah belajar." },
-  { id: "av_15", tier: 5, minLevel: 100, name: "Naga Merah",       hanzi: "王", imageUrl: "/assets/avatars/15.jpg", desc: "龙王 — Raja para pelajar Mandarin." },
+  {
+    id: "av_13",
+    tier: 5,
+    minLevel: 81,
+    name: "Huáyǔ Dàshī",
+    hanzi: "大",
+    imageUrl: "/assets/avatars/13.jpg",
+    desc: "华语大师 — Penguasa bahasa Mandarin.",
+  },
+  {
+    id: "av_14",
+    tier: 5,
+    minLevel: 90,
+    name: "Sang Legenda",
+    hanzi: "传",
+    imageUrl: "/assets/avatars/14.jpg",
+    desc: "Namamu tercatat dalam sejarah belajar.",
+  },
+  {
+    id: "av_15",
+    tier: 5,
+    minLevel: 100,
+    name: "Naga Merah",
+    hanzi: "王",
+    imageUrl: "/assets/avatars/15.jpg",
+    desc: "龙王 — Raja para pelajar Mandarin.",
+  },
 ];
 
 const TIER_META = [
@@ -58,9 +178,9 @@ const TIER_META = [
    2. STATE & CACHE
 ══════════════════════════════════════════════ */
 
-let _activeAvatarId    = null;
+let _activeAvatarId = null;
 let _avatarCacheLoaded = false;
-let _customAvatarUrl   = null;   // ← simpan custom url di sini, bukan _profileCache
+let _customAvatarUrl = null; // ← simpan custom url di sini, bukan _profileCache
 
 /* ══════════════════════════════════════════════
    3. HELPER URL
@@ -77,7 +197,9 @@ function getAvatarUrl(av) {
  */
 function getActiveAvatarUrl() {
   if (_customAvatarUrl) return _customAvatarUrl;
-  const av = AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) || AVATAR_COLLECTION[0];
+  const av =
+    AVATAR_COLLECTION.find((a) => a.id === _activeAvatarId) ||
+    AVATAR_COLLECTION[0];
   return getAvatarUrl(av);
 }
 
@@ -110,14 +232,14 @@ async function initAvatarSystem() {
     if (!error && data) {
       // FIX: simpan ke _customAvatarUrl lokal, TIDAK sentuh _profileCache yang mungkin null
       _customAvatarUrl = data.custom_avatar_url || null;
-      _activeAvatarId  = data.selected_avatar || AVATAR_COLLECTION[0].id;
+      _activeAvatarId = data.selected_avatar || AVATAR_COLLECTION[0].id;
 
       // Sync ke _profileCache kalau sudah tersedia
       if (typeof _profileCache !== "undefined" && _profileCache) {
         _profileCache.custom_avatar_url = _customAvatarUrl;
       }
     } else {
-      _activeAvatarId  = AVATAR_COLLECTION[0].id;
+      _activeAvatarId = AVATAR_COLLECTION[0].id;
       _customAvatarUrl = null;
     }
 
@@ -236,7 +358,9 @@ function closeAvatarPicker() {
   const overlay = document.getElementById("avatar-picker-overlay");
   if (!overlay) return;
   overlay.classList.remove("active");
-  overlay.addEventListener("transitionend", () => overlay.remove(), { once: true });
+  overlay.addEventListener("transitionend", () => overlay.remove(), {
+    once: true,
+  });
 }
 
 function _buildPickerHTML(level) {
@@ -253,16 +377,21 @@ function _buildPickerHTML(level) {
 
     for (const av of avatarsInTier) {
       const unlocked = level >= av.minLevel;
-      const active   = av.id === _activeAvatarId;
-      const cls = ["av-card", unlocked ? "unlocked" : "locked", active ? "active" : ""]
-        .join(" ").trim();
+      const active = av.id === _activeAvatarId;
+      const cls = [
+        "av-card",
+        unlocked ? "unlocked" : "locked",
+        active ? "active" : "",
+      ]
+        .join(" ")
+        .trim();
       const onclick = unlocked ? `onSelectAvatar('${av.id}')` : "";
       html += `
         <div class="${cls}" ${onclick ? `onclick="${onclick}"` : ""} title="${av.name}">
           <div class="av-card-img">
             <img src="${av.imageUrl}" loading="lazy" alt="${av.name}">
             ${!unlocked ? `<div class="av-lock-veil"><span class="av-lock-icon">🔒</span><span class="av-lock-lv">Lv ${av.minLevel}</span></div>` : ""}
-            ${active    ? `<div class="av-active-tick">✓</div>` : ""}
+            ${active ? `<div class="av-active-tick">✓</div>` : ""}
           </div>
           <div class="av-card-name">${av.name}</div>
           <div class="av-card-hanzi">${av.hanzi}</div>
@@ -281,7 +410,9 @@ function onSelectAvatar(avatarId) {
     if (tick) tick.remove();
   });
 
-  const picked = document.querySelector(`[onclick="onSelectAvatar('${avatarId}')"]`);
+  const picked = document.querySelector(
+    `[onclick="onSelectAvatar('${avatarId}')"]`,
+  );
   if (picked) {
     picked.classList.add("active");
     const img = picked.querySelector(".av-card-img");
@@ -309,9 +440,9 @@ function onSelectAvatar(avatarId) {
 ══════════════════════════════════════════════ */
 
 function resetAvatarCache() {
-  _activeAvatarId    = null;
+  _activeAvatarId = null;
   _avatarCacheLoaded = false;
-  _customAvatarUrl   = null;
+  _customAvatarUrl = null;
 }
 
 /* ══════════════════════════════════════════════
@@ -320,7 +451,7 @@ function resetAvatarCache() {
 
 function uploadCustomAvatar() {
   const input = document.createElement("input");
-  input.type   = "file";
+  input.type = "file";
   input.accept = "image/jpeg,image/png,image/jpg,image/webp";
   input.onchange = (e) => {
     const file = e.target.files[0];
@@ -382,7 +513,7 @@ async function removeCustomAvatar() {
 
   // FIX: update state & UI langsung dulu
   _customAvatarUrl = null;
-  _activeAvatarId  = "av_1";
+  _activeAvatarId = "av_1";
   _refreshAvatarUI();
   closeAvatarPicker();
 
@@ -399,7 +530,7 @@ async function removeCustomAvatar() {
 
     if (typeof _profileCache !== "undefined" && _profileCache) {
       _profileCache.custom_avatar_url = null;
-      _profileCache.selected_avatar   = "av_1";
+      _profileCache.selected_avatar = "av_1";
     }
 
     showToast("Kembali ke avatar default", "ok");
@@ -408,3 +539,11 @@ async function removeCustomAvatar() {
     showToast("Gagal menghapus foto", "err");
   }
 }
+
+// Di akhir avatar.js, sebelum penutup
+function getCustomAvatarUrl() {
+  return _customAvatarUrl;
+}
+
+// Ekspos ke window agar bisa diakses sosial.js
+window.getCustomAvatarUrl = getCustomAvatarUrl;
