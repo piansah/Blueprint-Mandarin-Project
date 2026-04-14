@@ -418,7 +418,7 @@ function _nadaRenderScreen() {
     </div>
 
     <div class="nada-body">
-      
+      <div class="nada-instr">Dengarkan, lalu pilih nada yang benar</div>
 
       <div class="nada-card" id="nada-card" onclick="_nadaPlay()" role="button" tabindex="0">
         <div class="nada-tts-icon">🔊</div>

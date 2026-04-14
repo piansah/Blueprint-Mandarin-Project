@@ -75,13 +75,13 @@
   width: 100%;
 }
 
-/* .nada-instr {
+.nada-instr {
   font-size: 11px;
   color: var(--dim);
   text-transform: uppercase;
   letter-spacing: 1px;
   text-align: center;
-} */
+}
 
 /* ── Card ── */
 .nada-card {
