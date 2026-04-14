@@ -60,7 +60,22 @@ async function _loadProfileStats() {
     const xp    = (typeof _calcUserXP === 'function') ? _calcUserXP() : 0;
     const level = (typeof calcLevel    === 'function') ? calcLevel(xp) : 1;
 
-    // Ambil semua scores user — hanya kolom yang ada di tabel
+    // ═══════════════════════════════════════════════════════════
+    // PERBAIKAN: Kosakata = total kartu dari user_card_progress
+    // SAMA PERSIS dengan dashboard "Total Kartu"
+    // ═══════════════════════════════════════════════════════════
+    const { data: progress, error: progErr } = await supa
+      .from("user_card_progress")
+      .select("card_id", { count: "exact", head: true })
+      .eq("user_id", currentUser.id);
+    
+    const kosakataCount = (progress?.length ?? 0);
+    
+    if (progErr) {
+      console.error("Failed to load user_card_progress:", progErr);
+    }
+
+    // Ambil semua scores user — untuk sesi belajar, akurasi, dll
     const { data: scores } = await supa
       .from('user_scores')
       .select('key, score, type')
@@ -68,13 +83,7 @@ async function _loadProfileStats() {
 
     const allScores = scores || [];
 
-    // Hitung jumlah kosakata dari fc_session
-    const fcDone = allScores
-      .filter(r => r.type === 'fc_session' && r.score >= 1)
-      .length;
-    const kosakataCount = fcDone * 20;
-
-    // Sesi belajar = total semua baris score
+    // Sesi belajar = total semua baris score (tetap pakai user_scores)
     const sesiCount = allScores.length;
 
     // Akurasi quiz = rata-rata score dari type quiz
@@ -83,8 +92,7 @@ async function _loadProfileStats() {
       ? Math.round(quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length)
       : 0;
 
-    // Peringkat: hitung dari XP lokal (sudah ada di memori via _calcUserXP)
-    // Tidak bisa ranking dari DB karena tidak ada kolom xp di user_scores
+    // Peringkat: hitung dari XP lokal
     let rank = '--';
 
     // Streak dari variable global dashboard.js
