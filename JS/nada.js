@@ -380,7 +380,7 @@ async function startNadaLatihan(cards, title) {
   _nadaTotal = _nadaItems.length;
 
   if (!_nadaTotal) {
-    showToast("Tidak ada kata dengan nada untuk dilatih.", "warn");
+    showToast("Tidak ada latihan nada.", "warn");
     return;
   }
   _nadaRenderScreen();
