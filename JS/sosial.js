@@ -248,32 +248,32 @@
 
       const renderPodiumItem = (item, rankClass, medal) => {
         if (item) {
-          const avatarChar = _getAvatarChar(
+          const avatarHtml = _getAvatarHtml(
             item.selected_avatar,
             item.display_name,
           );
           const gelar = _getGelarByXP(item.xp);
           return `
-        <div class="podium-item ${rankClass}">
-          <div class="podium-medal">${medal}</div>
-          <div class="podium-avatar">${avatarChar}</div>
-          <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-          <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
-          <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
-          <div class="podium-bar"></div>
-        </div>
-      `;
+            <div class="podium-item ${rankClass}">
+                <div class="podium-medal">${medal}</div>
+                <div class="podium-avatar">${avatarHtml}</div>
+                <div class="podium-name">${_escapeHtml(item.display_name)}</div>
+                <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
+                <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
+                <div class="podium-bar"></div>
+            </div>
+    `;
         } else {
           return `
-        <div class="podium-item ${rankClass} empty">
-          <div class="podium-medal">${medal}</div>
-          <div class="podium-avatar">?</div>
-          <div class="podium-name">—</div>
-          <div class="podium-gelar">—</div>
-          <div class="podium-xp">—</div>
-          <div class="podium-bar"></div>
-        </div>
-      `;
+            <div class="podium-item ${rankClass} empty">
+                <div class="podium-medal">${medal}</div>
+                <div class="podium-avatar">?</div>
+                <div class="podium-name">—</div>
+                <div class="podium-gelar">—</div>
+                <div class="podium-xp">—</div>
+                <div class="podium-bar"></div>
+            </div>
+            `;
         }
       };
 
@@ -288,9 +288,8 @@
       const totalRank = _sosialRankList.length + 3;
       html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
-      // Rank list 4-50
       _sosialRankList.forEach((item) => {
-        const avatarChar = _getAvatarChar(
+        const avatarHtml = _getAvatarHtml(
           item.selected_avatar,
           item.display_name,
         );
@@ -299,24 +298,24 @@
         const isMe = item.isMe;
 
         html += `
-      <div class="sosial-list-item ${isMe ? "is-me" : ""}">
-        <div class="sosial-rank-num">${item.rank}</div>
-        <div class="sosial-list-avatar">${avatarChar}</div>
-        <div class="sosial-list-info">
-          <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
-          <div class="sosial-list-sub">
-            <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
-          </div>
-        </div>
-        <div class="sosial-list-right">
-          <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
-          <div class="sosial-list-xp-lbl">XP</div>
-          <div class="xp-mini-bar">
-            <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
-          </div>
-        </div>
-      </div>
-    `;
+            <div class="sosial-list-item ${isMe ? "is-me" : ""}">
+            <div class="sosial-rank-num">${item.rank}</div>
+            <div class="sosial-list-avatar">${avatarHtml}</div>
+            <div class="sosial-list-info">
+                <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
+                <div class="sosial-list-sub">
+                <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
+                </div>
+            </div>
+            <div class="sosial-list-right">
+                <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
+                <div class="sosial-list-xp-lbl">XP</div>
+                <div class="xp-mini-bar">
+                <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
+                </div>
+            </div>
+            </div>
+        `;
       });
 
       // My rank banner (if not in top 13)
@@ -396,30 +395,25 @@
     function _renderSosialSkeleton() {
       /* ... */
     }
-    function _getAvatarChar(selectedAvatarId, displayName = null) {
-      console.log("🔍 _getAvatarChar:", {
-        selectedAvatarId,
-        displayName,
-        hasAVATAR: !!AVATAR_COLLECTION,
-      });
-
+    function _getAvatarHtml(selectedAvatarId, displayName = null) {
+      // Cari avatar dari AVATAR_COLLECTION
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
         AVATAR_COLLECTION
       ) {
         const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
-        console.log("🔍 Found avatar:", avatar);
-        if (avatar && avatar.hanzi) {
-          return avatar.hanzi;
+        if (avatar && avatar.imageUrl) {
+          return `<img src="${avatar.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
         }
       }
 
+      // Fallback: huruf pertama display name
       if (displayName && displayName.length > 0) {
-        return displayName.charAt(0).toUpperCase();
+        return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">${displayName.charAt(0).toUpperCase()}</span>`;
       }
 
-      return "学";
+      return `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;">?</span>`;
     }
     function _getGelarByXP(xp) {
       return { hanzi: "初学", label: "Pemula" };
