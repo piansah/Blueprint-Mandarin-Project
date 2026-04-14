@@ -10,6 +10,9 @@ let _profData   = null; // cache dari Supabase
 
 /* ── Entry point ── */
 async function initProfileScreen() {
+  // Ganti ikon pensil → logout di header
+  _profSetHeaderLogoutBtn();
+
   // Tampilkan guest view kalau belum login
   if (!currentUser) {
     _renderProfileGuest();
@@ -279,12 +282,7 @@ function _renderProfileFull() {
       </div>
     </div>
 
-    <!-- LOGOUT -->
-    <button class="prof-logout-btn" onclick="_profDoLogout()">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      Logout
-    </button>
-    <div style="height:8px;"></div>
+    <div style="height:16px;"></div>
   `;
 
   // Animasi XP bar
@@ -432,9 +430,62 @@ async function _profSaveName() {
 ══════════════════════════════════════════ */
 
 function _profDoLogout() {
-  if (typeof doLogout === 'function') {
-    doLogout();
-  }
+  _profShowLogoutConfirm();
+}
+
+function _profShowLogoutConfirm() {
+  // Hapus modal lama kalau ada
+  const old = document.getElementById('prof-logout-modal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'prof-logout-modal';
+  modal.innerHTML = `
+    <div class="prof-modal-backdrop" onclick="_profHideLogoutConfirm()"></div>
+    <div class="prof-modal-box">
+      <div class="prof-modal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </div>
+      <div class="prof-modal-title">Keluar?</div>
+      <div class="prof-modal-sub">Kamu yakin ingin logout dari akun ini?</div>
+      <div class="prof-modal-actions">
+        <button class="prof-modal-cancel" onclick="_profHideLogoutConfirm()">Batal</button>
+        <button class="prof-modal-confirm" onclick="_profConfirmLogout()">Logout</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  requestAnimationFrame(() => modal.classList.add('visible'));
+}
+
+function _profHideLogoutConfirm() {
+  const modal = document.getElementById('prof-logout-modal');
+  if (!modal) return;
+  modal.classList.remove('visible');
+  setTimeout(() => modal.remove(), 200);
+}
+
+function _profConfirmLogout() {
+  _profHideLogoutConfirm();
+  if (typeof doLogout === 'function') doLogout();
+}
+
+/* ── Ganti ikon pensil header → ikon logout ── */
+function _profSetHeaderLogoutBtn() {
+  const btn = document.querySelector('#profile-screen .prof-edit-btn');
+  if (!btn) return;
+  btn.title = 'Logout';
+  btn.setAttribute('onclick', '_profDoLogout()');
+  btn.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+      <polyline points="16 17 21 12 16 7"/>
+      <line x1="21" y1="12" x2="9" y2="12"/>
+    </svg>`;
 }
 
 /* ══════════════════════════════════════════

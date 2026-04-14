@@ -60,9 +60,16 @@
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-.prof-scroll::-webkit-scrollbar { width: 4px; }
-.prof-scroll::-webkit-scrollbar-track { background: transparent; }
-.prof-scroll::-webkit-scrollbar-thumb { background: var(--bdr); border-radius: 2px; }
+.prof-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.prof-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.prof-scroll::-webkit-scrollbar-thumb {
+  background: var(--bdr);
+  border-radius: 2px;
+}
 
 /* ── Hero section ── */
 .prof-hero {
@@ -86,7 +93,9 @@
   border: 2.5px solid var(--gold);
   padding: 3px;
   flex-shrink: 0;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 .prof-avatar-wrap:hover .prof-avatar-ring {
   transform: scale(1.04);
@@ -155,7 +164,9 @@
   cursor: pointer;
   transition: color 0.15s;
 }
-.prof-name:hover { color: var(--gold); }
+.prof-name:hover {
+  color: var(--gold);
+}
 .prof-name-input {
   font-size: 18px;
   font-weight: 700;
@@ -276,9 +287,15 @@
   color: var(--txt);
   line-height: 1;
 }
-.prof-stat-num.gold  { color: var(--gold); }
-.prof-stat-num.green { color: var(--green); }
-.prof-stat-num.blue  { color: var(--blue); }
+.prof-stat-num.gold {
+  color: var(--gold);
+}
+.prof-stat-num.green {
+  color: var(--green);
+}
+.prof-stat-num.blue {
+  color: var(--blue);
+}
 .prof-stat-lbl {
   font-size: 9px;
   color: var(--dim2);
@@ -395,7 +412,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.prof-badge.earned .prof-badge-name { color: var(--gold); }
+.prof-badge.earned .prof-badge-name {
+  color: var(--gold);
+}
 .prof-badge-desc {
   font-size: 9px;
   color: var(--dim);
@@ -404,7 +423,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.prof-badge.earned .prof-badge-desc { color: var(--dim2); }
+.prof-badge.earned .prof-badge-desc {
+  color: var(--dim2);
+}
 
 /* Dot indikator earned */
 .prof-badge-dot {
@@ -457,39 +478,123 @@
   animation: profSkel 1.2s ease-in-out infinite alternate;
 }
 @keyframes profSkel {
-  from { opacity: 0.5; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-/* ── Logout button ── */
-.prof-logout-btn {
-  margin: 14px auto 0;
-  width: auto;
-  padding: 10px 24px;  /* diperbesar sedikit (dari 7px 20px) */
-  border-radius: 10px;  /* dibuat lebih bulat (dari 10px) */
-  border: 1px solid rgba(224, 85, 85, 0.3);
-  background: rgba(224, 85, 85, 0.07);
-  color: var(--red);
-  font-size: 12px;  /* diperbesar sedikit */
-  font-weight: 600;
-  font-family: var(--font-ui);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-/* Menghilangkan garis di bawah section terakhir sebelum tombol logout */
+/* Hilangkan border bawah section terakhir */
 .prof-section:last-of-type {
   border-bottom: none;
 }
 
-.prof-logout-btn:hover {
-  background: rgba(224, 85, 85, 0.14);
-  border-color: rgba(224, 85, 85, 0.5);
+/* ── Logout confirm modal ── */
+#prof-logout-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
 }
-.prof-logout-btn:active { transform: scale(0.98); }
+#prof-logout-modal.visible {
+  opacity: 1;
+  pointer-events: all;
+}
+.prof-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+.prof-modal-box {
+  position: relative;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 20px 20px 0 0;
+  padding: 28px 24px 36px;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateY(20px);
+  transition: transform 0.2s;
+}
+#prof-logout-modal.visible .prof-modal-box {
+  transform: translateY(0);
+}
+.prof-modal-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(224, 85, 85, 0.1);
+  border: 1px solid rgba(224, 85, 85, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.prof-modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.prof-modal-sub {
+  font-size: 12px;
+  color: var(--dim2);
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+.prof-modal-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+.prof-modal-cancel {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  color: var(--txt);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.prof-modal-cancel:hover {
+  border-color: var(--gold);
+}
+.prof-modal-confirm {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(224, 85, 85, 0.4);
+  background: rgba(224, 85, 85, 0.1);
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.prof-modal-confirm:hover {
+  background: rgba(224, 85, 85, 0.18);
+  border-color: rgba(224, 85, 85, 0.6);
+}
+.prof-modal-confirm:active {
+  transform: scale(0.98);
+}
 
 /* ── Guest view ── */
 .prof-guest-wrap {
@@ -528,11 +633,20 @@
   font-family: var(--font-ui);
   transition: opacity 0.2s;
 }
-.prof-guest-btn:hover { opacity: 0.85; }
+.prof-guest-btn:hover {
+  opacity: 0.85;
+}
 
 /* ── Responsive ── */
 @media (max-width: 640px) {
-  .prof-stats-grid { padding: 10px 12px; gap: 6px; }
-  .prof-stat-num { font-size: 15px; }
-  .prof-badge { min-width: 120px; }
+  .prof-stats-grid {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .prof-stat-num {
+    font-size: 15px;
+  }
+  .prof-badge {
+    min-width: 120px;
+  }
 }
