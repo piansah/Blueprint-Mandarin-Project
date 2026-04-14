@@ -299,7 +299,7 @@ async function startFCDue() {
 /* ══════════════════════════════════════════════════════════════
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
-async function startFC(key, setId) {
+async function startFC(key, setId, _meta) {
   currentFCKey = key;
   currentFCSetId = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
 
@@ -321,8 +321,12 @@ async function startFC(key, setId) {
   /* ── TAMPILKAN LOADING STATE SEBELUM SCREEN AKTIF ── */
   const titleEl = document.getElementById("fc-title");
   const subEl = document.getElementById("fc-sub");
-  if (titleEl) titleEl.textContent = "Flashcard";
-  if (subEl) subEl.textContent = "Memuat kosakata...";
+  /* FIX: Gunakan meta yang diteruskan dari grid — hindari query Supabase extra */
+  if (titleEl)
+    titleEl.textContent = _meta?.title
+      ? _meta.title.replace("Flashcard", "Daftar Kata")
+      : "Flashcard";
+  if (subEl) subEl.textContent = _meta?.description ?? "Memuat kosakata...";
 
   /* Sembunyikan kartu & done, tampilkan spinner */
   document.getElementById("fc-card-wrap").style.display = "none";
@@ -354,18 +358,6 @@ async function startFC(key, setId) {
     cardEl.classList.remove("flipped-once", "flipped-twice");
     void cardEl.offsetWidth;
     cardEl.style.transition = "";
-  }
-
-  /* Ambil metadata set */
-  if (currentFCSetId) {
-    const { data: meta } = await supa
-      .from("flashcard_sets")
-      .select("title, description")
-      .eq("id", currentFCSetId)
-      .single();
-    if (meta && titleEl)
-      titleEl.textContent = meta.title.replace("Flashcard", "Daftar Kata");
-    if (meta?.description && subEl) subEl.textContent = meta.description;
   }
 
   /* Loading indicator */
@@ -950,14 +942,18 @@ async function renderFCGrid() {
           ? `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(232,201,109,0.12);border:1px solid rgba(232,201,109,0.25);border-radius:20px;padding:2px 8px;font-size:10px;color:var(--gold);font-weight:600;">⏰ ${dueCount} due</span>`
           : `<span class="item-date">20 kartu</span>`;
 
+      /* FIX: encode meta agar title & description bisa langsung diteruskan
+         tanpa query Supabase tambahan — eliminasi glitch loading screen */
+      const metaJson = JSON.stringify({ title: s.title, description: s.description || desc })
+        .replace(/'/g, "&#39;");
       return `
-        <div class="item-card" onclick="startFC('${key}', ${s.id})">
+        <div class="item-card" onclick="startFC('${key}', ${s.id}, JSON.parse(this.dataset.meta))" data-meta='${metaJson}'>
           <div class="item-card-top"><span class="day-badge">${badge}</span></div>
           <div class="item-title">${s.title.replace("Flashcard", "Daftar Kata")}</div>
           <div class="item-desc">${desc}</div>
           <div class="item-meta">
             ${dueTag}
-            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id})">Mulai</button>
+            <button class="btn-open" onclick="event.stopPropagation();startFC('${key}',${s.id},JSON.parse(this.closest('[data-meta]').dataset.meta))">Mulai</button>
           </div>
         </div>`;
     })
