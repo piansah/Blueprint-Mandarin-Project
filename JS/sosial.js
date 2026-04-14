@@ -327,7 +327,7 @@
       // My rank banner (if not in top 13)
       // My rank banner (tampilkan untuk rank > 3)
       // My rank banner (tampilkan untuk rank > 3)
-      if (_sosialMyRank && _sosialMyRank.rank > 3) {
+      if (_sosialMyRank && _sosialMyRank.rank > 13) {
         // Cari user dengan rank di atas (rank - 1)
         const rankAbove = _sosialLeaderboardCache.find(
           (item) => item.rank === _sosialMyRank.rank - 1,
