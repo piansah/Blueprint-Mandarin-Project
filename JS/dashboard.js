@@ -24,9 +24,13 @@ const fcScores = {};
 // nadaScores: { [key]: xp } — XP per sesi latihan nada, type="nada_session"
 const nadaScores = {};
 
+// speakingScores: { [key]: xp } — XP per sesi speaking, type="speaking_session"
+const speakingScores = {};
+
 /* ── Streak Cache ── */
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
+ // flag untuk mencegah double save
 
 /* ── Unlock Notification Cache (untuk Kalimat & Hanzi) ── */
 let _lastUnlockNotifiedKal = new Set();
@@ -458,6 +462,7 @@ async function loadScores() {
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(fcScores).forEach((k) => delete fcScores[k]);
   Object.keys(nadaScores).forEach((k) => delete nadaScores[k]);
+  Object.keys(speakingScores).forEach((k) => delete speakingScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") {
@@ -472,7 +477,7 @@ async function loadScores() {
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
     if (row.type === "fc_session") fcScores[row.key] = row.score;
-    // TAMBAHKAN: load nadaScores dari user_scores
+    if (row.type === "speaking_session") speakingScores[row.key] = row.score;
     if (row.type === "nada_session") nadaScores[row.key] = row.score;
   });
 
@@ -629,7 +634,8 @@ function renderStats() {
     Object.keys(hanziScores).filter((k) => hanziScores[k] >= 100).length +
     Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length +
     Object.keys(fcScores).filter((k) => fcScores[k] > 0).length +
-    Object.keys(nadaScores).filter((k) => nadaScores[k] > 0).length;
+    Object.keys(nadaScores).filter((k) => nadaScores[k] > 0).length +
+    Object.keys(speakingScores).filter((k) => speakingScores[k] > 0).length;
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
   if (!currentUser) renderHeatmap();
