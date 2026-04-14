@@ -321,8 +321,15 @@ async function _nadaFlushWordHistory() {
 /* ── Simpan skor sesi ke DB (1 row per title/deck) ──
    type="nada_session", key=title, score=persen benar sesi
 ── */
-async function _nadaSaveSession(score) {
+/* ── Simpan XP sesi ke DB (1 row per title/deck) ──
+   type="nada_session", key=title, score=XP (6/12/20)
+── */
+async function _nadaSaveSession(pct) {
   if (typeof currentUser === "undefined" || !currentUser) return;
+  
+  // Konversi persentase ke XP
+  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  
   try {
     const key = _nadaTitle.replace(/\s+/g, "_").slice(0, 60) || "latihan_nada";
     await supa.from("user_scores").upsert(
@@ -330,17 +337,16 @@ async function _nadaSaveSession(score) {
         user_id: currentUser.id,
         type: "nada_session",
         key,
-        score,
+        score: xp,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "user_id,type,key" }
+      { onConflict: "user_id,type,key" },
     );
 
-    /* ── FIX Bug 2: update in-memory nadaScores agar XP langsung terhitung ── */
+    /* Update in-memory nadaScores agar XP langsung terhitung */
     if (typeof nadaScores !== "undefined") {
-      // Simpan yang lebih besar — skor tidak turun
       const prevScore = nadaScores[key] ?? 0;
-      nadaScores[key] = Math.max(prevScore, score);
+      nadaScores[key] = Math.max(prevScore, xp);
     }
 
     /* Refresh level & stats dashboard tanpa full loadScores() */
