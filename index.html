@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="CSS/nada.css">
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/profile.css">
+    <link rel="stylesheet" href="CSS/sosial.css">
     <link rel="stylesheet" href="CSS/app-init.css" />
   </head>
   <body>
@@ -2147,6 +2148,34 @@
       <div class="prof-scroll" id="prof-scroll"></div>
 
     </div>
+    <!-- SOSIAL SCREEN -->
+    <div class="screen" id="sosial-screen">
+      <div class="sosial-hd">
+        <div class="sosial-hd-top">
+          <div>
+            <div class="sosial-hd-title">Sosial</div>
+            <div class="sosial-hd-sub">社交 — Komunitas Belajar</div>
+          </div>
+          <div class="period-tabs">
+            <div class="period-tab active" data-period="week" onclick="sosialSwitchPeriod('week', this)">Minggu ini</div>
+            <div class="period-tab" data-period="month" onclick="sosialSwitchPeriod('month', this)">Bulan</div>
+            <div class="period-tab" data-period="all" onclick="sosialSwitchPeriod('all', this)">Semua</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sosial-tab-row">
+        <div class="sosial-tab-btn active" data-tab="xp" onclick="sosialSwitchTab('xp')">Peringkat XP</div>
+        <div class="sosial-tab-btn" data-tab="streak" onclick="sosialSwitchTab('streak')">Streak</div>
+        <div class="sosial-tab-btn" data-tab="friends" onclick="sosialSwitchTab('friends')">Teman</div>
+      </div>
+
+      <div id="sosial-scroll" class="sosial-scroll">
+        <div id="sosial-xp-content"></div>
+        <div id="sosial-streak-content" style="display:none;"></div>
+        <div id="sosial-friends-content" style="display:none;"></div>
+      </div>
+    </div>
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -2370,6 +2399,7 @@
     <script src="JS/app-init.js"></script>
     <script src="JS/nada.js"></script>
     <script src="JS/profile.js"></script>
+    <script src="JS/sosial.js"></script>
 
     <!-- ═══════════════════════════════════════════
          AUTH TEMPLATES — tidak dirender langsung,

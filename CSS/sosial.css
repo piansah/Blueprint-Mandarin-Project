@@ -1,0 +1,560 @@
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   SOSIAL.CSS — Leaderboard Screen Styles
+   ============================================================ */
+
+/* ── Header ──────────────────────────────────────────────── */
+.sosial-hd {
+  background: var(--sur);
+  border-bottom: 1px solid var(--bdr);
+  padding: 14px 16px 12px;
+}
+
+.sosial-hd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sosial-hd-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.sosial-hd-sub {
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 1px;
+}
+
+/* ── Period Tabs ── */
+.period-tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.period-tab {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 500;
+  border: 1px solid var(--bdr);
+  background: var(--sur2);
+  color: var(--dim2);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.period-tab.active {
+  background: var(--gold);
+  color: #000;
+  border-color: var(--gold);
+  font-weight: 600;
+}
+
+/* ── Tab Row (Leaderboard / Streak / Teman) ── */
+.sosial-tab-row {
+  display: flex;
+  border-bottom: 1px solid var(--bdr);
+  background: var(--sur);
+}
+
+.sosial-tab-btn {
+  flex: 1;
+  padding: 10px 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dim2);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sosial-tab-btn.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+/* ── Podium Top 3 ── */
+.sosial-podium {
+  padding: 12px 12px 8px;
+}
+
+.podium-row {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.podium-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.podium-avatar {
+  border-radius: 50%;
+  border: 1.5px solid var(--bdr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  background: var(--sur2);
+  flex-shrink: 0;
+}
+
+.podium-item.r1 .podium-avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.podium-item.r2 .podium-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+  border-color: #c0c0c0;
+  color: #c0c0c0;
+}
+
+.podium-item.r3 .podium-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+  border-color: #cd7f32;
+  color: #cd7f32;
+}
+
+.podium-medal {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.podium-name {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--txt);
+}
+
+.podium-gelar {
+  font-family: var(--font-hanzi);
+  font-size: 9px;
+  color: var(--dim2);
+}
+
+.podium-xp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.podium-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+}
+
+.podium-item.r1 .podium-bar {
+  background: rgba(232, 201, 109, 0.3);
+  height: 44px;
+}
+
+.podium-item.r2 .podium-bar {
+  background: rgba(192, 192, 192, 0.2);
+  height: 32px;
+}
+
+.podium-item.r3 .podium-bar {
+  background: rgba(205, 127, 50, 0.2);
+  height: 24px;
+}
+
+/* ── Streak Banner ── */
+.streak-banner {
+  margin: 12px 12px 0;
+  background: var(--sur);
+  border: 1px solid rgba(232, 201, 109, 0.25);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.streak-banner-inner {
+  padding: 14px 16px 12px;
+}
+
+.streak-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.streak-banner-label {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.streak-days-big {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.streak-days-lbl {
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 2px;
+}
+
+.streak-dots-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.s-dot {
+  flex: 1;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.s-dot-day {
+  font-size: 8px;
+  color: var(--dim);
+}
+
+.s-dot-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.s-dot.done .s-dot-fill {
+  background: rgba(232, 201, 109, 0.25);
+}
+
+.s-dot.today .s-dot-fill {
+  background: var(--gold);
+}
+
+.s-dot.miss .s-dot-fill {
+  background: var(--bdr);
+}
+
+.s-dot-mark {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.s-dot.done .s-dot-mark {
+  color: var(--gold);
+}
+
+.s-dot.today .s-dot-mark {
+  color: #000;
+}
+
+.s-dot.miss .s-dot-mark {
+  color: var(--dim);
+}
+
+.streak-stats-row {
+  display: flex;
+  gap: 8px;
+}
+
+.streak-stat {
+  flex: 1;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.streak-stat-n {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.streak-stat-l {
+  font-size: 9px;
+  color: var(--dim2);
+  margin-top: 2px;
+}
+
+/* ── Divider ── */
+.sosial-divider {
+  padding: 6px 16px;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sosial-divider::after {
+  content: '';
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
+/* ── List Item ── */
+.sosial-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 0.5px solid var(--bdr);
+  transition: background 0.15s ease;
+}
+
+.sosial-list-item.is-me {
+  background: rgba(232, 201, 109, 0.06);
+  border-left: 2.5px solid var(--gold);
+  padding-left: 13.5px;
+}
+
+.sosial-rank-num {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim2);
+  min-width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.sosial-list-item.is-me .sosial-rank-num {
+  color: var(--gold);
+}
+
+.sosial-list-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  font-size: 13px;
+  color: var(--dim2);
+  flex-shrink: 0;
+}
+
+.sosial-list-item.is-me .sosial-list-avatar {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.sosial-list-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sosial-list-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--txt);
+}
+
+.sosial-list-item.is-me .sosial-list-name {
+  color: var(--gold);
+}
+
+.sosial-list-sub {
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* ── Streak Pill ── */
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.25);
+  border-radius: 20px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.streak-pill-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.streak-pill.cold {
+  background: rgba(102, 102, 170, 0.1);
+  border-color: rgba(102, 102, 170, 0.2);
+  color: var(--dim2);
+}
+
+.streak-pill.cold .streak-pill-dot {
+  background: var(--dim);
+}
+
+/* ── List Right (XP / Days) ── */
+.sosial-list-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.sosial-list-xp-num {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.sosial-list-xp-lbl {
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.xp-mini-bar {
+  width: 44px;
+  height: 3px;
+  background: var(--bdr);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.xp-mini-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+/* ── My Rank Banner ── */
+.my-rank-banner {
+  margin: 8px 12px 10px;
+  background: rgba(232, 201, 109, 0.08);
+  border: 1px solid rgba(232, 201, 109, 0.25);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.my-rank-num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  font-family: var(--font-serif);
+  line-height: 1;
+}
+
+.my-rank-sub {
+  font-size: 10px;
+  color: var(--dim2);
+}
+
+/* ── Loading & Empty States ── */
+.sosial-loading {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.sosial-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.sosial-empty-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+/* ── Scroll Container ── */
+.sosial-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 56px);
+  height: 100%;
+}
+
+/* ── Guest Mode ── */
+.sosial-guest-wrap {
+  text-align: center;
+  padding: 60px 24px;
+}
+
+.sosial-guest-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.sosial-guest-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.sosial-guest-sub {
+  font-size: 12px;
+  color: var(--dim2);
+  margin-bottom: 20px;
+}
+
+.sosial-guest-btn {
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 24px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.sosial-guest-btn:hover {
+  opacity: 0.85;
+}
