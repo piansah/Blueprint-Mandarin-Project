@@ -172,7 +172,7 @@ function _renderProfileFull() {
         <button class="prof-name-save" id="prof-name-save" onclick="_profSaveName()">✓</button>
       </div>
       <div class="prof-email">${_escHtml(email)}</div>
-      <div class="prof-gelar">${gelar?.hz || '初心者'}</div>
+      <div class="prof-gelar">${gelar?.hz || '初心者'} — ${gelar?.label || 'Pemula'}</div>
     </div>
 
     <!-- XP BAR -->
@@ -243,16 +243,6 @@ function _renderProfileFull() {
       </div>
       <div class="prof-badge-grid" id="prof-badge-grid">
         ${_buildBadgesHTML()}
-      </div>
-    </div>
-
-    <!-- KURSUS AKTIF -->
-    <div class="prof-section">
-      <div class="prof-section-header">
-        <div class="prof-section-title">Kursus Aktif</div>
-      </div>
-      <div id="prof-courses">
-        ${_buildCoursesHTML(allScores)}
       </div>
     </div>
 
@@ -350,47 +340,6 @@ function _buildBadgesHTML() {
   }
 
   return html;
-}
-
-/* ── Bangun HTML kursus aktif dari scores ── */
-function _buildCoursesHTML(allScores) {
-  if (!allScores || !allScores.length) {
-    return '<div class="prof-empty">Belum ada kursus dimulai.</div>';
-  }
-
-  // Kelompokkan per kategori (quiz, fc, hanzi, kalimat, grammar)
-  const cats = [
-    { icon: '📝', key: 'quiz',    label: 'Kosakata Quiz',   total: QUIZ_KEYS?.length   || 30 },
-    { icon: '🃏', key: 'fc',      label: 'Flashcard',       total: FC_KEYS?.length     || 20 },
-    { icon: '👁', key: 'hanzi',   label: 'Baca Hanzi',      total: HANZI_KEYS?.length  || 20 },
-    { icon: '💬', key: 'kalimat', label: 'Kalimat',         total: KALIMAT_KEYS?.length|| 20 },
-    { icon: '🚀', key: 'gram',    label: 'Grammar',         total: 20 },
-  ];
-
-  const HANZI_ICONS = { quiz: '题', fc: '字', hanzi: '汉', kalimat: '话', gram: '法' };
-
-  const items = cats.map(cat => {
-    const done = allScores.filter(r => (r.key || '').startsWith(cat.key)).length;
-    if (!done) return null;
-    const pct = Math.min(Math.round((done / cat.total) * 100), 100);
-    if (pct >= 100) return null; // skip yang sudah selesai
-    return `
-      <div class="prof-course-item">
-        <div class="prof-course-icon">${HANZI_ICONS[cat.key]}</div>
-        <div class="prof-course-info">
-          <div class="prof-course-name">${cat.label}</div>
-          <div class="prof-course-prog">${done} dari ${cat.total} sesi</div>
-          <div class="prof-course-mini-bar">
-            <div class="prof-course-mini-fill" style="width:${pct}%"></div>
-          </div>
-        </div>
-        <div class="prof-course-pct">${pct}%</div>
-      </div>`;
-  }).filter(Boolean);
-
-  return items.length
-    ? items.join('')
-    : '<div class="prof-empty">Semua kursus telah selesai! 🎉</div>';
 }
 
 /* ── Escape HTML ── */
