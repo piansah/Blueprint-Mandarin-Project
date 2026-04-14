@@ -310,10 +310,10 @@ function openAvatarPicker() {
         <!-- Opsi Upload Foto -->
         <div class="av-upload-section">
           <button class="av-upload-btn" onclick="uploadCustomAvatar(); closeAvatarPicker();">
-            📷 Upload Foto
+            Upload Foto
           </button>
           <button class="av-remove-btn" onclick="removeCustomAvatar(); closeAvatarPicker();">
-            🗑️ Hapus Foto
+            Hapus Foto
           </button>
         </div>
         <div class="av-divider"></div>
