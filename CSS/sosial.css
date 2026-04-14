@@ -530,7 +530,8 @@
 }
 
 .xp-mini-bar {
-  width: 44px;
+  width: 100%;
+  max-width: 120px;
   height: 3px;
   background: var(--bdr);
   border-radius: 2px;
@@ -548,15 +549,20 @@
   margin: 8px 12px 10px;
   background: rgba(232, 201, 109, 0.08);
   border: 1px solid rgba(232, 201, 109, 0.25);
-  border-radius: 10px;
-  padding: 10px 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.my-rank-left {
+  flex-shrink: 0;
+  min-width: 52px;
 }
 
 .my-rank-num {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--gold);
   font-family: var(--font-serif);
@@ -564,8 +570,66 @@
 }
 
 .my-rank-sub {
+  font-size: 9px;
+  color: var(--dim2);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.my-rank-mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.my-rank-gap-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.my-rank-gap-label {
   font-size: 10px;
   color: var(--dim2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.my-rank-bar-wrap {
+  flex: 1;
+  height: 4px;
+  background: var(--bdr);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.my-rank-bar-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.my-rank-gap-xp {
+  font-size: 10px;
+  color: var(--dim2);
+}
+
+.my-rank-right {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.my-rank-xp-num {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.my-rank-xp-lbl {
+  font-size: 9px;
+  color: var(--dim);
+  margin-top: 2px;
 }
 
 /* ── Loading & Empty States ── */

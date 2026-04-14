@@ -311,13 +311,13 @@
                 <div class="sosial-list-sub">
                 <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
                 </div>
+                <div class="xp-mini-bar" style="margin-top:4px;">
+                <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
+                </div>
             </div>
             <div class="sosial-list-right">
                 <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
                 <div class="sosial-list-xp-lbl">XP</div>
-                <div class="xp-mini-bar">
-                <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
-                </div>
             </div>
             </div>
         `;
@@ -336,22 +336,25 @@
 
         html += `
       <div class="my-rank-banner">
-        <div>
+        <div class="my-rank-left">
           <div class="my-rank-num">#${_sosialMyRank.rank}</div>
-          <div class="my-rank-sub">peringkatmu</div>
+          <div class="my-rank-sub">Peringkatmu minggu ini</div>
         </div>
-        <div style="flex:1; padding: 0 10px;">
-          <div style="font-size:10px; color:var(--dim2); margin-bottom:4px;">
-            ${rankAbove ? `Jarak ke #${rankAbove.rank} · ${_escapeHtml(rankAbove.display_name)}` : "Pertahankan belajarmu!"}
+        <div class="my-rank-mid">
+          ${rankAbove ? `
+          <div class="my-rank-gap-row">
+            <span class="my-rank-gap-label">Jarak ke #${rankAbove.rank}</span>
+            <div class="my-rank-bar-wrap">
+              <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
+            </div>
           </div>
-          <div class="xp-mini-bar" style="width:100%; height:4px;">
-            <div class="xp-mini-fill" style="width:${xpPercentNext}%;"></div>
-          </div>
-          <div style="font-size:10px; color:var(--dim2); margin-top:3px;">
-            ${xpGap > 0 ? `${xpGap.toLocaleString()} XP lagi` : "Selamat! Kamu naik peringkat!"}
-          </div>
+          <div class="my-rank-gap-xp">${xpGap > 0 ? `${xpGap.toLocaleString()} XP lagi` : "Selamat! Kamu naik peringkat!"}</div>
+          ` : `<div class="my-rank-gap-xp">Pertahankan semangatmu!</div>`}
         </div>
-        <div class="sosial-list-xp-num">${_sosialMyRank.xp.toLocaleString()} XP</div>
+        <div class="my-rank-right">
+          <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
+          <div class="my-rank-xp-lbl">XP</div>
+        </div>
       </div>
     `;
       }
