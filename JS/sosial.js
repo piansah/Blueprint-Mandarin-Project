@@ -248,7 +248,8 @@
 
       const renderPodiumItem = (item, rankClass, medal) => {
         if (item) {
-          const avatarHtml = _getAvatarHtml(
+          // FIX: gunakan _getAvatarChar (bukan _getAvatarHtml yang tidak ada)
+          const avatarHtml = _getAvatarChar(
             item.selected_avatar,
             item.display_name,
           );
@@ -289,7 +290,8 @@
       html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
       _sosialRankList.forEach((item) => {
-        const avatarHtml = _getAvatarHtml(
+        // FIX: gunakan _getAvatarChar (bukan _getAvatarHtml yang tidak ada)
+        const avatarHtml = _getAvatarChar(
           item.selected_avatar,
           item.display_name,
         );
