@@ -30,7 +30,7 @@ const speakingScores = {};
 /* ── Streak Cache ── */
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
- // flag untuk mencegah double save
+// flag untuk mencegah double save
 
 /* ── Unlock Notification Cache (untuk Kalimat & Hanzi) ── */
 let _lastUnlockNotifiedKal = new Set();
@@ -337,8 +337,8 @@ function _calcUserXP() {
     if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
   Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
-  // TAMBAHKAN: XP dari latihan nada
   Object.keys(nadaScores).forEach((k) => (xp += nadaScores[k] || 0));
+  Object.keys(speakingScores).forEach((k) => (xp += speakingScores[k] || 0));
   return xp;
 }
 
