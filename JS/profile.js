@@ -237,7 +237,10 @@ function _renderProfileFull() {
 
     <!-- LENCANA -->
     <div class="prof-section">
-      <div class="prof-section-title">Lencana Diraih</div>
+      <div class="prof-section-header">
+        <div class="prof-section-title">Lencana Diraih</div>
+        ${_buildBadgeCountHTML()}
+      </div>
       <div class="prof-badge-grid" id="prof-badge-grid">
         ${_buildBadgesHTML()}
       </div>
@@ -245,7 +248,9 @@ function _renderProfileFull() {
 
     <!-- KURSUS AKTIF -->
     <div class="prof-section">
-      <div class="prof-section-title">Kursus Aktif</div>
+      <div class="prof-section-header">
+        <div class="prof-section-title">Kursus Aktif</div>
+      </div>
       <div id="prof-courses">
         ${_buildCoursesHTML(allScores)}
       </div>
@@ -279,21 +284,25 @@ function _xpProgressInfo(level, xp) {
   return { xpForNext: 500, xpPrev };
 }
 
+/* ── Hitung badge count untuk label pill ── */
+function _buildBadgeCountHTML() {
+  if (typeof BADGES === 'undefined' || !Array.isArray(BADGES)) return '';
+  const unlockedIds = new Set((_profileCache && _profileCache.badges) ? _profileCache.badges : []);
+  const earned = BADGES.filter(b => unlockedIds.has(b.id)).length;
+  if (earned === 0) return '';
+  return `<span class="prof-badge-count">${earned} / ${BADGES.length}</span>`;
+}
+
 /* ── Bangun HTML lencana dari BADGES (level.js) + _profileCache ── */
 function _buildBadgesHTML() {
-  // Gunakan BADGES dari level.js jika tersedia
   if (typeof BADGES === 'undefined' || !Array.isArray(BADGES)) {
-    return '<div class="prof-badge-empty">Data lencana tidak tersedia.</div>';
+    return '<div class="prof-empty">Data lencana tidak tersedia.</div>';
   }
 
-  const unlockedIds = new Set(
-    (_profileCache && _profileCache.badges) ? _profileCache.badges : []
-  );
-
-  // Hitung berapa yang sudah diraih
+  const unlockedIds = new Set((_profileCache && _profileCache.badges) ? _profileCache.badges : []);
   const earnedCount = BADGES.filter(b => unlockedIds.has(b.id)).length;
 
-  // Placeholder jika belum ada sama sekali
+  // Placeholder jika belum ada satu pun
   if (earnedCount === 0) {
     return `
       <div class="prof-badge-placeholder">
@@ -303,18 +312,44 @@ function _buildBadgesHTML() {
       </div>`;
   }
 
-  // Render semua badge — earned tampil normal, locked visibility:hidden (placeholder tetap ada)
-  return BADGES.map(b => {
-    const earned = unlockedIds.has(b.id);
-    return `
-      <div class="prof-badge ${earned ? 'earned' : 'locked'}" style="${earned ? '' : 'visibility:hidden'}" title="${b.label}: ${b.desc}">
-        <div class="prof-badge-icon">${b.hanzi}</div>
-        <div>
-          <div class="prof-badge-name">${b.label}</div>
-          <div class="prof-badge-desc">${b.desc}</div>
-        </div>
-      </div>`;
-  }).join('');
+  // Kelompokkan per kategori
+  const CAT_LABELS = {
+    streak:   '🔥 Streak',
+    kosakata: '📖 Kosakata',
+    sesi:     '⏱ Sesi Belajar',
+    xp:       '⭐ XP',
+  };
+
+  const groups = {};
+  for (const b of BADGES) {
+    if (!groups[b.cat]) groups[b.cat] = [];
+    groups[b.cat].push(b);
+  }
+
+  let html = '';
+  for (const [cat, badges] of Object.entries(groups)) {
+    // Cek apakah ada yang earned di kategori ini — skip kategori yang semua locked
+    const hasEarned = badges.some(b => unlockedIds.has(b.id));
+    if (!hasEarned) continue;
+
+    html += `<div class="prof-badge-cat-label">${CAT_LABELS[cat] || cat}</div>`;
+    html += '<div class="prof-badge-row">';
+    for (const b of badges) {
+      const earned = unlockedIds.has(b.id);
+      html += `
+        <div class="prof-badge ${earned ? 'earned' : 'locked'}" title="${b.label}: ${b.desc}">
+          <div class="prof-badge-icon">${b.hanzi}</div>
+          <div class="prof-badge-info">
+            <div class="prof-badge-name">${b.label}</div>
+            <div class="prof-badge-desc">${b.desc}</div>
+          </div>
+          ${earned ? '<div class="prof-badge-dot"></div>' : ''}
+        </div>`;
+    }
+    html += '</div>';
+  }
+
+  return html;
 }
 
 /* ── Bangun HTML kursus aktif dari scores ── */
