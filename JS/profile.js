@@ -191,9 +191,10 @@ function _renderProfileFull() {
     <div class="prof-stats-grid">
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C9.5 5 8 7.5 8 10a4 4 0 008 0c0-2.5-1.5-5-4-8z" fill="#e05555"/>
-            <path d="M10 13.5a2 2 0 002 2c0 .7-.3 1.2-.8 1.6.8.3 2 .3 2.8-.4.7-.5.8-1.2.8-2a2 2 0 00-2-2" fill="#e05555" opacity="0.45"/>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 3C16 3 10 10 10 17C10 20.3 12.7 23 16 23C19.3 23 22 20.3 22 17C22 10 16 3 16 3Z" fill="#fed7aa"/>
+            <path d="M16 10C16 10 13 14 13 17.5C13 19.4 14.3 21 16 21C17.7 21 19 19.4 19 17.5C19 14 16 10 16 10Z" fill="#f97316"/>
+            <path d="M16 16C16 16 14.5 17.5 14.5 18.8C14.5 19.7 15.2 20.5 16 20.5C16.8 20.5 17.5 19.7 17.5 18.8C17.5 17.5 16 16 16 16Z" fill="#fff7ed"/>
           </svg>
         </div>
         <div class="prof-stat-num">${streak}</div>
@@ -201,9 +202,11 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#e8c96d"/>
-            <polygon points="12 5.5 14.3 9.8 19 10.5 15.5 13.9 16.4 18.6 12 16.3 7.6 18.6 8.5 13.9 5 10.5 9.7 9.8 12 5.5" fill="#2a1a00" opacity="0.2"/>
+        <div class="prof-stat-icon">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1L8.5 27L10 18.5L4 12.7L12.4 11.5L16 4Z" fill="#fef08a"/>
+            <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1V4Z" fill="#eab308"/>
+            <path d="M16 8L18.5 13.2L24 14L20 17.8L21 23L16 20.3L11 23L12 17.8L8 14L13.5 13.2L16 8Z" fill="#fde047"/>
           </svg>
         </div>
         <div class="prof-stat-num gold">${xp.toLocaleString()}</div>
@@ -211,12 +214,14 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15z" fill="#60a5fa" opacity="0.2"/>
-            <path d="M6.5 2H20v15H6.5A2.5 2.5 0 014 14.5V4.5A2.5 2.5 0 016.5 2z" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            <line x1="8" y1="7" x2="16" y2="7" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/>
-            <line x1="8" y1="11" x2="13" y2="11" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 8C6 8 10 7 16 9V26C10 24 6 25 6 25V8Z" fill="#bfdbfe"/>
+            <path d="M26 8C26 8 22 7 16 9V26C22 24 26 25 26 25V8Z" fill="#60a5fa"/>
+            <path d="M16 9V26" stroke="#3b82f6" stroke-width="1.2"/>
+            <path d="M9 12C10.5 11.5 12 11.3 14 11.5" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M9 15C10.5 14.5 12 14.3 14 14.5" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M18 12C19.5 11.5 21.5 11.5 23 12" stroke="#1d4ed8" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M18 15C19.5 14.5 21.5 14.5 23 15" stroke="#1d4ed8" stroke-width="1.2" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="prof-stat-num blue">${kosakataCount}</div>
@@ -224,10 +229,12 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="12" cy="12" r="10" fill="#4ade80" opacity="0.15"/>
-            <circle cx="12" cy="12" r="10" stroke="#4ade80" stroke-width="1.5" fill="none"/>
-            <polyline points="12 6 12 12 16 14" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="9" y="6" width="14" height="3" rx="1.5" fill="#99f6e4"/>
+            <rect x="9" y="23" width="14" height="3" rx="1.5" fill="#2dd4bf"/>
+            <path d="M11 9C11 9 12 15 16 17C20 15 21 9 21 9H11Z" fill="#99f6e4"/>
+            <path d="M11 23C11 23 12 17 16 17C20 17 21 23 21 23H11Z" fill="#2dd4bf"/>
+            <path d="M13.5 20C14.5 18.5 16 18 16 18C16 18 17.5 18.5 18.5 20" stroke="#0f766e" stroke-width="1" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="prof-stat-num">${sesiCount}</div>
@@ -235,10 +242,12 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="12" cy="12" r="10" fill="#8b5cf6" opacity="0.15"/>
-            <circle cx="12" cy="12" r="10" stroke="#8b5cf6" stroke-width="1.5" fill="none"/>
-            <path d="M8 12l3 3 5-6" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="11" fill="#ede9fe"/>
+            <circle cx="16" cy="16" r="7" fill="#c4b5fd"/>
+            <circle cx="16" cy="16" r="3.5" fill="#a78bfa"/>
+            <circle cx="16" cy="16" r="1.2" fill="#fff"/>
+            <path d="M16 5V8M16 24V27M5 16H8M24 16H27" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="prof-stat-num">${akurasi > 0 ? akurasi + '%' : '--'}</div>
@@ -246,10 +255,13 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="12" width="4" height="9" rx="1.5" fill="#e8c96d" opacity="0.35"/>
-            <rect x="10" y="7" width="4" height="14" rx="1.5" fill="#e8c96d" opacity="0.6"/>
-            <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#e8c96d" opacity="0.9"/>
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 7H22V17C22 20.3 19.3 23 16 23C12.7 23 10 20.3 10 17V7Z" fill="#fbcfe8"/>
+            <path d="M16 7H22V17C22 20.3 19.3 23 16 23V7Z" fill="#f472b6"/>
+            <path d="M7 9H10V15C10 15 8 14 7 12V9Z" fill="#fbcfe8"/>
+            <path d="M25 9H22V15C22 15 24 14 25 12V9Z" fill="#f9a8d4"/>
+            <rect x="13" y="23" width="6" height="3" fill="#f472b6"/>
+            <rect x="11" y="26" width="10" height="2" rx="1" fill="#ec4899"/>
           </svg>
         </div>
         <div class="prof-stat-num">${rank}</div>
