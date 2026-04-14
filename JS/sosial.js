@@ -341,7 +341,9 @@
           <div class="my-rank-sub">Peringkatmu minggu ini</div>
         </div>
         <div class="my-rank-mid">
-          ${rankAbove ? `
+          ${
+            rankAbove
+              ? `
           <div class="my-rank-gap-row">
             <span class="my-rank-gap-label">Jarak ke #${rankAbove.rank}</span>
             <div class="my-rank-bar-wrap">
@@ -349,7 +351,9 @@
             </div>
           </div>
           <div class="my-rank-gap-xp">${xpGap > 0 ? `${xpGap.toLocaleString()} XP lagi` : "Selamat! Kamu naik peringkat!"}</div>
-          ` : `<div class="my-rank-gap-xp">Pertahankan semangatmu!</div>`}
+          `
+              : `<div class="my-rank-gap-xp">Pertahankan semangatmu!</div>`
+          }
         </div>
         <div class="my-rank-right">
           <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
@@ -477,5 +481,10 @@
     window.sosialSwitchTab = sosialSwitchTab;
     window.sosialSwitchPeriod = sosialSwitchPeriod;
     window._getAvatarChar = _getAvatarChar;
+    window._debugSosial = {
+      getMyRank: () => _sosialMyRank,
+      getRankList: () => _sosialRankList,
+      getLeaderboard: () => _sosialLeaderboardCache,
+    };
   }
 })();
