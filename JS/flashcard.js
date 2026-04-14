@@ -376,7 +376,7 @@ async function startFC(key, setId) {
     loadEl.id = "fc-loading";
     loadEl.style.cssText =
       "text-align:center;padding:60px 0;color:var(--dim);font-size:13px;";
-    loadEl.innerHTML = '<span class="spinner"></span>Memuat kartu...';
+    // loadEl.innerHTML = '<span class="spinner"></span>Memuat kartu...';
     wrap.insertBefore(loadEl, wrap.firstChild);
   }
   loadEl.style.display = "";
