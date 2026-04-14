@@ -246,7 +246,13 @@ function _renderProfileFull() {
     <!-- STATS GRID -->
     <div class="prof-stats-grid">
       <div class="prof-stat-cell">
-        <div class="prof-stat-emoji">🔥</div>
+        <div class="prof-stat-icon">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 3C16 3 10 10 10 17C10 20.3 12.7 23 16 23C19.3 23 22 20.3 22 17C22 10 16 3 16 3Z" fill="#ef4444"/>
+            <path d="M16 10C16 10 13 14 13 17.5C13 19.4 14.3 21 16 21C17.7 21 19 19.4 19 17.5C19 14 16 10 16 10Z" fill="#dc2626"/>
+            <path d="M16 16C16 16 14.5 17.5 14.5 18.8C14.5 19.7 15.2 20.5 16 20.5C16.8 20.5 17.5 19.7 17.5 18.8C17.5 17.5 16 16 16 16Z" fill="#fca5a5"/>
+          </svg>
+        </div>
         <div class="prof-stat-num">${streak}</div>
         <div class="prof-stat-lbl">Hari Streak</div>
       </div>
@@ -467,16 +473,14 @@ async function _profSaveName() {
   if (nameEl) nameEl.style.display = "block";
 
   try {
-    await supa
-      .from("user_profile")
-      .upsert(
-        {
-          user_id: currentUser.id,
-          display_name: newName,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
+    await supa.from("user_profile").upsert(
+      {
+        user_id: currentUser.id,
+        display_name: newName,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
     if (typeof showToast === "function") showToast("Nama disimpan!", "ok");
   } catch (e) {
     console.error("_profSaveName:", e);
