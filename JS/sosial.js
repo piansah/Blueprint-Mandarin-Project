@@ -225,34 +225,33 @@
       const rank2 = _sosialTop3.find((item) => item.rank === 2);
       const rank3 = _sosialTop3.find((item) => item.rank === 3);
 
-      // Helper untuk render item podium (bisa kosong)
       const renderPodiumItem = (item, rankClass, medal) => {
         if (item) {
           // Ada data user
           const avatarChar = _getAvatarChar(item.selected_avatar);
           const gelar = _getGelarByXP(item.xp);
           return `
-        <div class="podium-item ${rankClass}">
-          <div class="podium-medal">${medal}</div>
-          <div class="podium-avatar">${avatarChar}</div>
-          <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-          <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
-          <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
-          <div class="podium-bar"></div>
-        </div>
-      `;
+          <div class="podium-item ${rankClass}">
+            <div class="podium-medal">${medal}</div>
+            <div class="podium-avatar">${avatarChar}</div>
+            <div class="podium-name">${_escapeHtml(item.display_name)}</div>
+            <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
+            <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
+            <div class="podium-bar"></div>
+          </div>
+    `;
         } else {
-          // Tidak ada data user — tampilkan podium kosong
+          // Podium kosong — lebih ramping
           return `
-        <div class="podium-item ${rankClass} empty">
-          <div class="podium-medal">${medal}</div>
-          <div class="podium-avatar">?</div>
-          <div class="podium-name">—</div>
-          <div class="podium-gelar">—</div>
-          <div class="podium-xp">0 XP</div>
-          <div class="podium-bar"></div>
-        </div>
-      `;
+          <div class="podium-item ${rankClass} empty">
+              <div class="podium-medal">${medal}</div>
+              <div class="podium-avatar">?</div>
+              <div class="podium-name">—</div>
+              <div class="podium-gelar">—</div>
+              <div class="podium-xp">—</div>
+              <div class="podium-bar"></div>
+          </div>
+    `;
         }
       };
 

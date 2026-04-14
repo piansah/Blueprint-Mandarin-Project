@@ -81,27 +81,30 @@
 
 /* ── Podium Top 3 ── */
 .sosial-podium {
-  padding: 12px 12px 8px;
+  padding: 16px 12px 12px;
 }
 
 .podium-row {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: flex-end;
   justify-content: center;
+  max-width: 320px;
+  margin: 0 auto;
 }
 
 .podium-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
+  min-width: 0;
 }
 
+/* Avatar styling */
 .podium-avatar {
   border-radius: 50%;
-  border: 1.5px solid var(--bdr);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,71 +113,133 @@
   flex-shrink: 0;
 }
 
+/* Rank 1 (gold) */
 .podium-item.r1 .podium-avatar {
+  width: 60px;
+  height: 60px;
+  font-size: 24px;
+  border: 2.5px solid var(--gold);
+  color: var(--gold);
+  background: rgba(232, 201, 109, 0.08);
+}
+
+/* Rank 2 (silver) */
+.podium-item.r2 .podium-avatar {
   width: 52px;
   height: 52px;
   font-size: 20px;
-  border-color: var(--gold);
-  color: var(--gold);
+  border: 2px solid #c0c0c0;
+  color: #c0c0c0;
+  background: rgba(192, 192, 192, 0.08);
 }
 
-.podium-item.r2 .podium-avatar {
+/* Rank 3 (bronze) */
+.podium-item.r3 .podium-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+  border: 2px solid #cd7f32;
+  color: #cd7f32;
+  background: rgba(205, 127, 50, 0.08);
+}
+
+/* Podium kosong (placeholder) */
+.podium-item.empty .podium-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+  border: 1.5px dashed var(--bdr);
+  background: var(--sur3);
+  color: var(--dim);
+  opacity: 0.6;
+}
+.podium-item.empty.r1 .podium-avatar {
+  width: 56px;
+  height: 56px;
+}
+.podium-item.empty.r2 .podium-avatar {
+  width: 48px;
+  height: 48px;
+}
+.podium-item.empty.r3 .podium-avatar {
   width: 44px;
   height: 44px;
-  font-size: 17px;
-  border-color: #c0c0c0;
-  color: #c0c0c0;
 }
 
-.podium-item.r3 .podium-avatar {
-  width: 40px;
-  height: 40px;
-  font-size: 15px;
-  border-color: #cd7f32;
-  color: #cd7f32;
-}
-
+/* Podium medal */
 .podium-medal {
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
 }
 
+/* Podium name */
 .podium-name {
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--txt);
+  text-align: center;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.podium-item.empty .podium-name {
+  color: var(--dim);
+  opacity: 0.5;
+}
+
+/* Podium gelar */
 .podium-gelar {
   font-family: var(--font-hanzi);
   font-size: 9px;
   color: var(--dim2);
+  text-align: center;
 }
 
+.podium-item.empty .podium-gelar {
+  color: var(--dim);
+  opacity: 0.5;
+}
+
+/* Podium XP */
 .podium-xp {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--gold);
 }
 
+.podium-item.empty .podium-xp {
+  color: var(--dim);
+  opacity: 0.5;
+}
+
+/* Podium bar */
 .podium-bar {
   width: 100%;
+  max-width: 70px;
   border-radius: 4px 4px 0 0;
+  transition: height 0.2s;
 }
 
 .podium-item.r1 .podium-bar {
-  background: rgba(232, 201, 109, 0.3);
-  height: 44px;
+  background: rgba(232, 201, 109, 0.35);
+  height: 48px;
 }
 
 .podium-item.r2 .podium-bar {
-  background: rgba(192, 192, 192, 0.2);
-  height: 32px;
+  background: rgba(192, 192, 192, 0.25);
+  height: 36px;
 }
 
 .podium-item.r3 .podium-bar {
-  background: rgba(205, 127, 50, 0.2);
-  height: 24px;
+  background: rgba(205, 127, 50, 0.25);
+  height: 28px;
+}
+
+.podium-item.empty .podium-bar {
+  background: rgba(255, 255, 255, 0.05);
+  height: 20px;
 }
 
 /* ── Streak Banner ── */
@@ -308,7 +373,7 @@
 
 /* ── Divider ── */
 .sosial-divider {
-  padding: 6px 16px;
+  padding: 8px 16px 6px;
   font-size: 10px;
   color: var(--dim);
   letter-spacing: 1.5px;
@@ -345,7 +410,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--dim2);
-  min-width: 18px;
+  min-width: 22px;
   text-align: center;
   flex-shrink: 0;
 }
@@ -557,21 +622,4 @@
 
 .sosial-guest-btn:hover {
   opacity: 0.85;
-}
-
-/* Podium kosong (placeholder) */
-.podium-item.empty .podium-avatar {
-  background: var(--sur3);
-  color: var(--dim);
-  opacity: 0.5;
-}
-.podium-item.empty .podium-name,
-.podium-item.empty .podium-gelar,
-.podium-item.empty .podium-xp {
-  color: var(--dim);
-  opacity: 0.5;
-}
-.podium-item.empty .podium-bar {
-  background: rgba(255,255,255,0.05);
-  height: 20px;
 }
