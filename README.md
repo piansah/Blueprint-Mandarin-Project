@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-=======
-
->>>>>>> da116acbe3e3663d0229d1403371d88045f2d6e7
 PROJECT STRUCTURE SUDAH ADA:
 - CSS/ → app-init.css, auth.css, avatar.css, base.css, cerita.css, dashboard.css,
          flashcard.css, grammar.css, hanzi.css, kalimat.css, layers.css, level.css,

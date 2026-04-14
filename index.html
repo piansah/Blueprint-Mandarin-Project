@@ -55,6 +55,8 @@
     <link rel="stylesheet" href="CSS/onboarding.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
     <link rel="stylesheet" href="CSS/nada.css">
+    <link rel="stylesheet" href="CSS/navbar.css">
+    <link rel="stylesheet" href="CSS/profile.css">
     <link rel="stylesheet" href="CSS/app-init.css" />
   </head>
   <body>
@@ -2134,7 +2136,26 @@
         </div>
       </div>
     </div>
+    <div id="profile-screen" class="screen">
+      <!-- Header -->
+      <div class="prof-hd">
+        <div class="prof-hd-left">
+          <h1>Profil</h1>
+          <p>个人资料 — Halaman Profil</p>
+        </div>
+        <button class="prof-edit-btn" onclick="_profStartEditName()" title="Edit nama">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+      </div>
 
+      <!-- Scrollable content — diisi oleh profile.js -->
+      <div class="prof-scroll" id="prof-scroll"></div>
+
+    </div>
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -2357,6 +2378,7 @@
     <script src="JS/tour.js"></script>
     <script src="JS/app-init.js"></script>
     <script src="JS/nada.js"></script>
+    <script src="JS/profile.js"></script>
 
     <!-- ═══════════════════════════════════════════
          AUTH TEMPLATES — tidak dirender langsung,
@@ -2425,5 +2447,48 @@
 
       </div>
     </template>
+    <nav class="bottom-navbar" id="bottom-navbar" role="navigation" aria-label="Navigasi utama">
+      <!-- Beranda -->
+      <div class="bnav-item active" data-screen="dash"
+          onclick="bnavGoTo('dash')" role="button" tabindex="0">
+        <div class="bnav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="8" height="8" rx="2"/>
+            <rect x="13" y="3" width="8" height="8" rx="2"/>
+            <rect x="3"  y="13" width="8" height="8" rx="2"/>
+            <rect x="13" y="13" width="8" height="8" rx="2"/>
+          </svg>
+        </div>
+        <span class="bnav-label">Beranda</span>
+      </div>
+
+      <!-- Sosial -->
+      <div class="bnav-item" data-screen="sosial-screen"
+          onclick="bnavGoTo('sosial-screen')" role="button" tabindex="0">
+        <div class="bnav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3"  y="12" width="4" height="9" rx="1"/>
+            <rect x="10" y="7"  width="4" height="14" rx="1"/>
+            <rect x="17" y="4"  width="4" height="17" rx="1"/>
+          </svg>
+        </div>
+        <span class="bnav-label">Sosial</span>
+      </div>
+
+      <!-- Profil -->
+      <div class="bnav-item" data-screen="profile-screen"
+          onclick="bnavGoTo('profile-screen')" role="button" tabindex="0">
+        <div class="bnav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <span class="bnav-label">Profil</span>
+      </div>
+    </nav>
   </body>
 </html>

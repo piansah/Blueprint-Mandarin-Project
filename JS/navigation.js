@@ -1,12 +1,92 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    NAVIGATION.JS — Screen/Layer Routing & Browser History
+   Includes Bottom Navbar Controller
    ============================================================ */
 
 let _navStack = [];
 let _appHistory = [];
 let _appHistIdx = -1;
 let _isRestoringNav = false;
+
+/* ══════════════════════════════════════════
+   BOTTOM NAVBAR CONTROLLER
+══════════════════════════════════════════ */
+
+/**
+ * Update tab aktif di bottom navbar.
+ * @param {string} screenId  — ID screen yang sedang aktif
+ */
+function updateNavbar(screenId) {
+  const items = document.querySelectorAll('.bnav-item');
+  items.forEach(item => {
+    item.classList.toggle('active', item.dataset.screen === screenId);
+  });
+
+  // Navbar hanya tampil di 3 screen utama (dash, sosial, profile)
+  // Sembunyikan saat di dalam screen belajar atau saat layer terbuka
+  const navbarScreens = ['dash', 'sosial-screen', 'profile-screen'];
+  const navbar = document.getElementById('bottom-navbar');
+  if (!navbar) return;
+  navbar.style.display = navbarScreens.includes(screenId) ? '' : 'none';
+}
+
+/**
+ * Navigasi dari bottom navbar.
+ * - Tap "Profil" → showScreen('profile-screen')
+ * - Tap "Sosial"  → showScreen('sosial-screen')
+ * - Tap "Beranda" → backToDash()
+ */
+function bnavGoTo(screenId) {
+  if (screenId === 'dash') {
+    backToDash();
+    return;
+  }
+  showScreen(screenId);
+}
+
+/* ── Sembunyikan/tampilkan navbar saat layer dibuka/ditutup ── */
+function _patchLayerForNavbar() {
+  // Cegah double-patch
+  if (window._navbarLayerPatched) return;
+  window._navbarLayerPatched = true;
+
+  const _origOpen  = window.openLayer;
+  const _origClose = window.closeLayer;
+
+  if (typeof _origOpen === 'function') {
+    window.openLayer = function(id) {
+      _origOpen(id);
+      const navbar = document.getElementById('bottom-navbar');
+      if (navbar) navbar.style.display = 'none';
+    };
+  }
+
+  if (typeof _origClose === 'function') {
+    window.closeLayer = function(id, suppressHistory) {
+      _origClose(id, suppressHistory);
+      // Tampilkan kembali kalau tidak ada layer lain yang masih terbuka
+      const anyLayerOpen = document.querySelectorAll('.layer.active').length > 0;
+      if (!anyLayerOpen) {
+        const activeScreen = document.querySelector('.screen.active');
+        const sid = activeScreen?.id || 'dash';
+        const navbarScreens = ['dash', 'sosial-screen', 'profile-screen'];
+        const navbar = document.getElementById('bottom-navbar');
+        if (navbar) navbar.style.display = navbarScreens.includes(sid) ? '' : 'none';
+      }
+    };
+  }
+}
+
+/* ── Init navbar saat app siap ── */
+function initNavbar() {
+  // Set state awal: beranda aktif
+  updateNavbar('dash');
+}
+
+/* ══════════════════════════════════════════
+   CORE NAVIGATION FUNCTIONS
+══════════════════════════════════════════ */
 
 /* ── Cleanup screen aktif sebelum navigasi keluar ────────────
    Hentikan semua aktivitas (TTS, scroll, dll) saat meninggalkan
@@ -126,6 +206,10 @@ function showScreen(id) {
   _navStack = [{ type: "screen", id }];
   _pushAppHistory();
   setFabVisible(id === "dash");
+
+  updateNavbar(id);
+  if (id === "profile-screen") initProfileScreen();
+  if (id === "sosial-screen" && typeof initSosialScreen === "function") initSosialScreen();
 }
 
 function backToDash() {
@@ -136,6 +220,7 @@ function backToDash() {
   document.getElementById("dash").classList.add("active");
   _navStack = [{ type: "dash" }];
   _pushAppHistory();
+  updateNavbar("dash");
 }
 
 function backToLayer(id) {
@@ -161,11 +246,19 @@ function backToLayer(id) {
   if (id === "layer-cerita") renderCeritaList();
 }
 
-/* ── Browser Back/Forward ── */
+/* ══════════════════════════════════════════
+   BROWSER HISTORY & INITIALIZATION
+══════════════════════════════════════════ */
+
+// Apply navbar layer patch
+_patchLayerForNavbar();
+
 setTimeout(() => {
   _appHistory = [_getSnapshot()];
   _appHistIdx = 0;
   history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
+  // Initialize navbar after DOM is ready
+  initNavbar();
 }, 500);
 
 window.addEventListener("popstate", function (e) {

@@ -163,4 +163,5 @@ function signalScoresLoaded() {
 async function initApp() {
   await initKeys();
   await initAuth();
+  if (typeof initNavbar === "function") initNavbar();
 }
