@@ -230,8 +230,8 @@ const _TTS_SPEEDS = [
   { rate: 0.6, label: "Pelan" },
   { rate: 0.4, label: "Lebih Pelan" },
 ];
-let _ttsTapCount = 0;   // jumlah ketukan sejak teks ini pertama diputar
-let _ttsTapText  = null; // teks yang sedang di-track untuk multi-tap
+let _ttsTapCount = 0; // jumlah ketukan sejak teks ini pertama diputar
+let _ttsTapText = null; // teks yang sedang di-track untuk multi-tap
 let _ttsTapTimer = null; // reset tap-count jika >8 detik tidak diputar
 
 function _loadTTSVoices() {
@@ -250,7 +250,7 @@ function speakMandarin(text, _ignoredRate, silent = false) {
   // Kalau teks berbeda dari yang sedang di-track → reset counter
   if (text !== _ttsTapText) {
     _ttsTapCount = 0;
-    _ttsTapText  = text;
+    _ttsTapText = text;
   }
 
   const stepIdx = _ttsTapCount % _TTS_SPEEDS.length;
@@ -261,7 +261,7 @@ function speakMandarin(text, _ignoredRate, silent = false) {
   if (_ttsTapTimer) clearTimeout(_ttsTapTimer);
   _ttsTapTimer = setTimeout(() => {
     _ttsTapCount = 0;
-    _ttsTapText  = null;
+    _ttsTapText = null;
   }, 8000);
 
   if (!silent) _ttsShowSpeedBadge(label, rate);
@@ -270,8 +270,8 @@ function speakMandarin(text, _ignoredRate, silent = false) {
   _ttsCurrentText = text;
 
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang  = "zh-CN";
-  utter.rate  = rate;
+  utter.lang = "zh-CN";
+  utter.rate = rate;
   utter.pitch = 1;
 
   const zhVoice = _ttsVoices.find(
@@ -279,8 +279,12 @@ function speakMandarin(text, _ignoredRate, silent = false) {
   );
   if (zhVoice) utter.voice = zhVoice;
 
-  utter.onend  = () => { _ttsCurrentText = null; };
-  utter.onerror = () => { _ttsCurrentText = null; };
+  utter.onend = () => {
+    _ttsCurrentText = null;
+  };
+  utter.onerror = () => {
+    _ttsCurrentText = null;
+  };
 
   speechSynthesis.speak(utter);
 }
@@ -330,9 +334,12 @@ function _ttsShowSpeedBadge(label, rate) {
 /* Hentikan TTS dan reset state — panggil ini, bukan speechSynthesis.cancel() langsung */
 function cancelTTS() {
   _ttsCurrentText = null;
-  _ttsTapCount    = 0;
-  _ttsTapText     = null;
-  if (_ttsTapTimer) { clearTimeout(_ttsTapTimer); _ttsTapTimer = null; }
+  _ttsTapCount = 0;
+  _ttsTapText = null;
+  if (_ttsTapTimer) {
+    clearTimeout(_ttsTapTimer);
+    _ttsTapTimer = null;
+  }
   speechSynthesis.cancel();
 }
 
@@ -428,4 +435,48 @@ function showXPToast(xp, label) {
       once: true,
     });
   }, 2500);
+
+  /* ── Hitung XP dari array scores (untuk leaderboard) ── */
+  function calculateXPFromScores(scoresArray) {
+    let xp = 0;
+
+    for (const s of scoresArray) {
+      const score = s.score || 0;
+
+      // Quiz, Kalimat, Grammar (konversi persentase ke XP)
+      if (s.type === "quiz" || s.type === "kal" || s.type === "grammar") {
+        if (score >= 80) xp += 36;
+        else if (score >= 60) xp += 18;
+        else xp += 9;
+      }
+      // Hanzi (selesai baca = 36 XP)
+      else if (s.type === "hanzi") {
+        if (score >= 100) xp += 36;
+      }
+      // Cerita (baca selesai = 36 XP)
+      else if (s.type === "cerita") {
+        if (score >= 95) xp += 36;
+      }
+      // Cerita Quiz (konversi persentase ke XP)
+      else if (s.type === "cerita_quiz") {
+        if (score >= 80) xp += 20;
+        else if (score >= 60) xp += 12;
+        else xp += 6;
+      }
+      // FC Session, Nada Session, Speaking Session (langsung XP)
+      else if (
+        s.type === "fc_session" ||
+        s.type === "nada_session" ||
+        s.type === "speaking_session"
+      ) {
+        xp += score;
+      }
+      // Default: tambahkan langsung (fallback)
+      else {
+        xp += score;
+      }
+    }
+
+    return xp;
+  }
 }

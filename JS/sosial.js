@@ -130,12 +130,14 @@
     async function _loadXPLeaderboard(period) {
       if (!throttleOp("leaderboard_xp", 30000) && _sosialLeaderboardCache)
         return;
+
       const container = document.getElementById("sosial-xp-content");
       if (container) {
         container.innerHTML =
           '<div class="sosial-loading"><span class="spinner"></span> Memuat peringkat...</div>';
         container.style.display = "block";
       }
+
       try {
         let startDate = null;
         const now = new Date();
@@ -146,10 +148,12 @@
           startDate = new Date(now);
           startDate.setDate(now.getDate() - 30);
         }
+
         let query = supa
           .from("user_scores")
           .select("user_id, score, updated_at, type");
         if (startDate) query = query.gte("updated_at", startDate.toISOString());
+
         const { data: scores, error } = await query;
         if (error) throw error;
         if (!scores || scores.length === 0) {
@@ -158,12 +162,23 @@
           _renderXPLeaderboardEmpty();
           return;
         }
-        const userXPMap = new Map();
+
+        // ========== GUNAKAN FUNGSI DARI UTILS.JS ==========
+        // Kelompokkan scores per user
+        const userScoresMap = new Map();
         scores.forEach((s) => {
-          const xpValue = s.score || 0;
-          const current = userXPMap.get(s.user_id) || 0;
-          userXPMap.set(s.user_id, current + xpValue);
+          if (!userScoresMap.has(s.user_id)) userScoresMap.set(s.user_id, []);
+          userScoresMap.get(s.user_id).push({ type: s.type, score: s.score });
         });
+
+        // Hitung XP per user
+        const userXPMap = new Map();
+        for (const [userId, userScores] of userScoresMap.entries()) {
+          const totalXP = calculateXPFromScores(userScores);
+          userXPMap.set(userId, totalXP);
+        }
+        // =================================================
+
         const userIds = Array.from(userXPMap.keys());
         if (userIds.length === 0) {
           _sosialLeaderboardCache = [];
@@ -171,13 +186,16 @@
           _renderXPLeaderboardEmpty();
           return;
         }
+
         const { data: profiles, error: profError } = await supa
           .from("user_profile")
           .select("user_id, display_name, selected_avatar")
           .in("user_id", userIds);
         if (profError) console.error(profError);
+
         const profileMap = new Map();
         (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
+
         const leaderboard = [];
         for (const [userId, totalXP] of userXPMap.entries()) {
           const profile = profileMap.get(userId);
@@ -190,19 +208,23 @@
             isMe: userId === currentUser.id,
           });
         }
+
         leaderboard.sort((a, b) => b.xp - a.xp);
         leaderboard.forEach((item, idx) => (item.rank = idx + 1));
+
         _sosialLeaderboardCache = leaderboard;
         _sosialLastPeriod = period;
         _sosialMyRank = leaderboard.find((item) => item.isMe) || null;
         _sosialTop3 = leaderboard.slice(0, 3);
-        _sosialRankList = leaderboard.slice(3, 53); // rank 4-50
+        _sosialRankList = leaderboard.slice(3, 53);
+
         _renderXPLeaderboard();
       } catch (err) {
         console.error(err);
         const container = document.getElementById("sosial-xp-content");
-        if (container)
+        if (container) {
           container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat leaderboard: ${err.message}</div></div>`;
+        }
       }
     }
 
@@ -217,59 +239,61 @@
 
       let html = "";
 
-      // ========== PODIUM TOP 3 (TETAP MUNCUL MESKIPUN KOSONG) ==========
+      // ========== PODIUM TOP 3 ==========
       html += `<div class="sosial-podium"><div class="podium-row">`;
 
-      // Cari rank 1, 2, 3 dari data yang ada
       const rank1 = _sosialTop3.find((item) => item.rank === 1);
       const rank2 = _sosialTop3.find((item) => item.rank === 2);
       const rank3 = _sosialTop3.find((item) => item.rank === 3);
 
       const renderPodiumItem = (item, rankClass, medal) => {
         if (item) {
-          // Ada data user
-          const avatarChar = _getAvatarChar(item.selected_avatar);
+          const avatarChar = _getAvatarChar(
+            item.selected_avatar,
+            item.display_name,
+          );
           const gelar = _getGelarByXP(item.xp);
           return `
-          <div class="podium-item ${rankClass}">
-            <div class="podium-medal">${medal}</div>
-            <div class="podium-avatar">${avatarChar}</div>
-            <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-            <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
-            <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
-            <div class="podium-bar"></div>
-          </div>
-    `;
+        <div class="podium-item ${rankClass}">
+          <div class="podium-medal">${medal}</div>
+          <div class="podium-avatar">${avatarChar}</div>
+          <div class="podium-name">${_escapeHtml(item.display_name)}</div>
+          <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
+          <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
+          <div class="podium-bar"></div>
+        </div>
+      `;
         } else {
-          // Podium kosong — lebih ramping
           return `
-          <div class="podium-item ${rankClass} empty">
-              <div class="podium-medal">${medal}</div>
-              <div class="podium-avatar">?</div>
-              <div class="podium-name">—</div>
-              <div class="podium-gelar">—</div>
-              <div class="podium-xp">—</div>
-              <div class="podium-bar"></div>
-          </div>
-    `;
+        <div class="podium-item ${rankClass} empty">
+          <div class="podium-medal">${medal}</div>
+          <div class="podium-avatar">?</div>
+          <div class="podium-name">—</div>
+          <div class="podium-gelar">—</div>
+          <div class="podium-xp">—</div>
+          <div class="podium-bar"></div>
+        </div>
+      `;
         }
       };
 
-      // Render dengan urutan: rank2 (kiri), rank1 (tengah), rank3 (kanan)
+      // Urutan: rank2 (kiri), rank1 (tengah), rank3 (kanan)
       html += renderPodiumItem(rank2, "r2", "🥈");
       html += renderPodiumItem(rank1, "r1", "🥇");
       html += renderPodiumItem(rank3, "r3", "🥉");
 
       html += `</div></div>`;
-      // ========== END PODIUM ==========
 
       // Divider
       const totalRank = _sosialRankList.length + 3;
       html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
-      // Rank list 4-13
+      // Rank list 4-50
       _sosialRankList.forEach((item) => {
-        const avatarChar = _getAvatarChar(item.selected_avatar);
+        const avatarChar = _getAvatarChar(
+          item.selected_avatar,
+          item.display_name,
+        );
         const gelar = _getGelarByXP(item.xp);
         const xpPercent = _getXpPercent(item.xp);
         const isMe = item.isMe;
@@ -372,7 +396,22 @@
     function _renderSosialSkeleton() {
       /* ... */
     }
-    function _getAvatarChar(selectedAvatarId) {
+    function _getAvatarChar(selectedAvatarId, displayName = null) {
+      // Coba cari dari AVATAR_COLLECTION berdasarkan ID
+      if (
+        selectedAvatarId &&
+        typeof AVATAR_COLLECTION !== "undefined" &&
+        AVATAR_COLLECTION
+      ) {
+        const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
+        if (avatar && avatar.hanzi) return avatar.hanzi;
+      }
+
+      // Fallback: pakai huruf pertama display name
+      if (displayName && displayName.length > 0) {
+        return displayName.charAt(0).toUpperCase();
+      }
+
       return "学";
     }
     function _getGelarByXP(xp) {
