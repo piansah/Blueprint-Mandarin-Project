@@ -8,10 +8,13 @@
 let _sosialActiveTab = 'xp'; // 'xp' | 'streak' | 'friends'
 let _sosialActivePeriod = 'week'; // 'week' | 'month' | 'all'
 let _sosialLeaderboardCache = null;
+let _sosialStreakCache = null;
+let _sosialFriendsCache = null;
 let _sosialLastFetch = 0;
 let _sosialMyRank = null;
 let _sosialTop3 = [];
 let _sosialRankList = [];
+let _sosialLastPeriod = 'week';
 
 /* ══════════════════════════════════════════════════════════════
    ENTRY POINT
@@ -29,6 +32,8 @@ async function initSosialScreen() {
 
   // Reset state
   _sosialLeaderboardCache = null;
+  _sosialStreakCache = null;
+  _sosialFriendsCache = null;
   _sosialMyRank = null;
   _sosialTop3 = [];
   _sosialRankList = [];
@@ -66,9 +71,9 @@ function sosialSwitchTab(tab) {
   const streakContainer = document.getElementById('sosial-streak-content');
   const friendsContainer = document.getElementById('sosial-friends-content');
 
-  if (xpContainer) xpContainer.style.display = tab === 'xp' ? '' : 'none';
-  if (streakContainer) streakContainer.style.display = tab === 'streak' ? '' : 'none';
-  if (friendsContainer) friendsContainer.style.display = tab === 'friends' ? '' : 'none';
+  if (xpContainer) xpContainer.style.display = tab === 'xp' ? 'block' : 'none';
+  if (streakContainer) streakContainer.style.display = tab === 'streak' ? 'block' : 'none';
+  if (friendsContainer) friendsContainer.style.display = tab === 'friends' ? 'block' : 'none';
 
   // Load data if needed
   if (tab === 'xp') {
@@ -78,9 +83,17 @@ function sosialSwitchTab(tab) {
       _renderXPLeaderboard();
     }
   } else if (tab === 'streak') {
-    _loadStreakLeaderboard(_sosialActivePeriod).then(() => _renderStreakLeaderboard());
+    if (!_sosialStreakCache) {
+      _loadStreakLeaderboard(_sosialActivePeriod).then(() => _renderStreakLeaderboard());
+    } else {
+      _renderStreakLeaderboard();
+    }
   } else if (tab === 'friends') {
-    _loadFriendsList().then(() => _renderFriendsList());
+    if (!_sosialFriendsCache) {
+      _loadFriendsList().then(() => _renderFriendsList());
+    } else {
+      _renderFriendsList();
+    }
   }
 }
 
@@ -113,6 +126,7 @@ async function _loadXPLeaderboard(period) {
   const container = document.getElementById('sosial-xp-content');
   if (container) {
     container.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat peringkat...</div>';
+    container.style.display = 'block';
   }
 
   try {
@@ -127,31 +141,43 @@ async function _loadXPLeaderboard(period) {
       startDate.setDate(now.getDate() - 30);
     }
 
-    // Query user_scores
-    let query = supa.from('user_scores').select('user_id, score, created_at, type');
+    // PERBAIKAN: pakai updated_at (karena created_at tidak ada di tabel)
+    let query = supa
+      .from('user_scores')
+      .select('user_id, score, updated_at, type');
 
     if (startDate) {
-      query = query.gte('created_at', startDate.toISOString());
+      const startStr = startDate.toISOString();
+      query = query.gte('updated_at', startStr);
     }
 
     const { data: scores, error } = await query;
 
-    if (error) throw error;
+    if (error) {
+      console.error('_loadXPLeaderboard query error:', error);
+      throw new Error(error.message);
+    }
+
+    if (!scores || scores.length === 0) {
+      _sosialLeaderboardCache = [];
+      _sosialMyRank = null;
+      _renderXPLeaderboardEmpty();
+      return;
+    }
 
     // Group by user_id, sum XP
     const userXPMap = new Map();
-    (scores || []).forEach(s => {
-      // Skip jika score bukan XP yang valid (cerita_quiz, fc_session, dll sudah include)
+    scores.forEach(s => {
       const xpValue = s.score || 0;
       const current = userXPMap.get(s.user_id) || 0;
       userXPMap.set(s.user_id, current + xpValue);
     });
 
-    // Ambil semua user_ids yang unik
     const userIds = Array.from(userXPMap.keys());
     if (userIds.length === 0) {
       _sosialLeaderboardCache = [];
       _sosialMyRank = null;
+      _renderXPLeaderboardEmpty();
       return;
     }
 
@@ -161,36 +187,28 @@ async function _loadXPLeaderboard(period) {
       .select('user_id, display_name, selected_avatar')
       .in('user_id', userIds);
 
-    if (profError) throw profError;
-
-    // Fetch auth users untuk email (fallback name)
-    const { data: users, error: userError } = await supa.auth.admin.listUsers();
-    const userMap = new Map();
-    if (!userError && users) {
-      users.users.forEach(u => {
-        userMap.set(u.id, u.email?.split('@')[0] || 'Pengguna');
-      });
+    if (profError) {
+      console.error('_loadXPLeaderboard profile error:', profError);
     }
 
-    // Build leaderboard array
     const profileMap = new Map();
     (profiles || []).forEach(p => {
       profileMap.set(p.user_id, p);
     });
 
+    // Build leaderboard array
     const leaderboard = [];
     for (const [userId, totalXP] of userXPMap.entries()) {
       const profile = profileMap.get(userId);
       let displayName = profile?.display_name;
       if (!displayName || displayName === '') {
-        displayName = userMap.get(userId) || 'Pelajar';
+        displayName = 'Pelajar';
       }
-      const avatar = profile?.selected_avatar || null;
       leaderboard.push({
         user_id: userId,
         xp: totalXP,
         display_name: displayName,
-        selected_avatar: avatar,
+        selected_avatar: profile?.selected_avatar || null,
         isMe: userId === currentUser.id
       });
     }
@@ -213,11 +231,13 @@ async function _loadXPLeaderboard(period) {
     _sosialTop3 = leaderboard.slice(0, 3);
     _sosialRankList = leaderboard.slice(3, 13); // rank 4-13
 
+    _renderXPLeaderboard();
+
   } catch (err) {
     console.error('_loadXPLeaderboard error:', err);
     const container = document.getElementById('sosial-xp-content');
     if (container) {
-      container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat leaderboard</div></div>`;
+      container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat leaderboard: ${err.message || 'Coba lagi nanti'}</div></div>`;
     }
   }
 }
@@ -227,7 +247,7 @@ function _renderXPLeaderboard() {
   if (!container) return;
 
   if (!_sosialLeaderboardCache || _sosialLeaderboardCache.length === 0) {
-    container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini</div></div>`;
+    _renderXPLeaderboardEmpty();
     return;
   }
 
@@ -266,7 +286,8 @@ function _renderXPLeaderboard() {
   }
 
   // Divider
-  html += `<div class="sosial-divider">Peringkat 4–${_sosialRankList.length + 3}</div>`;
+  const totalRank = _sosialRankList.length + 3;
+  html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
   // Rank list 4-13
   _sosialRankList.forEach(item => {
@@ -310,7 +331,7 @@ function _renderXPLeaderboard() {
         </div>
         <div style="flex:1; padding: 0 10px;">
           <div style="font-size:10px; color:var(--dim2); margin-bottom:4px;">
-            ${rankAbove ? `Jarak ke #${rankAbove.rank} · ${_escapeHtml(rankAbove.display_name)}` : 'Pertahankan streakmu!'}
+            ${rankAbove ? `Jarak ke #${rankAbove.rank} · ${_escapeHtml(rankAbove.display_name)}` : 'Pertahankan belajarmu!'}
           </div>
           <div class="xp-mini-bar" style="width:100%; height:4px;">
             <div class="xp-mini-fill" style="width:${xpPercentNext}%;"></div>
@@ -327,20 +348,25 @@ function _renderXPLeaderboard() {
   container.innerHTML = html;
 }
 
+function _renderXPLeaderboardEmpty() {
+  const container = document.getElementById('sosial-xp-content');
+  if (!container) return;
+  container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini.<br>Terus belajar untuk masuk leaderboard!</div></div>`;
+}
+
 /* ══════════════════════════════════════════════════════════════
    STREAK LEADERBOARD
 ══════════════════════════════════════════════════════════════ */
 
-let _streakLeaderboardCache = null;
-
 async function _loadStreakLeaderboard(period) {
-  if (!throttleOp('leaderboard_streak', 30000) && _streakLeaderboardCache) {
+  if (!throttleOp('leaderboard_streak', 30000) && _sosialStreakCache) {
     return;
   }
 
   const container = document.getElementById('sosial-streak-content');
   if (container) {
     container.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat streak...</div>';
+    container.style.display = 'block';
   }
 
   try {
@@ -359,16 +385,26 @@ async function _loadStreakLeaderboard(period) {
     let query = supa.from('daily_streaks').select('user_id, date');
 
     if (startDate) {
-      query = query.gte('date', startDate.toISOString().slice(0, 10));
+      const startStr = startDate.toISOString().slice(0, 10);
+      query = query.gte('date', startStr);
     }
 
     const { data: streaks, error } = await query;
 
-    if (error) throw error;
+    if (error) {
+      console.error('_loadStreakLeaderboard error:', error);
+      throw new Error(error.message);
+    }
+
+    if (!streaks || streaks.length === 0) {
+      _sosialStreakCache = [];
+      _renderStreakLeaderboardEmpty();
+      return;
+    }
 
     // Group by user_id, count unique dates
     const userStreakMap = new Map();
-    (streaks || []).forEach(s => {
+    streaks.forEach(s => {
       const current = userStreakMap.get(s.user_id) || new Set();
       current.add(s.date);
       userStreakMap.set(s.user_id, current);
@@ -389,15 +425,20 @@ async function _loadStreakLeaderboard(period) {
     // Ambil user_ids
     const userIds = userStreakCounts.map(item => item.user_id);
     if (userIds.length === 0) {
-      _streakLeaderboardCache = [];
+      _sosialStreakCache = [];
+      _renderStreakLeaderboardEmpty();
       return;
     }
 
     // Fetch user profiles
-    const { data: profiles } = await supa
+    const { data: profiles, error: profError } = await supa
       .from('user_profile')
       .select('user_id, display_name, selected_avatar')
       .in('user_id', userIds);
+
+    if (profError) {
+      console.error('_loadStreakLeaderboard profile error:', profError);
+    }
 
     const profileMap = new Map();
     (profiles || []).forEach(p => {
@@ -418,26 +459,60 @@ async function _loadStreakLeaderboard(period) {
       };
     });
 
-    _streakLeaderboardCache = leaderboard;
+    _sosialStreakCache = leaderboard;
 
-    // Get current user's streak (total dari daily_streaks)
-    const { data: userStreakData } = await supa
-      .from('daily_streaks')
-      .select('date')
-      .eq('user_id', currentUser.id);
-
-    const userStreakSet = new Set(userStreakData?.map(d => d.date) || []);
-    const currentStreak = userStreakSet.size;
-
-    // Get best streak ever (max consecutive)
-    let bestStreak = currentStreak;
-    // Simplified: bisa dihitung dari tanggal berurutan
-
-    // Render streak banner di dalam container
-    await _renderStreakBanner(currentStreak, bestStreak);
+    // Get current user's streak for banner
+    await _loadCurrentUserStreak();
 
   } catch (err) {
     console.error('_loadStreakLeaderboard error:', err);
+    const container = document.getElementById('sosial-streak-content');
+    if (container) {
+      container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat streak: ${err.message || 'Coba lagi nanti'}</div></div>`;
+    }
+  }
+}
+
+async function _loadCurrentUserStreak() {
+  if (!currentUser) return;
+
+  try {
+    // Get user's streak data
+    const { data: streaks, error } = await supa
+      .from('daily_streaks')
+      .select('date')
+      .eq('user_id', currentUser.id)
+      .order('date', { ascending: false });
+
+    if (error) throw error;
+
+    const dates = new Set(streaks?.map(s => s.date) || []);
+    const currentStreak = dates.size;
+
+    // Calculate best streak (consecutive days)
+    let bestStreak = 0;
+    if (streaks && streaks.length > 0) {
+      const sortedDates = streaks.map(s => s.date).sort();
+      let streak = 1;
+      for (let i = 1; i < sortedDates.length; i++) {
+        const prev = new Date(sortedDates[i - 1]);
+        const curr = new Date(sortedDates[i]);
+        const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) {
+          streak++;
+        } else {
+          bestStreak = Math.max(bestStreak, streak);
+          streak = 1;
+        }
+      }
+      bestStreak = Math.max(bestStreak, streak);
+    }
+
+    // Render streak banner
+    await _renderStreakBanner(currentStreak, bestStreak);
+
+  } catch (err) {
+    console.error('_loadCurrentUserStreak error:', err);
   }
 }
 
@@ -462,7 +537,6 @@ async function _renderStreakBanner(currentStreak, bestStreak) {
 
   const activeDates = new Set(userStreakData?.map(d => d.date) || []);
   const dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-  const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
 
   let dotsHtml = '<div class="streak-dots-row">';
   last7Days.forEach((date, idx) => {
@@ -503,7 +577,7 @@ async function _renderStreakBanner(currentStreak, bestStreak) {
             <div class="streak-banner-label">Streak kamu</div>
             <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px;">
               <div class="streak-days-big">${currentStreak}</div>
-              <div class="streak-days-lbl">hari berturut-turut</div>
+              <div class="streak-days-lbl">hari belajar</div>
             </div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
@@ -519,7 +593,7 @@ async function _renderStreakBanner(currentStreak, bestStreak) {
         <div class="streak-stats-row">
           <div class="streak-stat">
             <div class="streak-stat-n">${currentStreak}</div>
-            <div class="streak-stat-l">Streak skrg</div>
+            <div class="streak-stat-l">Total hari</div>
           </div>
           <div class="streak-stat">
             <div class="streak-stat-n">${bestStreak}</div>
@@ -539,14 +613,14 @@ function _renderStreakLeaderboard() {
   const container = document.getElementById('sosial-streak-content');
   if (!container) return;
 
-  if (!_streakLeaderboardCache || _streakLeaderboardCache.length === 0) {
-    container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">🔥</div><div>Belum ada data streak untuk periode ini</div></div>`;
+  if (!_sosialStreakCache || _sosialStreakCache.length === 0) {
+    _renderStreakLeaderboardEmpty();
     return;
   }
 
   // Ambil top 3 streak
-  const top3 = _streakLeaderboardCache.slice(0, 3);
-  const restList = _streakLeaderboardCache.slice(3, 13);
+  const top3 = _sosialStreakCache.slice(0, 3);
+  const restList = _sosialStreakCache.slice(3, 13);
 
   let html = '';
 
@@ -605,7 +679,7 @@ function _renderStreakLeaderboard() {
   });
 
   // My rank banner for streak
-  const myStreakItem = _streakLeaderboardCache.find(item => item.isMe);
+  const myStreakItem = _sosialStreakCache.find(item => item.isMe);
   if (myStreakItem && myStreakItem.rank > 13) {
     const rankAbove = restList[restList.length - 1];
     const gap = rankAbove ? rankAbove.streak - myStreakItem.streak : 0;
@@ -635,14 +709,18 @@ function _renderStreakLeaderboard() {
   container.innerHTML = html;
 }
 
+function _renderStreakLeaderboardEmpty() {
+  const container = document.getElementById('sosial-streak-content');
+  if (!container) return;
+  container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">🔥</div><div>Belum ada data streak untuk periode ini.<br>Belajar setiap hari untuk membangun streak!</div></div>`;
+}
+
 /* ══════════════════════════════════════════════════════════════
    FRIENDS LIST
 ══════════════════════════════════════════════════════════════ */
 
-let _friendsListCache = null;
-
 async function _loadFriendsList() {
-  if (!throttleOp('friends_list', 60000) && _friendsListCache) {
+  if (!throttleOp('friends_list', 60000) && _sosialFriendsCache) {
     _renderFriendsList();
     return;
   }
@@ -650,49 +728,66 @@ async function _loadFriendsList() {
   const container = document.getElementById('sosial-friends-content');
   if (container) {
     container.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
+    container.style.display = 'block';
   }
 
   try {
-    // Untuk MVP, tampilkan user dengan XP tertinggi sebagai "teman" (rekomendasi)
-    // Fitur follow/friend akan ditambahkan di fase berikutnya
+    // Untuk MVP, tampilkan user dengan XP tertinggi sebagai rekomendasi teman
     const { data: topUsers, error } = await supa
       .from('user_scores')
       .select('user_id')
-      .limit(20);
+      .limit(30);
 
     if (error) throw error;
 
     const userIds = [...new Set((topUsers || []).map(u => u.user_id))];
     if (userIds.length === 0) {
-      _friendsListCache = [];
-      _renderFriendsList();
+      _sosialFriendsCache = [];
+      _renderFriendsListEmpty();
       return;
     }
 
-    const { data: profiles } = await supa
+    const { data: profiles, error: profError } = await supa
       .from('user_profile')
       .select('user_id, display_name, selected_avatar')
       .in('user_id', userIds);
+
+    if (profError) {
+      console.error('_loadFriendsList profile error:', profError);
+    }
 
     const profileMap = new Map();
     (profiles || []).forEach(p => {
       profileMap.set(p.user_id, p);
     });
 
-    _friendsListCache = userIds.slice(0, 20).map((uid, idx) => {
+    const friendsList = userIds.slice(0, 20).map((uid, idx) => {
       const profile = profileMap.get(uid);
+      let displayName = profile?.display_name;
+      if (!displayName || displayName === '') {
+        displayName = `Pelajar ${idx + 1}`;
+      }
       return {
         user_id: uid,
-        display_name: profile?.display_name || `Pengguna ${idx + 1}`,
+        display_name: displayName,
         selected_avatar: profile?.selected_avatar || null,
         isMe: uid === currentUser.id
       };
     });
 
+    // Filter out current user and sort by name
+    const filtered = friendsList.filter(f => !f.isMe);
+    filtered.sort((a, b) => a.display_name.localeCompare(b.display_name));
+
+    _sosialFriendsCache = filtered;
     _renderFriendsList();
 
   } catch (err) {
     console.error('_loadFriendsList error:', err);
+    const container = document.getElementById('sosial-friends-content');
+    if (container) {
+      container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat daftar teman: ${err.message || 'Coba lagi nanti'}</div></div>`;
+    }
   }
 }
 
@@ -700,22 +795,21 @@ function _renderFriendsList() {
   const container = document.getElementById('sosial-friends-content');
   if (!container) return;
 
-  if (!_friendsListCache || _friendsListCache.length === 0) {
-    container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">👥</div><div>Belum ada teman. Ajak temanmu belajar Mandarin!</div></div>`;
+  if (!_sosialFriendsCache || _sosialFriendsCache.length === 0) {
+    _renderFriendsListEmpty();
     return;
   }
 
   let html = `<div class="sosial-divider">Teman Aktif</div>`;
 
-  _friendsListCache.forEach(friend => {
+  _sosialFriendsCache.forEach(friend => {
     const avatarChar = _getAvatarChar(friend.selected_avatar);
-    const isMe = friend.isMe;
 
     html += `
-      <div class="sosial-list-item ${isMe ? 'is-me' : ''}">
+      <div class="sosial-list-item">
         <div class="sosial-list-avatar">${avatarChar}</div>
         <div class="sosial-list-info">
-          <div class="sosial-list-name">${_escapeHtml(friend.display_name)}${isMe ? ' · Kamu' : ''}</div>
+          <div class="sosial-list-name">${_escapeHtml(friend.display_name)}</div>
           <div class="sosial-list-sub">
             <span style="color:var(--dim2);">Belajar Mandarin</span>
           </div>
@@ -730,6 +824,12 @@ function _renderFriendsList() {
   });
 
   container.innerHTML = html;
+}
+
+function _renderFriendsListEmpty() {
+  const container = document.getElementById('sosial-friends-content');
+  if (!container) return;
+  container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">👥</div><div>Belum ada teman.<br>Ajak temanmu belajar Mandarin!</div></div>`;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -761,29 +861,44 @@ function _renderSosialSkeleton() {
 
 function _getAvatarChar(selectedAvatarId) {
   if (!selectedAvatarId) return '学';
-  const avatar = AVATAR_COLLECTION?.find(a => a.id === selectedAvatarId);
-  if (avatar && avatar.hanzi) return avatar.hanzi;
+  // Coba cari dari AVATAR_COLLECTION (global dari avatar.js)
+  if (typeof AVATAR_COLLECTION !== 'undefined' && AVATAR_COLLECTION) {
+    const avatar = AVATAR_COLLECTION.find(a => a.id === selectedAvatarId);
+    if (avatar && avatar.hanzi) return avatar.hanzi;
+  }
   return '学';
 }
 
 function _getGelarByXP(xp) {
-  const level = typeof calcLevel === 'function' ? calcLevel(xp) : 1;
-  const tier = typeof calcTier === 'function' ? calcTier(level) : null;
-  if (tier) return { hanzi: tier.label.slice(0, 2), label: tier.label };
-  return { hanzi: '学者', label: 'Pelajar' };
+  if (typeof calcLevel === 'function') {
+    const level = calcLevel(xp);
+    if (typeof calcTier === 'function') {
+      const tier = calcTier(level);
+      if (tier) return { hanzi: tier.label.slice(0, 2), label: tier.label };
+    }
+  }
+  // Fallback berdasarkan level
+  if (xp >= 5000) return { hanzi: '大师', label: 'Master' };
+  if (xp >= 3000) return { hanzi: '专家', label: 'Ahli' };
+  if (xp >= 1500) return { hanzi: '熟练', label: 'Mahir' };
+  if (xp >= 500) return { hanzi: '学习', label: 'Pelajar' };
+  return { hanzi: '初学', label: 'Pemula' };
 }
 
 function _getXpPercent(xp) {
-  const maxXP = typeof _calcMaxXP === 'function' ? _calcMaxXP() : 10000;
+  let maxXP = 10000;
+  if (typeof _calcMaxXP === 'function') {
+    maxXP = _calcMaxXP();
+  }
   return Math.min(100, Math.round((xp / maxXP) * 100));
 }
 
 function _escapeHtml(str) {
   if (!str) return '';
-  return str.replace(/[&<>]/g, function(m) {
-    if (m === '&') return '&amp;';
-    if (m === '<') return '&lt;';
-    if (m === '>') return '&gt;';
-    return m;
-  });
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
