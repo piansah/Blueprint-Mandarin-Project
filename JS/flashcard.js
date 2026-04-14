@@ -571,6 +571,13 @@ function fcNavHafal() {
     _fcHafal += 1;
   }
 
+  /* Update counter header langsung setelah increment */
+  const numEl = document.getElementById("fc-count-num");
+  if (numEl) numEl.textContent = Math.min(_fcHafal, _fcUniqueTotal);
+  const progEl = document.getElementById("fc-prog");
+  if (progEl && _fcUniqueTotal > 0)
+    progEl.style.width = (Math.min(_fcHafal, _fcUniqueTotal) / _fcUniqueTotal) * 100 + "%";
+
   fcIdx += 1;
   if (fcIdx >= fcCards.length) {
     showFCDone();
