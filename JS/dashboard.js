@@ -21,6 +21,9 @@ const hanziScores = {};
 // fcScores: { [key]: xp } — XP per deck flashcard, type="fc_session"
 const fcScores = {};
 
+// nadaScores: { [key]: xp } — XP per sesi latihan nada, type="nada_session"
+const nadaScores = {};
+
 /* ── Streak Cache ── */
 let _currentStreak = 0;
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
@@ -330,6 +333,8 @@ function _calcUserXP() {
     if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
   Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
+  // TAMBAHKAN: XP dari latihan nada
+  Object.keys(nadaScores).forEach((k) => (xp += nadaScores[k] || 0));
   return xp;
 }
 
@@ -370,7 +375,8 @@ function _renderLevel() {
         Object.keys(gramScores).length +
         Object.keys(hanziScores).length +
         Object.keys(ceritaScores).length +
-        Object.keys(fcScores).length;
+        Object.keys(fcScores).length +
+        Object.keys(nadaScores).length;
       checkBadgeUnlock(userXP, {
         streak: typeof _currentStreak !== "undefined" ? _currentStreak : 0,
         kosakata: kosakataCount,
@@ -451,6 +457,7 @@ async function loadScores() {
   Object.keys(ceritaScores).forEach((k) => delete ceritaScores[k]);
   Object.keys(hanziScores).forEach((k) => delete hanziScores[k]);
   Object.keys(fcScores).forEach((k) => delete fcScores[k]);
+  Object.keys(nadaScores).forEach((k) => delete nadaScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") {
@@ -465,6 +472,8 @@ async function loadScores() {
     if (row.type === "cerita") ceritaScores[row.key] = row.score;
     if (row.type === "hanzi") hanziScores[row.key] = row.score;
     if (row.type === "fc_session") fcScores[row.key] = row.score;
+    // TAMBAHKAN: load nadaScores dari user_scores
+    if (row.type === "nada_session") nadaScores[row.key] = row.score;
   });
 
   renderStats();
@@ -619,7 +628,8 @@ function renderStats() {
     Object.keys(gramScores).length +
     Object.keys(hanziScores).filter((k) => hanziScores[k] >= 100).length +
     Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length +
-    Object.keys(fcScores).filter((k) => fcScores[k] > 0).length;
+    Object.keys(fcScores).filter((k) => fcScores[k] > 0).length +
+    Object.keys(nadaScores).filter((k) => nadaScores[k] > 0).length;
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
   if (!currentUser) renderHeatmap();
