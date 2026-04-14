@@ -195,6 +195,52 @@
         const profileMap = new Map();
         (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
 
+        // ── Batch fetch streak semua user (1 query) ──────────────
+        const streakMap = new Map();
+        try {
+          const { data: streakRows } = await supa
+            .from("daily_streaks")
+            .select("user_id, date")
+            .in("user_id", userIds)
+            .order("date", { ascending: false });
+
+          if (streakRows && streakRows.length > 0) {
+            // Kelompokkan tanggal per user
+            const datesByUser = new Map();
+            streakRows.forEach((r) => {
+              if (!datesByUser.has(r.user_id)) datesByUser.set(r.user_id, []);
+              datesByUser.get(r.user_id).push(r.date);
+            });
+
+            // Hitung streak per user — hari berurutan mundur dari hari ini/kemarin (WIB)
+            const todayWIB = new Date(
+              new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })
+            );
+            todayWIB.setHours(0, 0, 0, 0);
+
+            for (const [uid, dates] of datesByUser.entries()) {
+              const sorted = [...new Set(dates)].sort((a, b) => b.localeCompare(a));
+              let streak = 0;
+              let expected = new Date(todayWIB);
+              for (const d of sorted) {
+                const dd = new Date(d);
+                dd.setHours(0, 0, 0, 0);
+                const diff = Math.round((expected - dd) / (1000 * 60 * 60 * 24));
+                if (diff === 0 || diff === 1) {
+                  streak++;
+                  expected = new Date(dd);
+                  expected.setDate(expected.getDate() - 1);
+                } else {
+                  break;
+                }
+              }
+              streakMap.set(uid, streak);
+            }
+          }
+        } catch (e) {
+          console.warn("Sosial: gagal fetch streak:", e);
+        }
+
         const leaderboard = [];
         for (const [userId, totalXP] of userXPMap.entries()) {
           const profile = profileMap.get(userId);
@@ -204,8 +250,8 @@
             xp: totalXP,
             display_name: displayName,
             selected_avatar: profile?.selected_avatar || null,
-            // FIX: simpan custom_avatar_url per user, bukan ambil dari global
             custom_avatar_url: profile?.custom_avatar_url || null,
+            streak: streakMap.get(userId) || 0,
             isMe: userId === currentUser.id,
           });
         }
@@ -292,7 +338,6 @@
       html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
       _sosialRankList.forEach((item) => {
-        // FIX: pass custom_avatar_url milik user ini
         const avatarHtml = _getAvatarChar(
           item.selected_avatar,
           item.display_name,
@@ -301,19 +346,28 @@
         const gelar = _getGelarByXP(item.xp);
         const xpPercent = _getXpPercent(item.xp);
         const isMe = item.isMe;
+        const streakVal = item.streak || 0;
+        const streakHot = streakVal > 0;
+        const streakPillClass = streakHot ? "" : "cold";
+        const streakPillDot = `<span class="streak-pill-dot"></span>`;
+        const streakPill = streakHot
+          ? `<span class="streak-pill">${streakPillDot}${streakVal} hari streak</span>`
+          : `<span class="streak-pill cold">${streakPillDot}Baru bergabung</span>`;
+
         html += `
         <div class="sosial-list-item ${isMe ? "is-me" : ""}">
             <div class="sosial-rank-num">${item.rank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
-            <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
-            <div class="sosial-list-progress">
-                <div class="xp-mini-bar">
-                <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
+            <div class="sosial-list-name-row">
+                <span class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</span>
+                <div class="sosial-list-progress">
+                <div class="xp-mini-bar"><div class="xp-mini-fill" style="width:${xpPercent}%"></div></div>
                 </div>
             </div>
             <div class="sosial-list-sub">
-                <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
+                ${streakPill}
+                <span style="color:var(--dim2);">· ${gelar?.hanzi || "初学"}</span>
             </div>
             </div>
             <div class="sosial-list-right">

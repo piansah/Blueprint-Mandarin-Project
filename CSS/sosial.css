@@ -583,8 +583,8 @@
 
 .my-rank-gap-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 3px;
 }
 
@@ -596,7 +596,7 @@
 }
 
 .my-rank-bar-wrap {
-  width: 100%;
+  flex: 1;
   height: 4px;
   background: var(--bdr);
   border-radius: 2px;
@@ -705,4 +705,26 @@
   margin-top: 6px;
   width: 100%;
   max-width: 100px;
+}
+/* ── List Name Row (nama + bar sejajar) ── */
+.sosial-list-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sosial-list-name-row .sosial-list-name {
+  flex-shrink: 0;
+}
+
+.sosial-list-name-row .sosial-list-progress {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  max-width: none;
+}
+
+.sosial-list-name-row .xp-mini-bar {
+  max-width: none;
+  width: 100%;
 }
