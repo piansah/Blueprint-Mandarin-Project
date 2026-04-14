@@ -700,3 +700,9 @@
 .sosial-guest-btn:hover {
   opacity: 0.85;
 }
+
+.sosial-list-progress {
+  margin-top: 6px;
+  width: 100%;
+  max-width: 100px;
+}

@@ -301,38 +301,56 @@
         const gelar = _getGelarByXP(item.xp);
         const xpPercent = _getXpPercent(item.xp);
         const isMe = item.isMe;
-
         html += `
-            <div class="sosial-list-item ${isMe ? "is-me" : ""}">
+        <div class="sosial-list-item ${isMe ? "is-me" : ""}">
             <div class="sosial-rank-num">${item.rank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
-                <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
-                <div class="sosial-list-sub">
+            <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
+            <div class="sosial-list-sub">
                 <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
-                </div>
-                <div class="xp-mini-bar" style="margin-top:4px;">
+            </div>
+            <div class="sosial-list-progress">
+                <div class="xp-mini-bar">
                 <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
                 </div>
             </div>
+            </div>
             <div class="sosial-list-right">
-                <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
-                <div class="sosial-list-xp-lbl">XP</div>
+            <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
+            <div class="sosial-list-xp-lbl">XP</div>
             </div>
-            </div>
+        </div>
         `;
       });
 
       // My rank banner (if not in top 13)
+      // My rank banner (tampilkan untuk rank > 3)
       if (_sosialMyRank && _sosialMyRank.rank > 3) {
-        const rankAbove = _sosialRankList[_sosialRankList.length - 1];
-        const xpGap = rankAbove ? rankAbove.xp - _sosialMyRank.xp : 0;
-        const xpPercentNext = rankAbove
-          ? Math.min(
-              100,
-              ((_sosialMyRank.xp - (rankAbove.xp - 500)) / 500) * 100,
-            )
-          : 0;
+        // Cari user dengan rank di atas user ini (rank - 1)
+        const rankAbove = _sosialLeaderboardCache.find(
+          (item) => item.rank === _sosialMyRank.rank - 1,
+        );
+
+        let xpGap = 0;
+        let xpPercentNext = 0;
+
+        if (rankAbove) {
+          xpGap = rankAbove.xp - _sosialMyRank.xp;
+          // Hitung persentase progress menuju rank di atas
+          // Asumsi: butuh (rankAbove.xp - myXp) XP untuk naik peringkat
+          // Target progress = myXp / rankAbove.xp * 100
+          xpPercentNext = Math.min(
+            100,
+            Math.round((_sosialMyRank.xp / rankAbove.xp) * 100),
+          );
+
+          // Alternatif: jika ingin progress berdasarkan gap (bukan persentase dari target)
+          // const targetXP = rankAbove.xp;
+          // const currentXP = _sosialMyRank.xp;
+          // const neededXP = targetXP - currentXP;
+          // const progressToTarget = Math.min(100, Math.round((currentXP / targetXP) * 100));
+        }
 
         html += `
       <div class="my-rank-banner">
