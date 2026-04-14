@@ -397,19 +397,24 @@
       /* ... */
     }
     function _getAvatarChar(selectedAvatarId, displayName = null) {
-      // Coba cari dari AVATAR_COLLECTION
+      console.log("🔍 _getAvatarChar:", {
+        selectedAvatarId,
+        displayName,
+        hasAVATAR: !!AVATAR_COLLECTION,
+      });
+
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
         AVATAR_COLLECTION
       ) {
         const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
+        console.log("🔍 Found avatar:", avatar);
         if (avatar && avatar.hanzi) {
           return avatar.hanzi;
         }
       }
 
-      // Fallback: huruf pertama display name
       if (displayName && displayName.length > 0) {
         return displayName.charAt(0).toUpperCase();
       }
@@ -430,5 +435,6 @@
     window.initSosialScreen = initSosialScreen;
     window.sosialSwitchTab = sosialSwitchTab;
     window.sosialSwitchPeriod = sosialSwitchPeriod;
+    window._getAvatarChar = _getAvatarChar;
   }
 })();
