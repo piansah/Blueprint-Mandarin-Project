@@ -26,6 +26,8 @@ const nadaScores = {};
 
 // speakingScores: { [key]: xp } — XP per sesi speaking, type="speaking_session"
 const speakingScores = {};
+// ceritaQuizScores: { [key]: score } — skor quiz pemahaman cerita
+const ceritaQuizScores = {};
 
 /* ── Streak Cache ── */
 let _currentStreak = 0;
@@ -339,6 +341,12 @@ function _calcUserXP() {
   Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
   Object.keys(nadaScores).forEach((k) => (xp += nadaScores[k] || 0));
   Object.keys(speakingScores).forEach((k) => (xp += speakingScores[k] || 0));
+  Object.keys(ceritaQuizScores).forEach((k) => {
+    const score = ceritaQuizScores[k];
+    if (score >= 80) xp += 20;
+    else if (score >= 60) xp += 12;
+    else xp += 6;
+  });
   return xp;
 }
 
@@ -463,6 +471,7 @@ async function loadScores() {
   Object.keys(fcScores).forEach((k) => delete fcScores[k]);
   Object.keys(nadaScores).forEach((k) => delete nadaScores[k]);
   Object.keys(speakingScores).forEach((k) => delete speakingScores[k]);
+  Object.keys(ceritaQuizScores).forEach((k) => delete ceritaQuizScores[k]);
 
   data.forEach((row) => {
     if (row.type === "quiz") {
@@ -479,6 +488,7 @@ async function loadScores() {
     if (row.type === "fc_session") fcScores[row.key] = row.score;
     if (row.type === "speaking_session") speakingScores[row.key] = row.score;
     if (row.type === "nada_session") nadaScores[row.key] = row.score;
+    if (row.type === "cerita_quiz") ceritaQuizScores[row.key] = row.score;
   });
 
   renderStats();
@@ -635,6 +645,7 @@ function renderStats() {
     Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length +
     Object.keys(fcScores).filter((k) => fcScores[k] > 0).length +
     Object.keys(nadaScores).filter((k) => nadaScores[k] > 0).length +
+    Object.keys(ceritaQuizScores).filter((k) => ceritaQuizScores[k] > 0).length +
     Object.keys(speakingScores).filter((k) => speakingScores[k] > 0).length;
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
