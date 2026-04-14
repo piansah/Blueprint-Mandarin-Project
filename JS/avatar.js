@@ -236,6 +236,7 @@ async function _saveSelectedAvatar(avatarId) {
   if (!currentUser) return;
   _activeAvatarId = avatarId;
   _refreshAvatarUI();
+  
   try {
     await supa.from("user_profile").upsert(
       {
@@ -362,11 +363,13 @@ function _buildPickerHTML(level) {
 }
 
 function onSelectAvatar(avatarId) {
+  // Update UI picker: tandai avatar yang dipilih
   document.querySelectorAll(".av-card").forEach((c) => {
     c.classList.remove("active");
     const tick = c.querySelector(".av-active-tick");
     if (tick) tick.remove();
   });
+  
   const picked = document.querySelector(
     `[onclick="onSelectAvatar('${avatarId}')"]`,
   );
@@ -380,7 +383,35 @@ function onSelectAvatar(avatarId) {
       img.appendChild(tick);
     }
   }
+  
+  // Simpan ke database & update cache
   _saveSelectedAvatar(avatarId);
+  
+  // ========== PERBAIKAN: Update UI Profile Screen ==========
+  // Cek apakah profile screen sedang aktif
+  const profileScreen = document.getElementById("profile-screen");
+  if (profileScreen && profileScreen.classList.contains("active")) {
+    // Update avatar di profile screen langsung
+    const profileAvatarInner = document.querySelector("#profile-screen .prof-avatar-inner");
+    if (profileAvatarInner) {
+      const avatarUrl = getActiveAvatarUrl();
+      profileAvatarInner.innerHTML = `<img src="${avatarUrl}" alt="Avatar">`;
+    }
+    
+    // Update juga avatar di navbar (jika ada)
+    const navAvatar = document.querySelector("#bottom-navbar .bnav-avatar-img");
+    if (navAvatar) {
+      navAvatar.src = getActiveAvatarUrl();
+    }
+    
+    // Update auth modal avatar (jika terbuka)
+    const authAvatarImg = document.getElementById("upv2-avatar-img");
+    if (authAvatarImg) {
+      authAvatarImg.src = getActiveAvatarUrl();
+    }
+  }
+  // ========================================================
+  
   setTimeout(closeAvatarPicker, 350);
 }
 
