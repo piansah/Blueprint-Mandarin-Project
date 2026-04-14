@@ -75,7 +75,7 @@
   flex: 1;
   min-height: 0;
   max-height: 480px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
