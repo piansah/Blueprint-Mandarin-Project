@@ -558,3 +558,20 @@
 .sosial-guest-btn:hover {
   opacity: 0.85;
 }
+
+/* Podium kosong (placeholder) */
+.podium-item.empty .podium-avatar {
+  background: var(--sur3);
+  color: var(--dim);
+  opacity: 0.5;
+}
+.podium-item.empty .podium-name,
+.podium-item.empty .podium-gelar,
+.podium-item.empty .podium-xp {
+  color: var(--dim);
+  opacity: 0.5;
+}
+.podium-item.empty .podium-bar {
+  background: rgba(255,255,255,0.05);
+  height: 20px;
+}
