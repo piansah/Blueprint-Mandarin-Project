@@ -171,6 +171,7 @@ async function startFCDue() {
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
+  if (typeof updateNavbar === "function") updateNavbar("fc-screen");
   if (typeof window._fcAttachDocListeners === "function")
     window._fcAttachDocListeners();
   _navStack = [{ type: "screen", id: "fc-screen" }];
@@ -316,6 +317,7 @@ async function startFC(key, setId) {
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("fc-screen").classList.add("active");
+  if (typeof updateNavbar === "function") updateNavbar("fc-screen");
   if (typeof window._fcAttachDocListeners === "function")
     window._fcAttachDocListeners();
   _navStack = [{ type: "screen", id: "fc-screen" }];

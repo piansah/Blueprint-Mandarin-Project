@@ -215,6 +215,7 @@ async function startGrammar(patternId, slug) {
     .forEach((s) => s.classList.remove("active"));
   const grammarScreen = document.getElementById("grammar-screen");
   if (grammarScreen) grammarScreen.classList.add("active");
+  if (typeof updateNavbar === "function") updateNavbar("grammar-screen");
 
   _navStack = [{ type: "screen", id: "grammar-screen" }];
   _pushAppHistory();
