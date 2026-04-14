@@ -427,6 +427,7 @@ async function startFC(key, setId) {
 /* ══════════════════════════════════════════════════════════════
    RENDER KARTU
 ══════════════════════════════════════════════════════════════ */
+
 function renderFCCard() {
   /* Beri tahu speaking.js untuk reset state mic & feedback tiap ganti kartu */
   if (typeof _spkReset === "function") _spkReset();
@@ -435,7 +436,8 @@ function renderFCCard() {
   const spkToolbar = document.getElementById("spk-toolbar");
   if (spkToolbar) spkToolbar.style.display = "";
 
-  if (fcIdx >= fcCards.length) {
+  // FIX: Guard clause - if no cards or index out of bounds, show done
+  if (!fcCards.length || fcIdx >= fcCards.length) {
     showFCDone();
     return;
   }
@@ -576,13 +578,17 @@ function fcNavHafal() {
   if (numEl) numEl.textContent = Math.min(_fcHafal, _fcUniqueTotal);
   const progEl = document.getElementById("fc-prog");
   if (progEl && _fcUniqueTotal > 0)
-    progEl.style.width = (Math.min(_fcHafal, _fcUniqueTotal) / _fcUniqueTotal) * 100 + "%";
+    progEl.style.width =
+      (Math.min(_fcHafal, _fcUniqueTotal) / _fcUniqueTotal) * 100 + "%";
 
   fcIdx += 1;
+
+  // FIX: Check if done BEFORE rendering next card
   if (fcIdx >= fcCards.length) {
     showFCDone();
     return;
   }
+
   renderFCCard();
 }
 
@@ -600,10 +606,13 @@ function fcNavLupa() {
   }
 
   fcIdx += 1;
+
+  // FIX: Check if done BEFORE rendering next card
   if (fcIdx >= fcCards.length) {
     showFCDone();
     return;
   }
+
   renderFCCard();
 }
 
