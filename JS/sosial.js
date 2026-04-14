@@ -351,26 +351,26 @@
         }
 
         html += `
-            <div class="sosial-list-item ${isMe ? "is-me" : ""}">
-                <div class="sosial-rank-num">${item.rank}</div>
-                <div class="sosial-list-avatar">${avatarHtml}</div>
-                <div class="sosial-list-info">
-                <div class="sosial-list-name">${_escapeHtml(item.display_name)}${isMe ? " · Kamu" : ""}</div>
-                <div class="sosial-list-progress">
-                    <div class="xp-mini-bar">
-                    <div class="xp-mini-fill" style="width:${xpPercent}%"></div>
-                    </div>
-                </div>
-                <div class="sosial-list-sub">
-                    <span style="color:var(--dim2);">${gelar?.label || "Pelajar"}</span>
-                </div>
-                </div>
-                <div class="sosial-list-right">
-                <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
-                <div class="sosial-list-xp-lbl">XP</div>
-                </div>
+            <div class="my-rank-banner">
+            <div class="my-rank-left">
+                <div class="my-rank-num">#${_sosialMyRank.rank}</div>
+                <div class="my-rank-sub">Peringkatmu minggu ini</div>
             </div>
-            `;
+            <div class="my-rank-mid">
+                <div class="my-rank-gap-row">
+                <span class="my-rank-gap-label">Jarak ke #${rankAbove?.rank || "atas"}</span>
+                <div class="my-rank-bar-wrap">
+                    <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
+                </div>
+                </div>
+                <div class="my-rank-gap-xp">${gapText}</div>
+            </div>
+            <div class="my-rank-right">
+                <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
+                <div class="my-rank-xp-lbl">XP</div>
+            </div>
+            </div>
+        `;
       }
 
       container.innerHTML = html;
