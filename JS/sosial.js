@@ -397,17 +397,19 @@
       /* ... */
     }
     function _getAvatarChar(selectedAvatarId, displayName = null) {
-      // Coba cari dari AVATAR_COLLECTION berdasarkan ID
+      // Coba cari dari AVATAR_COLLECTION
       if (
         selectedAvatarId &&
         typeof AVATAR_COLLECTION !== "undefined" &&
         AVATAR_COLLECTION
       ) {
         const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
-        if (avatar && avatar.hanzi) return avatar.hanzi;
+        if (avatar && avatar.hanzi) {
+          return avatar.hanzi;
+        }
       }
 
-      // Fallback: pakai huruf pertama display name
+      // Fallback: huruf pertama display name
       if (displayName && displayName.length > 0) {
         return displayName.charAt(0).toUpperCase();
       }
