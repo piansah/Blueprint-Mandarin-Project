@@ -163,7 +163,7 @@ function _renderProfileFull() {
         </div>
         <div class="prof-level-badge">Lv ${level}</div>
       </div>
-      <div class="prof-avatar-hint">Ketuk untuk ganti avatar</div>
+
 
       <div class="prof-name-wrap">
         <div class="prof-name" id="prof-name" onclick="_profStartEditName()">${_escHtml(displayName)}</div>
@@ -172,7 +172,7 @@ function _renderProfileFull() {
         <button class="prof-name-save" id="prof-name-save" onclick="_profSaveName()">✓</button>
       </div>
       <div class="prof-email">${_escHtml(email)}</div>
-      <div class="prof-gelar">${gelar?.hz || '初心者'} — ${gelar?.label || 'Pemula'}</div>
+      <div class="prof-gelar">${gelar?.hz || '初心者'}</div>
     </div>
 
     <!-- XP BAR -->
@@ -193,42 +193,65 @@ function _renderProfileFull() {
     <div class="prof-stats-grid">
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2z"/><path d="M12 6v6l4 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2C9.5 5 8 7.5 8 10a4 4 0 008 0c0-2.5-1.5-5-4-8z" fill="#e05555" opacity="0.9"/>
+            <path d="M8.5 14.5A2.5 2.5 0 0011 17c0 .83-.4 1.5-1 2 1 .33 2.5.33 3.5-.5.8-.67 1-1.5 1-2.5a2.5 2.5 0 00-2.5-2.5" fill="#e05555" opacity="0.5"/>
+          </svg>
         </div>
         <div class="prof-stat-num">${streak}</div>
         <div class="prof-stat-lbl">Hari Streak</div>
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e8c96d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="#e8c96d" opacity="0.9"/>
+            <polygon points="12 5 14.5 9.5 19.5 10.2 15.75 13.8 16.7 18.8 12 16.3 7.3 18.8 8.25 13.8 4.5 10.2 9.5 9.5 12 5" fill="#2a1a00" opacity="0.25"/>
+          </svg>
         </div>
         <div class="prof-stat-num gold">${xp.toLocaleString()}</div>
         <div class="prof-stat-lbl">Total XP</div>
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 19.5A2.5 2.5 0 016.5 17H20V2H6.5A2.5 2.5 0 004 4.5v15z" fill="#60a5fa" opacity="0.25"/>
+            <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <path d="M6.5 2H20v15H6.5A2.5 2.5 0 014 14.5V4.5A2.5 2.5 0 016.5 2z" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <line x1="8" y1="7" x2="16" y2="7" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+            <line x1="8" y1="11" x2="13" y2="11" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+          </svg>
         </div>
         <div class="prof-stat-num blue">${kosakataCount}</div>
         <div class="prof-stat-lbl">Kosakata</div>
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#4ade80" opacity="0.15"/>
+            <circle cx="12" cy="12" r="10" stroke="#4ade80" stroke-width="1.5" fill="none"/>
+            <polyline points="12 6 12 12 16 14" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div class="prof-stat-num">${sesiCount}</div>
         <div class="prof-stat-lbl">Sesi Belajar</div>
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="10" fill="#8b5cf6" opacity="0.15"/>
+            <path d="M8 12l3 3 5-6" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div class="prof-stat-num">${akurasi > 0 ? akurasi + '%' : '--'}</div>
         <div class="prof-stat-lbl">Akurasi Quiz</div>
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1" fill="#9999bb"/><rect x="10" y="7" width="4" height="14" rx="1" fill="#9999bb"/><rect x="17" y="4" width="4" height="17" rx="1" fill="#9999bb"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="12" width="4" height="9" rx="1.5" fill="#e8c96d" opacity="0.4"/>
+            <rect x="10" y="7" width="4" height="14" rx="1.5" fill="#e8c96d" opacity="0.65"/>
+            <rect x="17" y="3" width="4" height="18" rx="1.5" fill="#e8c96d" opacity="0.9"/>
+          </svg>
         </div>
         <div class="prof-stat-num">${rank}</div>
         <div class="prof-stat-lbl">Peringkat</div>
@@ -243,6 +266,16 @@ function _renderProfileFull() {
       </div>
       <div class="prof-badge-grid" id="prof-badge-grid">
         ${_buildBadgesHTML()}
+      </div>
+    </div>
+
+    <!-- KURSUS AKTIF -->
+    <div class="prof-section">
+      <div class="prof-section-header">
+        <div class="prof-section-title">Kursus Aktif</div>
+      </div>
+      <div id="prof-courses">
+        ${_buildCoursesHTML(allScores)}
       </div>
     </div>
 
@@ -340,6 +373,47 @@ function _buildBadgesHTML() {
   }
 
   return html;
+}
+
+/* ── Bangun HTML kursus aktif dari scores ── */
+function _buildCoursesHTML(allScores) {
+  if (!allScores || !allScores.length) {
+    return '<div class="prof-empty">Belum ada kursus dimulai.</div>';
+  }
+
+  // Kelompokkan per kategori (quiz, fc, hanzi, kalimat, grammar)
+  const cats = [
+    { icon: '📝', key: 'quiz',    label: 'Kosakata Quiz',   total: QUIZ_KEYS?.length   || 30 },
+    { icon: '🃏', key: 'fc',      label: 'Flashcard',       total: FC_KEYS?.length     || 20 },
+    { icon: '👁', key: 'hanzi',   label: 'Baca Hanzi',      total: HANZI_KEYS?.length  || 20 },
+    { icon: '💬', key: 'kalimat', label: 'Kalimat',         total: KALIMAT_KEYS?.length|| 20 },
+    { icon: '🚀', key: 'gram',    label: 'Grammar',         total: 20 },
+  ];
+
+  const HANZI_ICONS = { quiz: '题', fc: '字', hanzi: '汉', kalimat: '话', gram: '法' };
+
+  const items = cats.map(cat => {
+    const done = allScores.filter(r => (r.key || '').startsWith(cat.key)).length;
+    if (!done) return null;
+    const pct = Math.min(Math.round((done / cat.total) * 100), 100);
+    if (pct >= 100) return null; // skip yang sudah selesai
+    return `
+      <div class="prof-course-item">
+        <div class="prof-course-icon">${HANZI_ICONS[cat.key]}</div>
+        <div class="prof-course-info">
+          <div class="prof-course-name">${cat.label}</div>
+          <div class="prof-course-prog">${done} dari ${cat.total} sesi</div>
+          <div class="prof-course-mini-bar">
+            <div class="prof-course-mini-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div class="prof-course-pct">${pct}%</div>
+      </div>`;
+  }).filter(Boolean);
+
+  return items.length
+    ? items.join('')
+    : '<div class="prof-empty">Semua kursus telah selesai! 🎉</div>';
 }
 
 /* ── Escape HTML ── */
