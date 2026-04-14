@@ -191,6 +191,16 @@ function closeLayer(id, _suppressHistory = false) {
   const onDash = document.getElementById("dash")?.classList.contains("active");
   setFabVisible(!anyLayerOpen && !!onDash);
   if (!_suppressHistory) _pushAppHistory();
+  if (!anyLayerOpen) {
+  updateNavbar("dash");
+  setFabVisible(true);
+  
+  // 🔧 FORCE dengan setTimeout
+  setTimeout(() => {
+    const navbar = document.getElementById("bottom-navbar");
+    if (navbar) navbar.style.display = "";
+  }, 50);
+}
 }
 
 /* ── Screen Navigation ── */
@@ -220,7 +230,7 @@ function backToDash() {
   _pushAppHistory();
   updateNavbar("dash");
   
-  // 🔧 FORCE: langsung set style navbar
+  // 🔧 FORCE langsung
   const navbar = document.getElementById("bottom-navbar");
   if (navbar) navbar.style.display = "";
   
