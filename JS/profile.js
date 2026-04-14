@@ -202,7 +202,6 @@ function _renderProfileFull() {
       </div>
       <div class="prof-stat-cell">
         <div class="prof-stat-icon">
-        <div class="prof-stat-icon">
           <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1L8.5 27L10 18.5L4 12.7L12.4 11.5L16 4Z" fill="#fef08a"/>
             <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1V4Z" fill="#eab308"/>
