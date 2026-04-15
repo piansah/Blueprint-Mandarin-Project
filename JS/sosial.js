@@ -54,9 +54,14 @@
       _sosialMyRank = null;
       _sosialTop3 = [];
       _sosialRankList = [];
-      _renderSosialSkeleton();
-      await _loadXPLeaderboard(_sosialActivePeriod);
-      _renderXPLeaderboard();
+      // Hanya load dan render XP leaderboard jika tab aktif memang "xp"
+      if (_sosialActiveTab === "xp") {
+        _renderSosialSkeleton();
+        await _loadXPLeaderboard(_sosialActivePeriod);
+        _renderXPLeaderboard();
+      } else {
+        sosialSwitchTab(_sosialActiveTab);
+      }
     }
 
     // ========== TAB SWITCHING ==========
@@ -125,7 +130,8 @@
       if (container) {
         container.innerHTML =
           '<div class="sosial-loading"><span class="spinner"></span> Memuat peringkat...</div>';
-        container.style.display = "block";
+        // Jangan paksa display:block — biarkan tab switcher yang mengontrol visibility
+        // agar tidak "bocor" ke tab lain (misal tab Teman)
       }
 
       try {
