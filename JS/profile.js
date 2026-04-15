@@ -2,11 +2,14 @@
 /* ============================================================
    PROFILE.JS — Profile Screen
    Dipanggil dari navigation.js saat showScreen('profile-screen')
+   XP & Level SELALU diambil dari _calcUserXP() / _currentStreak
+   di dashboard.js — tidak ada perhitungan ulang di sini.
    ============================================================ */
 
 /* ── State ── */
 let _profLoaded = false;
 let _profData = null; // cache dari Supabase
+let _profStats = {};
 
 /* ── Entry point ── */
 async function initProfileScreen() {
@@ -21,7 +24,7 @@ async function initProfileScreen() {
     _loadProfileStats(),
     typeof initAvatarSystem === "function"
       ? initAvatarSystem()
-      : Promise.resolve(), // ← TAMBAH
+      : Promise.resolve(),
   ]);
   _renderProfileFull();
 }
@@ -38,154 +41,99 @@ async function _loadProfileData() {
       .select("display_name, selected_avatar")
       .eq("user_id", currentUser.id)
       .maybeSingle();
-    if (!error && data) {
-      _profData = data;
-    } else {
-      _profData = {};
-    }
+    _profData = (!error && data) ? data : {};
   } catch (e) {
     console.error("_loadProfileData:", e);
     _profData = {};
   }
 }
 
-/* Kumpulkan stats dari data lokal + Supabase */
-let _profStats = {};
-
+/* Kumpulkan stats — XP & level diambil langsung dari dashboard.js */
 async function _loadProfileStats() {
   if (!currentUser) return;
   try {
-    // XP & level dari level.js
+    // ── XP & level: gunakan nilai yang sudah dihitung dashboard.js ──
+    // _calcUserXP() sudah fix (cap XP per sesi, bobot benar).
     const xp = typeof _calcUserXP === "function" ? _calcUserXP() : 0;
     const level = typeof calcLevel === "function" ? calcLevel(xp) : 1;
 
-    // ═══════════════════════════════════════════════════════════
-    // PERBAIKAN: Ambil semua progress user, hitung length-nya
-    // ═══════════════════════════════════════════════════════════
+    // ── Streak: gunakan cache dashboard ──
+    const streak = typeof _currentStreak !== "undefined" ? _currentStreak : 0;
+
+    // ── Kosakata: jumlah kartu yang pernah direview ──
     const { data: progress, error: progErr } = await supa
       .from("user_card_progress")
-      .select("card_id") // ← HAPUS head:true, ambil data array
+      .select("card_id")
       .eq("user_id", currentUser.id);
-
-    // Hitung jumlah kartu dari panjang array
+    if (progErr) console.error("user_card_progress:", progErr);
     const kosakataCount = progress ? progress.length : 0;
 
-    if (progErr) {
-      console.error("Failed to load user_card_progress:", progErr);
-    }
-
-    // Ambil semua scores user — untuk sesi belajar, akurasi, dll
+    // ── Sesi belajar & akurasi: ambil dari Supabase ──
     const { data: scores } = await supa
       .from("user_scores")
       .select("key, score, type")
       .eq("user_id", currentUser.id);
-
     const allScores = scores || [];
-
-    // Sesi belajar = total semua baris score
     const sesiCount = allScores.length;
-
-    // Akurasi quiz = rata-rata score dari type quiz
-    const quizRows = allScores.filter(
-      (r) => r.type === "quiz" && r.score != null,
-    );
+    const quizRows = allScores.filter((r) => r.type === "quiz" && r.score != null);
     const akurasi = quizRows.length
-      ? Math.round(
-          quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length,
-        )
+      ? Math.round(quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length)
       : 0;
 
-    // Peringkat — sinkron dengan period aktif di sosial.js (week / month)
+    // ── Peringkat: hitung dari leaderboard global (semua periode) ──
+    // XP user lain dihitung dengan _xpFromScoresRows() agar konsisten.
     let rank = "--";
     try {
-      // Baca period aktif dari DOM tombol sosial (sama persis dengan sosial.js)
-      // Fallback ke "week" jika tidak bisa ditentukan
-      const activePeriodEl = document.querySelector(".period-tab.active");
-      const activePeriod = activePeriodEl?.dataset?.period || "week";
-
-      // Tentukan startDate berdasarkan period
-      let startDate = null;
-      const now = new Date();
-      if (activePeriod === "week") {
-        startDate = new Date(now);
-        startDate.setDate(now.getDate() - 7);
-      } else if (activePeriod === "month") {
-        startDate = new Date(now);
-        startDate.setDate(now.getDate() - 30);
-      }
-
-      // Ambil semua scores dalam period (filter by updated_at jika ada startDate)
-      let allUsersQuery = supa
+      const { data: allUsers } = await supa
         .from("user_scores")
         .select("user_id, score, type");
-      if (startDate) {
-        allUsersQuery = allUsersQuery.gte(
-          "updated_at",
-          startDate.toISOString(),
-        );
-      }
-      const { data: allUsers } = await allUsersQuery;
 
       if (allUsers) {
-        // Gunakan calculateXPFromScores jika tersedia (sama dengan sosial.js),
-        // fallback ke penjumlahan sederhana
-        const calcXP =
-          typeof calculateXPFromScores === "function"
-            ? (rows) => calculateXPFromScores(rows)
-            : (rows) => rows.reduce((s, r) => s + (r.score || 0), 0);
-
-        // Kelompokkan per user_id
         const xpMap = new Map();
         allUsers.forEach((r) => {
           if (!xpMap.has(r.user_id)) xpMap.set(r.user_id, []);
           xpMap.get(r.user_id).push({ type: r.type, score: r.score });
         });
-
-        // Hitung XP tiap user
         const xpTotals = new Map();
         for (const [uid, rows] of xpMap.entries()) {
-          xpTotals.set(uid, calcXP(rows));
+          xpTotals.set(uid, _xpFromScoresRows(rows));
         }
-
         const myXP = xpTotals.get(currentUser.id) || 0;
-        const higher = Array.from(xpTotals.values()).filter(
-          (v) => v > myXP,
-        ).length;
+        const higher = Array.from(xpTotals.values()).filter((v) => v > myXP).length;
         rank = `#${higher + 1}`;
       }
     } catch (e) {
       rank = "--";
     }
 
-    // Streak
-    const streak = typeof _currentStreak !== "undefined" ? _currentStreak : 0;
-
-    _profStats = {
-      xp,
-      level,
-      kosakataCount,
-      sesiCount,
-      akurasi,
-      rank,
-      streak,
-      allScores,
-    };
-
-    // Debug: lihat hasilnya di console
-    console.log("Profile Stats:", { kosakataCount, sesiCount, xp });
+    _profStats = { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores };
   } catch (e) {
     console.error("_loadProfileStats:", e);
-    _profStats = {
-      xp: 0,
-      level: 1,
-      kosakataCount: 0,
-      sesiCount: 0,
-      akurasi: 0,
-      rank: "--",
-      streak: 0,
-      allScores: [],
-    };
+    _profStats = { xp: 0, level: 1, kosakataCount: 0, sesiCount: 0, akurasi: 0, rank: "--", streak: 0, allScores: [] };
   }
+}
+
+/* ── Helper: hitung XP dari array rows {type, score} ──
+   Logika IDENTIK dengan _calcUserXP() di dashboard.js.
+   Digunakan untuk menghitung XP user lain (leaderboard). */
+function _xpFromScoresRows(rows) {
+  const XP_HIGH = 36, XP_MID = 18, XP_LOW = 9, XP_FLAT = 36, XP_CAP = 36;
+  const xpFromScore = (score) => score >= 80 ? XP_HIGH : score >= 60 ? XP_MID : XP_LOW;
+  let xp = 0;
+  rows.forEach(({ type, score }) => {
+    if (type === "quiz" || type === "kal" || type === "grammar") {
+      xp += xpFromScore(score);
+    } else if (type === "hanzi") {
+      if (score >= 100) xp += XP_FLAT;
+    } else if (type === "cerita") {
+      if (score >= 95) xp += XP_FLAT;
+    } else if (type === "fc_session" || type === "nada_session" || type === "speaking_session") {
+      xp += Math.min(score || 0, XP_CAP); // cap agar tidak ngaco
+    } else if (type === "cerita_quiz") {
+      xp += score >= 80 ? 20 : score >= 60 ? 12 : 6;
+    }
+  });
+  return xp;
 }
 
 /* ══════════════════════════════════════════
@@ -225,37 +173,23 @@ function _renderProfileFull() {
   const scroll = document.getElementById("prof-scroll");
   if (!scroll) return;
 
-  const {
-    xp,
-    level,
-    kosakataCount,
-    sesiCount,
-    akurasi,
-    rank,
-    streak,
-    allScores,
-  } = _profStats;
+  const { xp, level, kosakataCount, sesiCount, akurasi, rank, streak } = _profStats;
   const displayName =
     _profData?.display_name ||
     _profileCache?.display_name ||
     currentUser?.email?.split("@")[0] ||
     "Pelajar";
   const email = currentUser?.email || "";
-  const avatarUrl =
-    typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
+  const avatarUrl = typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
 
-  // Gelar dari level.js
-  // BENAR — ambil dari _profileCache.title_id via TITLES (level.js)
   const titleId = _profileCache?.title_id || null;
   const gelar =
     titleId && typeof TITLES !== "undefined"
       ? TITLES.find((t) => t.id === titleId) || TITLES[0]
       : TITLES?.[0] || { hanzi: "初学者", pinyin: "Chūxuézhě" };
 
-  // XP progress ke level berikutnya
   const { xpForNext, xpPrev } = _xpProgressInfo(level, xp);
-  const xpPct =
-    xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
+  const xpPct = xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
   const xpLeft = xpForNext > 0 ? xpPrev + xpForNext - xp : 0;
 
   scroll.innerHTML = `
@@ -409,7 +343,6 @@ function _renderProfileFull() {
 
 /* ── XP progress info (butuh xpPerLevel dari level.js kalau ada) ── */
 function _xpProgressInfo(level, xp) {
-  // Pakai fungsi level.js kalau tersedia
   if (typeof XP_PER_LEVEL !== "undefined") {
     const xpPrev = XP_PER_LEVEL[level - 1] || 0;
     const xpNext = XP_PER_LEVEL[level] || 0;
@@ -442,7 +375,6 @@ function _buildBadgesHTML() {
   );
   const earnedCount = BADGES.filter((b) => unlockedIds.has(b.id)).length;
 
-  // Placeholder jika belum ada satu pun
   if (earnedCount === 0) {
     return `
       <div class="prof-badge-placeholder">
@@ -452,7 +384,6 @@ function _buildBadgesHTML() {
       </div>`;
   }
 
-  // Kelompokkan per kategori
   const CAT_LABELS = {
     streak: "🔥 Streak",
     kosakata: "📖 Kosakata",
@@ -468,7 +399,6 @@ function _buildBadgesHTML() {
 
   let html = "";
   for (const [cat, badges] of Object.entries(groups)) {
-    // Cek apakah ada yang earned di kategori ini — skip kategori yang semua locked
     const hasEarned = badges.some((b) => unlockedIds.has(b.id));
     if (!hasEarned) continue;
 
@@ -544,8 +474,7 @@ async function _profSaveName() {
     if (typeof showToast === "function") showToast("Nama disimpan!", "ok");
   } catch (e) {
     console.error("_profSaveName:", e);
-    if (typeof showToast === "function")
-      showToast("Gagal menyimpan nama.", "err");
+    if (typeof showToast === "function") showToast("Gagal menyimpan nama.", "err");
   }
 }
 
@@ -558,7 +487,6 @@ function _profDoLogout() {
 }
 
 function _profShowLogoutConfirm() {
-  // Hapus modal lama kalau ada
   const old = document.getElementById("prof-logout-modal");
   if (old) old.remove();
 
@@ -598,7 +526,7 @@ function _profConfirmLogout() {
   if (typeof doLogout === "function") doLogout();
 }
 
-/* ── Ganti ikon pensil header → ikon logout ── */
+/* ── Ganti ikon header → ikon logout ── */
 function _profSetHeaderLogoutBtn() {
   const btn = document.querySelector("#profile-screen .prof-edit-btn");
   if (!btn) return;
