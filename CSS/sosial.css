@@ -485,13 +485,13 @@
 .sosial-list-item.is-me .sosial-list-name { color: var(--gold); }
 
 .sosial-list-gelar {
-  font-family: var(--font-hanzi);
-  font-size: 10px;
-  color: var(--dim2);
-  margin-left: 4px;
+  font-family: var(--font-ui);  /* ← ganti dari font-hanzi */
+  font-size: 12px;              /* ← dari 10px jadi 12px */
+  font-weight: 500;             /* ← tambah bold */
+  color: var(--txt);            /* ← dari dim2 jadi txt (warna sama dengan nama) */
+  margin-left: 8px;             /* ← sedikit lebih longgar (opsional) */
   flex-shrink: 0;
 }
-
 .sosial-list-sub {
   font-family: var(--font-ui);
   font-size: 10px; color: var(--dim2);
