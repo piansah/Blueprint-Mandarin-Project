@@ -70,49 +70,53 @@
       document.querySelectorAll(".sosial-tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
-      const xpContainer = document.getElementById("sosial-xp-content");
-      const streakContainer = document.getElementById("sosial-streak-content");
-      const friendsContainer = document.getElementById("sosial-friends-content");
-      // Banner (podium + my-rank) hanya tampil di tab XP
-      const bannersContainer = document.getElementById("sosial-banners");
-      // Period tabs (Minggu ini / Bulan / Semua) hanya relevan untuk XP & Streak
-      const periodRow = document.querySelector(".sosial-period-row");
 
-      if (xpContainer)
-        xpContainer.style.display = tab === "xp" ? "block" : "none";
-      if (streakContainer)
-        streakContainer.style.display = tab === "streak" ? "block" : "none";
-      if (friendsContainer)
-        friendsContainer.style.display = tab === "friends" ? "block" : "none";
-      if (bannersContainer)
-        bannersContainer.style.display = tab === "friends" ? "none" : "block";
-      if (periodRow)
-        periodRow.style.display = tab === "friends" ? "none" : "";
+      const bannersContainer = document.getElementById("sosial-banners");
+      const scrollContainer = document.getElementById("sosial-scroll");
+      const periodRow = document.querySelector(".sosial-period-row");
+      const isFriends = tab === "friends";
+
+      if (bannersContainer) bannersContainer.style.display = isFriends ? "none" : "";
+      if (periodRow) periodRow.style.display = isFriends ? "none" : "";
+
       if (tab === "xp") {
-        if (
-          !_sosialLeaderboardCache ||
-          _sosialActivePeriod !== _sosialLastPeriod
-        ) {
-          _loadXPLeaderboard(_sosialActivePeriod).then(() =>
-            _renderXPLeaderboard(),
-          );
+        _ensureXPScrollStructure();
+        if (!_sosialLeaderboardCache || _sosialActivePeriod !== _sosialLastPeriod) {
+          _loadXPLeaderboard(_sosialActivePeriod).then(() => _renderXPLeaderboard());
         } else {
           _renderXPLeaderboard();
         }
       } else if (tab === "streak") {
+        _ensureXPScrollStructure();
         if (!_sosialStreakCache) {
-          _loadStreakLeaderboard(_sosialActivePeriod).then(() =>
-            _renderStreakLeaderboard(),
-          );
+          _loadStreakLeaderboard(_sosialActivePeriod).then(() => _renderStreakLeaderboard());
         } else {
           _renderStreakLeaderboard();
         }
       } else if (tab === "friends") {
+        // Ganti seluruh isi sosial-scroll dengan loading dulu
+        if (scrollContainer) {
+          scrollContainer.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
+        }
         if (!_sosialFriendsCache) {
           _loadFriendsList().then(() => _renderFriendsList());
         } else {
           _renderFriendsList();
         }
+      }
+    }
+
+    // Pastikan sosial-scroll punya struktur elemen XP yang dibutuhkan
+    function _ensureXPScrollStructure() {
+      const scroll = document.getElementById("sosial-scroll");
+      if (!scroll) return;
+      if (!document.getElementById("xp-leaderboard-list")) {
+        scroll.innerHTML = `
+          <div id="sosial-xp-content"></div>
+          <div id="sosial-streak-content" style="display:none"></div>
+          <div id="xp-leaderboard-list"></div>
+          <div id="sosial-friends-content" style="display:none"></div>
+        `;
       }
     }
 
@@ -668,14 +672,15 @@
         // caller (sosialSwitchTab atau _friendAccept dll) yang bertanggung jawab render.
       } catch (err) {
         console.error("_loadFriendsList:", err);
-        const container = document.getElementById("sosial-friends-content");
+        const container = document.getElementById("sosial-scroll");
         if (container)
           container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat daftar teman.</div></div>`;
       }
     }
 
     function _renderFriendsList() {
-      const container = document.getElementById("sosial-friends-content");
+      // Render ke sosial-scroll langsung (tab friends mengganti seluruh scroll content)
+      const container = document.getElementById("sosial-scroll");
       if (!container) return;
 
       // Jika cache belum di-load (null), jangan render apa-apa — tunggu _loadFriendsList selesai
@@ -802,7 +807,7 @@
     }
 
     function _renderFriendsListEmpty() {
-      const container = document.getElementById("sosial-friends-content");
+      const container = document.getElementById("sosial-scroll");
       if (!container) return;
       container.innerHTML = `
     <div class="sosial-empty">
