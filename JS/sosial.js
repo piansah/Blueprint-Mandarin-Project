@@ -489,13 +489,13 @@
 
         const renderItem = (item, rankClass, medal, localRank) => {
           if (!item) {
-            return `<div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
-                <div class="podium-rank-number">${localRank}</div>
-                <div class="podium-medal">${medal}</div>
-                <div class="podium-avatar">${avatarHtml}</div>
-                <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-                <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
-                <div class="podium-bar"></div>
+            return `<div class="podium-item ${rankClass} empty">
+              <div class="podium-medal">${medal}</div>
+              <div class="podium-avatar">?</div>
+              <div class="podium-name">—</div>
+              
+              <div class="podium-xp">—</div>
+              <div class="podium-bar"></div>
             </div>`;
           }
           const avatarHtml = _getAvatarChar(
@@ -504,12 +504,11 @@
             item.custom_avatar_url,
           );
           const gelar = _getGelarByXP(item.xp);
-          return `<div class="podium-item ${rankClass} empty">
-            <div class="podium-rank-number">${localRank}</div>
+          return `<div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
             <div class="podium-medal">${medal}</div>
-            <div class="podium-avatar">?</div>
-            <div class="podium-name">—</div>
-            <div class="podium-xp">—</div>
+            <div class="podium-avatar">${avatarHtml}</div>
+            <div class="podium-name">${_escapeHtml(item.display_name)}</div>
+            <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
             <div class="podium-bar"></div>
           </div>`;
         };
@@ -547,7 +546,9 @@
           }
 
           const periodLabel =
-            _activePeriod === "week" ? "minggu ini" : "bulan ini";
+            _activePeriod === "week"
+              ? "minggu ini"
+              : "bulan ini";
 
           myRankEl.innerHTML = `
             <div class="my-rank-left">

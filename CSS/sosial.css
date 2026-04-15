@@ -212,37 +212,6 @@
   line-height: 1;
 }
 
-/* ── Podium Rank Number (1,2,3) ─────────────────────────── */
-.podium-rank-number {
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--gold);
-  background: rgba(232, 201, 109, 0.15);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  margin-bottom: 4px;
-}
-
-.podium-item.r2 .podium-rank-number {
-  color: #c0c0c0;
-  background: rgba(192, 192, 192, 0.15);
-}
-
-.podium-item.r3 .podium-rank-number {
-  color: #cd7f32;
-  background: rgba(205, 127, 50, 0.15);
-}
-
-.podium-item.empty .podium-rank-number {
-  color: var(--dim);
-  background: rgba(255, 255, 255, 0.05);
-}
-
 .podium-name {
   font-family: var(--font-ui);
   font-size: 11px;
@@ -261,10 +230,10 @@
 }
 
 .podium-gelar {
-  font-family: var(--font-ui); /* ← ganti dari font-hanzi */
-  font-size: 12px; /* ← dari 10px jadi 12px */
-  font-weight: 500; /* ← tambah bold */
-  color: var(--txt); /* ← dari dim2 jadi txt (warna sama dengan nama) */
+  font-family: var(--font-ui);  /* ← ganti dari font-hanzi */
+  font-size: 12px;              /* ← dari 10px jadi 12px */
+  font-weight: 500;             /* ← tambah bold */
+  color: var(--txt);            /* ← dari dim2 jadi txt (warna sama dengan nama) */
   text-align: center;
 }
 
