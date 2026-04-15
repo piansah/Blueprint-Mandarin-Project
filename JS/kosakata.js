@@ -203,21 +203,13 @@ async function _runKosGlobalSearch() {
       const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
       const queryParts = q.split(/\s+/).filter(Boolean);
       if (queryParts.length > 1) {
-        // multi-kata: tiap query part harus exact match salah satu kata arti
-        return queryParts.every((qp) => artiWords.some((w) => w === qp));
+        return artiWords.some((_, i) =>
+          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp)),
+        );
       }
-      // single kata: exact match kata, ATAU query adalah prefix dari kata tapi
-      // minimal 4 karakter (biar "aku" tidak match "akurat", tapi "meng" bisa match "mengumpulkan")
-      return artiWords.some(
-        (w) => w === q || (q.length >= 4 && w.startsWith(q)),
-      );
+      return artiWords.some((w) => w === q);
     }
-    // fallback non-ID: whole-word match dengan regex
-    try {
-      return new RegExp(`\\b${q}\\b`).test(arti);
-    } catch {
-      return arti.includes(q);
-    }
+    return arti.includes(q);
   });
 
   if (results.length === 0) {
@@ -754,7 +746,7 @@ function filterKos() {
           queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp)),
         );
       }
-      return artiWords.some((w) => w.startsWith(q));
+      return artiWords.some((w) => w === q);
     }
     return arti.includes(q);
   });
