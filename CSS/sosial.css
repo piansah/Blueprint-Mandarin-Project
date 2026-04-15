@@ -75,11 +75,9 @@
 
 /* ── Tab Row (FIXED) ─────────────────────────────────────── */
 .sosial-tab-row {
-  position: sticky;
-  top: [tinggi header]; /* misal 70px */
-  z-index: 49;
-  background: var(--sur);
+  display: flex;
   border-bottom: 1px solid var(--bdr);
+  background: var(--sur);
   flex-shrink: 0;
 }
 
@@ -947,8 +945,8 @@
   font-family: var(--font-hanzi);
   font-size: 13px;
   color: var(--gold);
-  margin-top: 8px; /* ← tambah jarak dari nama */
-  margin-bottom: 12px; /* ← tambah jarak ke stats */
+  margin-top: 8px;      /* ← tambah jarak dari nama */
+  margin-bottom: 12px;  /* ← tambah jarak ke stats */
   display: inline-block; /* ← biar wrap sesuai konten */
   text-align: center;
 }
