@@ -171,22 +171,21 @@
 
       scroll.innerHTML = `
         <div class="sosial-leaderboard-header">
-          <div class="sosial-divider">🏆 Leaderboard</div>
-          <div class="sosial-tier-selector">
+        <div class="sosial-divider">🏆 Leaderboard</div>
+        <div class="sosial-tier-selector">
             <button class="tier-selector-btn" onclick="toggleTierDropdown()">
-              <span id="selected-tier-name">🌟 Semua Tier</span>
-              <span class="tier-selector-arrow">▼</span>
+            <span id="selected-tier-name">👑 Master</span>
+            <span class="tier-selector-arrow">▼</span>
             </button>
             <div id="tier-dropdown" class="tier-dropdown" style="display:none;">
-              <div class="tier-dropdown-item active" data-tier="all"      onclick="selectTier('all')">🌟 Semua Tier</div>
-              <div class="tier-dropdown-item" data-tier="master"          onclick="selectTier('master')">👑 Master (1–50)</div>
-              <div class="tier-dropdown-item" data-tier="diamond"         onclick="selectTier('diamond')">💎 Diamond (51–100)</div>
-              <div class="tier-dropdown-item" data-tier="platinum"        onclick="selectTier('platinum')">🥇 Platinum (101–150)</div>
-              <div class="tier-dropdown-item" data-tier="gold"            onclick="selectTier('gold')">🥈 Gold (151–200)</div>
-              <div class="tier-dropdown-item" data-tier="silver"          onclick="selectTier('silver')">🥉 Silver (201–250)</div>
-              <div class="tier-dropdown-item" data-tier="bronze"          onclick="selectTier('bronze')">⚙️ Bronze (251+)</div>
+            <div class="tier-dropdown-item" data-tier="master" onclick="selectTier('master')">👑 Master</div>
+            <div class="tier-dropdown-item" data-tier="diamond" onclick="selectTier('diamond')">💎 Diamond</div>
+            <div class="tier-dropdown-item" data-tier="platinum" onclick="selectTier('platinum')">🥇 Platinum</div>
+            <div class="tier-dropdown-item" data-tier="gold" onclick="selectTier('gold')">🥈 Gold</div>
+            <div class="tier-dropdown-item" data-tier="silver" onclick="selectTier('silver')">🥉 Silver</div>
+            <div class="tier-dropdown-item" data-tier="bronze" onclick="selectTier('bronze')">⚙️ Bronze</div>
             </div>
-          </div>
+        </div>
         </div>
         <div id="xp-leaderboard-list"></div>
       `;
