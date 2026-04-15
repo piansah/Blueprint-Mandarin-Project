@@ -13,7 +13,7 @@ let _isRestoringNav = false;
    BOTTOM NAVBAR CONTROLLER
 ══════════════════════════════════════════ */
 
-const _NAVBAR_SCREENS = ["dash", "sosial-screen", "profile-screen"];
+const _NAVBAR_SCREENS = ["dash", "search-screen", "sosial-screen", "profile-screen"];
 
 /**
  * Satu-satunya fungsi yang boleh mengatur visibilitas navbar.

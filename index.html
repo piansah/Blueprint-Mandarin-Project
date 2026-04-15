@@ -54,6 +54,7 @@
     <link rel="stylesheet" href="CSS/level.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
+    <link rel="stylesheet" href="CSS/search.css" />
     <link rel="stylesheet" href="CSS/nada.css">
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/profile.css">
@@ -2154,6 +2155,36 @@
       <div id="sosial-scroll" class="sosial-scroll"></div>
 
     </div>
+
+    <!-- SEARCH SCREEN -->
+    <div id="search-screen" class="screen">
+      <div class="search-hd">
+        <div class="btn-back" onclick="backToDash()">❮❮</div>
+        <div style="flex: 1; margin: 0 12px; position: relative;">
+          <input 
+            type="text" 
+            id="kos-global-search" 
+            class="search-input" 
+            placeholder="🔍 Cari Hanzi, Pinyin, atau Arti..."
+            autocomplete="off"
+            oninput="onKosGlobalSearch()"
+          />
+          <span 
+            id="kos-global-clear" 
+            class="search-clear-btn" 
+            onclick="clearKosGlobalSearch()"
+            style="display: none;"
+          >✕</span>
+        </div>
+      </div>
+      <div class="search-results" id="kos-global-results">
+        <div class="search-empty">
+          <div style="font-size: 48px; margin-bottom: 16px;">🔍</div>
+          <div>Cari kosakata dalam semua deck</div>
+          <div style="font-size: 12px; color: var(--dim); margin-top: 8px;">Hanzi / Pinyin / Arti Indonesia</div>
+        </div>
+      </div>
+    </div>
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -2479,7 +2510,7 @@
       </div>
       
       <div class="bnav-item" data-screen="search-screen"
-          onclick="openGlobalSearch()" role="button" tabindex="0">
+        onclick="showScreen('search-screen')" role="button" tabindex="0">
         <div class="bnav-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

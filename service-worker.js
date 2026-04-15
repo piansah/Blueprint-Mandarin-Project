@@ -24,6 +24,7 @@ const STATIC_ASSETS = [
   "/CSS/srs-dashboard.css",
   "/CSS/onboarding.css",
   "/CSS/tour.css",
+  "/CSS/search.css",
   "/CSS/nada.css",
   "/CSS/navbar.css",
   "/CSS/sosial.css",
