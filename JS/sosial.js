@@ -493,7 +493,7 @@
               <div class="podium-medal">${medal}</div>
               <div class="podium-avatar">?</div>
               <div class="podium-name">—</div>
-              <div class="podium-gelar">—</div>
+              
               <div class="podium-xp">—</div>
               <div class="podium-bar"></div>
             </div>`;
@@ -508,7 +508,7 @@
             <div class="podium-medal">${medal}</div>
             <div class="podium-avatar">${avatarHtml}</div>
             <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-            <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
+            
             <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
             <div class="podium-bar"></div>
           </div>`;
