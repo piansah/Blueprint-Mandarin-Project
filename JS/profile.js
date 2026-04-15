@@ -95,27 +95,60 @@ async function _loadProfileStats() {
         )
       : 0;
 
-    // Peringkat
-    // Peringkat — ambil dari leaderboard XP
+    // Peringkat — sinkron dengan period aktif di sosial.js (week / month)
     let rank = "--";
     try {
-      // Ambil total XP user ini
-      const { data: myScores } = await supa
-        .from("user_scores")
-        .select("score")
-        .eq("user_id", currentUser.id);
-      const myXP = (myScores || []).reduce((s, r) => s + (r.score || 0), 0);
+      // Baca period aktif dari DOM tombol sosial (sama persis dengan sosial.js)
+      // Fallback ke "week" jika tidak bisa ditentukan
+      const activePeriodEl = document.querySelector(".period-tab.active");
+      const activePeriod = activePeriodEl?.dataset?.period || "week";
 
-      // Hitung berapa user yang XP-nya lebih tinggi
-      const { data: allUsers } = await supa
+      // Tentukan startDate berdasarkan period
+      let startDate = null;
+      const now = new Date();
+      if (activePeriod === "week") {
+        startDate = new Date(now);
+        startDate.setDate(now.getDate() - 7);
+      } else if (activePeriod === "month") {
+        startDate = new Date(now);
+        startDate.setDate(now.getDate() - 30);
+      }
+
+      // Ambil semua scores dalam period (filter by updated_at jika ada startDate)
+      let allUsersQuery = supa
         .from("user_scores")
-        .select("user_id, score");
+        .select("user_id, score, type");
+      if (startDate) {
+        allUsersQuery = allUsersQuery.gte(
+          "updated_at",
+          startDate.toISOString(),
+        );
+      }
+      const { data: allUsers } = await allUsersQuery;
+
       if (allUsers) {
+        // Gunakan calculateXPFromScores jika tersedia (sama dengan sosial.js),
+        // fallback ke penjumlahan sederhana
+        const calcXP =
+          typeof calculateXPFromScores === "function"
+            ? (rows) => calculateXPFromScores(rows)
+            : (rows) => rows.reduce((s, r) => s + (r.score || 0), 0);
+
+        // Kelompokkan per user_id
         const xpMap = new Map();
         allUsers.forEach((r) => {
-          xpMap.set(r.user_id, (xpMap.get(r.user_id) || 0) + (r.score || 0));
+          if (!xpMap.has(r.user_id)) xpMap.set(r.user_id, []);
+          xpMap.get(r.user_id).push({ type: r.type, score: r.score });
         });
-        const higher = Array.from(xpMap.values()).filter(
+
+        // Hitung XP tiap user
+        const xpTotals = new Map();
+        for (const [uid, rows] of xpMap.entries()) {
+          xpTotals.set(uid, calcXP(rows));
+        }
+
+        const myXP = xpTotals.get(currentUser.id) || 0;
+        const higher = Array.from(xpTotals.values()).filter(
           (v) => v > myXP,
         ).length;
         rank = `#${higher + 1}`;
