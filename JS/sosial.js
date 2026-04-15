@@ -37,7 +37,7 @@
     let _top3 = [];
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
-    let _selectedTier = "all";  // FIX: deklarasi di dalam initModule
+    let _selectedTier = "all"; // FIX: deklarasi di dalam initModule
 
     // ========== HELPERS ==========
 
@@ -88,19 +88,18 @@
     }
 
     function _getTierByRank(rank) {
-      if (rank <= 10)
-        return { name: "yuhuang", icon: "🐲", tierClass: "tier-yuhuang" };
-      if (rank <= 30)
-        return { name: "long", icon: "🐉", tierClass: "tier-long" };
-      if (rank <= 60) return { name: "shi", icon: "🦁", tierClass: "tier-shi" };
-      if (rank <= 100)
-        return { name: "zhu", icon: "🎋", tierClass: "tier-zhu" };
-      if (rank <= 150)
-        return { name: "hua", icon: "🌸", tierClass: "tier-hua" };
-      if (rank <= 200)
+      if (rank >= 251)
+        return { name: "miao", icon: "🌱", tierClass: "tier-miao" };
+      if (rank >= 201) return { name: "mo", icon: "✍️", tierClass: "tier-mo" };
+      if (rank >= 151)
         return { name: "shu", icon: "📜", tierClass: "tier-shu" };
-      if (rank <= 250) return { name: "mo", icon: "✍️", tierClass: "tier-mo" };
-      return { name: "miao", icon: "🌱", tierClass: "tier-miao" };
+      if (rank >= 101)
+        return { name: "hua", icon: "🌸", tierClass: "tier-hua" };
+      if (rank >= 61) return { name: "zhu", icon: "🎋", tierClass: "tier-zhu" };
+      if (rank >= 31) return { name: "shi", icon: "🦁", tierClass: "tier-shi" };
+      if (rank >= 11)
+        return { name: "long", icon: "🐉", tierClass: "tier-long" };
+      return { name: "yuhuang", icon: "🐲", tierClass: "tier-yuhuang" };
     }
 
     // FIX: XP percent dihitung dengan benar berdasarkan total XP level
@@ -300,9 +299,14 @@
     }
 
     const _tierHanziMap = {
-      yuhuang: "🐲 玉皇", long: "🐉 龙", shi: "🦁 狮",
-      zhu: "🎋 竹", hua: "🌸 花", shu: "📜 书",
-      mo: "✍️ 墨", miao: "🌱 苗",
+      yuhuang: "🐲 玉皇",
+      long: "🐉 龙",
+      shi: "🦁 狮",
+      zhu: "🎋 竹",
+      hua: "🌸 花",
+      shu: "📜 书",
+      mo: "✍️ 墨",
+      miao: "🌱 苗",
     };
 
     function _updateTierSelectorUI(tierObj) {
