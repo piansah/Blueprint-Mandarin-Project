@@ -18,6 +18,9 @@
 
 /* ── Header (FIXED) ───────────────────────────────────────── */
 .sosial-hd {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   background: var(--sur);
   border-bottom: 1px solid var(--bdr);
   padding: 14px 16px 12px;
@@ -72,9 +75,11 @@
 
 /* ── Tab Row (FIXED) ─────────────────────────────────────── */
 .sosial-tab-row {
-  display: flex;
-  border-bottom: 1px solid var(--bdr);
+  position: sticky;
+  top: [tinggi header]; /* misal 70px */
+  z-index: 49;
   background: var(--sur);
+  border-bottom: 1px solid var(--bdr);
   flex-shrink: 0;
 }
 
@@ -942,8 +947,8 @@
   font-family: var(--font-hanzi);
   font-size: 13px;
   color: var(--gold);
-  margin-top: 8px;      /* ← tambah jarak dari nama */
-  margin-bottom: 12px;  /* ← tambah jarak ke stats */
+  margin-top: 8px; /* ← tambah jarak dari nama */
+  margin-bottom: 12px; /* ← tambah jarak ke stats */
   display: inline-block; /* ← biar wrap sesuai konten */
   text-align: center;
 }
