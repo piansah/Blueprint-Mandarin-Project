@@ -171,13 +171,17 @@
       const scroll = document.getElementById("sosial-scroll");
       if (!scroll) return;
 
-      // Selalu pastikan banners ada di dalam scroll (agar ikut scroll)
+      // Hapus friends content kalau masih ada
+      const friendsContent = document.getElementById("sosial-friends-content");
+      if (friendsContent) friendsContent.remove();
+
+      // Selalu pastikan banners ada di dalam scroll
       const bannersEl = document.getElementById("sosial-banners");
       if (bannersEl && !scroll.contains(bannersEl)) {
         scroll.insertBefore(bannersEl, scroll.firstChild);
       }
 
-      if (document.getElementById("xp-leaderboard-list")) return; // list sudah ada
+      if (document.getElementById("xp-leaderboard-list")) return;
 
       // Buat leaderboard header + list setelah banners
       const listWrap = document.createElement("div");
@@ -288,7 +292,7 @@
 
     function selectTier(tier) {
       _selectedTier = tier;
-      _tierManuallySelected = true; 
+      _tierManuallySelected = true;
 
       _updateTierSelectorUI({ name: tier });
 
