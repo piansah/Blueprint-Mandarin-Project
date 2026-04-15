@@ -326,42 +326,6 @@ function clearKosGlobalSearch() {
   if (filterWrap) filterWrap.style.display = "";
 }
 
-// Di kosakata.js
-async function openGlobalSearch() {
-  // 1. Minta input dari user
-  const query = prompt("🔍 Cari kosakata (Hanzi / Pinyin / Arti):");
-  if (!query?.trim()) return;
-  
-  // 2. Buka layer kosakata
-  openLayer('layer-kos');
-  
-  // 3. Sembunyikan deck grid & filter, tampilkan hasil area
-  setTimeout(async () => {
-    const deckSection = document.getElementById("kos-deck-section");
-    const filterWrap = document.getElementById("hsk-filter-kos");
-    const resultsEl = document.getElementById("kos-global-results");
-    const searchInput = document.getElementById("kos-global-search");
-    
-    if (deckSection) deckSection.style.display = "none";
-    if (filterWrap) filterWrap.style.display = "none";
-    if (searchInput) {
-      searchInput.value = query;
-      searchInput.style.display = "none"; // tetap tersembunyi
-    }
-    
-    // 4. Jalankan search
-    if (!_globalSearchCache) {
-      resultsEl.innerHTML = '<div style="text-align:center;padding:32px;"><span class="spinner"></span> Memuat...</div>';
-      await initGlobalSearchCache();
-    }
-    
-    if (resultsEl) {
-      resultsEl.style.display = "";
-      await _runKosGlobalSearch(); // reuse fungsi existing
-    }
-  }, 150);
-}
-
 /* ══════════════════════════════════════════════════════════════
    DECK LOCK — Cek apakah deck N-1 sudah selesai
    "Selesai" = semua kartu deck N-1 ada di user_card_progress
