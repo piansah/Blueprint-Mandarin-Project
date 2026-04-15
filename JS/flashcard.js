@@ -240,10 +240,25 @@ async function startFCDue() {
     ]),
   );
 
-  /* Ambil SEMUA kartu dari semua deck default */
-  const { data: allCards, error: cardErr } = await supa
-    .from("flashcard_cards")
-    .select("id, hanzi, pinyin, arti, set_id");
+  
+  const dueCardIds = Array.from(progressMap.keys()).filter(
+    (id) => (progressMap.get(id)?.next_review ?? "") <= today,
+  );
+
+  let allCards = [],
+    cardErr = null;
+  const chunks = _chunkArray(dueCardIds, 100);
+  for (const chunk of chunks) {
+    const { data, error } = await supa
+      .from("flashcard_cards")
+      .select("id, hanzi, pinyin, arti, set_id")
+      .in("id", chunk);
+    if (error) {
+      cardErr = error;
+      break;
+    }
+    if (data) allCards.push(...data);
+  }
 
   loadEl.style.display = "none";
 
@@ -255,7 +270,7 @@ async function startFCDue() {
   /* Filter kartu due */
   const dueCards = allCards.filter((c) => {
     const p = progressMap.get(c.id);
-    if (!p) return false;
+    if (!p) return true;
     return p.next_review <= today;
   });
 
