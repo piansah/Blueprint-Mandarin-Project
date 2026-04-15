@@ -169,9 +169,18 @@
     function _ensureXPDOM() {
       const scroll = document.getElementById("sosial-scroll");
       if (!scroll) return;
-      if (document.getElementById("xp-leaderboard-list")) return; // sudah ada
 
-      scroll.innerHTML = `
+      // Selalu pastikan banners ada di dalam scroll (agar ikut scroll)
+      const bannersEl = document.getElementById("sosial-banners");
+      if (bannersEl && !scroll.contains(bannersEl)) {
+        scroll.insertBefore(bannersEl, scroll.firstChild);
+      }
+
+      if (document.getElementById("xp-leaderboard-list")) return; // list sudah ada
+
+      // Buat leaderboard header + list setelah banners
+      const listWrap = document.createElement("div");
+      listWrap.innerHTML = `
         <div class="sosial-leaderboard-header">
             <div class="sosial-divider">🏆 Leaderboard</div>
             <div class="sosial-tier-selector">
@@ -191,14 +200,20 @@
             </div>
             </div>
         </div>
-        <div id="xp-leaderboard-list"></div>
-        `;
+        <div id="xp-leaderboard-list"></div>`;
+      scroll.appendChild(listWrap);
     }
 
     function _ensureFriendsDOM() {
       const scroll = document.getElementById("sosial-scroll");
       if (!scroll) return;
-      // FIX: Saat switch ke friends, simpan header sebelum hapus
+
+      // Kembalikan banners ke luar scroll (sebelum scroll) saat tab friends
+      const bannersEl = document.getElementById("sosial-banners");
+      if (bannersEl && scroll.contains(bannersEl)) {
+        scroll.parentNode.insertBefore(bannersEl, scroll);
+      }
+
       scroll.innerHTML = `<div id="sosial-friends-content"></div>`;
     }
 
@@ -273,23 +288,7 @@
     function selectTier(tier) {
       _selectedTier = tier;
 
-      const tierNames = {
-        yuhuang: "🐲 玉皇",
-        long: "🐉 龙",
-        shi: "🦁 狮",
-        zhu: "🎋 竹",
-        hua: "🌸 花",
-        shu: "📜 书",
-        mo: "✍️ 墨",
-        miao: "🌱 苗",
-      };
-
-      const nameSpan = document.getElementById("selected-tier-name");
-      if (nameSpan) nameSpan.innerHTML = tierNames[tier] || "玉皇 Yùhuáng";
-
-      document.querySelectorAll(".tier-dropdown-item").forEach((item) => {
-        item.classList.toggle("active", item.dataset.tier === tier);
-      });
+      _updateTierSelectorUI({ name: tier });
 
       const dropdown = document.getElementById("tier-dropdown");
       const btn = document.querySelector(".tier-selector-btn");
@@ -300,13 +299,36 @@
       _renderXPLeaderboard();
     }
 
-    // FIX: Filter menggunakan _selectedTier dari scope yang benar
-    function _getFilteredList() {
-      if (!_rankList) return [];
-      if (_selectedTier === "all") return _rankList;
-      return _rankList.filter((item) => {
-        return _getTierByRank(item.rank).name.toLowerCase() === _selectedTier;
+    const _tierHanziMap = {
+      yuhuang: "🐲 玉皇", long: "🐉 龙", shi: "🦁 狮",
+      zhu: "🎋 竹", hua: "🌸 花", shu: "📜 书",
+      mo: "✍️ 墨", miao: "🌱 苗",
+    };
+
+    function _updateTierSelectorUI(tierObj) {
+      const nameSpan = document.getElementById("selected-tier-name");
+      if (nameSpan) nameSpan.innerHTML = _tierHanziMap[tierObj.name] || "🌱 苗";
+      document.querySelectorAll(".tier-dropdown-item").forEach((item) => {
+        item.classList.toggle("active", item.dataset.tier === tierObj.name);
       });
+    }
+
+    // Ambil semua user dalam tier, diurutkan XP desc
+    function _getUsersInTier(tier) {
+      if (!_leaderboardCache) return [];
+      return _leaderboardCache.filter(
+        (item) => _getTierByRank(item.rank).name === tier,
+      );
+    }
+
+    // 3 teratas dalam tier yang dipilih (podium per-tier)
+    function _getTop3ForTier(tier) {
+      return _getUsersInTier(tier).slice(0, 3);
+    }
+
+    // List (rank 4+ dalam tier yang dipilih, bukan podium tier)
+    function _getFilteredList() {
+      return _getUsersInTier(_selectedTier).slice(3);
     }
 
     // ========== LOAD XP LEADERBOARD ==========
@@ -413,20 +435,19 @@
         leaderboard.forEach((item, idx) => (item.rank = idx + 1));
 
         _leaderboardCache = leaderboard;
-        _lastLoadedPeriod = period; // FIX: update setelah data benar-benar loaded
-        // Di _loadXPLeaderboard(), setelah _myRank ditemukan
+        _lastLoadedPeriod = period;
         _myRank = leaderboard.find((item) => item.isMe) || null;
-        if (_myRank) {
+
+        // Set default tier ke tier user sendiri HANYA saat pertama kali load
+        // (bukan override setiap reload)
+        if (_myRank && _selectedTier === "miao") {
           const myTier = _getTierByRank(_myRank.rank);
-          _selectedTier = myTier.name; // ← set ke tier user sendiri
-          // Update tampilan button
-          const nameSpan = document.getElementById("selected-tier-name");
-          if (nameSpan) {
-            nameSpan.innerHTML = `${myTier.icon} ${myTier.name === "yuhuang" ? "玉皇" : myTier.name === "long" ? "龙" : myTier.name === "shi" ? "狮" : myTier.name === "zhu" ? "竹" : myTier.name === "hua" ? "花" : myTier.name === "shu" ? "书" : myTier.name === "mo" ? "墨" : "苗"}`;
-          }
+          _selectedTier = myTier.name;
+          _updateTierSelectorUI(myTier);
         }
-        _top3 = leaderboard.slice(0, 3);
-        _rankList = leaderboard.slice(3);
+
+        // Semua user masuk _rankList, _top3 dihitung per-tier saat render
+        _rankList = leaderboard;
 
         _renderXPLeaderboard();
       } catch (err) {
@@ -445,14 +466,15 @@
         return;
       }
 
-      // ── PODIUM ──
+      // ── PODIUM (per-tier, bukan global) ──
       const podiumEl = document.querySelector("#sosial-banners .sosial-podium");
       if (podiumEl) {
-        const rank1 = _top3.find((i) => i.rank === 1);
-        const rank2 = _top3.find((i) => i.rank === 2);
-        const rank3 = _top3.find((i) => i.rank === 3);
+        const tierTop3 = _getTop3ForTier(_selectedTier);
+        const rank1 = tierTop3[0] || null;
+        const rank2 = tierTop3[1] || null;
+        const rank3 = tierTop3[2] || null;
 
-        const renderItem = (item, rankClass, medal) => {
+        const renderItem = (item, rankClass, medal, localRank) => {
           if (!item) {
             return `<div class="podium-item ${rankClass} empty">
               <div class="podium-medal">${medal}</div>
@@ -552,10 +574,9 @@
       }
 
       let html = "";
-      let lastTierName = null;
 
-      filtered.forEach((item) => {
-        const tier = _getTierByRank(item.rank);
+      filtered.forEach((item, idx) => {
+        const localRank = idx + 4; // 1-3 sudah di podium, list mulai dari #4
         const avatarHtml = _getAvatarChar(
           item.selected_avatar,
           item.display_name,
@@ -567,21 +588,14 @@
           ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${item.streak} hari streak</span>`
           : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Baru bergabung</span>`;
 
-        // Tier divider saat pindah tier
-        if (lastTierName !== null && tier.name !== lastTierName) {
-          html += `<div class="sosial-tier-divider ${tier.tierClass}">${tier.icon} ${tier.name}</div>`;
-        }
-        lastTierName = tier.name;
-
         html += `
           <div class="sosial-list-item ${item.isMe ? "is-me" : ""}"
                onclick="${item.isMe ? "" : `_openUserPopup('${item.user_id}')`}">
-            <div class="sosial-rank-num">${item.rank}</div>
+            <div class="sosial-rank-num">${localRank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
               <div class="sosial-list-name-row">
                 <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
-                
               </div>
               <div class="sosial-list-sub">
                 ${streakPill}
