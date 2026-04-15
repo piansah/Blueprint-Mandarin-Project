@@ -554,7 +554,7 @@
           myRankEl.innerHTML = `
             <div class="my-rank-left">
               <div class="my-rank-num">#${_myRank.rank}</div>
-              
+              <div class="my-rank-sub">${periodLabel}</div>
             </div>
             <div class="my-rank-mid">
               <div class="my-rank-gap-row">
