@@ -212,10 +212,12 @@ function _renderProfileFull() {
     typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
 
   // Gelar dari level.js
+  // BENAR — ambil dari _profileCache.title_id via TITLES (level.js)
+  const titleId = _profileCache?.title_id || null;
   const gelar =
-    typeof _getGelarByLevel === "function"
-      ? _getGelarByXP(xp)
-      : { hz: "初心", pinyin: "Chūxīn" };
+    titleId && typeof TITLES !== "undefined"
+      ? TITLES.find((t) => t.id === titleId) || TITLES[0]
+      : TITLES?.[0] || { hanzi: "初学者", pinyin: "Chūxuézhě" };
 
   // XP progress ke level berikutnya
   const { xpForNext, xpPrev } = _xpProgressInfo(level, xp);
@@ -232,7 +234,7 @@ function _renderProfileFull() {
             ${
               avatarUrl
                 ? `<img src="${avatarUrl}" alt="Avatar">`
-                : `<span>${gelar?.hz?.[0] || "初"}</span>`
+                : `<span>${gelar?.hanzi?.[0] || "初"}</span>`
             }
             <div class="prof-avatar-overlay">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
