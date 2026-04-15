@@ -330,6 +330,14 @@
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
+
+.prof-section-title::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
 .prof-badge-count {
   font-size: 10px;
   color: var(--gold);

@@ -112,6 +112,14 @@
   align-items: center;
   gap: 8px;
 }
+
+.menu-sec-title::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
