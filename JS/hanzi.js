@@ -387,6 +387,7 @@ function _spActionTap() {
 
 /* ── Done Screen ── */
 function _showHanziDoneScreen() {
+  window.removeEventListener("popstate", _onSpeakingPopState);
   const scr = document.getElementById("hanzi-speaking-screen");
   if (!scr) return;
 
@@ -437,6 +438,7 @@ function _closeHanziDone() {
   speechSynthesis.cancel();
   const scr = document.getElementById("hanzi-speaking-screen");
   if (scr) scr.remove();
+  history.back();
 }
 
 /* ── Save progress hanzi ke Supabase & update dashboard ── */

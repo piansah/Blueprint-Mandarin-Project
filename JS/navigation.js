@@ -72,13 +72,14 @@ function initNavbar() {
 function _cleanupCurrentScreen() {
   const active = document.querySelector(".screen.active");
   if (!active) return;
-  // Hentikan TTS saat keluar dari screen apapun
   if (typeof cancelTTS === "function") cancelTTS();
-  // Cerita: tambahan stop auto-scroll
   if (active.id === "cerita-screen") {
     if (typeof _ceritaStopAll === "function") _ceritaStopAll();
   }
-  // Tambahkan modul lain di sini kalau perlu
+
+  // ← tambah ini: kalau ada done screen speaking, sembunyikan
+  const speakingDone = document.getElementById("speaking-done-screen");
+  if (speakingDone) speakingDone.style.display = "none";
 }
 
 /* ── Snapshot ── */
