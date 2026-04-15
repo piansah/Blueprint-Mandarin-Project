@@ -51,22 +51,12 @@
         return;
       }
       _sosialLeaderboardCache = null;
-      _sosialStreakCache = null;
-      _sosialFriendsCache = null;
       _sosialMyRank = null;
       _sosialTop3 = [];
       _sosialRankList = [];
       _renderSosialSkeleton();
-      if (_sosialActiveTab === "xp") {
-        await _loadXPLeaderboard(_sosialActivePeriod);
-        _renderXPLeaderboard();
-      } else if (_sosialActiveTab === "streak") {
-        await _loadStreakLeaderboard(_sosialActivePeriod);
-        _renderStreakLeaderboard();
-      } else if (_sosialActiveTab === "friends") {
-        await _loadFriendsList();
-        _renderFriendsList();
-      }
+      await _loadXPLeaderboard(_sosialActivePeriod);
+      _renderXPLeaderboard();
     }
 
     // ========== TAB SWITCHING ==========
@@ -214,18 +204,22 @@
 
             // Hitung streak per user — hari berurutan mundur dari hari ini/kemarin (WIB)
             const todayWIB = new Date(
-              new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })
+              new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }),
             );
             todayWIB.setHours(0, 0, 0, 0);
 
             for (const [uid, dates] of datesByUser.entries()) {
-              const sorted = [...new Set(dates)].sort((a, b) => b.localeCompare(a));
+              const sorted = [...new Set(dates)].sort((a, b) =>
+                b.localeCompare(a),
+              );
               let streak = 0;
               let expected = new Date(todayWIB);
               for (const d of sorted) {
                 const dd = new Date(d);
                 dd.setHours(0, 0, 0, 0);
-                const diff = Math.round((expected - dd) / (1000 * 60 * 60 * 24));
+                const diff = Math.round(
+                  (expected - dd) / (1000 * 60 * 60 * 24),
+                );
                 if (diff === 0 || diff === 1) {
                   streak++;
                   expected = new Date(dd);

@@ -253,19 +253,24 @@ async function initAvatarSystem() {
 async function _saveSelectedAvatar(avatarId) {
   if (!currentUser) return;
   _activeAvatarId = avatarId;
+  _customAvatarUrl = null; // FIX: clear custom di state lokal
   _refreshAvatarUI();
 
   try {
+    // FIX: clear custom_avatar_url di Supabase juga, agar saat refresh
+    // tidak kembali ke foto upload lama
     await supa.from("user_profile").upsert(
       {
         user_id: currentUser.id,
         selected_avatar: avatarId,
+        custom_avatar_url: null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },
     );
     if (typeof _profileCache !== "undefined" && _profileCache) {
       _profileCache.selected_avatar = avatarId;
+      _profileCache.custom_avatar_url = null;
     }
   } catch (e) {
     console.error("_saveSelectedAvatar:", e);
@@ -377,7 +382,7 @@ function _buildPickerHTML(level) {
 
     for (const av of avatarsInTier) {
       const unlocked = level >= av.minLevel;
-      const active = av.id === _activeAvatarId;
+      const active = av.id === _activeAvatarId && !_customAvatarUrl;
       const cls = [
         "av-card",
         unlocked ? "unlocked" : "locked",
@@ -428,6 +433,7 @@ function onSelectAvatar(avatarId) {
   _customAvatarUrl = null;
 
   // Simpan & refresh semua UI langsung (tanpa refresh page)
+  // _saveSelectedAvatar sudah handle clear custom_avatar_url di Supabase
   _saveSelectedAvatar(avatarId);
 
   setTimeout(closeAvatarPicker, 350);
