@@ -11,10 +11,12 @@
 }
 
 #sosial-screen.active {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  overflow: hidden;  /* ⭐ Matikan scroll di screen */
+  overflow: hidden;
 }
 
 /* ── Header (TIDAK SCROLL) ───────────────────────────────── */
