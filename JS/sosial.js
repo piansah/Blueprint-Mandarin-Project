@@ -292,32 +292,62 @@
         newMap.set(uid, rank);
 
         const prevRank = _prevRankMap.get(uid);
-        if (prevRank === undefined) return; // user baru, tidak ada perbandingan
+        if (prevRank === undefined) return;
 
-        const delta = prevRank - rank; // positif = naik rank (rank lebih kecil = lebih tinggi)
+        const delta = prevRank - rank; // positif = naik rank
         if (delta === 0) return;
 
-        const cls = delta > 0 ? "rank-up" : "rank-down";
-        const arrow = delta > 0 ? "▲" : "▼";
+        const isUp = delta > 0;
+        const cls = isUp ? "rank-up" : "rank-down";
+        const arrow = isUp ? "▲" : "▼";
         const diff = Math.abs(delta);
+        const tooltipText = isUp
+          ? `Naik ${diff} peringkat`
+          : `Turun ${diff} peringkat`;
 
-        // Cek badge belum ada
         if (!item.querySelector(".rank-change-badge")) {
           const badge = document.createElement("span");
           badge.className = `rank-change-badge ${cls}`;
           badge.textContent = `${arrow}${diff}`;
-          // Sisipkan di sebelah nomor rank
+          badge.title = tooltipText;
+
+          // Klik badge → tampilkan tooltip
+          badge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            _showRankTooltip(badge, tooltipText);
+          });
+
           const rankNum = item.querySelector(".sosial-rank-num");
           if (rankNum) rankNum.appendChild(badge);
         }
 
         item.classList.add(cls);
-        // Hapus class animasi setelah selesai agar tidak stuck
         setTimeout(() => item.classList.remove(cls), 1800);
       });
 
-      // Update _prevRankMap dengan rank baru
       _prevRankMap = newMap;
+    }
+
+    function _showRankTooltip(anchorEl, text) {
+      const old = document.getElementById("rank-change-tooltip");
+      if (old) old.remove();
+
+      const tip = document.createElement("div");
+      tip.id = "rank-change-tooltip";
+      tip.className = "rank-change-tooltip";
+      tip.textContent = text;
+      document.body.appendChild(tip);
+
+      const rect = anchorEl.getBoundingClientRect();
+      tip.style.left = `${rect.left + rect.width / 2}px`;
+      tip.style.top = `${rect.top - 8}px`;
+
+      requestAnimationFrame(() => tip.classList.add("visible"));
+
+      setTimeout(() => {
+        tip.classList.remove("visible");
+        tip.addEventListener("transitionend", () => tip.remove(), { once: true });
+      }, 2500);
     }
 
     // ========== ENTRY POINT ==========
@@ -1152,7 +1182,64 @@
         userData.display_name,
         userData.custom_avatar_url,
       );
+      const userLevel =
+        typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
 
+      /* ── Modul Favorit ── */
+      let favModuleHtml = "";
+      const fromLB = _leaderboardCache?.find((u) => u.user_id === userData.user_id);
+      if (fromLB && fromLB._scoresByType) {
+        const entries = Object.entries(fromLB._scoresByType).sort((a, b) => b[1] - a[1]);
+        if (entries.length > 0) {
+          const MODULE_LABELS = {
+            flashcard: "🃏 Flashcard",
+            quiz: "📝 Quiz",
+            grammar: "🧩 Tata Bahasa",
+            hanzi: "🀄 Baca Hanzi",
+            story: "📖 Baca Cerita",
+            fc_session: "🃏 Flashcard",
+          };
+          const [topType] = entries[0];
+          favModuleHtml = `
+            <div class="user-popup-fav-module">
+              <span class="user-popup-fav-label">Modul favorit</span>
+              <span class="user-popup-fav-name">${MODULE_LABELS[topType] || topType}</span>
+            </div>`;
+        }
+      }
+
+      /* ── Recent Activity: streak ── */
+      let activityHtml = "";
+      if (userData.streak >= 3) {
+        activityHtml = `<div class="user-popup-activity">🔥 Belajar ${userData.streak} hari berturut-turut</div>`;
+      } else if (userData.streak > 0) {
+        activityHtml = `<div class="user-popup-activity">📅 Aktif ${userData.streak} hari ini</div>`;
+      }
+
+      /* ── Lencana ── */
+      let badgesHtml = "";
+      const userBadgeIds = userData.badges || [];
+      if (typeof BADGES !== "undefined" && Array.isArray(BADGES) && userBadgeIds.length > 0) {
+        const earned = BADGES.filter((b) => userBadgeIds.includes(b.id)).slice(0, 4);
+        if (earned.length > 0) {
+          badgesHtml = `
+            <div class="user-popup-badges-label">Lencana</div>
+            <div class="user-popup-badges-row">
+              ${earned.map((b) => `
+                <div class="user-popup-badge-chip" title="${b.label}">
+                  <span class="user-popup-badge-hanzi">${b.hanzi}</span>
+                  <span class="user-popup-badge-name">${b.label}</span>
+                </div>`).join("")}
+            </div>`;
+        }
+      }
+
+      /* ── Rank pill ── */
+      const rankHtml = userData.rank
+        ? `<div class="user-popup-rank-pill">#${userData.rank} <span>Peringkat</span></div>`
+        : "";
+
+      /* ── Friend button ── */
       let friendBtnHtml = "";
       if (!friendshipRow) {
         friendBtnHtml = `<button class="friend-action-btn add" onclick="_friendSendRequest('${userData.user_id}')">＋ Tambah Teman</button>`;
@@ -1173,29 +1260,35 @@
         </div>`;
       }
 
-      // Hitung level dari XP menggunakan calcLevel
-      const userLevel =
-        typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
-      const levelBadge = `<div class="user-popup-rank">Lv ${userLevel}</div>`;
       sheet.querySelector(".user-popup-box").innerHTML = `
         <div class="user-popup-drag-bar"></div>
+
         <div class="user-popup-avatar-wrap">
-            <div class="user-popup-avatar">${avatarHtml}</div>
-            ${levelBadge}
+          <div class="user-popup-avatar">${avatarHtml}</div>
+          <div class="user-popup-rank">Lv ${userLevel}</div>
         </div>
+
         <div class="user-popup-name">${_escapeHtml(userData.display_name)}</div>
         <div class="user-popup-gelar">${gelar?.hanzi || "初学"} · ${gelar?.label || "Pemula"}</div>
+
+        ${rankHtml}
+        ${activityHtml}
+
         <div class="user-popup-stats">
-            <div class="user-popup-stat">
+          <div class="user-popup-stat">
             <div class="user-popup-stat-n">${userData.xp.toLocaleString()}</div>
             <div class="user-popup-stat-l">XP</div>
-            </div>
-            <div class="user-popup-stat-divider"></div>
-            <div class="user-popup-stat">
+          </div>
+          <div class="user-popup-stat-divider"></div>
+          <div class="user-popup-stat">
             <div class="user-popup-stat-n">${userData.streak}</div>
             <div class="user-popup-stat-l">Hari Streak</div>
-            </div>
+          </div>
         </div>
+
+        ${favModuleHtml}
+        ${badgesHtml}
+
         <div class="user-popup-actions">${friendBtnHtml}</div>`;
     }
 
