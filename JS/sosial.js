@@ -76,27 +76,36 @@
       const periodRow = document.querySelector(".sosial-period-row");
       const isFriends = tab === "friends";
 
-      if (bannersContainer) bannersContainer.style.display = isFriends ? "none" : "";
+      if (bannersContainer)
+        bannersContainer.style.display = isFriends ? "none" : "";
       if (periodRow) periodRow.style.display = isFriends ? "none" : "";
 
       if (tab === "xp") {
         _ensureXPScrollStructure();
-        if (!_sosialLeaderboardCache || _sosialActivePeriod !== _sosialLastPeriod) {
-          _loadXPLeaderboard(_sosialActivePeriod).then(() => _renderXPLeaderboard());
+        if (
+          !_sosialLeaderboardCache ||
+          _sosialActivePeriod !== _sosialLastPeriod
+        ) {
+          _loadXPLeaderboard(_sosialActivePeriod).then(() =>
+            _renderXPLeaderboard(),
+          );
         } else {
           _renderXPLeaderboard();
         }
       } else if (tab === "streak") {
         _ensureXPScrollStructure();
         if (!_sosialStreakCache) {
-          _loadStreakLeaderboard(_sosialActivePeriod).then(() => _renderStreakLeaderboard());
+          _loadStreakLeaderboard(_sosialActivePeriod).then(() =>
+            _renderStreakLeaderboard(),
+          );
         } else {
           _renderStreakLeaderboard();
         }
       } else if (tab === "friends") {
         // Ganti seluruh isi sosial-scroll dengan loading dulu
         if (scrollContainer) {
-          scrollContainer.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
+          scrollContainer.innerHTML =
+            '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
         }
         if (!_sosialFriendsCache) {
           _loadFriendsList().then(() => _renderFriendsList());
@@ -359,6 +368,8 @@
       }
 
       // ========== RENDER MY RANK BANNER ==========
+
+      // ========== RENDER MY RANK BANNER ==========
       const myRankContainer = document.querySelector(
         "#sosial-banners .my-rank-banner",
       );
@@ -367,6 +378,9 @@
           const rankAbove = _sosialLeaderboardCache.find(
             (item) => item.rank === _sosialMyRank.rank - 1,
           );
+
+          // TIER UNTUK MY RANK
+          const myTier = _getTierByRank(_sosialMyRank.rank);
 
           let xpGap = 0;
           let xpPercentNext = 0;
@@ -398,6 +412,7 @@
 
           myRankContainer.innerHTML = `
         <div class="my-rank-left">
+          <div class="my-rank-tier ${myTier.tierClass}">${myTier.icon} ${myTier.name}</div>
           <div class="my-rank-num">#${_sosialMyRank.rank}</div>
           <div class="my-rank-sub">${periodLabel}</div>
         </div>
@@ -432,7 +447,10 @@
         const totalRank = _sosialRankList.length + 3;
         let listHtml = `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
 
-        _sosialRankList.forEach((item) => {
+        // Untuk tracking tier sebelumnya
+        let lastTierName = null;
+
+        _sosialRankList.forEach((item, idx) => {
           const avatarHtml = _getAvatarChar(
             item.selected_avatar,
             item.display_name,
@@ -447,6 +465,15 @@
             ? `<span class="streak-pill">${streakPillDot}${streakVal} hari streak</span>`
             : `<span class="streak-pill cold">${streakPillDot}Baru bergabung</span>`;
 
+          // ========== TIER BADGE ==========
+          const tier = _getTierByRank(item.rank);
+
+          // ========== TIER DIVIDER ==========
+          if (lastTierName !== null && tier.name !== lastTierName) {
+            listHtml += `<div class="sosial-tier-divider ${tier.tierClass}">${tier.icon} ${tier.name}</div>`;
+          }
+          lastTierName = tier.name;
+
           listHtml += `
         <div class="sosial-list-item ${isMe ? "is-me" : ""}" 
              onclick="${isMe ? "" : `_openUserPopup('${item.user_id}')`}">
@@ -455,6 +482,7 @@
           <div class="sosial-list-info">
             <div class="sosial-list-name-row">
               <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
+              <span class="sosial-tier-badge ${tier.tierClass}">${tier.icon} ${tier.name}</span>
               <span class="sosial-list-gelar" style="color:var(--dim2);font-size:11px;margin-left:4px;">${gelar?.hanzi || "初学"}</span>
             </div>
             <div class="sosial-list-sub">
@@ -551,6 +579,33 @@
 
       // Fallback jika sistem level tidak tersedia
       return { hanzi: "初学", label: "Pemula" };
+    }
+
+    // ========== RANK TIER SYSTEM ==========
+    function _getTierByRank(rank) {
+      if (rank <= 50) {
+        return { name: "Master", icon: "👑", tierClass: "tier-master" };
+      }
+      if (rank <= 100) {
+        return { name: "Diamond", icon: "💎", tierClass: "tier-diamond" };
+      }
+      if (rank <= 150) {
+        return { name: "Platinum", icon: "🥇", tierClass: "tier-platinum" };
+      }
+      if (rank <= 200) {
+        return { name: "Gold", icon: "🥈", tierClass: "tier-gold" };
+      }
+      if (rank <= 250) {
+        return { name: "Silver", icon: "🥉", tierClass: "tier-silver" };
+      }
+      return { name: "Bronze", icon: "⚙️", tierClass: "tier-bronze" };
+    }
+
+    function _shouldShowTierDivider(currentRank, prevRank) {
+      if (!prevRank) return false;
+      const currentTier = _getTierByRank(currentRank).name;
+      const prevTier = _getTierByRank(prevRank).name;
+      return currentTier !== prevTier;
     }
 
     function _getXpPercent(xp) {
