@@ -324,11 +324,15 @@
   gap: 8px;
 }
 .prof-section-title {
+  padding: 8px 16px 6px;
+  font-family: var(--font-ui);
   font-size: 10px;
-  font-weight: 500;
-  color: var(--dim2);
+  color: var(--dim);
   letter-spacing: 1.5px;
   text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .prof-section-title::after {
