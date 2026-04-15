@@ -564,7 +564,7 @@
       if (container) {
         container.innerHTML =
           '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
-        container.style.display = "block";
+        // JANGAN paksa display:block di sini — biarkan sosialSwitchTab yang kontrol visibility
       }
 
       try {
@@ -657,8 +657,8 @@
             streak: streakMap.get(otherId) || 0,
           };
         });
-
-        _renderFriendsList();
+        // TIDAK memanggil _renderFriendsList() di sini —
+        // caller (sosialSwitchTab atau _friendAccept dll) yang bertanggung jawab render.
       } catch (err) {
         console.error("_loadFriendsList:", err);
         const container = document.getElementById("sosial-friends-content");
@@ -671,7 +671,10 @@
       const container = document.getElementById("sosial-friends-content");
       if (!container) return;
 
-      if (!_sosialFriendsCache || _sosialFriendsCache.length === 0) {
+      // Jika cache belum di-load (null), jangan render apa-apa — tunggu _loadFriendsList selesai
+      if (_sosialFriendsCache === null) return;
+      // Cache sudah di-load tapi memang kosong
+      if (_sosialFriendsCache.length === 0) {
         _renderFriendsListEmpty();
         return;
       }
