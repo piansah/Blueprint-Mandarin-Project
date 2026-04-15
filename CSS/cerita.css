@@ -49,7 +49,7 @@
   margin-top: 1px;
 }
 .cerita-title-zh {
-  font-family: var(--font-hanzi);
+  font-family: var(--font-ui);
   font-size: 11px;
   color: var(--dim);
   letter-spacing: 1px;
