@@ -1,6 +1,6 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   NAVBAR.CSS — Bottom Navigation Bar (Beranda / Sosial / Profil)
+   NAVBAR.CSS — Bottom Navigation Bar (icon only)
    ============================================================ */
 
 /* ── Bar utama ── */
@@ -9,32 +9,30 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: calc(56px + env(safe-area-inset-bottom, 0px));
+  height: calc(52px + env(safe-area-inset-bottom, 0px));
   background: var(--sur);
   border-top: 1px solid var(--bdr);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-around;
-  padding-top: 8px;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 500;
-  /* Sembunyikan saat layer/screen tertentu aktif via JS */
 }
 
 /* ── Item tab ── */
 .bnav-item {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 0 20px;
+  justify-content: center;
+  flex: 1;
+  height: 100%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   transition: opacity 0.15s;
 }
 .bnav-item:active {
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 /* ── Icon wrapper ── */
@@ -47,12 +45,11 @@
   position: relative;
 }
 
-/* SVG default (tidak aktif) */
+/* ── SVG default (tidak aktif) ── */
 .bnav-item .bnav-icon svg {
   stroke: var(--dim);
   transition: stroke 0.2s;
 }
-/* Filled rect/circle/polygon di SVG sosial & profil */
 .bnav-item .bnav-icon svg rect,
 .bnav-item .bnav-icon svg circle,
 .bnav-item .bnav-icon svg polygon {
@@ -60,49 +57,45 @@
   transition: fill 0.2s;
 }
 
-/* ── Label ── */
-.bnav-label {
-  font-size: 9px;
-  font-weight: 500;
-  color: var(--dim);
-  transition: color 0.2s;
-  line-height: 1;
-}
-
 /* ── State aktif ── */
-.bnav-item.active .bnav-label {
-  color: var(--gold);
-  font-weight: 600;
-}
 .bnav-item.active .bnav-icon svg {
   stroke: var(--gold);
 }
-/* Sosial: rect isi saat aktif */
 .bnav-item[data-screen="sosial-screen"].active .bnav-icon svg rect {
   fill: var(--gold);
 }
-/* Profil: circle isi saat aktif */
 .bnav-item[data-screen="profile-screen"].active .bnav-icon svg circle {
   fill: var(--gold);
 }
 
-/* ── Sembunyikan navbar saat layer terbuka atau screen non-utama aktif ──
-   Dikontrol lewat JS (class body / display none) ── */
+/* ── Active dot indicator ── */
+.bnav-item.active .bnav-icon::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* ── Padding konten agar tidak tertutup navbar ── */
+#dash {
+  padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+}
+#profile-screen .prof-scroll,
+#sosial-screen .sosial-scroll {
+  padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+/* ── Sembunyikan via JS ── */
 body.navbar-hidden .bottom-navbar {
   display: none;
 }
 
-/* ── Tambah padding bawah ke dashboard & screen-scroll
-   supaya konten tidak tertutup navbar ── */
-#dash {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-}
-#profile-screen .prof-scroll,
-#sosial-screen .sosial-scroll {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 8px);
-}
-
-/* ── Responsive: sedikit lebih lebar di tablet ── */
+/* ── Responsive tablet ── */
 @media (min-width: 480px) {
   .bottom-navbar {
     max-width: 480px;
