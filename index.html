@@ -2149,9 +2149,10 @@
       <div class="prof-scroll" id="prof-scroll"></div>
 
     </div>
-    <!-- SOSIAL SCREEN -->
+    <!-- SOSIAL SCREEN — struktur yang benar (REBUILD) -->
     <div class="screen" id="sosial-screen">
-      <!-- ✅ HEADER TETAP -->
+
+      <!-- ✅ HEADER FIXED -->
       <div class="sosial-hd">
         <div class="sosial-hd-top">
           <div>
@@ -2165,46 +2166,22 @@
         </div>
       </div>
 
-      <!-- ✅ TAB ROW TETAP -->
+      <!-- ✅ TAB ROW FIXED -->
       <div class="sosial-tab-row">
         <div class="sosial-tab-btn active" data-tab="xp" onclick="sosialSwitchTab('xp')">Peringkat XP</div>
         <div class="sosial-tab-btn" data-tab="friends" onclick="sosialSwitchTab('friends')">Teman</div>
       </div>
 
-      <!-- ✅ BANNER TETAP (tidak scroll) -->
+      <!-- ✅ BANNER FIXED (podium + my rank — tidak scroll) -->
       <div id="sosial-banners">
-        <div class="sosial-podium"><!-- podium --></div>
-        <div class="my-rank-banner"><!-- my rank --></div>
+        <div class="sosial-podium"><!-- render oleh JS --></div>
+        <div class="my-rank-banner"><!-- render oleh JS --></div>
       </div>
 
-      <!-- ✅ HANYA LIST YANG SCROLL -->
-      <div id="sosial-scroll" class="sosial-scroll">
-        <!-- Toggle Rank Selector -->
-        <div class="sosial-leaderboard-header">
-          <div class="sosial-divider">🏆 Leaderboard</div>
-          <div class="sosial-tier-selector">
-            <button class="tier-selector-btn" onclick="toggleTierDropdown()">
-              <span id="selected-tier-name">Semua Tier</span>
-              <span class="tier-selector-arrow">▼</span>
-            </button>
-            <div id="tier-dropdown" class="tier-dropdown" style="display: none;">
-              <div class="tier-dropdown-item active" data-tier="all" onclick="selectTier('all')">🌟 Semua Tier</div>
-              <div class="tier-dropdown-item" data-tier="master" onclick="selectTier('master')">👑 Master (1-50)</div>
-              <div class="tier-dropdown-item" data-tier="diamond" onclick="selectTier('diamond')">💎 Diamond (51-100)</div>
-              <div class="tier-dropdown-item" data-tier="platinum" onclick="selectTier('platinum')">🥇 Platinum (101-150)</div>
-              <div class="tier-dropdown-item" data-tier="gold" onclick="selectTier('gold')">🥈 Gold (151-200)</div>
-              <div class="tier-dropdown-item" data-tier="silver" onclick="selectTier('silver')">🥉 Silver (201-250)</div>
-              <div class="tier-dropdown-item" data-tier="bronze" onclick="selectTier('bronze')">⚙️ Bronze (251+)</div>
-            </div>
-          </div>
-        </div>
-        <div id="xp-leaderboard-list"><!-- list --></div>
-        
-        <!-- Konten Friends -->
-        <div id="sosial-friends-content" style="display: none;">
-          <!-- list teman -->
-        </div>
-      </div>
+      <!-- ✅ HANYA INI YANG SCROLL -->
+      <!-- Isi DOM dikendalikan sepenuhnya oleh _ensureXPDOM() dan _ensureFriendsDOM() -->
+      <div id="sosial-scroll" class="sosial-scroll"></div>
+
     </div>
     <!-- MODALS -->
     <div

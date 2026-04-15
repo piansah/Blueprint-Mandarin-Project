@@ -1,10 +1,9 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   SOSIAL.CSS — Leaderboard & Friends Styles
-   Header, Tab Row & Banners FIXED (tidak scroll)
+   SOSIAL.CSS — Leaderboard & Friends Styles (REBUILD)
    ============================================================ */
 
-/* ── Screen Utama ────────────────────────────────────────── */
+/* ── Screen Utama ─────────────────────────────────────────── */
 #sosial-screen {
   background: var(--bg);
   min-height: unset;
@@ -17,7 +16,7 @@
   overflow: hidden;
 }
 
-/* ── Header (TIDAK SCROLL) ───────────────────────────────── */
+/* ── Header (FIXED) ───────────────────────────────────────── */
 .sosial-hd {
   background: var(--sur);
   border-bottom: 1px solid var(--bdr);
@@ -29,7 +28,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
 }
 
 .sosial-hd-title {
@@ -46,7 +44,7 @@
   margin-top: 1px;
 }
 
-/* ── Period Tabs ── */
+/* ── Period Tabs ─────────────────────────────────────────── */
 .period-tabs {
   display: flex;
   gap: 5px;
@@ -72,7 +70,7 @@
   font-weight: 600;
 }
 
-/* ── Tab Row (TIDAK SCROLL) ──────────────────────────────── */
+/* ── Tab Row (FIXED) ─────────────────────────────────────── */
 .sosial-tab-row {
   display: flex;
   border-bottom: 1px solid var(--bdr);
@@ -98,21 +96,23 @@
   border-bottom-color: var(--gold);
 }
 
-/* ── Banner Container (TIDAK SCROLL) ─────────────────────── */
+/* ── Banner Container (FIXED) ────────────────────────────── */
 #sosial-banners {
   flex-shrink: 0;
   background: var(--bg);
-  padding-bottom: 4px;
 }
 
-/* ── Scroll Container (SATU-SATUNYA YANG SCROLL) ─────────── */
+/* ── Scroll Container (SATU-SATUNYA YANG SCROLL) ──────────── */
 .sosial-scroll {
   flex: 1;
   overflow-y: auto;
-  padding-bottom: 16px;
+  overflow-x: hidden;
+  padding-bottom: 24px;
+  /* FIX: pastikan children bisa gunakan position:relative untuk dropdown */
+  position: relative;
 }
 
-/* ── Podium Top 3 ── */
+/* ── Podium Top 3 ──────────────────────────────────────────  */
 .sosial-podium {
   padding: 16px 12px 8px;
 }
@@ -122,14 +122,8 @@
   gap: 4px;
   align-items: flex-end;
   justify-content: center;
-  max-width: 200px;
+  max-width: 220px;
   margin: 0 auto;
-}
-
-.podium-avatar,
-.sosial-list-avatar {
-  overflow: hidden;
-  flex-shrink: 0;
 }
 
 .podium-item {
@@ -139,9 +133,11 @@
   gap: 3px;
   flex: 1;
   min-width: 0;
+  cursor: pointer;
 }
 
-/* Avatar styling */
+.podium-item.empty { cursor: default; }
+
 .podium-avatar {
   border-radius: 50%;
   display: flex;
@@ -149,348 +145,243 @@
   justify-content: center;
   font-family: var(--font-hanzi);
   background: var(--sur2);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
-/* Rank 1 (gold) */
 .podium-item.r1 .podium-avatar {
-  width: 60px;
-  height: 60px;
-  font-size: 24px;
+  width: 60px; height: 60px; font-size: 24px;
   border: 2.5px solid var(--gold);
   color: var(--gold);
   background: rgba(232, 201, 109, 0.08);
 }
 
-/* Rank 2 (silver) */
 .podium-item.r2 .podium-avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 20px;
+  width: 52px; height: 52px; font-size: 20px;
   border: 2px solid #c0c0c0;
   color: #c0c0c0;
   background: rgba(192, 192, 192, 0.08);
 }
 
-/* Rank 3 (bronze) */
 .podium-item.r3 .podium-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 18px;
+  width: 48px; height: 48px; font-size: 18px;
   border: 2px solid #cd7f32;
   color: #cd7f32;
   background: rgba(205, 127, 50, 0.08);
 }
 
-/* Podium kosong (placeholder) */
 .podium-item.empty .podium-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 18px;
+  width: 48px; height: 48px; font-size: 18px;
   border: 1.5px dashed var(--bdr);
   background: var(--sur3);
   color: var(--dim);
   opacity: 0.6;
 }
-.podium-item.empty.r1 .podium-avatar {
-  width: 56px;
-  height: 56px;
-}
-.podium-item.empty.r2 .podium-avatar {
-  width: 48px;
-  height: 48px;
-}
-.podium-item.empty.r3 .podium-avatar {
-  width: 44px;
-  height: 44px;
-}
 
-/* Podium medal */
-.podium-medal {
-  font-family: var(--font-ui);
-  font-size: 18px;
-  line-height: 1;
-}
-
-/* Podium name */
-.podium-name {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--txt);
-  text-align: center;
-  max-width: 80px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.podium-item.empty .podium-name {
-  color: var(--dim);
-  opacity: 0.5;
-}
-
-/* Podium gelar */
-.podium-gelar {
-  font-family: var(--font-hanzi);
-  font-size: 9px;
-  color: var(--dim2);
-  text-align: center;
-}
-
-.podium-item.empty .podium-gelar {
-  color: var(--dim);
-  opacity: 0.5;
-}
-
-/* Podium XP */
-.podium-xp {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--gold);
-}
-
-.podium-item.empty .podium-xp {
-  color: var(--dim);
-  opacity: 0.5;
-}
-
-/* Podium bar */
-.podium-bar {
-  width: 100%;
-  max-width: 70px;
-  border-radius: 4px 4px 0 0;
-  transition: height 0.2s;
-}
-
-.podium-item.r1 .podium-bar {
-  background: rgba(232, 201, 109, 0.35);
-  height: 48px;
-}
-
-.podium-item.r2 .podium-bar {
-  background: rgba(192, 192, 192, 0.25);
-  height: 36px;
-}
-
-.podium-item.r3 .podium-bar {
-  background: rgba(205, 127, 50, 0.25);
-  height: 28px;
-}
-
-.podium-item.empty .podium-bar {
-  background: rgba(255, 255, 255, 0.05);
-  height: 20px;
-}
-
-.streak-days-big {
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.streak-days-lbl {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
-  margin-top: 2px;
-}
-
-.streak-dots-row {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.s-dot {
-  flex: 1;
-  height: 32px;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-
-.s-dot-day {
-  font-family: var(--font-ui);
-  font-size: 8px;
-  color: var(--dim);
-}
-
-.s-dot-fill {
-  width: 100%;
-  height: 100%;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.s-dot.done .s-dot-fill {
-  background: rgba(232, 201, 109, 0.25);
-}
-
-.s-dot.today .s-dot-fill {
-  background: var(--gold);
-}
-
-.s-dot.miss .s-dot-fill {
-  background: var(--bdr);
-}
-
-.s-dot-mark {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.s-dot.done .s-dot-mark {
-  color: var(--gold);
-}
-
-.s-dot.today .s-dot-mark {
-  color: #000;
-}
-
-.s-dot.miss .s-dot-mark {
-  color: var(--dim);
-}
+.podium-item.empty.r1 .podium-avatar { width: 56px; height: 56px; }
+.podium-item.empty.r2 .podium-avatar { width: 48px; height: 48px; }
+.podium-item.empty.r3 .podium-avatar { width: 44px; height: 44px; }
 
 .podium-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+  width: 100%; height: 100%;
+  object-fit: cover; border-radius: 50%;
 }
 
-.streak-stats-row {
-  display: flex;
-  gap: 8px;
-}
+.podium-medal { font-size: 18px; line-height: 1; }
 
-.streak-stat {
-  flex: 1;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 8px;
-  padding: 8px 10px;
-  text-align: center;
-}
-
-.streak-stat-n {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.streak-stat-l {
+.podium-name {
   font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim2);
-  margin-top: 2px;
+  font-size: 11px; font-weight: 600;
+  color: var(--txt); text-align: center;
+  max-width: 80px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ── My Rank Banner ── */
+.podium-item.empty .podium-name { color: var(--dim); opacity: 0.5; }
+
+.podium-gelar {
+  font-family: var(--font-hanzi);
+  font-size: 9px; color: var(--dim2); text-align: center;
+}
+
+.podium-item.empty .podium-gelar { color: var(--dim); opacity: 0.5; }
+
+.podium-xp {
+  font-family: var(--font-ui);
+  font-size: 10px; font-weight: 600; color: var(--gold);
+}
+
+.podium-item.empty .podium-xp { color: var(--dim); opacity: 0.5; }
+
+.podium-bar {
+  width: 100%; max-width: 70px;
+  border-radius: 4px 4px 0 0;
+}
+
+.podium-item.r1 .podium-bar { background: rgba(232, 201, 109, 0.35); height: 48px; }
+.podium-item.r2 .podium-bar { background: rgba(192, 192, 192, 0.25);  height: 36px; }
+.podium-item.r3 .podium-bar { background: rgba(205, 127, 50, 0.25);   height: 28px; }
+.podium-item.empty .podium-bar { background: rgba(255, 255, 255, 0.04); height: 20px; }
+
+/* ── My Rank Banner ──────────────────────────────────────── */
 .my-rank-banner {
-  margin: 0 12px 16px 12px;
-  background: rgba(232, 201, 109, 0.08);
-  border: 1px solid rgba(232, 201, 109, 0.25);
+  margin: 0 12px 12px;
+  background: rgba(232, 201, 109, 0.07);
+  border: 1px solid rgba(232, 201, 109, 0.22);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 11px 14px;
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 0; /* kolaps jika kosong */
 }
 
-.my-rank-left {
-  flex-shrink: 0;
-  min-width: 52px;
-}
+.my-rank-banner:empty { display: none; }
+
+.my-rank-left { flex-shrink: 0; min-width: 52px; }
 
 .my-rank-num {
   font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
+  font-size: 26px; font-weight: 700;
+  color: var(--gold); line-height: 1;
 }
 
 .my-rank-sub {
   font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim2);
-  margin-top: 2px;
-  white-space: nowrap;
+  font-size: 9px; color: var(--dim2);
+  margin-top: 2px; white-space: nowrap;
 }
 
-.my-rank-mid {
-  flex: 1;
-  min-width: 0;
-}
+.my-rank-mid { flex: 1; min-width: 0; }
 
 .my-rank-gap-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 3px;
+  display: flex; flex-direction: column;
+  gap: 4px; margin-bottom: 3px;
 }
 
 .my-rank-gap-label {
   font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
+  font-size: 10px; color: var(--dim2);
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .my-rank-bar-wrap {
-  width: 100%;
-  height: 4px;
-  background: var(--bdr);
-  border-radius: 2px;
-  overflow: hidden;
+  width: 100%; height: 4px;
+  background: var(--bdr); border-radius: 2px; overflow: hidden;
 }
 
 .my-rank-bar-fill {
   height: 100%;
-  background: var(--gold);
-  border-radius: 2px;
+  background: var(--gold); border-radius: 2px;
+  transition: width 0.4s ease;
 }
 
 .my-rank-gap-xp {
   font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
+  font-size: 10px; color: var(--dim2);
 }
 
-.my-rank-right {
-  flex-shrink: 0;
-  text-align: right;
-}
+.my-rank-right { flex-shrink: 0; text-align: right; }
 
 .my-rank-xp-num {
   font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
+  font-size: 15px; font-weight: 700;
+  color: var(--gold); line-height: 1;
 }
 
 .my-rank-xp-lbl {
   font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim);
-  margin-top: 2px;
+  font-size: 9px; color: var(--dim); margin-top: 2px;
 }
 
-/* ── Divider ── */
+/* ── Leaderboard Header dengan Tier Selector ─────────────── */
+.sosial-leaderboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+  /* FIX: position relative agar dropdown teranker dengan benar */
+  position: relative;
+}
+
+.sosial-leaderboard-header .sosial-divider {
+  flex: 1;
+}
+
+/* ── Tier Selector ─────────────────────────────────────────  */
+/* FIX: position:relative agar dropdown tidak meleset */
+.sosial-tier-selector {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.tier-selector-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-family: var(--font-ui);
+  font-size: 11px; font-weight: 500;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.tier-selector-btn:hover {
+  background: rgba(232, 201, 109, 0.1);
+  border-color: var(--gold);
+}
+
+.tier-selector-arrow {
+  font-size: 9px;
+  transition: transform 0.2s;
+  opacity: 0.7;
+}
+
+.tier-selector-btn.open .tier-selector-arrow { transform: rotate(180deg); }
+
+/* FIX: Dropdown teranker ke .sosial-tier-selector (bukan .sosial-scroll) */
+.tier-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  min-width: 165px;
+  z-index: 50;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.tier-dropdown-item {
+  padding: 10px 14px;
+  font-family: var(--font-ui);
+  font-size: 11px; font-weight: 500;
+  color: var(--dim2);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 0.5px solid var(--bdr);
+}
+
+.tier-dropdown-item:last-child { border-bottom: none; }
+
+.tier-dropdown-item:hover {
+  background: rgba(232, 201, 109, 0.1);
+  color: var(--gold);
+}
+
+.tier-dropdown-item.active {
+  background: rgba(232, 201, 109, 0.15);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* ── Divider ──────────────────────────────────────────────── */
 .sosial-divider {
   padding: 8px 16px 6px;
   font-family: var(--font-ui);
@@ -510,7 +401,28 @@
   background: var(--bdr);
 }
 
-/* ── List Item ── */
+/* ── Tier Divider (pemisah antar tier dalam list) ─────────── */
+.sosial-tier-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 6px;
+  font-family: var(--font-ui);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.sosial-tier-divider::before,
+.sosial-tier-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bdr);
+}
+
+/* ── List Item ────────────────────────────────────────────── */
 .sosial-list-item {
   display: flex;
   align-items: center;
@@ -518,41 +430,36 @@
   padding: 9px 16px;
   border-bottom: 0.5px solid var(--bdr);
   transition: background 0.15s ease;
+  cursor: pointer;
 }
 
 .sosial-list-item.is-me {
   background: rgba(232, 201, 109, 0.06);
   border-left: 2.5px solid var(--gold);
   padding-left: 13.5px;
+  cursor: default;
 }
 
 .sosial-rank-num {
   font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12px; font-weight: 600;
   color: var(--dim2);
   min-width: 22px;
-  text-align: center;
-  flex-shrink: 0;
+  text-align: center; flex-shrink: 0;
 }
 
-.sosial-list-item.is-me .sosial-rank-num {
-  color: var(--gold);
-}
+.sosial-list-item.is-me .sosial-rank-num { color: var(--gold); }
 
 .sosial-list-avatar {
-  width: 34px;
-  height: 34px;
+  width: 34px; height: 34px;
   border-radius: 50%;
   background: var(--sur2);
   border: 1px solid var(--bdr);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: center; justify-content: center;
   font-family: var(--font-hanzi);
-  font-size: 13px;
-  color: var(--dim2);
-  flex-shrink: 0;
+  font-size: 13px; color: var(--dim2);
+  flex-shrink: 0; overflow: hidden;
 }
 
 .sosial-list-item.is-me .sosial-list-avatar {
@@ -567,27 +474,39 @@
 
 .sosial-list-name {
   font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 12px; font-weight: 500;
   color: var(--txt);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-.sosial-list-item.is-me .sosial-list-name {
-  color: var(--gold);
+.sosial-list-item.is-me .sosial-list-name { color: var(--gold); }
+
+.sosial-list-gelar {
+  font-family: var(--font-hanzi);
+  font-size: 10px;
+  color: var(--dim2);
+  margin-left: 4px;
+  flex-shrink: 0;
 }
 
 .sosial-list-sub {
   font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
-  margin-top: 1px;
+  font-size: 10px; color: var(--dim2);
+  margin-top: 2px;
   display: flex;
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
 }
 
-/* ── Streak Pill ── */
+.sosial-list-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* ── Streak Pill ──────────────────────────────────────────── */
 .streak-pill {
   display: inline-flex;
   align-items: center;
@@ -597,14 +516,13 @@
   border-radius: 20px;
   padding: 1px 6px;
   font-family: var(--font-ui);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 9px; font-weight: 600;
   color: var(--green);
+  white-space: nowrap;
 }
 
 .streak-pill-dot {
-  width: 4px;
-  height: 4px;
+  width: 4px; height: 4px;
   border-radius: 50%;
   background: var(--green);
 }
@@ -615,95 +533,88 @@
   color: var(--dim2);
 }
 
-.streak-pill.cold .streak-pill-dot {
-  background: var(--dim);
-}
+.streak-pill.cold .streak-pill-dot { background: var(--dim); }
 
-/* ── List Right (XP / Days) ── */
+/* ── List Right (XP) ─────────────────────────────────────── */
 .sosial-list-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 3px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .sosial-list-xp-num {
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gold);
-  line-height: 1;
+  font-size: 13px; font-weight: 600;
+  color: var(--gold); line-height: 1;
 }
 
 .sosial-list-xp-lbl {
   font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim);
+  font-size: 9px; color: var(--dim);
 }
 
-.xp-mini-bar {
-  width: 100%;
-  max-width: 120px;
-  height: 3px;
-  background: var(--bdr);
-  border-radius: 2px;
-  overflow: hidden;
+/* ── Tier Badges ─────────────────────────────────────────── */
+.sosial-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-family: var(--font-ui);
+  font-size: 9px; font-weight: 600;
+  letter-spacing: 0.3px;
+  white-space: nowrap; flex-shrink: 0;
 }
 
-.xp-mini-fill {
-  height: 100%;
-  background: var(--gold);
-  border-radius: 2px;
+.tier-master  { color: #fbbf24; background: rgba(251, 191, 36, 0.15);  border: 0.5px solid rgba(251, 191, 36, 0.3);  }
+.tier-diamond { color: #4ade80; background: rgba(74, 222, 128, 0.15);  border: 0.5px solid rgba(74, 222, 128, 0.3);  }
+.tier-platinum{ color: #60a5fa; background: rgba(96, 165, 250, 0.15);  border: 0.5px solid rgba(96, 165, 250, 0.3);  }
+.tier-gold    { color: #fcd34d; background: rgba(252, 211, 77, 0.15);  border: 0.5px solid rgba(252, 211, 77, 0.3);  }
+.tier-silver  { color: #9ca3af; background: rgba(156, 163, 175, 0.15); border: 0.5px solid rgba(156, 163, 175, 0.3); }
+.tier-bronze  { color: #cd7f32; background: rgba(205, 127, 50, 0.15);  border: 0.5px solid rgba(205, 127, 50, 0.3);  }
+
+/* ── My Rank Tier Badge ──────────────────────────────────── */
+.my-rank-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-family: var(--font-ui);
+  font-size: 9px; font-weight: 600;
+  margin-bottom: 4px;
+  width: fit-content;
 }
 
-/* ── Loading & Empty States ── */
+/* ── Loading & Empty States ─────────────────────────────── */
 .sosial-loading {
   text-align: center;
   padding: 60px 20px;
   font-family: var(--font-ui);
-  color: var(--dim);
-  font-size: 13px;
+  color: var(--dim); font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .sosial-empty {
   text-align: center;
   padding: 60px 20px;
   font-family: var(--font-ui);
-  color: var(--dim);
-  font-size: 13px;
+  color: var(--dim); font-size: 13px;
+  line-height: 1.6;
 }
 
 .sosial-empty-icon {
-  font-size: 48px;
+  font-size: 44px;
   margin-bottom: 12px;
   opacity: 0.5;
 }
 
-/* ── List Name Row (nama + bar sejajar) ── */
-.sosial-list-name-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sosial-list-name-row .sosial-list-name {
-  flex-shrink: 0;
-}
-
-.sosial-list-name-row .sosial-list-progress {
-  flex: 1;
-  min-width: 0;
-  margin-top: 0;
-  max-width: none;
-}
-
-.sosial-list-name-row .xp-mini-bar {
-  max-width: none;
-  width: 100%;
-}
-
-/* ── Guest Mode ── */
+/* ── Guest Mode ──────────────────────────────────────────── */
 .sosial-guest-wrap {
   text-align: center;
   padding: 60px 24px;
@@ -716,37 +627,32 @@
 
 .sosial-guest-title {
   font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 18px; font-weight: 600;
   color: var(--gold);
   margin-bottom: 8px;
 }
 
 .sosial-guest-sub {
   font-family: var(--font-ui);
-  font-size: 12px;
-  color: var(--dim2);
+  font-size: 12px; color: var(--dim2);
+  line-height: 1.7;
   margin-bottom: 20px;
 }
 
 .sosial-guest-btn {
   background: var(--gold);
-  color: #000;
-  border: none;
+  color: #000; border: none;
   border-radius: 24px;
-  padding: 10px 20px;
+  padding: 10px 24px;
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13px; font-weight: 600;
   cursor: pointer;
   transition: opacity 0.2s ease;
 }
 
-.sosial-guest-btn:hover {
-  opacity: 0.85;
-}
+.sosial-guest-btn:hover { opacity: 0.85; }
 
-/* ── Friend Inline Buttons ── */
+/* ── Friend Inline Buttons ───────────────────────────────── */
 .friend-req-actions {
   display: flex;
   gap: 5px;
@@ -757,43 +663,23 @@
   padding: 5px 10px;
   border-radius: 20px;
   font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
+  font-size: 10px; font-weight: 600;
+  border: none; cursor: pointer;
   transition: opacity 0.2s ease;
+  white-space: nowrap;
 }
 
-.friend-btn.accept {
-  background: var(--gold);
-  color: #000;
-}
+.friend-btn.accept { background: var(--gold); color: #000; }
 
-.friend-btn.reject {
+.friend-btn.reject, .friend-btn.cancel {
   background: var(--sur2);
   color: var(--dim2);
   border: 1px solid var(--bdr);
 }
 
-.friend-btn.cancel {
-  background: var(--sur2);
-  color: var(--dim2);
-  border: 1px solid var(--bdr);
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-}
+.friend-btn:hover { opacity: 0.75; }
 
-.friend-btn:hover,
-.friend-btn.cancel:hover {
-  opacity: 0.75;
-}
-
-/* ── User Popup Bottom Sheet ── */
+/* ── User Popup Bottom Sheet ─────────────────────────────── */
 #user-popup-sheet {
   position: fixed;
   inset: 0;
@@ -804,9 +690,7 @@
   pointer-events: none;
 }
 
-#user-popup-sheet.visible {
-  pointer-events: all;
-}
+#user-popup-sheet.visible { pointer-events: all; }
 
 .user-popup-backdrop {
   position: absolute;
@@ -815,287 +699,138 @@
   transition: background 0.28s ease;
 }
 
-#user-popup-sheet.visible .user-popup-backdrop {
-  background: rgba(0, 0, 0, 0.55);
-}
+#user-popup-sheet.visible .user-popup-backdrop { background: rgba(0, 0, 0, 0.55); }
 
 .user-popup-box {
   position: relative;
   background: var(--sur);
   border-radius: 20px 20px 0 0;
-  padding: 0 20px 32px;
+  padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px));
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
 }
 
-#user-popup-sheet.visible .user-popup-box {
-  transform: translateY(0);
-}
+#user-popup-sheet.visible .user-popup-box { transform: translateY(0); }
 
-/* Drag bar */
 .user-popup-drag-bar {
-  width: 36px;
-  height: 4px;
+  width: 36px; height: 4px;
   border-radius: 2px;
   background: var(--bdr);
   margin: 10px auto 16px;
+  align-self: center;
 }
 
-/* Avatar */
 .user-popup-avatar-wrap {
   position: relative;
   margin-bottom: 10px;
 }
 
 .user-popup-avatar {
-  width: 76px;
-  height: 76px;
+  width: 76px; height: 76px;
   border-radius: 50%;
   background: var(--sur2);
   border: 2.5px solid var(--gold);
   overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: center; justify-content: center;
   font-family: var(--font-hanzi);
-  font-size: 28px;
-  color: var(--gold);
+  font-size: 28px; color: var(--gold);
 }
 
 .user-popup-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+  width: 100%; height: 100%;
+  object-fit: cover; border-radius: 50%;
 }
 
-/* Rank badge */
 .user-popup-rank {
   position: absolute;
-  bottom: -4px;
-  right: -4px;
-  background: var(--gold);
-  color: #000;
+  bottom: -4px; right: -4px;
+  background: var(--gold); color: #000;
   font-family: var(--font-serif);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 10px; font-weight: 700;
   border-radius: 20px;
   padding: 2px 7px;
 }
 
-/* Name & gelar */
 .user-popup-name {
   font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--txt);
-  text-align: center;
+  font-size: 18px; font-weight: 700;
+  color: var(--txt); text-align: center;
 }
 
 .user-popup-gelar {
   font-family: var(--font-ui);
-  font-size: 11px;
-  color: var(--dim2);
-  margin-top: 3px;
-  margin-bottom: 16px;
+  font-size: 11px; color: var(--dim2);
+  margin-top: 3px; margin-bottom: 10px;
   text-align: center;
 }
 
-/* Stats row */
 .user-popup-stats {
   display: flex;
   align-items: center;
-  gap: 0;
   background: var(--sur2);
   border: 1px solid var(--bdr);
   border-radius: 12px;
-  width: 100%;
-  max-width: 240px;
+  width: 100%; max-width: 240px;
   padding: 12px 0;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
-.user-popup-stat {
-  flex: 1;
-  text-align: center;
-}
+.user-popup-stat { flex: 1; text-align: center; }
 
 .user-popup-stat-n {
   font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
+  font-size: 20px; font-weight: 700;
+  color: var(--gold); line-height: 1;
 }
 
 .user-popup-stat-l {
   font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim2);
+  font-size: 9px; color: var(--dim2);
   margin-top: 3px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  text-transform: uppercase; letter-spacing: 0.8px;
 }
 
 .user-popup-stat-divider {
-  width: 1px;
-  height: 36px;
-  background: var(--bdr);
-  flex-shrink: 0;
+  width: 1px; height: 36px;
+  background: var(--bdr); flex-shrink: 0;
 }
 
-/* Action buttons */
 .user-popup-actions {
-  width: 100%;
-  max-width: 280px;
+  width: 100%; max-width: 280px;
 }
 
 .friend-action-btn {
-  width: 100%;
-  padding: 12px 0;
+  width: 100%; padding: 12px 0;
   border-radius: 24px;
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
+  font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer;
   transition: opacity 0.2s ease;
 }
 
-.friend-action-btn.add {
-  background: var(--gold);
-  color: #000;
-}
-
-.friend-action-btn.remove {
-  background: var(--sur2);
-  color: var(--dim2);
+.friend-action-btn.add   { background: var(--gold); color: #000; }
+.friend-action-btn.remove, .friend-action-btn.pending {
+  background: var(--sur2); color: var(--dim2);
   border: 1px solid var(--bdr);
 }
 
-.friend-action-btn.pending {
-  background: var(--sur2);
-  color: var(--dim2);
-  border: 1px solid var(--bdr);
-}
-
-.friend-action-btn:hover {
-  opacity: 0.8;
-}
+.friend-action-btn:hover { opacity: 0.8; }
 
 .friend-action-row {
-  display: flex;
-  gap: 8px;
+  display: flex; gap: 8px;
 }
 
-.friend-action-row .friend-action-btn {
-  flex: 1;
-}
+.friend-action-row .friend-action-btn { flex: 1; }
 
-/* Loading state popup */
 .user-popup-loading {
   padding: 32px 0 24px;
   font-family: var(--font-ui);
-  color: var(--dim);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  color: var(--dim); font-size: 13px;
+  display: flex; align-items: center;
+  gap: 8px; justify-content: center;
   width: 100%;
-  justify-content: center;
-}
-
-.sosial-list-progress {
-  margin-top: 6px;
-  width: 100%;
-  max-width: 100px;
-}
-
-/* ── Leaderboard Header dengan Tier Selector ── */
-.sosial-leaderboard-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 16px;
-}
-
-.sosial-leaderboard-header .sosial-divider {
-  flex: 1;
-  margin-right: 8px;
-}
-
-/* ── Tier Selector Button ── */
-.tier-selector-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.tier-selector-btn:hover {
-  background: rgba(232, 201, 109, 0.1);
-  border-color: var(--gold);
-}
-
-.tier-selector-arrow {
-  font-size: 10px;
-  transition: transform 0.2s;
-}
-
-.tier-selector-btn.open .tier-selector-arrow {
-  transform: rotate(180deg);
-}
-
-/* ── Dropdown ── */
-.tier-dropdown {
-  position: absolute;
-  right: 16px;
-  margin-top: 4px;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 12px;
-  min-width: 160px;
-  z-index: 20;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-.tier-dropdown-item {
-  padding: 10px 14px;
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--dim2);
-  cursor: pointer;
-  transition: background 0.15s;
-  border-bottom: 0.5px solid var(--bdr);
-}
-
-.tier-dropdown-item:last-child {
-  border-bottom: none;
-}
-
-.tier-dropdown-item:hover {
-  background: rgba(232, 201, 109, 0.1);
-  color: var(--gold);
-}
-
-.tier-dropdown-item.active {
-  background: rgba(232, 201, 109, 0.15);
-  color: var(--gold);
-  font-weight: 600;
 }
