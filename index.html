@@ -2128,6 +2128,7 @@
         </div>
       </div>
     </div>
+    <!-- PROFILE SCREEN -->
     <div id="profile-screen" class="screen">
       <!-- Header -->
       <div class="prof-hd">
@@ -2149,7 +2150,9 @@
 
     </div>
     <!-- SOSIAL SCREEN -->
+    <!-- SOSIAL SCREEN -->
     <div class="screen" id="sosial-screen">
+      <!-- ✅ HEADER TETAP (tidak scroll) -->
       <div class="sosial-hd">
         <div class="sosial-hd-top">
           <div>
@@ -2163,15 +2166,30 @@
         </div>
       </div>
 
+      <!-- ✅ TAB ROW TETAP -->
       <div class="sosial-tab-row">
         <div class="sosial-tab-btn active" data-tab="xp" onclick="sosialSwitchTab('xp')">Peringkat XP</div>
         <div class="sosial-tab-btn" data-tab="friends" onclick="sosialSwitchTab('friends')">Teman</div>
       </div>
 
+      <!-- ✅ AREA YANG SCROLL (HANYA INI) -->
       <div id="sosial-scroll" class="sosial-scroll">
-        <div id="sosial-xp-content"></div>
-        <div id="sosial-streak-content" style="display:none;"></div>
-        <div id="sosial-friends-content" style="display:none;"></div>
+        <!-- Podium, streak banner, my-rank banner, dan list SEMUA ada di sini -->
+        <!-- TAPI harus dipisah per tab -->
+        
+        <!-- Konten XP -->
+        <div id="sosial-xp-content" style="display: block;">
+          <div class="sosial-podium"><!-- podium --></div>
+          <div class="streak-banner"><!-- streak banner --></div>
+          <div class="my-rank-banner"><!-- my rank --></div>
+          <div class="sosial-divider">🏆 Leaderboard</div>
+          <div id="xp-leaderboard-list"><!-- list --></div>
+        </div>
+        
+        <!-- Konten Friends -->
+        <div id="sosial-friends-content" style="display: none;">
+          <!-- list teman -->
+        </div>
       </div>
     </div>
     <!-- MODALS -->

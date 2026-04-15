@@ -1,14 +1,28 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    SOSIAL.CSS — Leaderboard & Friends Styles
-   Uses font variables from base.css
+   Header & Tab Row FIXED (tidak scroll)
    ============================================================ */
 
-/* ── Header ──────────────────────────────────────────────── */
+/* ── Screen Utama ────────────────────────────────────────── */
+#sosial-screen {
+  background: var(--bg);
+  min-height: unset;
+}
+
+#sosial-screen.active {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;  /* ⭐ Matikan scroll di screen */
+}
+
+/* ── Header (TIDAK SCROLL) ───────────────────────────────── */
 .sosial-hd {
   background: var(--sur);
   border-bottom: 1px solid var(--bdr);
   padding: 14px 16px 12px;
+  flex-shrink: 0;   /* ⭐ Tetap di atas, tidak mengecil */
 }
 
 .sosial-hd-top {
@@ -58,11 +72,12 @@
   font-weight: 600;
 }
 
-/* ── Tab Row (Leaderboard / Streak / Teman) ── */
+/* ── Tab Row (TIDAK SCROLL) ──────────────────────────────── */
 .sosial-tab-row {
   display: flex;
   border-bottom: 1px solid var(--bdr);
   background: var(--sur);
+  flex-shrink: 0;   /* ⭐ Tetap di atas, tidak mengecil */
 }
 
 .sosial-tab-btn {
@@ -81,6 +96,13 @@
 .sosial-tab-btn.active {
   color: var(--gold);
   border-bottom-color: var(--gold);
+}
+
+/* ── Scroll Container (SATU-SATUNYA YANG SCROLL) ─────────── */
+.sosial-scroll {
+  flex: 1;                    /* ⭐ Isi sisa ruang */
+  overflow-y: auto;           /* ⭐ Scroll hanya di sini */
+  padding-bottom: 16px;       /* ruang ekstra di bottom */
 }
 
 /* ── Podium Top 3 ── */
@@ -677,13 +699,6 @@
   font-size: 48px;
   margin-bottom: 12px;
   opacity: 0.5;
-}
-
-/* ── Scroll Container ── */
-.sosial-scroll {
-  overflow-y: auto;
-  max-height: calc(100vh - 56px);
-  height: 100%;
 }
 
 /* ── Guest Mode ── */
