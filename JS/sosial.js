@@ -126,6 +126,12 @@
       if (!throttleOp("leaderboard_xp", 30000) && _sosialLeaderboardCache)
         return;
 
+      const listContainer = document.getElementById("xp-leaderboard-list");
+      if (listContainer) {
+        listContainer.innerHTML =
+          '<div class="sosial-loading"><span class="spinner"></span> Memuat peringkat...</div>';
+      }
+
       const container = document.getElementById("sosial-xp-content");
       if (container) {
         container.innerHTML =
@@ -276,176 +282,203 @@
     }
 
     function _renderXPLeaderboard() {
-      const container = document.getElementById("sosial-xp-content");
-      if (!container) return;
-
       if (!_sosialLeaderboardCache || _sosialLeaderboardCache.length === 0) {
         _renderXPLeaderboardEmpty();
         return;
       }
 
-      let html = "";
+      // ========== RENDER PODIUM ==========
+      const podiumContainer = document.querySelector(
+        "#sosial-banners .sosial-podium",
+      );
+      if (podiumContainer) {
+        let podiumHtml = `<div class="podium-row">`;
 
-      // ========== PODIUM TOP 3 ==========
-      html += `<div class="sosial-podium"><div class="podium-row">`;
+        const rank1 = _sosialTop3.find((item) => item.rank === 1);
+        const rank2 = _sosialTop3.find((item) => item.rank === 2);
+        const rank3 = _sosialTop3.find((item) => item.rank === 3);
 
-      const rank1 = _sosialTop3.find((item) => item.rank === 1);
-      const rank2 = _sosialTop3.find((item) => item.rank === 2);
-      const rank3 = _sosialTop3.find((item) => item.rank === 3);
+        const renderPodiumItem = (item, rankClass, medal) => {
+          if (item) {
+            const avatarHtml = _getAvatarChar(
+              item.selected_avatar,
+              item.display_name,
+              item.custom_avatar_url,
+            );
+            const gelar = _getGelarByXP(item.xp);
+            return `
+          <div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
+            <div class="podium-medal">${medal}</div>
+            <div class="podium-avatar">${avatarHtml}</div>
+            <div class="podium-name">${_escapeHtml(item.display_name)}</div>
+            <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
+            <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
+            <div class="podium-bar"></div>
+          </div>
+        `;
+          } else {
+            return `
+          <div class="podium-item ${rankClass} empty">
+            <div class="podium-medal">${medal}</div>
+            <div class="podium-avatar">?</div>
+            <div class="podium-name">—</div>
+            <div class="podium-gelar">—</div>
+            <div class="podium-xp">—</div>
+            <div class="podium-bar"></div>
+          </div>
+        `;
+          }
+        };
 
-      const renderPodiumItem = (item, rankClass, medal) => {
-        if (item) {
-          // FIX: pass custom_avatar_url milik user ini, bukan ambil dari global
+        podiumHtml += renderPodiumItem(rank2, "r2", "🥈");
+        podiumHtml += renderPodiumItem(rank1, "r1", "👑");
+        podiumHtml += renderPodiumItem(rank3, "r3", "🥉");
+        podiumHtml += `</div>`;
+
+        podiumContainer.innerHTML = podiumHtml;
+      }
+
+      // ========== RENDER STREAK BANNER (sementara kosong, nanti bisa diisi) ==========
+      const streakContainer = document.querySelector(
+        "#sosial-banners .streak-banner",
+      );
+      if (streakContainer) {
+        // Sementara kosongkan atau isi dengan data streak user sendiri
+        streakContainer.innerHTML = `<div class="streak-banner-inner">...</div>`;
+      }
+
+      // ========== RENDER MY RANK BANNER ==========
+      const myRankContainer = document.querySelector(
+        "#sosial-banners .my-rank-banner",
+      );
+      if (myRankContainer) {
+        if (_sosialMyRank && _sosialMyRank.rank > 3) {
+          const rankAbove = _sosialLeaderboardCache.find(
+            (item) => item.rank === _sosialMyRank.rank - 1,
+          );
+
+          let xpGap = 0;
+          let xpPercentNext = 0;
+          let gapText = "";
+
+          if (rankAbove) {
+            xpGap = rankAbove.xp - _sosialMyRank.xp;
+            xpPercentNext = Math.min(
+              100,
+              Math.round((_sosialMyRank.xp / rankAbove.xp) * 100),
+            );
+            gapText =
+              xpGap <= 0
+                ? "Sejajar atau lebih tinggi!"
+                : `${xpGap.toLocaleString()} XP lagi`;
+          } else {
+            gapText = "Pertahankan semangatmu!";
+            xpPercentNext = 100;
+          }
+
+          const periodLabel =
+            _sosialActivePeriod === "week"
+              ? "Peringkatmu minggu ini"
+              : _sosialActivePeriod === "month"
+                ? "Peringkatmu bulan ini"
+                : "Peringkat globalmu";
+
+          const showGap = _sosialActivePeriod !== "all";
+
+          myRankContainer.innerHTML = `
+        <div class="my-rank-left">
+          <div class="my-rank-num">#${_sosialMyRank.rank}</div>
+          <div class="my-rank-sub">${periodLabel}</div>
+        </div>
+        ${
+          showGap
+            ? `
+        <div class="my-rank-mid">
+          <div class="my-rank-gap-row">
+            <span class="my-rank-gap-label">Jarak ke #${rankAbove?.rank || "atas"}</span>
+            <div class="my-rank-bar-wrap">
+              <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
+            </div>
+          </div>
+          <div class="my-rank-gap-xp">${gapText}</div>
+        </div>
+        `
+            : ""
+        }
+        <div class="my-rank-right">
+          <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
+          <div class="my-rank-xp-lbl">XP</div>
+        </div>
+      `;
+        } else {
+          myRankContainer.innerHTML = ""; // kosongkan jika rank <= 3
+        }
+      }
+
+      // ========== RENDER LEADERBOARD LIST ==========
+      const listContainer = document.getElementById("xp-leaderboard-list");
+      if (listContainer) {
+        const totalRank = _sosialRankList.length + 3;
+        let listHtml = `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
+
+        _sosialRankList.forEach((item) => {
           const avatarHtml = _getAvatarChar(
             item.selected_avatar,
             item.display_name,
             item.custom_avatar_url,
           );
           const gelar = _getGelarByXP(item.xp);
-          return `
-            <div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
-                <div class="podium-medal">${medal}</div>
-                <div class="podium-avatar">${avatarHtml}</div>
-                <div class="podium-name">${_escapeHtml(item.display_name)}</div>
-                <div class="podium-gelar">${gelar?.hanzi || "学者"}</div>
-                <div class="podium-xp">${item.xp.toLocaleString()} XP</div>
-                <div class="podium-bar"></div>
+          const isMe = item.isMe;
+          const streakVal = item.streak || 0;
+          const streakHot = streakVal > 0;
+          const streakPillDot = `<span class="streak-pill-dot"></span>`;
+          const streakPill = streakHot
+            ? `<span class="streak-pill">${streakPillDot}${streakVal} hari streak</span>`
+            : `<span class="streak-pill cold">${streakPillDot}Baru bergabung</span>`;
+
+          listHtml += `
+        <div class="sosial-list-item ${isMe ? "is-me" : ""}" 
+             onclick="${isMe ? "" : `_openUserPopup('${item.user_id}')`}">
+          <div class="sosial-rank-num">${item.rank}</div>
+          <div class="sosial-list-avatar">${avatarHtml}</div>
+          <div class="sosial-list-info">
+            <div class="sosial-list-name-row">
+              <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
+              <span class="sosial-list-gelar" style="color:var(--dim2);font-size:11px;margin-left:4px;">${gelar?.hanzi || "初学"}</span>
             </div>
-    `;
-        } else {
-          return `
-            <div class="podium-item ${rankClass} empty">
-                <div class="podium-medal">${medal}</div>
-                <div class="podium-avatar">?</div>
-                <div class="podium-name">—</div>
-                <div class="podium-gelar">—</div>
-                <div class="podium-xp">—</div>
-                <div class="podium-bar"></div>
+            <div class="sosial-list-sub">
+              ${streakPill}
             </div>
-            `;
-        }
-      };
+          </div>
+          <div class="sosial-list-right">
+            <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
+            <div class="sosial-list-xp-lbl">XP</div>
+          </div>
+        </div>
+      `;
+        });
 
-      // Urutan: rank2 (kiri), rank1 (tengah), rank3 (kanan)
-      html += renderPodiumItem(rank2, "r2", "🥈");
-      html += renderPodiumItem(rank1, "r1", "👑");
-      html += renderPodiumItem(rank3, "r3", "🥉");
-
-      html += `</div></div>`;
-
-      // Divider
-      const totalRank = _sosialRankList.length + 3;
-      html += `<div class="sosial-divider">Peringkat 4–${totalRank}</div>`;
-
-      _sosialRankList.forEach((item) => {
-        const avatarHtml = _getAvatarChar(
-          item.selected_avatar,
-          item.display_name,
-          item.custom_avatar_url,
-        );
-        const gelar = _getGelarByXP(item.xp);
-        const xpPercent = _getXpPercent(item.xp);
-        const isMe = item.isMe;
-        const streakVal = item.streak || 0;
-        const streakHot = streakVal > 0;
-        const streakPillClass = streakHot ? "" : "cold";
-        const streakPillDot = `<span class="streak-pill-dot"></span>`;
-        const streakPill = streakHot
-          ? `<span class="streak-pill">${streakPillDot}${streakVal} hari streak</span>`
-          : `<span class="streak-pill cold">${streakPillDot}Baru bergabung</span>`;
-
-        html += `
-            <div class="sosial-list-item ${isMe ? "is-me" : ""}" 
-            onclick="${isMe ? "" : `_openUserPopup('${item.user_id}')`}">
-                <div class="sosial-rank-num">${item.rank}</div>
-                <div class="sosial-list-avatar">${avatarHtml}</div>
-                <div class="sosial-list-info">
-                <div class="sosial-list-name-row">
-                    <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
-                    <span class="sosial-list-gelar" style="color:var(--dim2);font-size:11px;margin-left:4px;">${gelar?.hanzi || "初学"}</span>
-                </div>
-                <div class="sosial-list-sub">
-                    ${streakPill}
-                </div>
-                </div>
-                <div class="sosial-list-right">
-                <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
-                <div class="sosial-list-xp-lbl">XP</div>
-                </div>
-            </div>
-        `; // Sesudah
-      });
-
-      // My rank banner (if not in top 13)
-      // My rank banner (tampilkan untuk rank > 3)
-      if (_sosialMyRank && _sosialMyRank.rank > 3) {
-        const rankAbove = _sosialLeaderboardCache.find(
-          (item) => item.rank === _sosialMyRank.rank - 1,
-        );
-
-        let xpGap = 0;
-        let xpPercentNext = 0;
-        let gapText = "";
-
-        if (rankAbove) {
-          xpGap = rankAbove.xp - _sosialMyRank.xp;
-          xpPercentNext = Math.min(
-            100,
-            Math.round((_sosialMyRank.xp / rankAbove.xp) * 100),
-          );
-          gapText =
-            xpGap <= 0
-              ? "Sejajar atau lebih tinggi!"
-              : `${xpGap.toLocaleString()} XP lagi`;
-        } else {
-          gapText = "Pertahankan semangatmu!";
-          xpPercentNext = 100;
-        }
-
-        const periodLabel =
-          _sosialActivePeriod === "week"
-            ? "Peringkatmu minggu ini"
-            : _sosialActivePeriod === "month"
-              ? "Peringkatmu bulan ini"
-              : "Peringkat globalmu";
-
-        const showGap = _sosialActivePeriod !== "all";
-
-        html += `
-            <div class="my-rank-banner">
-            <div class="my-rank-left">
-                <div class="my-rank-num">#${_sosialMyRank.rank}</div>
-                <div class="my-rank-sub">${periodLabel}</div>
-            </div>
-            ${
-              showGap
-                ? `
-            <div class="my-rank-mid">
-                <div class="my-rank-gap-row">
-                <span class="my-rank-gap-label">Jarak ke #${rankAbove?.rank || "atas"}</span>
-                <div class="my-rank-bar-wrap">
-                    <div class="my-rank-bar-fill" style="width:${xpPercentNext}%;"></div>
-                </div>
-                </div>
-                <div class="my-rank-gap-xp">${gapText}</div>
-            </div>
-            `
-                : ""
-            }
-            <div class="my-rank-right">
-                <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
-                <div class="my-rank-xp-lbl">XP</div>
-            </div>
-            </div>
-        `;
+        listContainer.innerHTML = listHtml;
       }
-      container.innerHTML = html;
     }
 
     function _renderXPLeaderboardEmpty() {
-      const container = document.getElementById("sosial-xp-content");
-      if (container)
-        container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini.<br>Terus belajar untuk masuk leaderboard!</div></div>`;
+      // Kosongkan banner
+      const podiumContainer = document.querySelector(
+        "#sosial-banners .sosial-podium",
+      );
+      const myRankContainer = document.querySelector(
+        "#sosial-banners .my-rank-banner",
+      );
+      if (podiumContainer)
+        podiumContainer.innerHTML = `<div class="podium-row"></div>`;
+      if (myRankContainer) myRankContainer.innerHTML = "";
+
+      // Tampilkan empty state di list
+      const listContainer = document.getElementById("xp-leaderboard-list");
+      if (listContainer) {
+        listContainer.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini.<br>Terus belajar untuk masuk leaderboard!</div></div>`;
+      }
     }
     /**
      * Render avatar untuk satu user di leaderboard.
@@ -1098,34 +1131,17 @@
     }
 
     function _renderSosialSkeleton() {
-      const container = document.getElementById("sosial-xp-content");
-      if (!container) return;
-      container.style.display = "block";
+      // Skeleton untuk list saja
+      const listContainer = document.getElementById("xp-leaderboard-list");
+      if (!listContainer) return;
 
-      // Podium skeleton
-      const podiumItems = ["r2", "r1", "r3"]
-        .map(
-          (cls) => `
-    <div class="podium-item ${cls}" style="opacity:0.4">
-      <div class="podium-medal">⬜</div>
-      <div class="podium-avatar skel-circle"
-           style="background:var(--sur3);border-color:var(--bdr)"></div>
-      <div class="skel-bar" style="width:52px;height:10px;margin-top:4px;border-radius:4px;background:var(--sur3)"></div>
-      <div class="skel-bar" style="width:36px;height:8px;margin-top:3px;border-radius:4px;background:var(--sur3)"></div>
-      <div class="podium-bar" style="background:var(--sur3)"></div>
-    </div>`,
-        )
-        .join("");
-
-      // List skeleton (10 baris)
       const listItems = Array(10)
         .fill(0)
         .map(
           () => `
     <div class="sosial-list-item" style="opacity:0.4">
       <div class="sosial-rank-num">·</div>
-      <div class="sosial-list-avatar"
-           style="background:var(--sur3);border-color:var(--bdr)"></div>
+      <div class="sosial-list-avatar" style="background:var(--sur3);border-color:var(--bdr)"></div>
       <div class="sosial-list-info">
         <div class="skel-bar" style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div>
         <div class="skel-bar" style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div>
@@ -1133,16 +1149,15 @@
       <div class="sosial-list-right">
         <div class="skel-bar" style="width:38px;height:13px;border-radius:4px;background:var(--sur3)"></div>
       </div>
-    </div>`,
+    </div>
+  `,
         )
         .join("");
 
-      container.innerHTML = `
-    <div class="sosial-podium">
-      <div class="podium-row">${podiumItems}</div>
-    </div>
+      listContainer.innerHTML = `
     <div class="sosial-divider">Peringkat 4–13</div>
-    ${listItems}`;
+    ${listItems}
+  `;
     }
 
     // EKSPOS KE GLOBAL
