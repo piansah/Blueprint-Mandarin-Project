@@ -172,18 +172,18 @@
             <div class="sosial-divider">🏆 Leaderboard</div>
             <div class="sosial-tier-selector">
             <button class="tier-selector-btn" onclick="toggleTierDropdown()">
-                <span id="selected-tier-name">🐉 玉皇 Yùhuáng</span>
+                <span id="selected-tier-name">🌱 苗 Miáo</span>
                 <span class="tier-selector-arrow">▼</span>
             </button>
             <div id="tier-dropdown" class="tier-dropdown" style="display:none;">
-                <div class="tier-dropdown-item" data-tier="yuhuang" onclick="selectTier('yuhuang')">🐉 玉皇 Yùhuáng</div>
-                <div class="tier-dropdown-item" data-tier="long" onclick="selectTier('long')">🐲 龙 Lóng</div>
-                <div class="tier-dropdown-item" data-tier="shi" onclick="selectTier('shi')">🦁 狮 Shī</div>
-                <div class="tier-dropdown-item" data-tier="zhu" onclick="selectTier('zhu')">🎋 竹 Zhú</div>
-                <div class="tier-dropdown-item" data-tier="hua" onclick="selectTier('hua')">🌸 花 Huā</div>
-                <div class="tier-dropdown-item" data-tier="shu" onclick="selectTier('shu')">📜 书 Shū</div>
-                <div class="tier-dropdown-item" data-tier="mo" onclick="selectTier('mo')">✍️ 墨 Mò</div>
                 <div class="tier-dropdown-item" data-tier="miao" onclick="selectTier('miao')">🌱 苗 Miáo</div>
+                <div class="tier-dropdown-item" data-tier="mo" onclick="selectTier('mo')">✍️ 墨 Mò</div>
+                <div class="tier-dropdown-item" data-tier="shu" onclick="selectTier('shu')">📜 书 Shū</div>
+                <div class="tier-dropdown-item" data-tier="hua" onclick="selectTier('hua')">🌸 花 Huā</div>
+                <div class="tier-dropdown-item" data-tier="zhu" onclick="selectTier('zhu')">🎋 竹 Zhú</div>
+                <div class="tier-dropdown-item" data-tier="shi" onclick="selectTier('shi')">🦁 狮 Shī</div>
+                <div class="tier-dropdown-item" data-tier="long" onclick="selectTier('long')">🐲 龙 Lóng</div>
+                <div class="tier-dropdown-item" data-tier="yuhuang" onclick="selectTier('yuhuang')">🐉 玉皇 Yùhuáng</div>
             </div>
             </div>
         </div>
