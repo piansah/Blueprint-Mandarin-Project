@@ -37,7 +37,7 @@
     let _top3 = [];
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
-    let _selectedTier = "Yùhuáng"; // FIX: deklarasi di dalam initModule
+    let _selectedTier = "All"; // FIX: deklarasi di dalam initModule
 
     // ========== HELPERS ==========
 
