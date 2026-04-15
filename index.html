@@ -936,38 +936,6 @@
             + Deck Baru
           </button> -->
         </div>
-
-        <!-- Global Word Search Bar -->
-        <div style="padding: 12px 16px 0; flex-shrink: 0">
-          <div style="position: relative">
-            <input
-              type="text"
-              id="kos-global-search"
-              class="kosvok-search"
-              placeholder="🔍︎  Cari kata dari semua deck..."
-              oninput="onKosGlobalSearch()"
-              autocomplete="off"
-              style="width: 100%; padding-right: 36px"
-            />
-            <span
-              id="kos-global-clear"
-              onclick="clearKosGlobalSearch()"
-              style="
-                position: absolute;
-                right: 10px;
-                top: 50%;
-                transform: translateY(-50%);
-                cursor: pointer;
-                color: var(--dim);
-                font-size: 16px;
-                line-height: 1;
-                display: none;
-              "
-              >✕</span
-            >
-          </div>
-        </div>
-
         <!-- HSK Filter Dropdown (hidden when searching) -->
         <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
           <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
@@ -2505,7 +2473,17 @@
             <rect x="13" y="13" width="8" height="8" rx="2"/>
           </svg>
         </div>
-        <span class="bnav-label">Beranda</span>
+      </div>
+      
+      <div class="bnav-item" data-screen="search-screen"
+          onclick="openGlobalSearch()" role="button" tabindex="0">
+        <div class="bnav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
       </div>
 
       <!-- Sosial -->
@@ -2519,7 +2497,6 @@
             <rect x="17" y="4"  width="4" height="17" rx="1"/>
           </svg>
         </div>
-        <span class="bnav-label">Sosial</span>
       </div>
 
       <!-- Profil -->
@@ -2532,7 +2509,6 @@
             <circle cx="12" cy="7" r="4"/>
           </svg>
         </div>
-        <span class="bnav-label">Profil</span>
       </div>
     </nav>
   </body>

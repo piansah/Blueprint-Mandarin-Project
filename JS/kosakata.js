@@ -326,6 +326,28 @@ function clearKosGlobalSearch() {
   if (filterWrap) filterWrap.style.display = "";
 }
 
+/* ── Buka Global Search dari Navbar ── */
+async function openGlobalSearch() {
+  // Pastikan cache kosakata sudah dimuat
+  if (!_globalSearchCache) {
+    showToast("Memuat kosakata...", "info");
+    await initGlobalSearchCache();
+  }
+  
+  // Buka layer kosakata
+  openLayer('layer-kos');
+  
+  // Tunggu sebentar agar DOM siap, lalu fokus ke input search
+  setTimeout(() => {
+    const searchInput = document.getElementById("kos-global-search");
+    if (searchInput) {
+      searchInput.focus();
+      // Optional: auto scroll ke search bar
+      searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 300);
+}
+
 /* ══════════════════════════════════════════════════════════════
    DECK LOCK — Cek apakah deck N-1 sudah selesai
    "Selesai" = semua kartu deck N-1 ada di user_card_progress
