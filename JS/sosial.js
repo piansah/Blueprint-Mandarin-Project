@@ -40,10 +40,6 @@
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
     let _selectedTier = "all"; // FIX: deklarasi di dalam initModule
 
-    // // ── Untuk animasi rank naik/turun ──
-    // // Menyimpan rank terakhir per user_id agar bisa dibandingkan saat re-render
-    // let _prevRankMap = new Map(); // user_id → rank sebelumnya
-
     // ========== HELPERS ==========
 
     function _escapeHtml(str) {
@@ -108,14 +104,6 @@
       return { name: "yuhuang", icon: "🐲", tierClass: "tier-yuhuang" };
     }
 
-    // Urutan tier dari terendah ke tertinggi (untuk perbandingan naik/turun)
-    const _TIER_ORDER = ["yuhuang", "long", "shu", "hua", "zhu", "shi", "mo", "miao"];
-
-    function _getTierRank(tierName) {
-      // makin kecil index → makin tinggi tier (miao = index 7 = terendah)
-      return _TIER_ORDER.indexOf(tierName);
-    }
-
     // FIX: XP percent dihitung dengan benar berdasarkan total XP level
     function _getXpPercent(xp) {
       if (typeof calcLevel !== "function") return 0;
@@ -154,172 +142,6 @@
       return streak;
     }
 
-    // ========== ANIMASI PODIUM ==========
-    // Dipanggil setelah podiumEl.innerHTML di-set.
-    // Bar tumbuh dari 0 ke tinggi target; avatar + teks fade+scale-in.
-    function _animatePodium(podiumEl) {
-      if (!podiumEl) return;
-
-      const items = podiumEl.querySelectorAll(".podium-item");
-      // Urutan animasi: r2 (kiri) → r3 (kanan) → r1 (tengah, terakhir & paling dramatis)
-      const ORDER = ["r2", "r3", "r1"];
-
-      // Reset semua ke state awal dulu (tanpa transisi)
-      items.forEach((item) => {
-        const bar = item.querySelector(".podium-bar");
-        if (bar) {
-          bar.style.transition = "none";
-          bar.style.height = "0px";
-        }
-        item.style.transition = "none";
-        item.style.opacity = "0";
-        item.style.transform = "translateY(12px) scale(0.92)";
-      });
-
-      // Tunggu satu frame agar browser menerapkan reset
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          ORDER.forEach((cls, idx) => {
-            const item = podiumEl.querySelector(`.podium-item.${cls}`);
-            if (!item) return;
-
-            const delay = idx * 120; // ms antar item
-
-            setTimeout(() => {
-              // Tinggi target sesuai CSS: r1=48, r2=36, r3=28, empty=20
-              const targetH = item.classList.contains("r1")
-                ? 48
-                : item.classList.contains("r2")
-                ? 36
-                : item.classList.contains("r3")
-                ? 28
-                : 20;
-
-              const bar = item.querySelector(".podium-bar");
-              if (bar) {
-                bar.style.transition = `height 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)`;
-                bar.style.height = `${targetH}px`;
-              }
-
-              // Avatar + teks fade-in sedikit terlambat setelah bar mulai naik
-              setTimeout(() => {
-                item.style.transition =
-                  "opacity 0.35s ease, transform 0.35s cubic-bezier(0.34,1.56,0.64,1)";
-                item.style.opacity = "1";
-                item.style.transform = "translateY(0) scale(1)";
-              }, 80);
-            }, delay);
-          });
-        });
-      });
-    }
-
-    // ========== TOAST KENAIKAN TIER ==========
-    // Menyimpan tier user sesi ini di sessionStorage agar bisa dibandingkan
-    // saat leaderboard di-reload (misal ganti period atau re-init).
-    function _checkAndShowTierToast(currentTierName) {
-      if (!currentUser) return;
-      const storageKey = `mj_last_tier_${currentUser.id}`;
-      const prevTier = sessionStorage.getItem(storageKey);
-
-      if (prevTier && prevTier !== currentTierName) {
-        const prevIdx = _getTierRank(prevTier);
-        const currIdx = _getTierRank(currentTierName);
-
-        // Index lebih kecil = tier lebih tinggi (miao=7 paling rendah, yuhuang=0 paling tinggi)
-        if (currIdx < prevIdx) {
-          // Naik tier!
-          _showTierUpToast(currentTierName);
-        }
-      }
-
-      sessionStorage.setItem(storageKey, currentTierName);
-    }
-
-    const _TIER_DISPLAY = {
-      miao:    { icon: "🌱", hanzi: "苗", pinyin: "Miáo" },
-      mo:      { icon: "✍️", hanzi: "墨", pinyin: "Mò" },
-      shu:     { icon: "📜", hanzi: "书", pinyin: "Shū" },
-      hua:     { icon: "🌸", hanzi: "花", pinyin: "Huā" },
-      zhu:     { icon: "🎋", hanzi: "竹", pinyin: "Zhú" },
-      shi:     { icon: "🦁", hanzi: "狮", pinyin: "Shī" },
-      long:    { icon: "🐉", hanzi: "龙", pinyin: "Lóng" },
-      yuhuang: { icon: "🐲", hanzi: "玉皇", pinyin: "Yùhuáng" },
-    };
-
-    let _tierToastTimer = null;
-    function _showTierUpToast(tierName) {
-      const info = _TIER_DISPLAY[tierName] || { icon: "🏆", hanzi: tierName, pinyin: "" };
-
-      const existing = document.getElementById("tier-up-toast");
-      if (existing) existing.remove();
-      if (_tierToastTimer) clearTimeout(_tierToastTimer);
-
-      const toast = document.createElement("div");
-      toast.id = "tier-up-toast";
-      toast.innerHTML = `
-        <div class="tier-up-shine"></div>
-        <div class="tier-up-icon">${info.icon}</div>
-        <div class="tier-up-body">
-          <div class="tier-up-label">Naik Tier!</div>
-          <div class="tier-up-name">${info.hanzi} <span class="tier-up-pinyin">${info.pinyin}</span></div>
-        </div>`;
-      document.body.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => toast.classList.add("show"));
-      });
-
-      _tierToastTimer = setTimeout(() => {
-        toast.classList.remove("show");
-        toast.addEventListener("transitionend", () => toast.remove(), { once: true });
-      }, 3500);
-    }
-
-    // ========== ANIMASI RANK NAIK / TURUN ==========
-    // Setelah list item di-render, bandingkan rank baru vs _prevRankMap.
-    // Tambahkan class .rank-up / .rank-down dan badge ▲/▼ ke item yang berubah.
-    function _applyRankChangeAnimations(listEl) {
-      if (!listEl) return;
-
-      const items = listEl.querySelectorAll(".sosial-list-item[data-user-id]");
-      const newMap = new Map();
-
-      items.forEach((item) => {
-        const uid = item.dataset.userId;
-        const rank = parseInt(item.dataset.rank, 10);
-        if (!uid || isNaN(rank)) return;
-        newMap.set(uid, rank);
-
-        const prevRank = _prevRankMap.get(uid);
-        if (prevRank === undefined) return; // user baru, tidak ada perbandingan
-
-        const delta = prevRank - rank; // positif = naik rank (rank lebih kecil = lebih tinggi)
-        if (delta === 0) return;
-
-        const cls = delta > 0 ? "rank-up" : "rank-down";
-        const arrow = delta > 0 ? "▲" : "▼";
-        const diff = Math.abs(delta);
-
-        // Cek badge belum ada
-        if (!item.querySelector(".rank-change-badge")) {
-          const badge = document.createElement("span");
-          badge.className = `rank-change-badge ${cls}`;
-          badge.textContent = `${arrow}${diff}`;
-          // Sisipkan di sebelah nomor rank
-          const rankNum = item.querySelector(".sosial-rank-num");
-          if (rankNum) rankNum.appendChild(badge);
-        }
-
-        item.classList.add(cls);
-        // Hapus class animasi setelah selesai agar tidak stuck
-        setTimeout(() => item.classList.remove(cls), 1800);
-      });
-
-      // Update _prevRankMap dengan rank baru
-      _prevRankMap = newMap;
-    }
-
     // ========== ENTRY POINT ==========
     async function initSosialScreen() {
       if (!currentUser) {
@@ -333,8 +155,6 @@
       _top3 = [];
       _rankList = [];
       _lastLoadedPeriod = null;
-      // Jangan reset _prevRankMap agar animasi naik/turun tetap bekerja
-      // antar kunjungan dalam satu sesi
 
       if (_activeTab === "xp") {
         _ensureXPDOM();
@@ -629,14 +449,15 @@
         _lastLoadedPeriod = period;
         _myRank = leaderboard.find((item) => item.isMe) || null;
 
+        // Ganti ini:
         if (_myRank && !_tierManuallySelected) {
           const myTier = _getTierByRank(_myRank.rank);
           _selectedTier = myTier.name;
           _updateTierSelectorUI(myTier);
-
-          // Cek apakah tier user naik, tampilkan toast jika iya
-          _checkAndShowTierToast(myTier.name);
         }
+
+        // Jadi ini (hapus total, tidak perlu auto-jump):
+        // (tidak ada kode di sini)
 
         // Semua user masuk _rankList, _top3 dihitung per-tier saat render
         _rankList = leaderboard;
@@ -672,6 +493,7 @@
               <div class="podium-medal">${medal}</div>
               <div class="podium-avatar">?</div>
               <div class="podium-name">—</div>
+              
               <div class="podium-xp">—</div>
               <div class="podium-bar"></div>
             </div>`;
@@ -681,6 +503,7 @@
             item.display_name,
             item.custom_avatar_url,
           );
+          const gelar = _getGelarByXP(item.xp);
           return `<div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
             <div class="podium-medal">${medal}</div>
             <div class="podium-avatar">${avatarHtml}</div>
@@ -695,9 +518,6 @@
           ${renderItem(rank1, "r1", "🥇")}
           ${renderItem(rank3, "r3", "🥉")}
         </div>`;
-
-        // Jalankan animasi podium setiap kali podium di-render
-        _animatePodium(podiumEl);
       }
 
       // ── MY RANK BANNER ──
@@ -755,6 +575,7 @@
       const listEl = document.getElementById("xp-leaderboard-list");
       if (!listEl) return;
 
+      // FIX: Gunakan _getFilteredList() yang sekarang berfungsi
       const filtered = _getFilteredList();
 
       if (filtered.length === 0) {
@@ -779,8 +600,6 @@
 
         html += `
           <div class="sosial-list-item ${item.isMe ? "is-me" : ""}"
-               data-user-id="${_escapeHtml(item.user_id)}"
-               data-rank="${item.rank}"
                onclick="${item.isMe ? "" : `_openUserPopup('${item.user_id}')`}">
             <div class="sosial-rank-num">${localRank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
@@ -801,9 +620,6 @@
       });
 
       listEl.innerHTML = html;
-
-      // Jalankan animasi rank naik/turun setelah list di-render
-      _applyRankChangeAnimations(listEl);
     }
 
     function _renderXPLeaderboardEmpty() {
@@ -1177,6 +993,7 @@
       const userLevel =
         typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
       const levelBadge = `<div class="user-popup-rank">Lv ${userLevel}</div>`;
+      const tierInfo = userData.rank ? _getTierByRank(userData.rank) : null;
       sheet.querySelector(".user-popup-box").innerHTML = `
         <div class="user-popup-drag-bar"></div>
         <div class="user-popup-avatar-wrap">
