@@ -997,22 +997,21 @@
       sheet.querySelector(".user-popup-box").innerHTML = `
         <div class="user-popup-drag-bar"></div>
         <div class="user-popup-avatar-wrap">
-          <div class="user-popup-avatar">${avatarHtml}</div>
-          ${levelBadge}
+            <div class="user-popup-avatar">${avatarHtml}</div>
+            ${levelBadge}
         </div>
         <div class="user-popup-name">${_escapeHtml(userData.display_name)}</div>
         <div class="user-popup-gelar">${gelar?.hanzi || "初学"} · ${gelar?.label || "Pemula"}</div>
-        ${tierBadge}
         <div class="user-popup-stats">
-          <div class="user-popup-stat">
+            <div class="user-popup-stat">
             <div class="user-popup-stat-n">${userData.xp.toLocaleString()}</div>
             <div class="user-popup-stat-l">XP</div>
-          </div>
-          <div class="user-popup-stat-divider"></div>
-          <div class="user-popup-stat">
+            </div>
+            <div class="user-popup-stat-divider"></div>
+            <div class="user-popup-stat">
             <div class="user-popup-stat-n">${userData.streak}</div>
             <div class="user-popup-stat-l">Hari Streak</div>
-          </div>
+            </div>
         </div>
         <div class="user-popup-actions">${friendBtnHtml}</div>`;
     }
