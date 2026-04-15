@@ -35,7 +35,7 @@ async function _loadProfileData() {
   try {
     const { data, error } = await supa
       .from("user_profile")
-      .select("display_name, selected_avatar, title_id")
+      .select("display_name, selected_avatar")
       .eq("user_id", currentUser.id)
       .maybeSingle();
     if (!error && data) {
@@ -286,7 +286,7 @@ function _renderProfileFull() {
         <button class="prof-name-save" id="prof-name-save" onclick="_profSaveName()">✓</button>
       </div>
       <div class="prof-email">${_escHtml(email)}</div>
-      ${_buildGelarPickerHTML(titleId, level)}
+      <div class="prof-gelar">${gelar?.hz || "初心者"} — ${gelar?.label || "Pemula"}</div>
     </div>
 
     <!-- XP BAR -->
@@ -613,109 +613,8 @@ function _profSetHeaderLogoutBtn() {
 }
 
 /* ══════════════════════════════════════════
-   GELAR PICKER (Fitur 5)
+   RESET SAAT LOGOUT
 ══════════════════════════════════════════ */
-
-function _buildGelarPickerHTML(currentTitleId, level) {
-  if (typeof TITLES === "undefined" || !Array.isArray(TITLES)) {
-    return `<div class="prof-gelar">${TITLES?.[0]?.hanzi || "初学者"}</div>`;
-  }
-
-  const unlockedTitles = TITLES.filter((t) => level >= t.level);
-
-  if (unlockedTitles.length <= 1) {
-    const g = unlockedTitles[0] || TITLES[0];
-    return `<div class="prof-gelar">${g.hanzi} — ${g.label}</div>`;
-  }
-
-  const active =
-    TITLES.find((t) => t.id === currentTitleId) || unlockedTitles[0];
-
-  return `
-    <div class="prof-gelar-picker-wrap" id="prof-gelar-picker-wrap">
-      <div class="prof-gelar prof-gelar-trigger"
-           id="prof-gelar-trigger"
-           onclick="_profToggleGelarPicker()"
-           title="Tap untuk ganti gelar">
-        ${active.hanzi} — ${active.label}
-        <span class="prof-gelar-chevron">›</span>
-      </div>
-      <div class="prof-gelar-dropdown" id="prof-gelar-dropdown" style="display:none;">
-        <div class="prof-gelar-dropdown-title">Pilih Gelar</div>
-        ${unlockedTitles
-          .map(
-            (t) => `
-          <div class="prof-gelar-option ${t.id === (currentTitleId || unlockedTitles[0].id) ? "active" : ""}"
-               onclick="_profSelectGelar('${t.id}')">
-            <span class="prof-gelar-option-hanzi">${t.hanzi}</span>
-            <span class="prof-gelar-option-label">${t.label}</span>
-            ${t.id === (currentTitleId || unlockedTitles[0].id) ? '<span class="prof-gelar-option-check">✓</span>' : ""}
-          </div>`,
-          )
-          .join("")}
-      </div>
-    </div>`;
-}
-
-function _profToggleGelarPicker() {
-  const dropdown = document.getElementById("prof-gelar-dropdown");
-  const trigger = document.getElementById("prof-gelar-trigger");
-  if (!dropdown) return;
-
-  const isOpen = dropdown.style.display === "block";
-  dropdown.style.display = isOpen ? "none" : "block";
-  if (trigger) trigger.classList.toggle("open", !isOpen);
-}
-
-async function _profSelectGelar(titleId) {
-  const dropdown = document.getElementById("prof-gelar-dropdown");
-  const trigger = document.getElementById("prof-gelar-trigger");
-  if (dropdown) dropdown.style.display = "none";
-  if (trigger) trigger.classList.remove("open");
-
-  if (!currentUser || typeof TITLES === "undefined") return;
-
-  const chosen = TITLES.find((t) => t.id === titleId);
-  if (!chosen) return;
-
-  // Update UI optimistic
-  if (trigger) {
-    trigger.innerHTML = `${chosen.hanzi} — ${chosen.label} <span class="prof-gelar-chevron">›</span>`;
-  }
-
-  // Simpan ke Supabase
-  try {
-    const { error } = await supa
-      .from("user_profile")
-      .upsert(
-        { user_id: currentUser.id, title_id: titleId, updated_at: new Date().toISOString() },
-        { onConflict: "user_id" },
-      );
-    if (error) throw error;
-
-    if (typeof _profileCache !== "undefined" && _profileCache) {
-      _profileCache.title_id = titleId;
-    }
-
-    if (typeof showToast === "function") showToast("Gelar diperbarui! " + chosen.hanzi, "ok");
-  } catch (e) {
-    console.error("_profSelectGelar:", e);
-    if (typeof showToast === "function") showToast("Gagal menyimpan gelar.", "err");
-  }
-}
-
-// Tutup dropdown saat klik di luar
-document.addEventListener("click", function (e) {
-  const wrap = document.getElementById("prof-gelar-picker-wrap");
-  if (wrap && !wrap.contains(e.target)) {
-    const dropdown = document.getElementById("prof-gelar-dropdown");
-    const trigger = document.getElementById("prof-gelar-trigger");
-    if (dropdown) dropdown.style.display = "none";
-    if (trigger) trigger.classList.remove("open");
-  }
-});
-
-
 
 function resetProfileCache() {
   _profLoaded = false;
