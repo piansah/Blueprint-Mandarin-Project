@@ -525,7 +525,7 @@ function renderFCCard() {
   /* Counter */
   const numEl = document.getElementById("fc-count-num");
   const denomEl = document.getElementById("fc-count-denom");
-  if (numEl) numEl.textContent = uniqueDone;
+  if (numEl) numEl.textContent = fcIdx + 1;
   if (denomEl) denomEl.textContent = uniqueTotal;
 }
 
