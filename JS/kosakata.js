@@ -326,26 +326,40 @@ function clearKosGlobalSearch() {
   if (filterWrap) filterWrap.style.display = "";
 }
 
-/* ── Buka Global Search dari Navbar ── */
+// Di kosakata.js
 async function openGlobalSearch() {
-  // Pastikan cache kosakata sudah dimuat
-  if (!_globalSearchCache) {
-    showToast("Memuat kosakata...", "info");
-    await initGlobalSearchCache();
-  }
+  // 1. Minta input dari user
+  const query = prompt("🔍 Cari kosakata (Hanzi / Pinyin / Arti):");
+  if (!query?.trim()) return;
   
-  // Buka layer kosakata
+  // 2. Buka layer kosakata
   openLayer('layer-kos');
   
-  // Tunggu sebentar agar DOM siap, lalu fokus ke input search
-  setTimeout(() => {
+  // 3. Sembunyikan deck grid & filter, tampilkan hasil area
+  setTimeout(async () => {
+    const deckSection = document.getElementById("kos-deck-section");
+    const filterWrap = document.getElementById("hsk-filter-kos");
+    const resultsEl = document.getElementById("kos-global-results");
     const searchInput = document.getElementById("kos-global-search");
+    
+    if (deckSection) deckSection.style.display = "none";
+    if (filterWrap) filterWrap.style.display = "none";
     if (searchInput) {
-      searchInput.focus();
-      // Optional: auto scroll ke search bar
-      searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      searchInput.value = query;
+      searchInput.style.display = "none"; // tetap tersembunyi
     }
-  }, 300);
+    
+    // 4. Jalankan search
+    if (!_globalSearchCache) {
+      resultsEl.innerHTML = '<div style="text-align:center;padding:32px;"><span class="spinner"></span> Memuat...</div>';
+      await initGlobalSearchCache();
+    }
+    
+    if (resultsEl) {
+      resultsEl.style.display = "";
+      await _runKosGlobalSearch(); // reuse fungsi existing
+    }
+  }, 150);
 }
 
 /* ══════════════════════════════════════════════════════════════

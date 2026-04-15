@@ -936,6 +936,38 @@
             + Deck Baru
           </button> -->
         </div>
+
+        <!-- Global Word Search Bar -->
+        <div style="padding: 12px 16px 0; flex-shrink: 0">
+          <div style="position: relative">
+            <input
+              type="text"
+              id="kos-global-search"
+              class="kosvok-search"
+              placeholder="🔍︎  Cari kata dari semua deck..."
+              oninput="onKosGlobalSearch()"
+              autocomplete="off"
+              style="width: 100%; padding-right: 36px"
+            />
+            <span
+              id="kos-global-clear"
+              onclick="clearKosGlobalSearch()"
+              style="
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                cursor: pointer;
+                color: var(--dim);
+                font-size: 16px;
+                line-height: 1;
+                display: none;
+              "
+              >✕</span
+            >
+          </div>
+        </div>
+
         <!-- HSK Filter Dropdown (hidden when searching) -->
         <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
           <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
