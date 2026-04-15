@@ -659,7 +659,8 @@
       // ── Permintaan masuk ──────────────────────────────────────
       if (incoming.length > 0) {
         html += `<div class="sosial-divider">Permintaan Masuk</div>`;
-        incoming.forEach((f) => {
+        incoming.forEach((f, idx) => {
+          // ← tambahkan idx sebagai parameter
           const avatarHtml = _getAvatarChar(
             f.selected_avatar,
             f.display_name,
@@ -667,27 +668,27 @@
           );
           const gelar = _getGelarByXP(f.xp);
           html += `
-                <div class="sosial-list-item" onclick="_openUserPopup('${f.user_id}')">
-                <div class="sosial-rank-num">${idx + 1}</div>
-                <div class="sosial-list-avatar">${avatarHtml}</div>
-                <div class="sosial-list-info">
-                    <div class="sosial-list-name-row">
-                    <span class="sosial-list-name">${_escapeHtml(f.display_name)}</span>
-                    <span class="sosial-list-gelar" style="color:var(--dim2);font-size:11px;margin-left:4px;">${gelar?.hanzi || "初学"}</span>
-                    </div>
-                    <div class="sosial-list-sub">
-                    <span class="streak-pill ${f.streak > 0 ? "" : "cold"}">
-                        <span class="streak-pill-dot"></span>
-                        ${f.streak > 0 ? f.streak + " hari streak" : "Baru bergabung"}
-                    </span>
-                    </div>
+            <div class="sosial-list-item" onclick="_openUserPopup('${f.user_id}')">
+            <div class="sosial-rank-num">${idx + 1}</div>  // ✅ sekarang idx terdefinisi
+            <div class="sosial-list-avatar">${avatarHtml}</div>
+            <div class="sosial-list-info">
+                <div class="sosial-list-name-row">
+                <span class="sosial-list-name">${_escapeHtml(f.display_name)}</span>
+                <span class="sosial-list-gelar" style="color:var(--dim2);font-size:11px;margin-left:4px;">${gelar?.hanzi || "初学"}</span>
                 </div>
-                <div class="sosial-list-right">
-                    <div class="sosial-list-xp-num">${f.xp.toLocaleString()}</div>
-                    <div class="sosial-list-xp-lbl">XP</div>
+                <div class="sosial-list-sub">
+                <span class="streak-pill ${f.streak > 0 ? "" : "cold"}">
+                    <span class="streak-pill-dot"></span>
+                    ${f.streak > 0 ? f.streak + " hari streak" : "Baru bergabung"}
+                </span>
                 </div>
-                </div>
-            `;
+            </div>
+            <div class="sosial-list-right">
+                <div class="sosial-list-xp-num">${f.xp.toLocaleString()}</div>
+                <div class="sosial-list-xp-lbl">XP</div>
+            </div>
+            </div>
+        `;
         });
       }
 
