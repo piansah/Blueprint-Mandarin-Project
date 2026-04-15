@@ -37,7 +37,7 @@
     let _top3 = [];
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
-    let _selectedTier = "miao"; // FIX: deklarasi di dalam initModule
+    let _selectedTier = "all";  // FIX: deklarasi di dalam initModule
 
     // ========== HELPERS ==========
 
@@ -414,7 +414,17 @@
 
         _leaderboardCache = leaderboard;
         _lastLoadedPeriod = period; // FIX: update setelah data benar-benar loaded
+        // Di _loadXPLeaderboard(), setelah _myRank ditemukan
         _myRank = leaderboard.find((item) => item.isMe) || null;
+        if (_myRank) {
+          const myTier = _getTierByRank(_myRank.rank);
+          _selectedTier = myTier.name; // ← set ke tier user sendiri
+          // Update tampilan button
+          const nameSpan = document.getElementById("selected-tier-name");
+          if (nameSpan) {
+            nameSpan.innerHTML = `${myTier.icon} ${myTier.name === "yuhuang" ? "玉皇" : myTier.name === "long" ? "龙" : myTier.name === "shi" ? "狮" : myTier.name === "zhu" ? "竹" : myTier.name === "hua" ? "花" : myTier.name === "shu" ? "书" : myTier.name === "mo" ? "墨" : "苗"}`;
+          }
+        }
         _top3 = leaderboard.slice(0, 3);
         _rankList = leaderboard.slice(3);
 

@@ -344,7 +344,6 @@
 
 .tier-selector-btn.open .tier-selector-arrow { transform: rotate(180deg); }
 
-/* FIX: Dropdown teranker ke .sosial-tier-selector (bukan .sosial-scroll) */
 .tier-dropdown {
   position: absolute;
   top: calc(100% + 6px);
@@ -352,20 +351,23 @@
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 12px;
-  min-width: 165px;
+  min-width: 120px;  /* ← perkecil dari 165px */
+  max-width: 130px;
   z-index: 50;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
 
 .tier-dropdown-item {
-  padding: 10px 14px;
+  padding: 8px 12px;  /* ← perkecil padding */
   font-family: var(--font-ui);
-  font-size: 11px; font-weight: 500;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--dim2);
   cursor: pointer;
   transition: background 0.15s;
   border-bottom: 0.5px solid var(--bdr);
+  white-space: nowrap;
 }
 
 .tier-dropdown-item:last-child { border-bottom: none; }
