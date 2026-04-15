@@ -546,9 +546,7 @@
           }
 
           const periodLabel =
-            _activePeriod === "week"
-              ? "minggu ini"
-              : "bulan ini";
+            _activePeriod === "week" ? "minggu ini" : "bulan ini";
 
           myRankEl.innerHTML = `
             <div class="my-rank-left">
@@ -991,19 +989,16 @@
         </div>`;
       }
 
-      const rankBadge = userData.rank
-        ? `<div class="user-popup-rank">#${userData.rank}</div>`
-        : "";
+      // Hitung level dari XP menggunakan calcLevel
+      const userLevel =
+        typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
+      const levelBadge = `<div class="user-popup-rank">Lv ${userLevel}</div>`;
       const tierInfo = userData.rank ? _getTierByRank(userData.rank) : null;
-    //   const tierBadge = tierInfo
-    //     ? `<div class="sosial-tier-badge ${tierInfo.tierClass}" style="margin:0 0 12px;">${tierInfo.icon} ${tierInfo.name}</div>`
-    //     : "";
-
       sheet.querySelector(".user-popup-box").innerHTML = `
         <div class="user-popup-drag-bar"></div>
         <div class="user-popup-avatar-wrap">
           <div class="user-popup-avatar">${avatarHtml}</div>
-          ${rankBadge}
+          ${levelBadge}
         </div>
         <div class="user-popup-name">${_escapeHtml(userData.display_name)}</div>
         <div class="user-popup-gelar">${gelar?.hanzi || "初学"} · ${gelar?.label || "Pemula"}</div>
