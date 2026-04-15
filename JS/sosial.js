@@ -37,7 +37,7 @@
     let _top3 = [];
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
-    let _selectedTier = "All"; // FIX: deklarasi di dalam initModule
+    let _selectedTier = "miao"; // FIX: deklarasi di dalam initModule
 
     // ========== HELPERS ==========
 
@@ -89,14 +89,18 @@
 
     function _getTierByRank(rank) {
       if (rank <= 10)
-        return { name: "玉皇", icon: "🐉", tierClass: "tier-yuhuang" }; // Naga Kaisar
-      if (rank <= 30) return { name: "龙", icon: "🐲", tierClass: "tier-long" }; // Naga biasa (wajah naga)
-      if (rank <= 60) return { name: "狮", icon: "🦁", tierClass: "tier-shi" };
-      if (rank <= 100) return { name: "竹", icon: "🎋", tierClass: "tier-zhu" };
-      if (rank <= 150) return { name: "花", icon: "🌸", tierClass: "tier-hua" };
-      if (rank <= 200) return { name: "书", icon: "📜", tierClass: "tier-shu" };
-      if (rank <= 250) return { name: "墨", icon: "✍️", tierClass: "tier-mo" };
-      return { name: "苗", icon: "🌱", tierClass: "tier-miao" };
+        return { name: "yuhuang", icon: "🐲", tierClass: "tier-yuhuang" };
+      if (rank <= 30)
+        return { name: "long", icon: "🐉", tierClass: "tier-long" };
+      if (rank <= 60) return { name: "shi", icon: "🦁", tierClass: "tier-shi" };
+      if (rank <= 100)
+        return { name: "zhu", icon: "🎋", tierClass: "tier-zhu" };
+      if (rank <= 150)
+        return { name: "hua", icon: "🌸", tierClass: "tier-hua" };
+      if (rank <= 200)
+        return { name: "shu", icon: "📜", tierClass: "tier-shu" };
+      if (rank <= 250) return { name: "mo", icon: "✍️", tierClass: "tier-mo" };
+      return { name: "miao", icon: "🌱", tierClass: "tier-miao" };
     }
 
     // FIX: XP percent dihitung dengan benar berdasarkan total XP level
@@ -270,14 +274,14 @@
       _selectedTier = tier;
 
       const tierNames = {
-        yuhuang: "🐲 玉皇 Yùhuáng",
-        long: "🐉 龙 Lóng",
-        shi: "🦁 狮 Shī",
-        zhu: "🎋 竹 Zhú",
-        hua: "🌸 花 Huā",
-        shu: "📜 书 Shū",
-        mo: "✍️ 墨 Mò",
-        miao: "🌱 苗 Miáo",
+        yuhuang: "🐲 玉皇",
+        long: "🐉 龙",
+        shi: "🦁 狮",
+        zhu: "🎋 竹",
+        hua: "🌸 花",
+        shu: "📜 书",
+        mo: "✍️ 墨",
+        miao: "🌱 苗",
       };
 
       const nameSpan = document.getElementById("selected-tier-name");
