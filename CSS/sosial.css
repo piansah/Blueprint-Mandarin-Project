@@ -1,6 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   SOSIAL.CSS — Leaderboard Screen Styles
+   SOSIAL.CSS — Leaderboard & Friends Styles
+   Uses font variables from base.css
    ============================================================ */
 
 /* ── Header ──────────────────────────────────────────────── */
@@ -25,6 +26,7 @@
 }
 
 .sosial-hd-sub {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
   margin-top: 1px;
@@ -37,6 +39,7 @@
 }
 
 .period-tab {
+  font-family: var(--font-ui);
   padding: 4px 10px;
   border-radius: 20px;
   font-size: 10px;
@@ -64,6 +67,7 @@
 
 .sosial-tab-btn {
   flex: 1;
+  font-family: var(--font-ui);
   padding: 10px 0;
   text-align: center;
   font-size: 11px;
@@ -174,12 +178,14 @@
 
 /* Podium medal */
 .podium-medal {
+  font-family: var(--font-ui);
   font-size: 18px;
   line-height: 1;
 }
 
 /* Podium name */
 .podium-name {
+  font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   color: var(--txt);
@@ -210,6 +216,7 @@
 
 /* Podium XP */
 .podium-xp {
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 600;
   color: var(--gold);
@@ -269,6 +276,7 @@
 }
 
 .streak-banner-label {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim);
   letter-spacing: 1.5px;
@@ -284,6 +292,7 @@
 }
 
 .streak-days-lbl {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
   margin-top: 2px;
@@ -307,6 +316,7 @@
 }
 
 .s-dot-day {
+  font-family: var(--font-ui);
   font-size: 8px;
   color: var(--dim);
 }
@@ -333,6 +343,7 @@
 }
 
 .s-dot-mark {
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 700;
 }
@@ -379,6 +390,7 @@
 }
 
 .streak-stat-l {
+  font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim2);
   margin-top: 2px;
@@ -387,6 +399,7 @@
 /* ── Divider ── */
 .sosial-divider {
   padding: 8px 16px 6px;
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim);
   letter-spacing: 1.5px;
@@ -420,6 +433,7 @@
 }
 
 .sosial-rank-num {
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 600;
   color: var(--dim2);
@@ -458,6 +472,7 @@
 }
 
 .sosial-list-name {
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
   color: var(--txt);
@@ -468,6 +483,7 @@
 }
 
 .sosial-list-sub {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
   margin-top: 1px;
@@ -486,6 +502,7 @@
   border: 1px solid rgba(74, 222, 128, 0.25);
   border-radius: 20px;
   padding: 1px 6px;
+  font-family: var(--font-ui);
   font-size: 9px;
   font-weight: 600;
   color: var(--green);
@@ -518,6 +535,7 @@
 }
 
 .sosial-list-xp-num {
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
   color: var(--gold);
@@ -525,6 +543,7 @@
 }
 
 .sosial-list-xp-lbl {
+  font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim);
 }
@@ -562,14 +581,15 @@
 }
 
 .my-rank-num {
+  font-family: var(--font-serif);
   font-size: 26px;
   font-weight: 700;
   color: var(--gold);
-  font-family: var(--font-serif);
   line-height: 1;
 }
 
 .my-rank-sub {
+  font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim2);
   margin-top: 2px;
@@ -589,6 +609,7 @@
 }
 
 .my-rank-gap-label {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
   white-space: nowrap;
@@ -603,8 +624,6 @@
   overflow: hidden;
 }
 
-
-
 .my-rank-bar-fill {
   height: 100%;
   background: var(--gold);
@@ -612,6 +631,7 @@
 }
 
 .my-rank-gap-xp {
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
 }
@@ -622,6 +642,7 @@
 }
 
 .my-rank-xp-num {
+  font-family: var(--font-ui);
   font-size: 15px;
   font-weight: 700;
   color: var(--gold);
@@ -629,6 +650,7 @@
 }
 
 .my-rank-xp-lbl {
+  font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim);
   margin-top: 2px;
@@ -638,6 +660,7 @@
 .sosial-loading {
   text-align: center;
   padding: 60px 20px;
+  font-family: var(--font-ui);
   color: var(--dim);
   font-size: 13px;
 }
@@ -645,6 +668,7 @@
 .sosial-empty {
   text-align: center;
   padding: 60px 20px;
+  font-family: var(--font-ui);
   color: var(--dim);
   font-size: 13px;
 }
@@ -682,6 +706,7 @@
 }
 
 .sosial-guest-sub {
+  font-family: var(--font-ui);
   font-size: 12px;
   color: var(--dim2);
   margin-bottom: 20px;
@@ -693,6 +718,7 @@
   border: none;
   border-radius: 24px;
   padding: 10px 20px;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -708,6 +734,7 @@
   width: 100%;
   max-width: 100px;
 }
+
 /* ── List Name Row (nama + bar sejajar) ── */
 .sosial-list-name-row {
   display: flex;
@@ -731,12 +758,6 @@
   width: 100%;
 }
 
-/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
-/* ============================================================
-   SOSIAL_FRIENDS_PATCH.CSS
-   Tambahkan ke sosial.css (atau import terpisah)
-   ============================================================ */
-
 /* ── Friend Inline Buttons (di list teman) ── */
 .friend-req-actions {
   display: flex;
@@ -747,6 +768,7 @@
 .friend-btn {
   padding: 5px 10px;
   border-radius: 20px;
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 600;
   border: none;
@@ -771,6 +793,7 @@
   border: 1px solid var(--bdr);
   padding: 5px 10px;
   border-radius: 20px;
+  font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
@@ -869,11 +892,11 @@
   right: -4px;
   background: var(--gold);
   color: #000;
+  font-family: var(--font-serif);
   font-size: 10px;
   font-weight: 700;
   border-radius: 20px;
   padding: 2px 7px;
-  font-family: var(--font-serif);
 }
 
 /* Name & gelar */
@@ -886,6 +909,7 @@
 }
 
 .user-popup-gelar {
+  font-family: var(--font-ui);
   font-size: 11px;
   color: var(--dim2);
   margin-top: 3px;
@@ -921,6 +945,7 @@
 }
 
 .user-popup-stat-l {
+  font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim2);
   margin-top: 3px;
@@ -945,6 +970,7 @@
   width: 100%;
   padding: 12px 0;
   border-radius: 24px;
+  font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
   border: none;
@@ -985,6 +1011,7 @@
 /* Loading state popup */
 .user-popup-loading {
   padding: 32px 0 24px;
+  font-family: var(--font-ui);
   color: var(--dim);
   font-size: 13px;
   display: flex;
