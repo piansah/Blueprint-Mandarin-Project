@@ -503,7 +503,6 @@
 
           myRankEl.innerHTML = `
             <div class="my-rank-left">
-              <div class="my-rank-tier ${myTier.tierClass}">${myTier.icon} ${myTier.name}</div>
               <div class="my-rank-num">#${_myRank.rank}</div>
               <div class="my-rank-sub">${periodLabel}</div>
             </div>
@@ -567,7 +566,7 @@
             <div class="sosial-list-info">
               <div class="sosial-list-name-row">
                 <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
-                <span class="sosial-tier-badge ${tier.tierClass}">${tier.icon} ${tier.name}</span>
+                
               </div>
               <div class="sosial-list-sub">
                 ${streakPill}
