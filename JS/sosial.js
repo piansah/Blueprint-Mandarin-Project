@@ -443,9 +443,7 @@
         _lastLoadedPeriod = period;
         _myRank = leaderboard.find((item) => item.isMe) || null;
 
-        // Set default tier ke tier user sendiri HANYA saat pertama kali load
-        // (bukan override setiap reload)
-        if (_myRank && _selectedTier === "miao") {
+        if (_myRank && !_tierManuallySelected) {
           const myTier = _getTierByRank(_myRank.rank);
           _selectedTier = myTier.name;
           _updateTierSelectorUI(myTier);
