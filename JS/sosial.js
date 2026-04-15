@@ -378,9 +378,7 @@
 
       // My rank banner (if not in top 13)
       // My rank banner (tampilkan untuk rank > 3)
-      // My rank banner (tampilkan untuk rank > 3)
       if (_sosialMyRank && _sosialMyRank.rank > 3) {
-        // Cari user dengan rank di atas (rank - 1)
         const rankAbove = _sosialLeaderboardCache.find(
           (item) => item.rank === _sosialMyRank.rank - 1,
         );
@@ -391,23 +389,37 @@
 
         if (rankAbove) {
           xpGap = rankAbove.xp - _sosialMyRank.xp;
-          // Hitung persentase progress ke rank atas
           xpPercentNext = Math.min(
             100,
             Math.round((_sosialMyRank.xp / rankAbove.xp) * 100),
           );
-          gapText = `${xpGap.toLocaleString()} XP lagi`;
+          gapText =
+            xpGap <= 0
+              ? "Sejajar atau lebih tinggi!"
+              : `${xpGap.toLocaleString()} XP lagi`;
         } else {
           gapText = "Pertahankan semangatmu!";
           xpPercentNext = 100;
         }
 
+        const periodLabel =
+          _sosialActivePeriod === "week"
+            ? "Peringkatmu minggu ini"
+            : _sosialActivePeriod === "month"
+              ? "Peringkatmu bulan ini"
+              : "Peringkat globalmu";
+
+        const showGap = _sosialActivePeriod !== "all";
+
         html += `
             <div class="my-rank-banner">
             <div class="my-rank-left">
                 <div class="my-rank-num">#${_sosialMyRank.rank}</div>
-                <div class="my-rank-sub">Peringkatmu minggu ini</div>
+                <div class="my-rank-sub">${periodLabel}</div>
             </div>
+            ${
+              showGap
+                ? `
             <div class="my-rank-mid">
                 <div class="my-rank-gap-row">
                 <span class="my-rank-gap-label">Jarak ke #${rankAbove?.rank || "atas"}</span>
@@ -417,6 +429,9 @@
                 </div>
                 <div class="my-rank-gap-xp">${gapText}</div>
             </div>
+            `
+                : ""
+            }
             <div class="my-rank-right">
                 <div class="my-rank-xp-num">${_sosialMyRank.xp.toLocaleString()}</div>
                 <div class="my-rank-xp-lbl">XP</div>
@@ -424,7 +439,6 @@
             </div>
         `;
       }
-
       container.innerHTML = html;
     }
 
@@ -652,7 +666,7 @@
             f.custom_avatar_url,
           );
           const gelar = _getGelarByXP(f.xp);
-            html += `
+          html += `
                 <div class="sosial-list-item" onclick="_openUserPopup('${f.user_id}')">
                 <div class="sosial-rank-num">${idx + 1}</div>
                 <div class="sosial-list-avatar">${avatarHtml}</div>
