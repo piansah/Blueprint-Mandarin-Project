@@ -486,7 +486,7 @@
 
 .sosial-list-gelar {
   font-family: var(--font-ui);  /* ← ganti dari font-hanzi */
-  font-size: 25px;              /* ← dari 10px jadi 12px */
+  font-size: 16px;              /* ← dari 10px jadi 12px */
   font-weight: 500;             /* ← tambah bold */
   color: var(--txt);            /* ← dari dim2 jadi txt (warna sama dengan nama) */
   margin-left: 8px;             /* ← sedikit lebih longgar (opsional) */
