@@ -942,8 +942,12 @@
   font-family: var(--font-hanzi);
   font-size: 13px;
   color: var(--gold);
-  margin-top: 2px;
+  margin-top: 8px;      /* ← tambah jarak dari nama */
+  margin-bottom: 12px;  /* ← tambah jarak ke stats */
+  display: inline-block; /* ← biar wrap sesuai konten */
+  text-align: center;
 }
+
 .user-popup-stats {
   display: flex;
   align-items: center;
