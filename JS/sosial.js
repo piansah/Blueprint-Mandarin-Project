@@ -35,6 +35,7 @@
     let _friendsCache = null;
     let _myRank = null;
     let _top3 = [];
+    let _tierManuallySelected = false;
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
     let _selectedTier = "all"; // FIX: deklarasi di dalam initModule
@@ -287,6 +288,7 @@
 
     function selectTier(tier) {
       _selectedTier = tier;
+      _tierManuallySelected = true; 
 
       _updateTierSelectorUI({ name: tier });
 
@@ -443,11 +445,15 @@
         _lastLoadedPeriod = period;
         _myRank = leaderboard.find((item) => item.isMe) || null;
 
+        // Ganti ini:
         if (_myRank && !_tierManuallySelected) {
           const myTier = _getTierByRank(_myRank.rank);
           _selectedTier = myTier.name;
           _updateTierSelectorUI(myTier);
         }
+
+        // Jadi ini (hapus total, tidak perlu auto-jump):
+        // (tidak ada kode di sini)
 
         // Semua user masuk _rankList, _top3 dihitung per-tier saat render
         _rankList = leaderboard;
