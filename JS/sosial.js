@@ -1209,26 +1209,105 @@
         .fill(0)
         .map(
           () => `
-    <div class="sosial-list-item" style="opacity:0.4">
-      <div class="sosial-rank-num">·</div>
-      <div class="sosial-list-avatar" style="background:var(--sur3);border-color:var(--bdr)"></div>
-      <div class="sosial-list-info">
-        <div class="skel-bar" style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div>
-        <div class="skel-bar" style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div>
-      </div>
-      <div class="sosial-list-right">
-        <div class="skel-bar" style="width:38px;height:13px;border-radius:4px;background:var(--sur3)"></div>
-      </div>
-    </div>
-  `,
+                <div class="sosial-list-item" style="opacity:0.4">
+                <div class="sosial-rank-num">·</div>
+                <div class="sosial-list-avatar" style="background:var(--sur3);border-color:var(--bdr)"></div>
+                <div class="sosial-list-info">
+                    <div class="skel-bar" style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div>
+                    <div class="skel-bar" style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div>
+                </div>
+                <div class="sosial-list-right">
+                    <div class="skel-bar" style="width:38px;height:13px;border-radius:4px;background:var(--sur3)"></div>
+                </div>
+                </div>
+            `,
         )
         .join("");
 
       listContainer.innerHTML = `
-    <div class="sosial-divider">Peringkat 4–13</div>
-    ${listItems}
-  `;
+        <div class="sosial-divider">Peringkat 4–13</div>${listItems}`;
     }
+
+    // ========== TIER FILTER STATE ==========
+    let _sosialSelectedTier = "all"; // all, master, diamond, platinum, gold, silver, bronze
+
+    // ========== TOGGLE DROPDOWN ==========
+    function toggleTierDropdown() {
+      const dropdown = document.getElementById("tier-dropdown");
+      const btn = document.querySelector(".tier-selector-btn");
+      if (!dropdown || !btn) return;
+
+      const isOpen = dropdown.style.display === "block";
+      dropdown.style.display = isOpen ? "none" : "block";
+      btn.classList.toggle("open", !isOpen);
+    }
+
+    // Tutup dropdown saat klik di luar
+    document.addEventListener("click", function (event) {
+      const selector = document.querySelector(".sosial-tier-selector");
+      if (!selector) return;
+      if (!selector.contains(event.target)) {
+        const dropdown = document.getElementById("tier-dropdown");
+        const btn = document.querySelector(".tier-selector-btn");
+        if (dropdown) dropdown.style.display = "none";
+        if (btn) btn.classList.remove("open");
+      }
+    });
+
+    // ========== SELECT TIER ==========
+    function selectTier(tier) {
+      _sosialSelectedTier = tier;
+
+      // Update tampilan tombol
+      const selectedNameSpan = document.getElementById("selected-tier-name");
+      const tierNames = {
+        all: "🌟 Semua Tier",
+        master: "👑 Master",
+        diamond: "💎 Diamond",
+        platinum: "🥇 Platinum",
+        gold: "🥈 Gold",
+        silver: "🥉 Silver",
+        bronze: "⚙️ Bronze",
+      };
+      if (selectedNameSpan) {
+        selectedNameSpan.innerHTML = tierNames[tier] || "Semua Tier";
+      }
+
+      // Update active class di dropdown
+      document.querySelectorAll(".tier-dropdown-item").forEach((item) => {
+        item.classList.toggle("active", item.dataset.tier === tier);
+      });
+
+      // Tutup dropdown
+      const dropdown = document.getElementById("tier-dropdown");
+      const btn = document.querySelector(".tier-selector-btn");
+      if (dropdown) dropdown.style.display = "none";
+      if (btn) btn.classList.remove("open");
+
+      // Render ulang leaderboard dengan filter tier
+      _renderXPLeaderboard();
+    }
+
+    // ========== MODIFIKASI _renderXPLeaderboard() ==========
+    // Di bagian render leaderboard list, tambahkan filter:
+
+    function _getFilteredLeaderboard() {
+      if (!_sosialLeaderboardCache) return [];
+
+      if (_sosialSelectedTier === "all") {
+        return _sosialRankList;
+      }
+
+      // Filter berdasarkan tier
+      return _sosialRankList.filter((item) => {
+        const tier = _getTierByRank(item.rank);
+        return tier.name.toLowerCase() === _sosialSelectedTier;
+      });
+    }
+
+    // Di dalam _renderXPLeaderboard(), ganti:
+    // const filteredList = _getFilteredLeaderboard();
+    // lalu gunakan filteredList untuk render, bukan _sosialRankList
 
     // EKSPOS KE GLOBAL
     window._openUserPopup = _openUserPopup;
@@ -1237,6 +1316,8 @@
     window._friendReject = _friendReject;
     window._friendCancel = _friendCancel;
     window._friendRemove = _friendRemove;
+    window.toggleTierDropdown = toggleTierDropdown;
+    window.selectTier = selectTier;
     window._friendSendRequest = _friendSendRequest;
     window.initSosialScreen = initSosialScreen;
     window.sosialSwitchTab = sosialSwitchTab;
