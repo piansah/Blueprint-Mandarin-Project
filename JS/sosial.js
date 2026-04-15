@@ -88,16 +88,17 @@
     }
 
     function _getTierByRank(rank) {
-      if (rank >= 251)
+      if (rank <= 10)
         return { name: "miao", icon: "🌱", tierClass: "tier-miao" };
-      if (rank >= 201) return { name: "mo", icon: "✍️", tierClass: "tier-mo" };
-      if (rank >= 151)
-        return { name: "shu", icon: "📜", tierClass: "tier-shu" };
-      if (rank >= 101)
+      if (rank <= 30) return { name: "mo", icon: "✍️", tierClass: "tier-mo" };
+      if (rank <= 60) return { name: "shi", icon: "🦁", tierClass: "tier-shi" };
+      if (rank <= 100)
+        return { name: "zhu", icon: "🎋", tierClass: "tier-zhu" };
+      if (rank <= 150)
         return { name: "hua", icon: "🌸", tierClass: "tier-hua" };
-      if (rank >= 61) return { name: "zhu", icon: "🎋", tierClass: "tier-zhu" };
-      if (rank >= 31) return { name: "shi", icon: "🦁", tierClass: "tier-shi" };
-      if (rank >= 11)
+      if (rank <= 200)
+        return { name: "shu", icon: "📜", tierClass: "tier-shu" };
+      if (rank <= 250)
         return { name: "long", icon: "🐉", tierClass: "tier-long" };
       return { name: "yuhuang", icon: "🐲", tierClass: "tier-yuhuang" };
     }
