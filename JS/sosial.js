@@ -182,8 +182,8 @@
                 <div class="tier-dropdown-item" data-tier="hua" onclick="selectTier('hua')">🌸 花 Huā</div>
                 <div class="tier-dropdown-item" data-tier="zhu" onclick="selectTier('zhu')">🎋 竹 Zhú</div>
                 <div class="tier-dropdown-item" data-tier="shi" onclick="selectTier('shi')">🦁 狮 Shī</div>
-                <div class="tier-dropdown-item" data-tier="long" onclick="selectTier('long')">🐲 龙 Lóng</div>
-                <div class="tier-dropdown-item" data-tier="yuhuang" onclick="selectTier('yuhuang')">🐉 玉皇 Yùhuáng</div>
+                <div class="tier-dropdown-item" data-tier="long" onclick="selectTier('long')">🐉 龙 Lóng</div>
+                <div class="tier-dropdown-item" data-tier="yuhuang" onclick="selectTier('yuhuang')">🐲 玉皇 Yùhuáng</div>
             </div>
             </div>
         </div>
@@ -270,8 +270,8 @@
       _selectedTier = tier;
 
       const tierNames = {
-        yuhuang: "🐉 玉皇 Yùhuáng",
-        long: "🐲 龙 Lóng",
+        yuhuang: "🐲 玉皇 Yùhuáng",
+        long: "🐉 龙 Lóng",
         shi: "🦁 狮 Shī",
         zhu: "🎋 竹 Zhú",
         hua: "🌸 花 Huā",
