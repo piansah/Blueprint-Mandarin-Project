@@ -214,7 +214,7 @@ function _renderProfileFull() {
   // Gelar dari level.js
   const gelar =
     typeof _getGelarByLevel === "function"
-      ? _getGelarByLevel(level)
+      ? _getGelarByXP(xp)
       : { hz: "初心", pinyin: "Chūxīn" };
 
   // XP progress ke level berikutnya
