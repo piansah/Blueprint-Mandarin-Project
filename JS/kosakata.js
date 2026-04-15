@@ -12,7 +12,7 @@ let kosFiltered = [];
 let kosInitialized = false;
 let kosCurrentSetId = null;
 let kosCurrentDayNum = null;
-let kosCurrentTitle = '';
+let kosCurrentTitle = "";
 let kosSetsCache = null;
 let _kosActiveHSK = "all";
 
@@ -80,7 +80,9 @@ async function initGlobalSearchCache() {
 
   /* Buat map setId -> hsk_level untuk inject ke tiap kartu */
   const setHskMap = {};
-  sets.forEach((s) => { setHskMap[s.id] = s.hsk_level || 1; });
+  sets.forEach((s) => {
+    setHskMap[s.id] = s.hsk_level || 1;
+  });
 
   const setIds = sets.map((s) => s.id);
 
@@ -117,9 +119,9 @@ async function initGlobalSearchCache() {
 
 /* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
 function _isIndonesianQuery(raw) {
-  if (/[\u4e00-\u9fff]/.test(raw)) return false;               // ada hanzi
+  if (/[\u4e00-\u9fff]/.test(raw)) return false; // ada hanzi
   if (/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(raw)) return false; // tone mark
-  if (/[a-z]+[1-5]/i.test(raw)) return false;                  // pinyin angka: ma1, ni3
+  if (/[a-z]+[1-5]/i.test(raw)) return false; // pinyin angka: ma1, ni3
   return true;
 }
 
@@ -187,7 +189,7 @@ async function _runKosGlobalSearch() {
       const syllables = _stripTones(pyLower).split(/\s+/).filter(Boolean);
       if (queryParts.length > 1) {
         const found = syllables.some((_, i) =>
-          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp))
+          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp)),
         );
         if (found) return true;
       } else {
@@ -201,13 +203,21 @@ async function _runKosGlobalSearch() {
       const artiWords = arti.split(/[\s\/,;\-\(\)]+/).filter(Boolean);
       const queryParts = q.split(/\s+/).filter(Boolean);
       if (queryParts.length > 1) {
-        return artiWords.some((_, i) =>
-          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp))
-        );
+        // multi-kata: tiap query part harus exact match salah satu kata arti
+        return queryParts.every((qp) => artiWords.some((w) => w === qp));
       }
-      return artiWords.some((w) => w.startsWith(q));
+      // single kata: exact match kata, ATAU query adalah prefix dari kata tapi
+      // minimal 4 karakter (biar "aku" tidak match "akurat", tapi "meng" bisa match "mengumpulkan")
+      return artiWords.some(
+        (w) => w === q || (q.length >= 4 && w.startsWith(q)),
+      );
     }
-    return arti.includes(q);
+    // fallback non-ID: whole-word match dengan regex
+    try {
+      return new RegExp(`\\b${q}\\b`).test(arti);
+    } catch {
+      return arti.includes(q);
+    }
   });
 
   if (results.length === 0) {
@@ -251,25 +261,42 @@ async function _runKosGlobalSearch() {
     const hanzi = results[idx]?.hanzi || "";
     let pressTimer = null;
     let didLongPress = false;
-    let startX = 0, startY = 0, didMove = false;
+    let startX = 0,
+      startY = 0,
+      didMove = false;
 
-    el.addEventListener("touchstart", (e) => {
-      didLongPress = false; didMove = false;
-      startX = e.touches[0].clientX; startY = e.touches[0].clientY;
-      pressTimer = setTimeout(() => {
-        if (didMove) return;
-        didLongPress = true;
-        if (hanzi) speakMandarin(hanzi, 0.7);
-        el.style.opacity = "0.6";
-        setTimeout(() => { el.style.opacity = ""; }, 300);
-      }, 500);
-    }, { passive: true });
+    el.addEventListener(
+      "touchstart",
+      (e) => {
+        didLongPress = false;
+        didMove = false;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        pressTimer = setTimeout(() => {
+          if (didMove) return;
+          didLongPress = true;
+          if (hanzi) speakMandarin(hanzi, 0.7);
+          el.style.opacity = "0.6";
+          setTimeout(() => {
+            el.style.opacity = "";
+          }, 300);
+        }, 500);
+      },
+      { passive: true },
+    );
 
-    el.addEventListener("touchmove", (e) => {
-      const dx = Math.abs(e.touches[0].clientX - startX);
-      const dy = Math.abs(e.touches[0].clientY - startY);
-      if (dx > 8 || dy > 8) { didMove = true; clearTimeout(pressTimer); }
-    }, { passive: true });
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        const dy = Math.abs(e.touches[0].clientY - startY);
+        if (dx > 8 || dy > 8) {
+          didMove = true;
+          clearTimeout(pressTimer);
+        }
+      },
+      { passive: true },
+    );
 
     el.addEventListener("touchend", () => {
       clearTimeout(pressTimer);
@@ -282,7 +309,9 @@ async function _runKosGlobalSearch() {
         didLongPress = true;
         if (hanzi) speakMandarin(hanzi, 0.7);
         el.style.opacity = "0.6";
-        setTimeout(() => { el.style.opacity = ""; }, 300);
+        setTimeout(() => {
+          el.style.opacity = "";
+        }, 300);
       }, 500);
     });
     el.addEventListener("mouseup", () => {
@@ -334,7 +363,7 @@ async function _buildLockMap(sets) {
 
   const sorted = [...sets].sort((a, b) => a.id - b.id);
   const allSetIds = sorted.map((s) => s.id);
-  
+
   /* ──────────────────────────────────────────────────────────
      CHUNKING UNTUK SET IDS (karena 270 ID terlalu besar)
      ────────────────────────────────────────────────────────── */
@@ -343,7 +372,7 @@ async function _buildLockMap(sets) {
   for (let i = 0; i < allSetIds.length; i += SET_CHUNK_SIZE) {
     setChunks.push(allSetIds.slice(i, i + SET_CHUNK_SIZE));
   }
-  
+
   const allCards = [];
   for (const chunk of setChunks) {
     const { data, error } = await supa
@@ -559,10 +588,10 @@ function buildKosDeckGrid(sets, lockMap) {
     .map((s) => {
       const desc = s.description || "";
       const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskNum   = s.hsk_level || 1;
+      const hskNum = s.hsk_level || 1;
       const hskLevel = `hsk${hskNum}`;
       const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
-      const badge    = s.badge || `HSK ${hskNum}`;
+      const badge = s.badge || `HSK ${hskNum}`;
 
       const isDone = _kosDoneSet.has(s.id);
       const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
@@ -584,7 +613,7 @@ function buildKosDeckGrid(sets, lockMap) {
 async function openKosDeck(setId, title, desc) {
   kosCurrentSetId = setId;
   kosCurrentDayNum = setId;
-  kosCurrentTitle = title || '';
+  kosCurrentTitle = title || "";
   kosInitialized = false;
   kosAllData = [];
   const titleEl = document.getElementById("kos-deck-title");
@@ -706,7 +735,7 @@ function filterKos() {
       if (queryParts.length > 1) {
         // Multi-suku kata: cari urutan berurutan (misal "ni hao", "xie xie")
         const found = syllables.some((_, i) =>
-          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp))
+          queryParts.every((qp, j) => syllables[i + j]?.startsWith(qp)),
         );
         if (found) return true;
       } else {
@@ -722,7 +751,7 @@ function filterKos() {
       if (queryParts.length > 1) {
         // Multi-kata: cari urutan berurutan (misal "terima kasih", "selamat pagi")
         return artiWords.some((_, i) =>
-          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp))
+          queryParts.every((qp, j) => artiWords[i + j]?.startsWith(qp)),
         );
       }
       return artiWords.some((w) => w.startsWith(q));
@@ -772,28 +801,38 @@ function renderKosItems() {
     let startY = 0;
     let didMove = false;
 
-    el.addEventListener("touchstart", (e) => {
-      didLongPress = false;
-      didMove = false;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      pressTimer = setTimeout(() => {
-        if (didMove) return; // user sedang scroll, batalkan
-        didLongPress = true;
-        if (hanzi) speakMandarin(hanzi, 0.7);
-        el.style.opacity = "0.6";
-        setTimeout(() => { el.style.opacity = ""; }, 300);
-      }, 500);
-    }, { passive: true });
+    el.addEventListener(
+      "touchstart",
+      (e) => {
+        didLongPress = false;
+        didMove = false;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        pressTimer = setTimeout(() => {
+          if (didMove) return; // user sedang scroll, batalkan
+          didLongPress = true;
+          if (hanzi) speakMandarin(hanzi, 0.7);
+          el.style.opacity = "0.6";
+          setTimeout(() => {
+            el.style.opacity = "";
+          }, 300);
+        }, 500);
+      },
+      { passive: true },
+    );
 
-    el.addEventListener("touchmove", (e) => {
-      const dx = Math.abs(e.touches[0].clientX - startX);
-      const dy = Math.abs(e.touches[0].clientY - startY);
-      if (dx > 8 || dy > 8) {
-        didMove = true;
-        clearTimeout(pressTimer);
-      }
-    }, { passive: true });
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        const dy = Math.abs(e.touches[0].clientY - startY);
+        if (dx > 8 || dy > 8) {
+          didMove = true;
+          clearTimeout(pressTimer);
+        }
+      },
+      { passive: true },
+    );
 
     el.addEventListener("touchend", () => {
       clearTimeout(pressTimer);
@@ -807,7 +846,9 @@ function renderKosItems() {
         didLongPress = true;
         if (hanzi) speakMandarin(hanzi, 0.7);
         el.style.opacity = "0.6";
-        setTimeout(() => { el.style.opacity = ""; }, 300);
+        setTimeout(() => {
+          el.style.opacity = "";
+        }, 300);
       }, 500);
     });
     el.addEventListener("mouseup", () => {
@@ -945,19 +986,19 @@ async function openKosWord(card) {
   const _heroHz = card.hanzi || "";
 
   const _WORD_CLASS_LABEL = {
-    noun:       "Nomina · 名词 (míngcí)",
-    verb:       "Verba · 动词 (dòngcí)",
-    adj:        "Adjektiva · 形容词 (xíngróngcí)",
-    adv:        "Adverbia · 副词 (fùcí)",
-    conj:       "Konjungsi · 连词 (liáncí)",
-    particle:   "Partikel · 助词 (zhùcí)",
-    pron:       "Pronomina · 代词 (dàicí)",
-    num:        "Numeralia · 数词 (shùcí)",
+    noun: "Nomina · 名词 (míngcí)",
+    verb: "Verba · 动词 (dòngcí)",
+    adj: "Adjektiva · 形容词 (xíngróngcí)",
+    adv: "Adverbia · 副词 (fùcí)",
+    conj: "Konjungsi · 连词 (liáncí)",
+    particle: "Partikel · 助词 (zhùcí)",
+    pron: "Pronomina · 代词 (dàicí)",
+    num: "Numeralia · 数词 (shùcí)",
     classifier: "Klasifikator · 量词 (liàngcí)",
-    prep:       "Preposisi · 介词 (jiècí)",
-    interj:     "Interjeksi · 叹词 (tàncí)",
-    onom:       "Onomatope · 拟声词 (nǐshēngcí)",
-};
+    prep: "Preposisi · 介词 (jiècí)",
+    interj: "Interjeksi · 叹词 (tàncí)",
+    onom: "Onomatope · 拟声词 (nǐshēngcí)",
+  };
   const wcLabel = _WORD_CLASS_LABEL[card.word_class] || "";
 
   let html = `
