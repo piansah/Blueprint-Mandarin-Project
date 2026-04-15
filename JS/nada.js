@@ -301,8 +301,8 @@ async function _nadaFlushWordHistory() {
     const score = total > 0 ? Math.round((h.correct / total) * 100) : 0;
     return {
       user_id: currentUser.id,
-      type: "nada",
-      key: hz,
+      type: "nada_session", // ← ganti dari "nada"
+      key: `word_${hz}`, // ← tambah prefix agar tidak bentrok
       score,
       meta: { correct: h.correct, wrong: h.wrong },
       updated_at: new Date().toISOString(),
@@ -326,10 +326,10 @@ async function _nadaFlushWordHistory() {
 ── */
 async function _nadaSaveSession(pct) {
   if (typeof currentUser === "undefined" || !currentUser) return;
-  
+
   // Konversi persentase ke XP
   const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
-  
+
   try {
     const key = _nadaTitle.replace(/\s+/g, "_").slice(0, 60) || "latihan_nada";
     await supa.from("user_scores").upsert(
