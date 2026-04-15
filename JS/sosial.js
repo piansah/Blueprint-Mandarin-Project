@@ -72,15 +72,22 @@
       });
       const xpContainer = document.getElementById("sosial-xp-content");
       const streakContainer = document.getElementById("sosial-streak-content");
-      const friendsContainer = document.getElementById(
-        "sosial-friends-content",
-      );
+      const friendsContainer = document.getElementById("sosial-friends-content");
+      // Banner (podium + my-rank) hanya tampil di tab XP
+      const bannersContainer = document.getElementById("sosial-banners");
+      // Period tabs (Minggu ini / Bulan / Semua) hanya relevan untuk XP & Streak
+      const periodRow = document.querySelector(".sosial-period-row");
+
       if (xpContainer)
         xpContainer.style.display = tab === "xp" ? "block" : "none";
       if (streakContainer)
         streakContainer.style.display = tab === "streak" ? "block" : "none";
       if (friendsContainer)
         friendsContainer.style.display = tab === "friends" ? "block" : "none";
+      if (bannersContainer)
+        bannersContainer.style.display = tab === "friends" ? "none" : "block";
+      if (periodRow)
+        periodRow.style.display = tab === "friends" ? "none" : "";
       if (tab === "xp") {
         if (
           !_sosialLeaderboardCache ||
@@ -331,7 +338,7 @@
         };
 
         podiumHtml += renderPodiumItem(rank2, "r2", "🥈");
-        podiumHtml += renderPodiumItem(rank1, "r1", "👑");
+        podiumHtml += renderPodiumItem(rank1, "r1", "🥇");
         podiumHtml += renderPodiumItem(rank3, "r3", "🥉");
         podiumHtml += `</div>`;
 
