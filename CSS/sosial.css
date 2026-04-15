@@ -1047,6 +1047,50 @@
    ANIMASI PODIUM, RANK CHANGE, TIER UP TOAST
    ============================================================ */
 
+/* ── Podium Container (tumbuh smooth dari awal) ── */
+.podium-container {
+  opacity: 0;
+  transform: scale(0.9) translateY(20px);
+  animation: podiumGrow 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards;
+}
+
+@keyframes podiumGrow {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) translateY(30px);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ── Podium Items (muncul berurutan) ── */
+.podium-item {
+  opacity: 0;
+  transform: translateY(30px);
+  animation: podiumItemRise 0.4s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+}
+
+.podium-item:nth-child(1) { animation-delay: 0.05s; }
+.podium-item:nth-child(2) { animation-delay: 0.1s; }
+.podium-item:nth-child(3) { animation-delay: 0.15s; }
+
+@keyframes podiumItemRise {
+  0% {
+    opacity: 0;
+    transform: translateY(35px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ── Rank Change Badge (▲ / ▼ di sebelah nomor rank) ── */
 .rank-change-badge {
   display: inline-flex;
@@ -1059,7 +1103,8 @@
   line-height: 1;
   vertical-align: middle;
   opacity: 0;
-  animation: rankBadgeFadeIn 0.3s ease 0.1s forwards;
+  transform: translateY(-3px);
+  animation: rankBadgeFadeIn 0.25s ease 0.1s forwards;
 }
 
 .rank-change-badge.rank-up {
@@ -1073,29 +1118,47 @@
 }
 
 @keyframes rankBadgeFadeIn {
-  from { opacity: 0; transform: translateY(-3px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── Flash latar item yang naik / turun ── */
 .sosial-list-item.rank-up {
-  animation: flashUp 1.8s ease forwards;
+  animation: flashUp 1.4s ease-out forwards;
 }
 
 .sosial-list-item.rank-down {
-  animation: flashDown 1.8s ease forwards;
+  animation: flashDown 1.4s ease-out forwards;
 }
 
 @keyframes flashUp {
-  0%   { background: rgba(74, 222, 128, 0.18); }
-  60%  { background: rgba(74, 222, 128, 0.08); }
-  100% { background: transparent; }
+  0% {
+    background: rgba(74, 222, 128, 0.2);
+  }
+  40% {
+    background: rgba(74, 222, 128, 0.08);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 @keyframes flashDown {
-  0%   { background: rgba(224, 85, 85, 0.14); }
-  60%  { background: rgba(224, 85, 85, 0.05); }
-  100% { background: transparent; }
+  0% {
+    background: rgba(224, 85, 85, 0.16);
+  }
+  40% {
+    background: rgba(224, 85, 85, 0.06);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 .sosial-list-item.is-me.rank-up,
@@ -1108,7 +1171,7 @@
   position: fixed;
   top: 72px;
   left: 50%;
-  transform: translateX(-50%) translateY(-16px);
+  transform: translateX(-50%) translateY(-20px);
   background: var(--sur);
   border: 1px solid rgba(232, 201, 109, 0.5);
   border-radius: 50px;
@@ -1116,14 +1179,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45),
-              0 0 0 1px rgba(232, 201, 109, 0.1) inset;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(232, 201, 109, 0.1) inset;
   z-index: 9998;
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.2, 0.64, 1);
 }
 
 #tier-up-toast.show {
@@ -1134,12 +1196,7 @@
 .tier-up-shine {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(232, 201, 109, 0.12) 50%,
-    transparent 70%
-  );
+  background: linear-gradient(105deg, transparent 30%, rgba(232, 201, 109, 0.12) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: tierShine 2s ease-in-out infinite;
   border-radius: inherit;
@@ -1147,20 +1204,28 @@
 }
 
 @keyframes tierShine {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .tier-up-icon {
   font-size: 24px;
   line-height: 1;
   flex-shrink: 0;
-  animation: tierIconBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+  animation: tierIconBounce 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) 0.15s both;
 }
 
 @keyframes tierIconBounce {
-  from { transform: scale(0.5) rotate(-15deg); }
-  to   { transform: scale(1) rotate(0deg); }
+  from {
+    transform: scale(0.5) rotate(-15deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 .tier-up-body {
@@ -1192,4 +1257,14 @@
   font-weight: 500;
   color: var(--dim2);
   font-style: italic;
+}
+
+/* ── Perbaikan performa ── */
+.podium-container,
+.podium-item,
+.rank-change-badge,
+.sosial-list-item,
+#tier-up-toast {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
