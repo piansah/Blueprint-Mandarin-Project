@@ -669,7 +669,7 @@
           const gelar = _getGelarByXP(f.xp);
           html += `
             <div class="sosial-list-item" onclick="_openUserPopup('${f.user_id}')">
-            <div class="sosial-rank-num">${idx + 1}</div>  // ✅ sekarang idx terdefinisi
+            <div class="sosial-rank-num">${idx + 1}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
                 <div class="sosial-list-name-row">
