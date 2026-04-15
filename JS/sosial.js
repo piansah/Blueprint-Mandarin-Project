@@ -40,9 +40,9 @@
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
     let _selectedTier = "all"; // FIX: deklarasi di dalam initModule
 
-    // ── Untuk animasi rank naik/turun ──
-    // Menyimpan rank terakhir per user_id agar bisa dibandingkan saat re-render
-    let _prevRankMap = new Map(); // user_id → rank sebelumnya
+    // // ── Untuk animasi rank naik/turun ──
+    // // Menyimpan rank terakhir per user_id agar bisa dibandingkan saat re-render
+    // let _prevRankMap = new Map(); // user_id → rank sebelumnya
 
     // ========== HELPERS ==========
 
