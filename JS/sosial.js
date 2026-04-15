@@ -37,7 +37,7 @@
     let _top3 = [];
     let _rankList = []; // rank 4+
     let _lastLoadedPeriod = null; // period yang sudah di-load ke cache
-    let _selectedTier = "all"; // FIX: deklarasi di dalam initModule
+    let _selectedTier = "Yùhuáng"; // FIX: deklarasi di dalam initModule
 
     // ========== HELPERS ==========
 
@@ -88,17 +88,15 @@
     }
 
     function _getTierByRank(rank) {
-      if (rank <= 50)
-        return { name: "Master", icon: "👑", tierClass: "tier-master" };
-      if (rank <= 100)
-        return { name: "Diamond", icon: "💎", tierClass: "tier-diamond" };
-      if (rank <= 150)
-        return { name: "Platinum", icon: "🥇", tierClass: "tier-platinum" };
-      if (rank <= 200)
-        return { name: "Gold", icon: "🥈", tierClass: "tier-gold" };
-      if (rank <= 250)
-        return { name: "Silver", icon: "🥉", tierClass: "tier-silver" };
-      return { name: "Bronze", icon: "⚙️", tierClass: "tier-bronze" };
+      if (rank <= 10)
+        return { name: "玉皇", icon: "🐉", tierClass: "tier-yuhuang" }; // Naga Kaisar
+      if (rank <= 30) return { name: "龙", icon: "🐲", tierClass: "tier-long" }; // Naga biasa (wajah naga)
+      if (rank <= 60) return { name: "狮", icon: "🦁", tierClass: "tier-shi" };
+      if (rank <= 100) return { name: "竹", icon: "🎋", tierClass: "tier-zhu" };
+      if (rank <= 150) return { name: "花", icon: "🌸", tierClass: "tier-hua" };
+      if (rank <= 200) return { name: "书", icon: "📜", tierClass: "tier-shu" };
+      if (rank <= 250) return { name: "墨", icon: "✍️", tierClass: "tier-mo" };
+      return { name: "苗", icon: "🌱", tierClass: "tier-miao" };
     }
 
     // FIX: XP percent dihitung dengan benar berdasarkan total XP level
@@ -171,24 +169,28 @@
 
       scroll.innerHTML = `
         <div class="sosial-leaderboard-header">
-        <div class="sosial-divider">🏆 Leaderboard</div>
-        <div class="sosial-tier-selector">
-            <button class="tier-selector-btn" onclick="toggleTierDropdown()">
-            <span id="selected-tier-name">👑 Master</span>
-            <span class="tier-selector-arrow">▼</span>
-            </button>
-            <div id="tier-dropdown" class="tier-dropdown" style="display:none;">
-            <div class="tier-dropdown-item" data-tier="master" onclick="selectTier('master')">👑 Master</div>
-            <div class="tier-dropdown-item" data-tier="diamond" onclick="selectTier('diamond')">💎 Diamond</div>
-            <div class="tier-dropdown-item" data-tier="platinum" onclick="selectTier('platinum')">🥇 Platinum</div>
-            <div class="tier-dropdown-item" data-tier="gold" onclick="selectTier('gold')">🥈 Gold</div>
-            <div class="tier-dropdown-item" data-tier="silver" onclick="selectTier('silver')">🥉 Silver</div>
-            <div class="tier-dropdown-item" data-tier="bronze" onclick="selectTier('bronze')">⚙️ Bronze</div>
+            <div class="sosial-divider">🏆 Leaderboard</div>
+                <div class="sosial-tier-selector">
+                <button class="tier-selector-btn" onclick="toggleTierDropdown()">
+                    <span id="selected-tier-name">🐉 玉皇 Yùhuáng</span>
+                    <span class="tier-selector-arrow">▼</span>
+                </button>
+                <div id="tier-dropdown" class="tier-dropdown" style="display:none;">
+                    <div id="tier-dropdown" class="tier-dropdown" style="display:none;">
+                    <div class="tier-dropdown-item" data-tier="yuhuang" onclick="selectTier('yuhuang')">🐉 玉皇 Yùhuáng</div>
+                    <div class="tier-dropdown-item" data-tier="long" onclick="selectTier('long')">🐲 龙 Lóng</div>
+                    <div class="tier-dropdown-item" data-tier="shi" onclick="selectTier('shi')">🦁 狮 Shī</div>
+                    <div class="tier-dropdown-item" data-tier="zhu" onclick="selectTier('zhu')">🎋 竹 Zhú</div>
+                    <div class="tier-dropdown-item" data-tier="hua" onclick="selectTier('hua')">🌸 花 Huā</div>
+                    <div class="tier-dropdown-item" data-tier="shu" onclick="selectTier('shu')">📜 书 Shū</div>
+                    <div class="tier-dropdown-item" data-tier="mo" onclick="selectTier('mo')">✍️ 墨 Mò</div>
+                    <div class="tier-dropdown-item" data-tier="miao" onclick="selectTier('miao')">🌱 苗 Miáo</div>
+                    </div>
+                </div>
             </div>
         </div>
-        </div>
         <div id="xp-leaderboard-list"></div>
-      `;
+        `;
     }
 
     function _ensureFriendsDOM() {
@@ -270,17 +272,18 @@
       _selectedTier = tier;
 
       const tierNames = {
-        all: "🌟 Semua Tier",
-        master: "👑 Master",
-        diamond: "💎 Diamond",
-        platinum: "🥇 Platinum",
-        gold: "🥈 Gold",
-        silver: "🥉 Silver",
-        bronze: "⚙️ Bronze",
+        yuhuang: "🐉 玉皇 Yùhuáng",
+        long: "🐲 龙 Lóng",
+        shi: "🦁 狮 Shī",
+        zhu: "🎋 竹 Zhú",
+        hua: "🌸 花 Huā",
+        shu: "📜 书 Shū",
+        mo: "✍️ 墨 Mò",
+        miao: "🌱 苗 Miáo",
       };
 
       const nameSpan = document.getElementById("selected-tier-name");
-      if (nameSpan) nameSpan.innerHTML = tierNames[tier] || "Semua Tier";
+      if (nameSpan) nameSpan.innerHTML = tierNames[tier] || "玉皇 Yùhuáng";
 
       document.querySelectorAll(".tier-dropdown-item").forEach((item) => {
         item.classList.toggle("active", item.dataset.tier === tier);
