@@ -230,10 +230,10 @@
 }
 
 .podium-gelar {
-  font-family: var(--font-ui);  /* ← ganti dari font-hanzi */
-  font-size: 12px;              /* ← dari 10px jadi 12px */
-  font-weight: 500;             /* ← tambah bold */
-  color: var(--txt);            /* ← dari dim2 jadi txt (warna sama dengan nama) */
+  font-family: var(--font-ui); /* ← ganti dari font-hanzi */
+  font-size: 12px; /* ← dari 10px jadi 12px */
+  font-weight: 500; /* ← tambah bold */
+  color: var(--txt); /* ← dari dim2 jadi txt (warna sama dengan nama) */
   text-align: center;
 }
 
@@ -934,14 +934,15 @@
 }
 
 .user-popup-gelar {
-  font-family: var(--font-ui);
-  font-size: 11px;
-  color: var(--dim2);
-  margin-top: 3px;
-  margin-bottom: 10px;
-  text-align: center;
+  background: var(--sur2);
+  border: 0.5px solid var(--bdr);
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-family: var(--font-hanzi);
+  font-size: 13px;
+  color: var(--gold);
+  margin-top: 2px;
 }
-
 .user-popup-stats {
   display: flex;
   align-items: center;
