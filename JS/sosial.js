@@ -607,14 +607,14 @@
             <div class="sosial-rank-num">${localRank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
-              <div class="sosial-list-name-row">
-                <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
-              </div>
-              <div class="sosial-list-sub">
-                ${streakPill}
-                <span class="sosial-list-gelar">${gelar?.hanzi || "初学"}</span>
-              </div>
-            </div>
+                <div class="sosial-list-name-row">
+                    <span class="sosial-list-name">${_escapeHtml(item.display_name)}</span>
+                    <span class="sosial-list-gelar" style="margin-left: 8px;">${gelar?.hanzi || "初学"}</span>
+                </div>
+                <div class="sosial-list-sub">
+                    ${streakPill}
+                </div>
+                </div>
             <div class="sosial-list-right">
               <div class="sosial-list-xp-num">${item.xp.toLocaleString()}</div>
               <div class="sosial-list-xp-lbl">XP</div>
