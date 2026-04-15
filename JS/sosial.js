@@ -306,14 +306,14 @@
     }
 
     const _tierHanziMap = {
-      yuhuang: "🐲 玉皇",
-      long: "🐉 龙",
-      shi: "🦁 狮",
-      zhu: "🎋 竹",
-      hua: "🌸 花",
-      shu: "📜 书",
-      mo: "✍️ 墨",
-      miao: "🌱 苗",
+      yuhuang: "🐲 玉皇 Yùhuáng",
+      long: "🐉 龙 Lóng",
+      shi: "🦁 狮 Shī",
+      zhu: "🎋 竹 Zhú",
+      hua: "🌸 花 Huā",
+      shu: "📜 书 Shū",
+      mo: "✍️ 墨 Mò",
+      miao: "🌱 苗 Miáo",
     };
 
     function _updateTierSelectorUI(tierObj) {
