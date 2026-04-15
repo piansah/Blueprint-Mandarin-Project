@@ -297,7 +297,7 @@
           );
           const gelar = _getGelarByXP(item.xp);
           return `
-            <div class="podium-item ${rankClass}">
+            <div class="podium-item ${rankClass}" onclick="_openUserPopup('${item.user_id}')">
                 <div class="podium-medal">${medal}</div>
                 <div class="podium-avatar">${avatarHtml}</div>
                 <div class="podium-name">${_escapeHtml(item.display_name)}</div>
@@ -349,7 +349,8 @@
           : `<span class="streak-pill cold">${streakPillDot}Baru bergabung</span>`;
 
         html += `
-        <div class="sosial-list-item ${isMe ? "is-me" : ""}">
+        <div class="sosial-list-item ${isMe ? "is-me" : ""}" 
+        onclick="${isMe ? "" : `_openUserPopup('${item.user_id}')`}">
             <div class="sosial-rank-num">${item.rank}</div>
             <div class="sosial-list-avatar">${avatarHtml}</div>
             <div class="sosial-list-info">
@@ -429,43 +430,6 @@
       if (container)
         container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">📊</div><div>Belum ada data peringkat untuk periode ini.<br>Terus belajar untuk masuk leaderboard!</div></div>`;
     }
-
-    // ========== STREAK LEADERBOARD ==========
-    async function _loadStreakLeaderboard(period) {
-      /* ... */
-    }
-    function _renderStreakLeaderboard() {
-      /* ... */
-    }
-    function _renderStreakLeaderboardEmpty() {
-      /* ... */
-    }
-    async function _loadCurrentUserStreak() {
-      /* ... */
-    }
-    async function _renderStreakBanner(currentStreak, bestStreak) {
-      /* ... */
-    }
-
-    // ========== FRIENDS LIST ==========
-    async function _loadFriendsList() {
-      /* ... */
-    }
-    function _renderFriendsList() {
-      /* ... */
-    }
-    function _renderFriendsListEmpty() {
-      /* ... */
-    }
-
-    // ========== RENDER HELPERS ==========
-    function _renderSosialGuest() {
-      /* ... */
-    }
-    function _renderSosialSkeleton() {
-      /* ... */
-    }
-
     /**
      * Render avatar untuk satu user di leaderboard.
      *
@@ -527,14 +491,649 @@
       // Fallback jika sistem level tidak tersedia
       return { hanzi: "初学", label: "Pemula" };
     }
+
     function _getXpPercent(xp) {
       return 0;
     }
+
     function _escapeHtml(str) {
       return str;
     }
 
+    /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+    /* ============================================================
+   SOSIAL.JS — PATCH: Friends List + Popup + Guest + Skeleton
+   Tempel semua fungsi ini ke dalam initModule() di sosial.js,
+   menggantikan placeholder /* ... *\/
+   ============================================================ */
+
+    // ========== FRIENDS LIST ==========
+
+    async function _loadFriendsList() {
+      const container = document.getElementById("sosial-friends-content");
+      if (container) {
+        container.innerHTML =
+          '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
+        container.style.display = "block";
+      }
+
+      try {
+        // 1. Ambil semua baris friendships yang melibatkan user ini
+        const { data: rows, error } = await supa
+          .from("friendships")
+          .select("id, requester_id, addressee_id, status, created_at")
+          .or(
+            `requester_id.eq.${currentUser.id},addressee_id.eq.${currentUser.id}`,
+          );
+
+        if (error) throw error;
+
+        // 2. Kumpulkan semua user_id pihak lain
+        const otherIds = (rows || []).map((r) =>
+          r.requester_id === currentUser.id ? r.addressee_id : r.requester_id,
+        );
+
+        // 3. Fetch profil + XP + streak mereka
+        let profileMap = new Map();
+        let xpMap = new Map();
+        let streakMap = new Map();
+
+        if (otherIds.length > 0) {
+          const { data: profiles } = await supa
+            .from("user_profile")
+            .select("user_id, display_name, selected_avatar, custom_avatar_url")
+            .in("user_id", otherIds);
+          (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
+
+          const { data: scores } = await supa
+            .from("user_scores")
+            .select("user_id, score")
+            .in("user_id", otherIds);
+          (scores || []).forEach((s) => {
+            xpMap.set(s.user_id, (xpMap.get(s.user_id) || 0) + (s.score || 0));
+          });
+
+          const { data: streakRows } = await supa
+            .from("daily_streaks")
+            .select("user_id, date")
+            .in("user_id", otherIds)
+            .order("date", { ascending: false });
+
+          if (streakRows && streakRows.length > 0) {
+            const datesByUser = new Map();
+            streakRows.forEach((r) => {
+              if (!datesByUser.has(r.user_id)) datesByUser.set(r.user_id, []);
+              datesByUser.get(r.user_id).push(r.date);
+            });
+            const todayWIB = new Date(
+              new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }),
+            );
+            todayWIB.setHours(0, 0, 0, 0);
+            for (const [uid, dates] of datesByUser.entries()) {
+              const sorted = [...new Set(dates)].sort((a, b) =>
+                b.localeCompare(a),
+              );
+              let streak = 0;
+              let expected = new Date(todayWIB);
+              for (const d of sorted) {
+                const dd = new Date(d);
+                dd.setHours(0, 0, 0, 0);
+                const diff = Math.round((expected - dd) / 86400000);
+                if (diff === 0 || diff === 1) {
+                  streak++;
+                  expected = new Date(dd);
+                  expected.setDate(expected.getDate() - 1);
+                } else break;
+              }
+              streakMap.set(uid, streak);
+            }
+          }
+        }
+
+        // 4. Susun cache
+        _sosialFriendsCache = (rows || []).map((r) => {
+          const otherId =
+            r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
+          const profile = profileMap.get(otherId) || {};
+          return {
+            friendship_id: r.id,
+            user_id: otherId,
+            status: r.status,
+            iAmRequester: r.requester_id === currentUser.id,
+            display_name: profile.display_name || "Pelajar",
+            selected_avatar: profile.selected_avatar || null,
+            custom_avatar_url: profile.custom_avatar_url || null,
+            xp: xpMap.get(otherId) || 0,
+            streak: streakMap.get(otherId) || 0,
+          };
+        });
+
+        _renderFriendsList();
+      } catch (err) {
+        console.error("_loadFriendsList:", err);
+        const container = document.getElementById("sosial-friends-content");
+        if (container)
+          container.innerHTML = `<div class="sosial-empty"><div class="sosial-empty-icon">⚠️</div><div>Gagal memuat daftar teman.</div></div>`;
+      }
+    }
+
+    function _renderFriendsList() {
+      const container = document.getElementById("sosial-friends-content");
+      if (!container) return;
+
+      if (!_sosialFriendsCache || _sosialFriendsCache.length === 0) {
+        _renderFriendsListEmpty();
+        return;
+      }
+
+      // Pisahkan: permintaan masuk, pending keluar, teman accepted
+      const incoming = _sosialFriendsCache.filter(
+        (f) => f.status === "pending" && !f.iAmRequester,
+      );
+      const outgoing = _sosialFriendsCache.filter(
+        (f) => f.status === "pending" && f.iAmRequester,
+      );
+      const accepted = _sosialFriendsCache
+        .filter((f) => f.status === "accepted")
+        .sort((a, b) => b.xp - a.xp);
+
+      let html = "";
+
+      // ── Permintaan masuk ──────────────────────────────────────
+      if (incoming.length > 0) {
+        html += `<div class="sosial-divider">Permintaan Masuk</div>`;
+        incoming.forEach((f) => {
+          const avatarHtml = _getAvatarChar(
+            f.selected_avatar,
+            f.display_name,
+            f.custom_avatar_url,
+          );
+          const gelar = _getGelarByXP(f.xp);
+          html += `
+      <div class="sosial-list-item friend-incoming"
+           onclick="_openUserPopup('${f.user_id}')">
+        <div class="sosial-list-avatar">${avatarHtml}</div>
+        <div class="sosial-list-info">
+          <div class="sosial-list-name">${_escapeHtml(f.display_name)}</div>
+          <div class="sosial-list-sub">
+            <span class="streak-pill ${f.streak > 0 ? "" : "cold"}">
+              <span class="streak-pill-dot"></span>
+              ${f.streak > 0 ? f.streak + " hari streak" : "Baru bergabung"}
+            </span>
+            <span style="color:var(--dim2)">· ${gelar?.hanzi || "初学"}</span>
+          </div>
+        </div>
+        <div class="friend-req-actions">
+          <button class="friend-btn accept"
+            onclick="event.stopPropagation();_friendAccept('${f.friendship_id}')">Terima</button>
+          <button class="friend-btn reject"
+            onclick="event.stopPropagation();_friendReject('${f.friendship_id}')">Tolak</button>
+        </div>
+      </div>`;
+        });
+      }
+
+      // ── Permintaan keluar (pending) ───────────────────────────
+      if (outgoing.length > 0) {
+        html += `<div class="sosial-divider">Menunggu Konfirmasi</div>`;
+        outgoing.forEach((f) => {
+          const avatarHtml = _getAvatarChar(
+            f.selected_avatar,
+            f.display_name,
+            f.custom_avatar_url,
+          );
+          html += `
+      <div class="sosial-list-item"
+           onclick="_openUserPopup('${f.user_id}')">
+        <div class="sosial-list-avatar">${avatarHtml}</div>
+        <div class="sosial-list-info">
+          <div class="sosial-list-name">${_escapeHtml(f.display_name)}</div>
+          <div class="sosial-list-sub" style="color:var(--dim2)">Menunggu konfirmasi...</div>
+        </div>
+        <button class="friend-btn cancel"
+          onclick="event.stopPropagation();_friendCancel('${f.friendship_id}')">Batalkan</button>
+      </div>`;
+        });
+      }
+
+      // ── Daftar teman (accepted) ───────────────────────────────
+      if (accepted.length > 0) {
+        html += `<div class="sosial-divider">Teman · ${accepted.length}</div>`;
+        accepted.forEach((f, idx) => {
+          const avatarHtml = _getAvatarChar(
+            f.selected_avatar,
+            f.display_name,
+            f.custom_avatar_url,
+          );
+          const gelar = _getGelarByXP(f.xp);
+          html += `
+      <div class="sosial-list-item"
+           onclick="_openUserPopup('${f.user_id}')">
+        <div class="sosial-rank-num">${idx + 1}</div>
+        <div class="sosial-list-avatar">${avatarHtml}</div>
+        <div class="sosial-list-info">
+          <div class="sosial-list-name-row">
+            <span class="sosial-list-name">${_escapeHtml(f.display_name)}</span>
+            <div class="sosial-list-progress">
+              <div class="xp-mini-bar">
+                <div class="xp-mini-fill" style="width:${_getXpPercent(f.xp)}%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="sosial-list-sub">
+            <span class="streak-pill ${f.streak > 0 ? "" : "cold"}">
+              <span class="streak-pill-dot"></span>
+              ${f.streak > 0 ? f.streak + " hari streak" : "Baru bergabung"}
+            </span>
+            <span style="color:var(--dim2)">· ${gelar?.hanzi || "初学"}</span>
+          </div>
+        </div>
+        <div class="sosial-list-right">
+          <div class="sosial-list-xp-num">${f.xp.toLocaleString()}</div>
+          <div class="sosial-list-xp-lbl">XP</div>
+        </div>
+      </div>`;
+        });
+      }
+
+      container.innerHTML = html;
+    }
+
+    function _renderFriendsListEmpty() {
+      const container = document.getElementById("sosial-friends-content");
+      if (!container) return;
+      container.innerHTML = `
+    <div class="sosial-empty">
+      <div class="sosial-empty-icon">🤝</div>
+      <div style="font-weight:600;color:var(--txt);margin-bottom:6px;">Belum ada teman</div>
+      <div style="font-size:12px;color:var(--dim2)">
+        Tap nama siapa saja di leaderboard<br>untuk menambah teman.
+      </div>
+    </div>`;
+    }
+
+    // ========== USER POPUP (bottom sheet) ==========
+
+    async function _openUserPopup(userId) {
+      // Hapus popup lama
+      const old = document.getElementById("user-popup-sheet");
+      if (old) old.remove();
+
+      // Cari data dari cache dulu
+      let userData = null;
+      const fromLeaderboard = _sosialLeaderboardCache?.find(
+        (u) => u.user_id === userId,
+      );
+      const fromFriends = _sosialFriendsCache?.find(
+        (f) => f.user_id === userId,
+      );
+
+      if (fromLeaderboard) {
+        userData = {
+          user_id: fromLeaderboard.user_id,
+          display_name: fromLeaderboard.display_name,
+          selected_avatar: fromLeaderboard.selected_avatar,
+          custom_avatar_url: fromLeaderboard.custom_avatar_url,
+          xp: fromLeaderboard.xp,
+          streak: fromLeaderboard.streak,
+          rank: fromLeaderboard.rank,
+        };
+      } else if (fromFriends) {
+        userData = {
+          user_id: fromFriends.user_id,
+          display_name: fromFriends.display_name,
+          selected_avatar: fromFriends.selected_avatar,
+          custom_avatar_url: fromFriends.custom_avatar_url,
+          xp: fromFriends.xp,
+          streak: fromFriends.streak,
+          rank: null,
+        };
+      }
+
+      // Jangan tampilkan popup diri sendiri
+      if (userId === currentUser.id) return;
+
+      // Buat sheet kosong dulu (loading state)
+      const sheet = document.createElement("div");
+      sheet.id = "user-popup-sheet";
+      sheet.innerHTML = `
+    <div class="user-popup-backdrop" onclick="_closeUserPopup()"></div>
+    <div class="user-popup-box">
+      <div class="user-popup-drag-bar"></div>
+      <div class="user-popup-loading">
+        <span class="spinner"></span> Memuat profil...
+      </div>
+    </div>`;
+      document.body.appendChild(sheet);
+      requestAnimationFrame(() => sheet.classList.add("visible"));
+
+      // Cek status friendship
+      let friendshipRow = null;
+      try {
+        const { data } = await supa
+          .from("friendships")
+          .select("id, requester_id, addressee_id, status")
+          .or(
+            `and(requester_id.eq.${currentUser.id},addressee_id.eq.${userId}),` +
+              `and(requester_id.eq.${userId},addressee_id.eq.${currentUser.id})`,
+          )
+          .maybeSingle();
+        friendshipRow = data;
+      } catch (e) {
+        console.warn("_openUserPopup friendship check:", e);
+      }
+
+      // Kalau userData belum ada, fetch dari supabase
+      if (!userData) {
+        try {
+          const [{ data: prof }, { data: scores }, { data: streakRows }] =
+            await Promise.all([
+              supa
+                .from("user_profile")
+                .select("display_name, selected_avatar, custom_avatar_url")
+                .eq("user_id", userId)
+                .maybeSingle(),
+              supa.from("user_scores").select("score").eq("user_id", userId),
+              supa
+                .from("daily_streaks")
+                .select("date")
+                .eq("user_id", userId)
+                .order("date", { ascending: false }),
+            ]);
+
+          const xp = (scores || []).reduce((s, r) => s + (r.score || 0), 0);
+
+          let streak = 0;
+          if (streakRows && streakRows.length > 0) {
+            const todayWIB = new Date(
+              new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }),
+            );
+            todayWIB.setHours(0, 0, 0, 0);
+            let expected = new Date(todayWIB);
+            for (const { date: d } of streakRows) {
+              const dd = new Date(d);
+              dd.setHours(0, 0, 0, 0);
+              const diff = Math.round((expected - dd) / 86400000);
+              if (diff === 0 || diff === 1) {
+                streak++;
+                expected = new Date(dd);
+                expected.setDate(expected.getDate() - 1);
+              } else break;
+            }
+          }
+
+          userData = {
+            user_id: userId,
+            display_name: prof?.display_name || "Pelajar",
+            selected_avatar: prof?.selected_avatar || null,
+            custom_avatar_url: prof?.custom_avatar_url || null,
+            xp,
+            streak,
+            rank: null,
+          };
+        } catch (e) {
+          userData = {
+            user_id: userId,
+            display_name: "Pelajar",
+            selected_avatar: null,
+            custom_avatar_url: null,
+            xp: 0,
+            streak: 0,
+            rank: null,
+          };
+        }
+      }
+
+      _renderUserPopupContent(sheet, userData, friendshipRow);
+    }
+
+    function _renderUserPopupContent(sheet, userData, friendshipRow) {
+      const gelar = _getGelarByXP(userData.xp);
+      const avatarHtml = _getAvatarChar(
+        userData.selected_avatar,
+        userData.display_name,
+        userData.custom_avatar_url,
+      );
+
+      // Tentukan status & tombol
+      let friendBtnHtml = "";
+      if (!friendshipRow) {
+        friendBtnHtml = `
+      <button class="friend-action-btn add"
+        onclick="_friendSendRequest('${userData.user_id}')">
+        ＋ Tambah Teman
+      </button>`;
+      } else if (friendshipRow.status === "accepted") {
+        friendBtnHtml = `
+      <button class="friend-action-btn remove"
+        onclick="_friendRemove('${friendshipRow.id}')">
+        Hapus Teman
+      </button>`;
+      } else if (
+        friendshipRow.status === "pending" &&
+        friendshipRow.requester_id === currentUser.id
+      ) {
+        friendBtnHtml = `
+      <button class="friend-action-btn pending"
+        onclick="_friendCancel('${friendshipRow.id}')">
+        ⏳ Batalkan Permintaan
+      </button>`;
+      } else if (
+        friendshipRow.status === "pending" &&
+        friendshipRow.addressee_id === currentUser.id
+      ) {
+        friendBtnHtml = `
+      <div class="friend-action-row">
+        <button class="friend-action-btn add"
+          onclick="_friendAccept('${friendshipRow.id}')">Terima</button>
+        <button class="friend-action-btn remove"
+          onclick="_friendReject('${friendshipRow.id}')">Tolak</button>
+      </div>`;
+      }
+
+      const rankBadge = userData.rank
+        ? `<div class="user-popup-rank">#${userData.rank}</div>`
+        : "";
+
+      sheet.querySelector(".user-popup-box").innerHTML = `
+    <div class="user-popup-drag-bar"></div>
+    <div class="user-popup-avatar-wrap">
+      <div class="user-popup-avatar">${avatarHtml}</div>
+      ${rankBadge}
+    </div>
+    <div class="user-popup-name">${_escapeHtml(userData.display_name)}</div>
+    <div class="user-popup-gelar">${gelar?.hanzi || "初学"} · ${gelar?.label || "Pemula"}</div>
+    <div class="user-popup-stats">
+      <div class="user-popup-stat">
+        <div class="user-popup-stat-n">${userData.xp.toLocaleString()}</div>
+        <div class="user-popup-stat-l">XP</div>
+      </div>
+      <div class="user-popup-stat-divider"></div>
+      <div class="user-popup-stat">
+        <div class="user-popup-stat-n">${userData.streak}</div>
+        <div class="user-popup-stat-l">Hari Streak</div>
+      </div>
+    </div>
+    <div class="user-popup-actions">${friendBtnHtml}</div>
+  `;
+    }
+
+    function _closeUserPopup() {
+      const sheet = document.getElementById("user-popup-sheet");
+      if (!sheet) return;
+      sheet.classList.remove("visible");
+      setTimeout(() => sheet.remove(), 280);
+    }
+
+    // ========== FRIENDSHIP ACTIONS ==========
+
+    async function _friendSendRequest(addresseeId) {
+      try {
+        const { error } = await supa.from("friendships").insert({
+          requester_id: currentUser.id,
+          addressee_id: addresseeId,
+          status: "pending",
+        });
+        if (error) throw error;
+        if (typeof showToast === "function")
+          showToast("Permintaan pertemanan dikirim!", "ok");
+        _closeUserPopup();
+        _sosialFriendsCache = null; // reset cache
+      } catch (e) {
+        console.error("_friendSendRequest:", e);
+        if (typeof showToast === "function")
+          showToast("Gagal mengirim permintaan.", "err");
+      }
+    }
+
+    async function _friendAccept(friendshipId) {
+      try {
+        const { error } = await supa
+          .from("friendships")
+          .update({ status: "accepted" })
+          .eq("id", friendshipId);
+        if (error) throw error;
+        if (typeof showToast === "function")
+          showToast("Teman ditambahkan! 🎉", "ok");
+        _closeUserPopup();
+        _sosialFriendsCache = null;
+        if (_sosialActiveTab === "friends")
+          _loadFriendsList().then(() => _renderFriendsList());
+      } catch (e) {
+        console.error("_friendAccept:", e);
+        if (typeof showToast === "function")
+          showToast("Gagal menerima permintaan.", "err");
+      }
+    }
+
+    async function _friendReject(friendshipId) {
+      try {
+        const { error } = await supa
+          .from("friendships")
+          .delete()
+          .eq("id", friendshipId);
+        if (error) throw error;
+        if (typeof showToast === "function")
+          showToast("Permintaan ditolak.", "ok");
+        _closeUserPopup();
+        _sosialFriendsCache = null;
+        if (_sosialActiveTab === "friends")
+          _loadFriendsList().then(() => _renderFriendsList());
+      } catch (e) {
+        console.error("_friendReject:", e);
+      }
+    }
+
+    async function _friendCancel(friendshipId) {
+      try {
+        const { error } = await supa
+          .from("friendships")
+          .delete()
+          .eq("id", friendshipId);
+        if (error) throw error;
+        if (typeof showToast === "function")
+          showToast("Permintaan dibatalkan.", "ok");
+        _closeUserPopup();
+        _sosialFriendsCache = null;
+        if (_sosialActiveTab === "friends")
+          _loadFriendsList().then(() => _renderFriendsList());
+      } catch (e) {
+        console.error("_friendCancel:", e);
+      }
+    }
+
+    async function _friendRemove(friendshipId) {
+      try {
+        const { error } = await supa
+          .from("friendships")
+          .delete()
+          .eq("id", friendshipId);
+        if (error) throw error;
+        if (typeof showToast === "function") showToast("Teman dihapus.", "ok");
+        _closeUserPopup();
+        _sosialFriendsCache = null;
+        if (_sosialActiveTab === "friends")
+          _loadFriendsList().then(() => _renderFriendsList());
+      } catch (e) {
+        console.error("_friendRemove:", e);
+      }
+    }
+
+    // ========== RENDER HELPERS ==========
+
+    function _renderSosialGuest() {
+      const container = document.getElementById("sosial-scroll");
+      if (!container) return;
+      container.innerHTML = `
+    <div class="sosial-guest-wrap">
+      <div class="sosial-guest-icon">🏆</div>
+      <div class="sosial-guest-title">Papan Peringkat</div>
+      <div class="sosial-guest-sub">
+        Login untuk melihat peringkatmu,<br>
+        bergabung dengan komunitas, dan menambah teman.
+      </div>
+      <button class="sosial-guest-btn" onclick="openAuthModal()">
+        Login / Daftar
+      </button>
+    </div>`;
+    }
+
+    function _renderSosialSkeleton() {
+      const container = document.getElementById("sosial-xp-content");
+      if (!container) return;
+      container.style.display = "block";
+
+      // Podium skeleton
+      const podiumItems = ["r2", "r1", "r3"]
+        .map(
+          (cls) => `
+    <div class="podium-item ${cls}" style="opacity:0.4">
+      <div class="podium-medal">⬜</div>
+      <div class="podium-avatar skel-circle"
+           style="background:var(--sur3);border-color:var(--bdr)"></div>
+      <div class="skel-bar" style="width:52px;height:10px;margin-top:4px;border-radius:4px;background:var(--sur3)"></div>
+      <div class="skel-bar" style="width:36px;height:8px;margin-top:3px;border-radius:4px;background:var(--sur3)"></div>
+      <div class="podium-bar" style="background:var(--sur3)"></div>
+    </div>`,
+        )
+        .join("");
+
+      // List skeleton (10 baris)
+      const listItems = Array(10)
+        .fill(0)
+        .map(
+          () => `
+    <div class="sosial-list-item" style="opacity:0.4">
+      <div class="sosial-rank-num">·</div>
+      <div class="sosial-list-avatar"
+           style="background:var(--sur3);border-color:var(--bdr)"></div>
+      <div class="sosial-list-info">
+        <div class="skel-bar" style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div>
+        <div class="skel-bar" style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div>
+      </div>
+      <div class="sosial-list-right">
+        <div class="skel-bar" style="width:38px;height:13px;border-radius:4px;background:var(--sur3)"></div>
+      </div>
+    </div>`,
+        )
+        .join("");
+
+      container.innerHTML = `
+    <div class="sosial-podium">
+      <div class="podium-row">${podiumItems}</div>
+    </div>
+    <div class="sosial-divider">Peringkat 4–13</div>
+    ${listItems}`;
+    }
+
     // EKSPOS KE GLOBAL
+    window._openUserPopup = _openUserPopup;
+    window._closeUserPopup = _closeUserPopup;
+    window._friendAccept = _friendAccept;
+    window._friendReject = _friendReject;
+    window._friendCancel = _friendCancel;
+    window._friendRemove = _friendRemove;
+    window._friendSendRequest = _friendSendRequest;
     window.initSosialScreen = initSosialScreen;
     window.sosialSwitchTab = sosialSwitchTab;
     window.sosialSwitchPeriod = sosialSwitchPeriod;

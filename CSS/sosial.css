@@ -731,4 +731,265 @@
   width: 100%;
 }
 
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   SOSIAL_FRIENDS_PATCH.CSS
+   Tambahkan ke sosial.css (atau import terpisah)
+   ============================================================ */
 
+/* ── Friend Inline Buttons (di list teman) ── */
+.friend-req-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.friend-btn {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.friend-btn.accept {
+  background: var(--gold);
+  color: #000;
+}
+
+.friend-btn.reject {
+  background: var(--sur2);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+}
+
+.friend-btn.cancel {
+  background: var(--sur2);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.friend-btn:hover,
+.friend-btn.cancel:hover {
+  opacity: 0.75;
+}
+
+/* ── User Popup Bottom Sheet ── */
+#user-popup-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+#user-popup-sheet.visible {
+  pointer-events: all;
+}
+
+.user-popup-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.28s ease;
+}
+
+#user-popup-sheet.visible .user-popup-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.user-popup-box {
+  position: relative;
+  background: var(--sur);
+  border-radius: 20px 20px 0 0;
+  padding: 0 20px 32px;
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+#user-popup-sheet.visible .user-popup-box {
+  transform: translateY(0);
+}
+
+/* Drag bar */
+.user-popup-drag-bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bdr);
+  margin: 10px auto 16px;
+}
+
+/* Avatar */
+.user-popup-avatar-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.user-popup-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--sur2);
+  border: 2.5px solid var(--gold);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  font-size: 28px;
+  color: var(--gold);
+}
+
+.user-popup-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* Rank badge */
+.user-popup-rank {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  background: var(--gold);
+  color: #000;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-family: var(--font-serif);
+}
+
+/* Name & gelar */
+.user-popup-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--txt);
+  text-align: center;
+}
+
+.user-popup-gelar {
+  font-size: 11px;
+  color: var(--dim2);
+  margin-top: 3px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+/* Stats row */
+.user-popup-stats {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 240px;
+  padding: 12px 0;
+  margin-bottom: 18px;
+}
+
+.user-popup-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.user-popup-stat-n {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.user-popup-stat-l {
+  font-size: 9px;
+  color: var(--dim2);
+  margin-top: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.user-popup-stat-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--bdr);
+  flex-shrink: 0;
+}
+
+/* Action buttons */
+.user-popup-actions {
+  width: 100%;
+  max-width: 280px;
+}
+
+.friend-action-btn {
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.friend-action-btn.add {
+  background: var(--gold);
+  color: #000;
+}
+
+.friend-action-btn.remove {
+  background: var(--sur2);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+}
+
+.friend-action-btn.pending {
+  background: var(--sur2);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+}
+
+.friend-action-btn:hover {
+  opacity: 0.8;
+}
+
+.friend-action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.friend-action-row .friend-action-btn {
+  flex: 1;
+}
+
+/* Loading state popup */
+.user-popup-loading {
+  padding: 32px 0 24px;
+  color: var(--dim);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  justify-content: center;
+}
