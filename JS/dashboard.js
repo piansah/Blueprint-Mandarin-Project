@@ -338,9 +338,11 @@ function _calcUserXP() {
   Object.keys(ceritaScores).forEach((k) => {
     if (ceritaScores[k] >= 95) xp += XP_WEIGHT.flat;
   });
-  Object.keys(fcScores).forEach((k) => (xp += fcScores[k] || 0));
-  Object.keys(nadaScores).forEach((k) => (xp += nadaScores[k] || 0));
-  Object.keys(speakingScores).forEach((k) => (xp += speakingScores[k] || 0));
+  // Batasi XP per sesi maksimal sesuai XP_WEIGHT.high (36)
+  const capXP = (v) => Math.min(v || 0, XP_WEIGHT.high);
+  Object.keys(fcScores).forEach((k) => (xp += capXP(fcScores[k])));
+  Object.keys(nadaScores).forEach((k) => (xp += capXP(nadaScores[k])));
+  Object.keys(speakingScores).forEach((k) => (xp += capXP(speakingScores[k])));
   Object.keys(ceritaQuizScores).forEach((k) => {
     const score = ceritaQuizScores[k];
     if (score >= 80) xp += 20;
@@ -645,7 +647,8 @@ function renderStats() {
     Object.keys(ceritaScores).filter((k) => ceritaScores[k] >= 95).length +
     Object.keys(fcScores).filter((k) => fcScores[k] > 0).length +
     Object.keys(nadaScores).filter((k) => nadaScores[k] > 0).length +
-    Object.keys(ceritaQuizScores).filter((k) => ceritaQuizScores[k] > 0).length +
+    Object.keys(ceritaQuizScores).filter((k) => ceritaQuizScores[k] > 0)
+      .length +
     Object.keys(speakingScores).filter((k) => speakingScores[k] > 0).length;
   const statBest = document.getElementById("stat-best");
   if (statBest) statBest.textContent = totalDone > 0 ? totalDone : "—";
