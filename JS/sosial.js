@@ -995,9 +995,9 @@
         ? `<div class="user-popup-rank">#${userData.rank}</div>`
         : "";
       const tierInfo = userData.rank ? _getTierByRank(userData.rank) : null;
-      const tierBadge = tierInfo
-        ? `<div class="sosial-tier-badge ${tierInfo.tierClass}" style="margin:0 0 12px;">${tierInfo.icon} ${tierInfo.name}</div>`
-        : "";
+    //   const tierBadge = tierInfo
+    //     ? `<div class="sosial-tier-badge ${tierInfo.tierClass}" style="margin:0 0 12px;">${tierInfo.icon} ${tierInfo.name}</div>`
+    //     : "";
 
       sheet.querySelector(".user-popup-box").innerHTML = `
         <div class="user-popup-drag-bar"></div>
