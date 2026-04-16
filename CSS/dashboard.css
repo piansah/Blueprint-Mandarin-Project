@@ -413,11 +413,8 @@ body.light .act-item {
   border-radius: 16px;
   padding: 14px 16px 12px;
   position: relative;
-  z-index: 1;
   box-sizing: border-box;
 }
-
-
 .streak-banner-inner {
   padding: 14px 16px 12px;
 }
