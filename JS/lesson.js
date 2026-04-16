@@ -19,6 +19,10 @@ let lessonState = {
   matchSelected: null,
   matchDoneCount: 0,
   matchAllCorrect: false,
+  // Combo & XP tracking
+  currentStreak: 0,  // streak benar beruntun saat ini
+  combo5Bonus: 0,    // total bonus XP dari combo 5×
+  combo10Bonus: 0,   // total bonus XP dari combo 10× benar
 };
 
 let matchTemp = { type: null, idx: null };
@@ -83,6 +87,9 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState.arrangeAnswer = [];
   lessonState.matchDoneCount = 0;
   lessonState.matchAllCorrect = false;
+  lessonState.currentStreak = 0;
+  lessonState.combo5Bonus = 0;
+  lessonState.combo10Bonus = 0;
   matchTemp = { type: null, idx: null };
 
   await fetchQuestions(unitId, 1);
@@ -832,8 +839,21 @@ function checkAnswer() {
   }
 
   if (q.type !== "speaking") {
-    if (isCorrect) lessonState.correctCount++;
-    else lessonState.wrongCount++;
+    if (isCorrect) {
+      lessonState.correctCount++;
+      lessonState.currentStreak++;
+      // Bonus combo setiap kelipatan 5 streak beruntun → +6 XP
+      if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0) {
+        lessonState.combo5Bonus += 6;
+      }
+      // Bonus setiap kelipatan 10 total benar → +10 XP
+      if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0) {
+        lessonState.combo10Bonus += 10;
+      }
+    } else {
+      lessonState.wrongCount++;
+      lessonState.currentStreak = 0; // reset streak saat salah
+    }
   }
 
   showFeedback(isCorrect, correctHtml);
@@ -863,11 +883,25 @@ function showResult() {
   document.getElementById("lesson-screen-question")?.classList.remove("active");
   document.getElementById("lesson-screen-result")?.classList.add("active");
 
+  // Sembunyikan elemen fixed lesson agar tidak bocor ke screen lain
+  const actionBar = document.querySelector(".lesson-action-bar");
+  const progressTop = document.querySelector(".lesson-progress-top");
+  if (actionBar) actionBar.style.display = "none";
+  if (progressTop) progressTop.style.display = "none";
+
   const total = lessonState.questions.length;
   const correct = lessonState.correctCount;
   const wrong = lessonState.wrongCount;
   const acc = Math.round((correct / total) * 100);
-  const xp = correct * 10;
+
+  // === Hitung XP ===
+  // Base: minimum 20 XP
+  // + setiap jawaban benar: 3 XP
+  // + bonus combo streak beruntun 5× : +6 XP per trigger
+  // + bonus total benar 10× : +10 XP per trigger
+  const baseXP = 20;
+  const correctXP = correct * 3;
+  const xp = baseXP + correctXP + lessonState.combo5Bonus + lessonState.combo10Bonus;
 
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
@@ -924,6 +958,10 @@ function showResult() {
           <span class="done-xp-icon">⚡</span>
           <span class="done-xp-text">+${xp} XP</span>
         </div>
+        ${(lessonState.combo5Bonus + lessonState.combo10Bonus) > 0 ? `
+        <div class="done-xp-bonus" style="color:${gradeColor}">
+          🔥 Combo Bonus +${lessonState.combo5Bonus + lessonState.combo10Bonus} XP
+        </div>` : ''}
       </div>
 
       <!-- Stats cards -->
@@ -963,6 +1001,16 @@ function showResult() {
 
   // Trigger confetti burst
   _triggerDoneBurst(acc, gradeColor);
+
+  // Tampilkan XP Toast
+  setTimeout(() => {
+    if (typeof showXPToast === "function") {
+      const bonusLabel = (lessonState.combo5Bonus + lessonState.combo10Bonus) > 0
+        ? `Lesson Selesai (+Bonus Combo)`
+        : `Lesson Selesai`;
+      showXPToast(xp, bonusLabel);
+    }
+  }, 900);
 
   // Animate counters
   setTimeout(() => {
@@ -1052,7 +1100,7 @@ function updateProgress() {
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop && !progTop.querySelector(".lesson-progress-counter")) {
     progTop.innerHTML = `
-      <button class="lesson-progress-close" onclick="lessonClose()">✕</button>
+      <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
       <div class="lesson-progress-fill-top">
         <div id="lessonProgressFillTop" style="width:0%"></div>
       </div>
@@ -1105,6 +1153,9 @@ function lessonRetry() {
   lessonState.arrangeAnswer = [];
   lessonState.matchDoneCount = 0;
   lessonState.matchAllCorrect = false;
+  lessonState.currentStreak = 0;
+  lessonState.combo5Bonus = 0;
+  lessonState.combo10Bonus = 0;
   matchTemp = { type: null, idx: null };
   // Pastikan action bar dan progress top terlihat kembali
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1125,12 +1176,71 @@ function lessonClose() {
   showScreen("petualangan-screen");
 }
 
+/* Tampilkan konfirmasi keluar jika lesson sedang berjalan */
+function lessonAskClose() {
+  // Kalau belum mulai atau sudah di result screen → langsung tutup
+  const resultActive = document.getElementById("lesson-screen-result")?.classList.contains("active");
+  if (resultActive || lessonState.currentIdx === 0 && !lessonState.answered) {
+    lessonClose();
+    return;
+  }
+
+  // Hapus popup lama jika ada
+  document.getElementById("lesson-exit-modal")?.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "lesson-exit-modal";
+  modal.style.cssText = `
+    position:fixed; inset:0; z-index:10000;
+    background:rgba(0,0,0,0.65); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    animation:fadeIn 0.18s ease;
+  `;
+  modal.innerHTML = `
+    <div style="
+      background:var(--card, #1e1e2e);
+      border:1px solid rgba(232,201,109,0.2);
+      border-radius:20px;
+      padding:32px 28px 24px;
+      max-width:320px;
+      width:90%;
+      text-align:center;
+      box-shadow:0 20px 60px rgba(0,0,0,0.5);
+      animation:slideUp 0.22s cubic-bezier(.34,1.56,.64,1);
+    ">
+      <div style="font-size:40px;margin-bottom:12px;">🚪</div>
+      <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
+        Keluar dari Lesson?
+      </div>
+      <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
+        Progresmu di lesson ini akan hilang. Yakin ingin keluar?
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="document.getElementById('lesson-exit-modal').remove()" style="
+          flex:1; padding:12px; border-radius:12px;
+          background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12);
+          color:var(--txt,#f0f0f0); font-family:'Poppins',sans-serif;
+          font-size:14px; font-weight:600; cursor:pointer;
+        ">Lanjutkan</button>
+        <button onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();" style="
+          flex:1; padding:12px; border-radius:12px;
+          background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.35);
+          color:#f87171; font-family:'Poppins',sans-serif;
+          font-size:14px; font-weight:600; cursor:pointer;
+        ">Keluar</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
 // ============================================================
 // EXPOSE GLOBALS
 // ============================================================
 window.openLesson = openLesson;
 window.lessonRetry = lessonRetry;
 window.lessonClose = lessonClose;
+window.lessonAskClose = lessonAskClose;
 window.handleCek = handleCek;
 window.selectOption = selectOption;
 window.selectTF = selectTF;

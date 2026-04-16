@@ -1129,3 +1129,42 @@ body:not(:has(#lesson-screen.active)) .lesson-action-bar {
 .lesson-screen-container {
   padding-top: 56px !important;
 }
+
+/* ── Exit Confirmation Modal Animations ── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Done Screen XP Combo Bonus Label ── */
+.done-xp-bonus {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 6px;
+  letter-spacing: 0.02em;
+  animation: pulse 1.2s ease infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}

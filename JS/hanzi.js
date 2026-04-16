@@ -788,7 +788,7 @@ function closeSpeakingScreen(fromPopState = false) {
     hanziDoneSessions.add(currentHanziKey);
     showXPToast(20, "Speaking selesai");
     _showHanziDoneScreen();
-    _saveSpeakingXP().catch(console.error); // ← GANTI dengan fungsi baru
+    _saveSpeakingXP().catch(console.error);
     return;
   }
 
