@@ -40,7 +40,7 @@ async function initAuth() {
           .getElementById("login-screen")
           ?.classList.contains("active");
         const anyScreenActive = !!document.querySelector(".screen.active");
-        if (onLoginScreen || !anyScreenActive) showScreen("dash");
+        if (onLoginScreen || !anyScreenActive) showScreen("petualangan-screen");
         /* Throttle: skip jika baru saja load dalam 5 detik (misal dari finally block) */
         const now = Date.now();
         if (now - _lastBackgroundLoad < 5_000) return;
@@ -131,7 +131,7 @@ async function initAuth() {
       if (currentUser) {
         const obShown = checkOnboarding();
         if (!obShown) {
-          showScreen("dash");
+          showScreen("petualangan-screen");
           if (typeof checkTour === "function") checkTour();
         }
       } else {
@@ -142,7 +142,7 @@ async function initAuth() {
     console.error("initAuth restore error:", err);
     localStorage.removeItem(LS_ACTIVE_QUIZ);
     localStorage.removeItem(LS_ACTIVE_KAL);
-    if (currentUser) showScreen("dash");
+    if (currentUser) showScreen("petualangan-screen");
     else showScreen("login-screen");
   } finally {
     _authInitDone = true;
@@ -366,6 +366,7 @@ async function doGoogleLoginScreen() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
+    // options: { redirectTo: "http://127.0.0.1:5500/index.html" },
     options: { redirectTo: "https://mandarin-journey.vercel.app/" },
   });
   if (error) {
@@ -382,6 +383,7 @@ async function doGoogleLogin() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
+    // options: { redirectTo: "http://127.0.0.1:5500/index.html" },
     options: { redirectTo: "https://mandarin-journey.vercel.app/" },
   });
   if (error) {

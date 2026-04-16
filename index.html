@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/avatar.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
+    <link rel="stylesheet" href="CSS/petualangan.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
     <link rel="stylesheet" href="CSS/srs-dashboard.css" />
     <link rel="stylesheet" href="CSS/level.css" />
@@ -2059,26 +2060,17 @@
         </div>
       </div>
     </div>
-    <!-- PROFILE SCREEN -->
+  
     <!-- PETUALANGAN SCREEN -->
     <div id="petualangan-screen" class="screen">
-      <button
-          class="theme-toggle-btn"
-          id="theme-toggle-btn"
-          onclick="toggleTheme()"
-          title="Ganti tema"
-        >
-          🌙
-        </button>
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;padding:40px 24px;text-align:center;">
-        <div style="font-size:64px;">🗺️</div>
-        <div style="font-size:22px;font-weight:700;color:var(--txt);">Petualangan</div>
-        <div style="font-size:14px;color:var(--dim);line-height:1.6;">
-          Fitur ini sedang dalam pengembangan.<br>Segera hadir!
-        </div>
+      <!-- <button class="petualangan-theme-btn" onclick="toggleTheme()">🌙</button> -->
+      <!-- Duolingo Style Path -->
+      <div class="petualangan-path" id="petualangan-path">
+        <!-- Node akan di-render oleh JS -->
       </div>
     </div>
 
+    <!-- PROFILE SCREEN -->
     <div id="profile-screen" class="screen">
       <!-- Header -->
       <div class="prof-hd">
@@ -2395,6 +2387,7 @@
     <script src="JS/cerita.js"></script>
     <script src="JS/nada.js"></script>
     <script src="JS/speaking.js"></script>
+    <script src="JS/petualangan.js"></script>
 
     <!-- 8. UI / Screen (butuh auth, navigation, core features) -->
     <script src="JS/onboarding.js"></script>

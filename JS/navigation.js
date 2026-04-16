@@ -13,7 +13,13 @@ let _isRestoringNav = false;
    BOTTOM NAVBAR CONTROLLER
 ══════════════════════════════════════════ */
 
-const _NAVBAR_SCREENS = ["petualangan-screen", "dash", "search-screen", "sosial-screen", "profile-screen"];
+const _NAVBAR_SCREENS = [
+  "petualangan-screen",
+  "dash",
+  "search-screen",
+  "sosial-screen",
+  "profile-screen",
+];
 
 /**
  * Satu-satunya fungsi yang boleh mengatur visibilitas navbar.
@@ -84,7 +90,8 @@ function _cleanupCurrentScreen() {
 
 /* ── Snapshot ── */
 function _getSnapshot() {
-  const activeScreen = document.querySelector(".screen.active")?.id || "petualangan-screen";
+  const activeScreen =
+    document.querySelector(".screen.active")?.id || "petualangan-screen";
   const activeLayers = [...document.querySelectorAll(".layer.active")].map(
     (l) => l.id,
   );
@@ -191,6 +198,12 @@ function showScreen(id) {
   if (id === "profile-screen") initProfileScreen();
   if (id === "sosial-screen" && typeof initSosialScreen === "function")
     initSosialScreen();
+  if (
+    id === "petualangan-screen" &&
+    typeof renderPetualanganPath === "function"
+  ) {
+    setTimeout(renderPetualanganPath, 50);
+  }
 }
 
 function backToDash() {
@@ -262,6 +275,86 @@ window.addEventListener("popstate", function (e) {
     _restoreSnapshot(_appHistory[_appHistIdx]);
   }
 });
+
+function renderPetualanganPath() {
+  const container = document.getElementById("petualangan-path");
+  if (!container) return;
+
+  const units = [
+    {
+      id: 1,
+      title: "Makanan & Minuman",
+      sub: "Bagian 1, Unit 1",
+      status: "locked",
+      badge: "Terkunci",
+    },
+    {
+      id: 2,
+      title: "Memesan Makanan",
+      sub: "Bagian 1, Unit 2",
+      status: "active",
+      badge: "Mulai",
+    },
+    {
+      id: 3,
+      title: "Suka & Tidak Suka",
+      sub: "Bagian 1, Unit 3",
+      status: "locked",
+      badge: "Terkunci",
+    },
+    {
+      id: 4,
+      title: "Anggota Keluarga",
+      sub: "Bagian 2, Unit 1",
+      status: "locked",
+      badge: "Terkunci",
+    },
+    {
+      id: 5,
+      title: "Mendeskripsikan",
+      sub: "Bagian 2, Unit 2",
+      status: "locked",
+      badge: "Terkunci",
+    },
+  ];
+
+  let html = '<div class="path-track">';
+
+  units.forEach((unit, idx) => {
+    const isActive = unit.status === "active";
+    const isCompleted = unit.status === "completed";
+    const isLocked = unit.status === "locked";
+
+    // Lingkaran
+    html += `
+      <div class="path-item" data-id="${unit.id}">
+        <div class="path-circle ${unit.status}" onclick="onUnitClick(${unit.id})">
+          ${
+            isCompleted
+              ? '<div class="circle-check">✓</div>'
+              : isActive
+                ? `<div class="circle-number">${unit.id}</div>`
+                : '<div class="circle-lock">🔒</div>'
+          }
+        </div>
+        <div class="path-label">
+          <div class="path-title">${unit.title}</div>
+          <div class="path-sub">${unit.sub}</div>
+          <div class="path-badge">${unit.badge}</div>
+        </div>
+    `;
+
+    // Garis penghubung (kecuali node terakhir)
+    if (idx < units.length - 1) {
+      html += `<div class="path-connector ${isActive ? "active" : ""}"></div>`;
+    }
+
+    html += `</div>`;
+  });
+
+  html += "</div>";
+  container.innerHTML = html;
+}
 
 /* ── Mouse Back/Forward Buttons ── */
 document.addEventListener("mousedown", (e) => {

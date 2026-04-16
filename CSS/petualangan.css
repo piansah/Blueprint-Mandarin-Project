@@ -1,0 +1,530 @@
+/* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   PETUALANGAN.CSS — Snake Path Map (Duolingo-style smooth)
+   ============================================================ */
+
+/* ── Screen wrapper ── */
+#petualangan-screen {
+  background: var(--bg);
+  min-height: 100dvh;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 90px;
+}
+
+/* ── Header ── */
+.petualangan-header {
+  padding: 52px 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--bdr);
+}
+
+.petualangan-header-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.petualangan-brand-title {
+  font-family: var(--font-ui);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.petualangan-brand-sub {
+  font-family: var(--font-hanzi);
+  font-size: 11px;
+  color: var(--dim2);
+  letter-spacing: 2px;
+  margin-top: 2px;
+}
+
+.petualangan-theme-btn {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* ── XP / Streak Bar ── */
+.petualangan-stats {
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--sur);
+  border-bottom: 1px solid var(--bdr);
+}
+
+.pstat-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.pstat-icon {
+  font-size: 18px;
+}
+
+.pstat-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.pstat-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+}
+
+.pstat-lbl {
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.pstat-divider {
+  width: 1px;
+  background: var(--bdr);
+  align-self: stretch;
+}
+
+/* ── Path Container ── */
+.petualangan-path {
+  padding: 8px 0 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+/* ── Section Banner ── */
+.path-section-banner {
+  width: calc(100% - 40px);
+  max-width: 300px;
+  margin: 20px auto 8px;
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.path-section-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  opacity: 0.12;
+  border-radius: inherit;
+}
+
+.path-section-banner.section-1 {
+  background: linear-gradient(135deg, #e8c96d22, #f4a26122);
+  border: 1.5px solid #e8c96d44;
+}
+.path-section-banner.section-2 {
+  background: linear-gradient(135deg, #4ade8022, #22d3ee22);
+  border: 1.5px solid #4ade8044;
+}
+.path-section-banner.section-3 {
+  background: linear-gradient(135deg, #a78bfa22, #f472b622);
+  border: 1.5px solid #a78bfa44;
+}
+
+.psb-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.psb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.psb-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+}
+
+.psb-sub {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.psb-progress {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════════
+   SNAKE PATH CANVAS
+══════════════════════════════════════════ */
+
+.snake-canvas-wrap {
+  isolation: auto;
+  position: relative;
+  /* width & height set inline via JS */
+  flex-shrink: 0;
+}
+
+.snake-path-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* ── Snake Node (absolute positioned) ── */
+.snake-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* entrance animation */
+  opacity: 0;
+  transform: scale(0.8);
+  animation: nodePopIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes nodePopIn {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.snake-node:active .node-circle {
+  transform: scale(0.93);
+}
+
+/* ── Segment Arc Wrapper ── */
+.node-seg-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-seg-svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ── Circle ── */
+.node-circle {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+  flex-shrink: 0;
+}
+
+/* Completed */
+.node-circle.completed {
+  background: linear-gradient(145deg, #4ade80, #22c55e);
+  box-shadow:
+    0 5px 0 #16a34a,
+    0 8px 20px rgba(74, 222, 128, 0.35);
+}
+
+/* Available */
+.node-circle.available {
+  background: linear-gradient(145deg, #f0d878, #e8c96d);
+  box-shadow:
+    0 5px 0 #b9963a,
+    0 8px 20px rgba(232, 201, 109, 0.4);
+  animation: nodeGlow 2.5s ease-in-out infinite;
+}
+
+@keyframes nodeGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 5px 0 #b9963a,
+      0 8px 20px rgba(232, 201, 109, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 5px 0 #b9963a,
+      0 12px 32px rgba(232, 201, 109, 0.65);
+  }
+}
+
+/* Locked */
+.node-circle.locked {
+  background: #1c1c1c;
+  box-shadow: 0 4px 0 #111;
+}
+
+/* Hanzi inside node */
+.node-hanzi {
+  font-family: var(--font-hanzi, "Noto Sans SC", sans-serif);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  color: #1a1206;
+}
+
+.locked-hanzi {
+  color: #3a3a3a;
+  font-size: 26px;
+}
+
+.node-check {
+  font-size: 28px;
+  color: #fff;
+  font-weight: 900;
+}
+
+/* Star badge on completed */
+.node-star {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 16px;
+  animation: starSpin 3s linear infinite;
+}
+
+@keyframes starSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Active pulse ring */
+.node-pulse {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  animation: pulsePing 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pulsePing {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* ── Node Label ── */
+.node-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  width: 100px;
+}
+
+/* Label di kanan node */
+.node-label.label-right {
+  left: calc(100% + 6px);
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* Label di kiri node */
+.node-label.label-left {
+  right: calc(100% + 6px);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.node-label-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt);
+  line-height: 1.2;
+}
+
+.node-label-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.node-label-badge.badge-available {
+  background: rgba(232, 201, 109, 0.18);
+  color: var(--gold);
+  border: 1px solid rgba(232, 201, 109, 0.3);
+}
+
+.node-label-badge.badge-completed {
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.25);
+}
+
+.node-label-badge.badge-locked {
+  background: var(--sur2);
+  color: var(--dim);
+  border: 1px solid var(--bdr);
+}
+
+/* ── Tooltip popup ── */
+.node-tooltip {
+  position: fixed;  /* ← bukan absolute */
+  /* hapus top: calc(100% + 10px) — posisi diset via JS */
+  left: 50%;
+  transform: translateX(-50%) scale(0.9);
+  background: var(--sur);
+  border: 1.5px solid var(--bdr);
+  border-radius: 16px;
+  padding: 12px 16px;
+  width: 200px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.node-tooltip.visible {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  pointer-events: auto;
+}
+
+.tooltip-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
+  margin-bottom: 3px;
+}
+
+.tooltip-hanzi {
+  font-family: var(--font-hanzi, "Noto Sans SC", sans-serif);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--gold);
+  margin-bottom: 4px;
+  line-height: 1;
+}
+
+.tooltip-sub {
+  font-size: 11px;
+  color: var(--dim);
+  margin-bottom: 10px;
+}
+
+.tooltip-btn {
+  font-family: var(--font-ui);
+  width: 100%;
+  padding: 8px;
+  border-radius: 10px;
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.tooltip-btn.btn-start {
+  background: var(--gold);
+  color: #1a1206;
+}
+
+.tooltip-btn.btn-locked {
+  background: var(--sur2);
+  color: var(--dim);
+  cursor: default;
+}
+
+.tooltip-btn:active {
+  opacity: 0.8;
+}
+
+/* Arrow on tooltip */
+.tooltip-arrow {
+  position: absolute;
+  top: -8px; /* ← ganti bottom ke top */
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 8px solid var(--bdr);
+  border-top: none;
+}
+
+/* ── Coming Soon ── */
+.path-coming-soon {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.5;
+}
+
+.path-coming-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px dashed var(--bdr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--dim);
+}
+
+.path-coming-label {
+  font-size: 11px;
+  color: var(--dim);
+}
