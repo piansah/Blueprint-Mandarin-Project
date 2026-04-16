@@ -314,9 +314,6 @@ function _renderStreak() {
   // streak-banner: angka besar + stat skrg
   const bigEl = document.getElementById("streak-days-big");
   if (bigEl) bigEl.textContent = _currentStreak;
-  const statSkrg = document.getElementById("streak-stat-skrg");
-  if (statSkrg) statSkrg.textContent = _currentStreak;
-
   // streak terbaik — hitung dari _streakDates
   const statBest = document.getElementById("streak-stat-best");
   if (statBest) statBest.textContent = _calcBestStreak(_streakDates);
