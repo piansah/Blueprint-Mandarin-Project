@@ -83,7 +83,7 @@ function _buildSnakePath(points) {
 }
 
 /* ══════════════════════════════════════════
-   RENDER SEGMENT ARCS
+   RENDER SEGMENT ARCS (lesson only)
 ══════════════════════════════════════════ */
 function _renderSegmentArcs(status) {
   const r = 42,
@@ -112,6 +112,93 @@ function _renderSegmentArcs(status) {
 }
 
 /* ══════════════════════════════════════════
+   RENDER REVIEW NODE HTML
+══════════════════════════════════════════ */
+function _renderReviewNode(unit, pos, canvasW, delay) {
+  const nodeR = 46;
+  const left = pos.x - nodeR;
+  const top = pos.y - nodeR;
+  const st = unit.status;
+  const labelSide = pos.x < canvasW * 0.5 ? "label-right" : "label-left";
+
+  const isCompleted = st === "completed";
+  const isAvailable = st === "available";
+
+  const iconContent = isCompleted
+    ? `<span class="node-review-icon">✅</span>`
+    : isAvailable
+      ? `<span class="node-review-icon">⭐</span>`
+      : `<span class="node-review-icon" style="opacity:0.25">⭐</span>`;
+
+  const pulseEl = isAvailable ? `<div class="node-review-pulse"></div>` : "";
+
+  const tagClass = isCompleted ? "completed" : isAvailable ? "" : "locked";
+
+  return `
+    <div class="snake-node"
+         style="left:${left}px; top:${top}px; animation-delay:${delay};"
+         id="pnode-${unit.id}"
+         onclick="_petTooltipToggle(${unit.id})">
+
+      <div class="node-review-wrap">
+        ${pulseEl}
+        <div class="node-review-ring ${st}"></div>
+        <div class="node-review-shape ${st}">
+          ${iconContent}
+        </div>
+      </div>
+
+      <div class="node-review-tag ${tagClass}">ULASAN</div>
+
+      <div class="node-label ${labelSide}" style="top: 30px;">
+        <div class="node-label-title">${unit.title}</div>
+      </div>
+
+    </div>
+  `;
+}
+
+/* ══════════════════════════════════════════
+   RENDER LESSON NODE HTML
+══════════════════════════════════════════ */
+function _renderLessonNode(unit, pos, canvasW, delay) {
+  const nodeR = 46;
+  const left = pos.x - nodeR;
+  const top = pos.y - nodeR;
+  const st = unit.status;
+  const labelSide = pos.x < canvasW * 0.5 ? "label-right" : "label-left";
+
+  const isCompleted = st === "completed";
+  const isAvailable = st === "available";
+
+  const circleInner = isCompleted
+    ? `<span class="node-check">✓</span><span class="node-star">⭐</span>`
+    : isAvailable
+      ? `<span class="node-hanzi">${unit.hanzi}</span><div class="node-pulse"></div>`
+      : `<span class="node-hanzi locked-hanzi">${unit.hanzi}</span>`;
+
+  return `
+    <div class="snake-node"
+         style="left:${left}px; top:${top}px; animation-delay:${delay};"
+         id="pnode-${unit.id}"
+         onclick="_petTooltipToggle(${unit.id})">
+
+      <div class="node-seg-wrap">
+        ${_renderSegmentArcs(st)}
+        <div class="node-circle ${st}" id="pcirc-${unit.id}">
+          ${circleInner}
+        </div>
+      </div>
+
+      <div class="node-label ${labelSide}">
+        <div class="node-label-title">${unit.title}</div>
+      </div>
+
+    </div>
+  `;
+}
+
+/* ══════════════════════════════════════════
    TOOLTIP — shared portal element
 ══════════════════════════════════════════ */
 function _getTooltipEl() {
@@ -124,76 +211,138 @@ function _getTooltipEl() {
   return _tooltipEl;
 }
 
+function _hideTooltip() {
+  if (!_tooltipEl) return;
+  _tooltipEl.classList.remove("visible");
+  _activeTooltipId = null;
+}
+
 function _petTooltipToggle(unitId) {
   const tt = _getTooltipEl();
 
   // Klik node yang sama → tutup
   if (_activeTooltipId === unitId) {
-    tt.classList.remove("visible");
-    _activeTooltipId = null;
+    _hideTooltip();
     return;
   }
 
   // Tutup tooltip sebelumnya
-  tt.classList.remove("visible");
+  tt.classList.remove("visible", "tooltip-above", "scroll-hidden");
 
   const unit = _allUnits[unitId];
-  const sec = _allSections[unitId];
-  if (!unit || !sec) return;
+  if (!unit) return;
 
   const isCompleted = unit.status === "completed";
   const isAvailable = unit.status === "available";
+  const isReview = unit.type === "review";
+
+  // Tentukan label tombol
+  let btnHtml = "";
+  if (isCompleted) {
+    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="_petUnitStart(${unit.id})">ULANGI</button>`;
+  } else if (isAvailable) {
+    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="_petUnitStart(${unit.id})">MULAI</button>`;
+  } else {
+    btnHtml = `<button class="tooltip-btn btn-locked" disabled>TERKUNCI</button>`;
+  }
+
+  const subLabel = isReview ? "Ulasan Section" : `Pelajaran 1 dari 4`;
 
   tt.innerHTML = `
     <div class="tooltip-title">${unit.icon} ${unit.title}</div>
-    <div class="tooltip-sub">Unit ${unit.order} · Pelajaran </div>
-    ${
-      isCompleted
-        ? `<button class="tooltip-btn btn-start" onclick="_petUnitStart(${unit.id})">Ulangi Unit →</button>`
-        : isAvailable
-          ? `<button class="tooltip-btn btn-start" onclick="_petUnitStart(${unit.id})">Mulai Unit →</button>`
-          : `<button class="tooltip-btn btn-locked" disabled>Selesaikan unit sebelumnya</button>`
-    }
+    <div class="tooltip-sub">${subLabel}</div>
+    ${btnHtml}
     <div class="tooltip-arrow"></div>
   `;
 
-  // Posisi fixed di bawah node
+  // Posisi tooltip (atas / bawah node)
   const nodeEl = document.getElementById(`pnode-${unitId}`);
   const rect = nodeEl.getBoundingClientRect();
-  tt.style.top = rect.bottom + 10 + "px";
-  tt.style.left = rect.left + rect.width / 2 + "px";
+  const viewportH = window.innerHeight;
+  const tooltipH = 150;
+  const spaceBelow = viewportH - rect.bottom;
 
+  const arrow = tt.querySelector(".tooltip-arrow");
+
+  if (spaceBelow >= tooltipH) {
+    // Tampil di bawah node
+    tt.style.top = rect.bottom + 10 + "px";
+    tt.style.bottom = "auto";
+    tt.classList.remove("tooltip-above");
+    if (arrow) {
+      arrow.style.top = "-8px";
+      arrow.style.bottom = "auto";
+      arrow.style.borderTop = "none";
+      arrow.style.borderBottom = "8px solid var(--bdr)";
+    }
+  } else {
+    // Tampil di atas node
+    tt.style.top = "auto";
+    tt.style.bottom = viewportH - rect.top + 10 + "px";
+    tt.classList.add("tooltip-above");
+    if (arrow) {
+      arrow.style.top = "auto";
+      arrow.style.bottom = "-8px";
+      arrow.style.borderBottom = "none";
+      arrow.style.borderTop = "8px solid var(--bdr)";
+    }
+  }
+
+  tt.style.left = rect.left + rect.width / 2 + "px";
   tt.classList.add("visible");
   _activeTooltipId = unitId;
 }
 
 function _petOutsideClick(e) {
   if (!_activeTooltipId) return;
-  // Abaikan klik di dalam node aktif atau tooltip sendiri
   if (e.target.closest(`#pnode-${_activeTooltipId}`)) return;
   if (e.target.closest("#shared-pet-tooltip")) return;
+  _hideTooltip();
+}
 
-  const tt = _getTooltipEl();
-  tt.classList.remove("visible");
-  _activeTooltipId = null;
+/* ══════════════════════════════════════════
+   SCROLL → HIDE TOOLTIP
+   Pasang listener pada elemen scroll-nya (#petualangan-screen)
+══════════════════════════════════════════ */
+let _scrollTimer = null;
+
+function _onPetualanganScroll() {
+  if (!_activeTooltipId || !_tooltipEl) return;
+
+  // Sembunyikan langsung (tanpa animasi)
+  _tooltipEl.classList.add("scroll-hidden");
+  _tooltipEl.classList.remove("visible");
+
+  // Bersihkan state setelah scroll berhenti (debounce 150ms)
+  clearTimeout(_scrollTimer);
+  _scrollTimer = setTimeout(() => {
+    _activeTooltipId = null;
+    if (_tooltipEl) _tooltipEl.classList.remove("scroll-hidden");
+  }, 150);
 }
 
 /* ══════════════════════════════════════════
    UNIT ACTION
 ══════════════════════════════════════════ */
 function _petUnitStart(unitId) {
-  const tt = _getTooltipEl();
-  tt.classList.remove("visible");
-  _activeTooltipId = null;
-  if (typeof showToast === "function") {
-    showToast(`Unit ${unitId} akan segera tersedia! 🚧`, "info");
+  _hideTooltip();
+
+  const unit = _allUnits[unitId];
+  const section = _allSections[unitId];
+
+  console.log("=== _petUnitStart called ===");
+  console.log("unitId:", unitId);
+  console.log("unit:", unit);
+  console.log("typeof window.openLesson:", typeof window.openLesson);
+
+  if (unit && typeof window.openLesson === "function") {
+    console.log("Calling window.openLesson...");
+    window.openLesson(unitId, unit, section);
+  } else {
+    console.warn("openLesson not available");
+    alert("Lesson screen akan segera hadir. Unit: " + unit?.title);
   }
 }
-
-function onUnitClick(unitId) {
-  _petTooltipToggle(unitId);
-}
-
 /* ══════════════════════════════════════════
    RENDER UTAMA
 ══════════════════════════════════════════ */
@@ -207,12 +356,19 @@ async function renderPetualanganPath() {
     return;
   }
 
-  // Reset shared tooltip jika ada dari render sebelumnya
+  // Reset shared tooltip dari render sebelumnya
   if (_tooltipEl) {
     _tooltipEl.remove();
     _tooltipEl = null;
   }
   _activeTooltipId = null;
+
+  // Hapus listener lama supaya tidak menumpuk
+  const screenEl = document.getElementById("petualangan-screen");
+  if (screenEl) {
+    screenEl.removeEventListener("scroll", _onPetualanganScroll);
+  }
+  document.removeEventListener("click", _petOutsideClick);
 
   let html = "";
 
@@ -225,7 +381,7 @@ async function renderPetualanganPath() {
     const canvasW = 300;
     const nodeSpacing = 130;
     const startY = 60;
-    const canvasH = startY + (total - 1) * nodeSpacing + 80;
+    const canvasH = startY + (total - 1) * nodeSpacing + 100;
     const nodeR = 46;
 
     const nodePoints = section.units.map((_, idx) =>
@@ -233,8 +389,6 @@ async function renderPetualanganPath() {
     );
 
     const snakePath = _buildSnakePath(nodePoints);
-    const pathColor =
-      section.id === 1 ? "#e8c96d" : section.id === 2 ? "#4ade80" : "#a78bfa";
 
     // === Section Banner ===
     html += `
@@ -251,57 +405,31 @@ async function renderPetualanganPath() {
     // === Snake Canvas ===
     html += `<div class="snake-canvas-wrap" style="width:${canvasW}px; height:${canvasH}px; position:relative; margin:0 auto;">`;
 
+    // Path background
     html += `
       <svg class="snake-path-svg" width="${canvasW}" height="${canvasH}"
-           viewBox="0 0 ${canvasW} ${canvasH}" style="position:absolute;top:0;left:0;pointer-events:none;">
+           viewBox="0 0 ${canvasW} ${canvasH}"
+           style="position:absolute;top:0;left:0;pointer-events:none;">
         <path d="${snakePath}" fill="none"
               stroke="#2a2a2a" stroke-width="10"
               stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     `;
 
-    // Node — TANPA tooltip di dalam
+    // Nodes
     section.units.forEach((unit, idx) => {
       _allUnits[unit.id] = unit;
       _allSections[unit.id] = section;
 
-      const isCompleted = unit.status === "completed";
-      const isAvailable = unit.status === "available";
       const pos = nodePoints[idx];
       const delay = idx * 70 + "ms";
-      const left = pos.x - nodeR;
-      const top = pos.y - nodeR;
-      const labelSide = pos.x < canvasW * 0.5 ? "label-right" : "label-left";
+      const type = unit.type || "lesson"; // kolom type dari DB
 
-      html += `
-        <div class="snake-node"
-             style="left:${left}px; top:${top}px; animation-delay:${delay};"
-             id="pnode-${unit.id}"
-             onclick="_petTooltipToggle(${unit.id})">
-
-          <div class="node-seg-wrap">
-            ${_renderSegmentArcs(unit.status)}
-            <div class="node-circle ${unit.status}" id="pcirc-${unit.id}">
-              ${
-                isCompleted
-                  ? `<span class="node-check">✓</span><span class="node-star">⭐</span>`
-                  : isAvailable
-                    ? `<span class="node-hanzi">${unit.hanzi}</span><div class="node-pulse"></div>`
-                    : `<span class="node-hanzi locked-hanzi">${unit.hanzi}</span>`
-              }
-            </div>
-          </div>
-
-          <div class="node-label ${labelSide}">
-            <div class="node-label-title">${unit.title}</div>
-            <div class="node-label-badge badge-${unit.status}">
-              ${isCompleted ? "Selesai ✓" : isAvailable ? "🚀 Mulai" : "Terkunci"}
-            </div>
-          </div>
-
-        </div>
-      `;
-      // ↑ Tidak ada <div class="node-tooltip"> di sini
+      if (type === "review") {
+        html += _renderReviewNode(unit, pos, canvasW, delay);
+      } else {
+        html += _renderLessonNode(unit, pos, canvasW, delay);
+      }
     });
 
     html += `</div>`; // snake-canvas-wrap
@@ -317,7 +445,13 @@ async function renderPetualanganPath() {
 
   container.innerHTML = html;
 
+  // Pasang listeners setelah render
   setTimeout(() => {
     document.addEventListener("click", _petOutsideClick, { passive: true });
+
+    const scr = document.getElementById("petualangan-screen");
+    if (scr) {
+      scr.addEventListener("scroll", _onPetualanganScroll, { passive: true });
+    }
   }, 100);
 }

@@ -77,9 +77,7 @@
   flex: 1;
 }
 
-.pstat-icon {
-  font-size: 18px;
-}
+.pstat-icon { font-size: 18px; }
 
 .pstat-info {
   display: flex;
@@ -150,10 +148,7 @@
   border: 1.5px solid #a78bfa44;
 }
 
-.psb-icon {
-  font-size: 28px;
-  flex-shrink: 0;
-}
+.psb-icon { font-size: 28px; flex-shrink: 0; }
 
 .psb-text {
   display: flex;
@@ -169,7 +164,7 @@
 
 .psb-sub {
   font-size: 11px;
-  color: var(--dim);
+  color: var(--txt);
 }
 
 .psb-progress {
@@ -187,7 +182,6 @@
 .snake-canvas-wrap {
   isolation: auto;
   position: relative;
-  /* width & height set inline via JS */
   flex-shrink: 0;
 }
 
@@ -208,24 +202,21 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 
-  /* entrance animation */
   opacity: 0;
   transform: scale(0.8);
   animation: nodePopIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 @keyframes nodePopIn {
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  to { opacity: 1; transform: scale(1); }
 }
 
-.snake-node:active .node-circle {
+.snake-node:active .node-circle,
+.snake-node:active .node-review-shape {
   transform: scale(0.93);
 }
 
-/* ── Segment Arc Wrapper ── */
+/* ── Segment Arc Wrapper (lesson) ── */
 .node-seg-wrap {
   position: relative;
   width: 92px;
@@ -244,7 +235,7 @@
   overflow: visible;
 }
 
-/* ── Circle ── */
+/* ── Circle (lesson) ── */
 .node-circle {
   width: 66px;
   height: 66px;
@@ -253,50 +244,31 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
   flex-shrink: 0;
 }
 
-/* Completed */
 .node-circle.completed {
   background: linear-gradient(145deg, #4ade80, #22c55e);
-  box-shadow:
-    0 5px 0 #16a34a,
-    0 8px 20px rgba(74, 222, 128, 0.35);
+  box-shadow: 0 5px 0 #16a34a, 0 8px 20px rgba(74, 222, 128, 0.35);
 }
 
-/* Available */
 .node-circle.available {
   background: linear-gradient(145deg, #f0d878, #e8c96d);
-  box-shadow:
-    0 5px 0 #b9963a,
-    0 8px 20px rgba(232, 201, 109, 0.4);
+  box-shadow: 0 5px 0 #b9963a, 0 8px 20px rgba(232, 201, 109, 0.4);
   animation: nodeGlow 2.5s ease-in-out infinite;
 }
 
 @keyframes nodeGlow {
-  0%,
-  100% {
-    box-shadow:
-      0 5px 0 #b9963a,
-      0 8px 20px rgba(232, 201, 109, 0.4);
-  }
-  50% {
-    box-shadow:
-      0 5px 0 #b9963a,
-      0 12px 32px rgba(232, 201, 109, 0.65);
-  }
+  0%, 100% { box-shadow: 0 5px 0 #b9963a, 0 8px 20px rgba(232, 201, 109, 0.4); }
+  50%       { box-shadow: 0 5px 0 #b9963a, 0 12px 32px rgba(232, 201, 109, 0.65); }
 }
 
-/* Locked */
 .node-circle.locked {
   background: #1c1c1c;
   box-shadow: 0 4px 0 #111;
 }
 
-/* Hanzi inside node */
 .node-hanzi {
   font-family: var(--font-hanzi, "Noto Sans SC", sans-serif);
   font-size: 28px;
@@ -316,7 +288,6 @@
   font-weight: 900;
 }
 
-/* Star badge on completed */
 .node-star {
   position: absolute;
   top: -6px;
@@ -326,15 +297,10 @@
 }
 
 @keyframes starSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 
-/* Active pulse ring */
 .node-pulse {
   position: absolute;
   inset: -6px;
@@ -345,17 +311,133 @@
 }
 
 @keyframes pulsePing {
-  0% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
+  0%   { transform: scale(1);    opacity: 0.8; }
+  100% { transform: scale(1.35); opacity: 0;   }
 }
 
-/* ── Node Label ── */
+/* ══════════════════════════════════════════
+   REVIEW NODE — Star / Shield shape
+══════════════════════════════════════════ */
+
+.node-review-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Bentuk segi delapan menggunakan clip-path */
+.node-review-shape {
+  width: 70px;
+  height: 70px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(
+    30% 0%, 70% 0%,
+    100% 30%, 100% 70%,
+    70% 100%, 30% 100%,
+    0% 70%, 0% 30%
+  );
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.node-review-shape.completed {
+  background: linear-gradient(145deg, #4ade80, #22c55e);
+  box-shadow: 0 5px 0 #16a34a;
+  filter: drop-shadow(0 8px 16px rgba(74, 222, 128, 0.4));
+}
+
+.node-review-shape.available {
+  background: linear-gradient(145deg, #c084fc, #a855f7);
+  filter: drop-shadow(0 8px 20px rgba(168, 85, 247, 0.5));
+  animation: reviewGlow 2.5s ease-in-out infinite;
+}
+
+@keyframes reviewGlow {
+  0%, 100% { filter: drop-shadow(0 6px 14px rgba(168, 85, 247, 0.45)); }
+  50%       { filter: drop-shadow(0 8px 26px rgba(168, 85, 247, 0.75)); }
+}
+
+.node-review-shape.locked {
+  background: #1c1c1c;
+}
+
+/* Outer ring dekoratif untuk review */
+.node-review-ring {
+  position: absolute;
+  width: 82px;
+  height: 82px;
+  clip-path: polygon(
+    30% 0%, 70% 0%,
+    100% 30%, 100% 70%,
+    70% 100%, 30% 100%,
+    0% 70%, 0% 30%
+  );
+  pointer-events: none;
+}
+
+.node-review-ring.completed {
+  background: linear-gradient(145deg, #86efac44, #4ade8022);
+  box-shadow: inset 0 0 0 2px #4ade8044;
+}
+
+.node-review-ring.available {
+  background: linear-gradient(145deg, #d8b4fe44, #a855f722);
+  animation: reviewRingGlow 2.5s ease-in-out infinite;
+}
+
+@keyframes reviewRingGlow {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 1; }
+}
+
+.node-review-ring.locked {
+  background: #2a2a2a44;
+}
+
+/* Icon di dalam review */
+.node-review-icon {
+  font-size: 26px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+
+/* Pulse untuk review available */
+.node-review-pulse {
+  position: absolute;
+  inset: -5px;
+  clip-path: polygon(
+    30% 0%, 70% 0%,
+    100% 30%, 100% 70%,
+    70% 100%, 30% 100%,
+    0% 70%, 0% 30%
+  );
+  border: 3px solid #a855f7;
+  animation: pulsePing 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Tag "ULASAN" di bawah node */
+.node-review-tag {
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #c084fc;
+  opacity: 0.85;
+}
+
+.node-review-tag.completed { color: #4ade80; }
+.node-review-tag.locked    { color: var(--dim); opacity: 0.4; }
+
+/* ── Node Label (samping) ── */
 .node-label {
   position: absolute;
   top: 50%;
@@ -367,14 +449,12 @@
   width: 100px;
 }
 
-/* Label di kanan node */
 .node-label.label-right {
   left: calc(100% + 6px);
   align-items: flex-start;
   text-align: left;
 }
 
-/* Label di kiri node */
 .node-label.label-left {
   right: calc(100% + 6px);
   align-items: flex-end;
@@ -402,6 +482,12 @@
   border: 1px solid rgba(232, 201, 109, 0.3);
 }
 
+.node-label-badge.badge-review-available {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
 .node-label-badge.badge-completed {
   background: rgba(74, 222, 128, 0.12);
   color: #4ade80;
@@ -414,10 +500,12 @@
   border: 1px solid var(--bdr);
 }
 
-/* ── Tooltip popup ── */
+/* ══════════════════════════════════════════
+   TOOLTIP
+══════════════════════════════════════════ */
+
 .node-tooltip {
-  position: fixed;  /* ← bukan absolute */
-  /* hapus top: calc(100% + 10px) — posisi diset via JS */
+  position: fixed;
   left: 50%;
   transform: translateX(-50%) scale(0.9);
   background: var(--sur);
@@ -425,7 +513,7 @@
   border-radius: 16px;
   padding: 12px 16px;
   width: 200px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   z-index: 9999;
   opacity: 0;
   pointer-events: none;
@@ -438,20 +526,19 @@
   pointer-events: auto;
 }
 
+/* Hilang instan saat scroll — tanpa transisi */
+.node-tooltip.scroll-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateX(-50%) scale(0.9) !important;
+  transition: none !important;
+}
+
 .tooltip-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--txt);
   margin-bottom: 3px;
-}
-
-.tooltip-hanzi {
-  font-family: var(--font-hanzi, "Noto Sans SC", sans-serif);
-  font-size: 22px;
-  font-weight: 900;
-  color: var(--gold);
-  margin-bottom: 4px;
-  line-height: 1;
 }
 
 .tooltip-sub {
@@ -477,20 +564,23 @@
   color: #1a1206;
 }
 
+.tooltip-btn.btn-review {
+  background: linear-gradient(135deg, #a855f7, #7c3aed);
+  color: #fff;
+}
+
 .tooltip-btn.btn-locked {
   background: var(--sur2);
   color: var(--dim);
   cursor: default;
 }
 
-.tooltip-btn:active {
-  opacity: 0.8;
-}
+.tooltip-btn:active { opacity: 0.8; }
 
-/* Arrow on tooltip */
+/* Arrow — default: tooltip di bawah node, arrow di atas */
 .tooltip-arrow {
   position: absolute;
-  top: -8px; /* ← ganti bottom ke top */
+  top: -8px;
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
@@ -500,6 +590,14 @@
   border-right: 8px solid transparent;
   border-bottom: 8px solid var(--bdr);
   border-top: none;
+}
+
+/* tooltip-above: muncul di atas node, arrow di bawah tooltip */
+.node-tooltip.tooltip-above .tooltip-arrow {
+  top: auto;
+  bottom: -8px;
+  border-bottom: none;
+  border-top: 8px solid var(--bdr);
 }
 
 /* ── Coming Soon ── */

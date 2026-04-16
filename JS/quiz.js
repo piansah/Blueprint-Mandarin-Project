@@ -18,6 +18,7 @@ let activeQuizTab = "all";
 let _isRestoringFromRefresh = false; // Flag untuk deteksi restore dari refresh
 
 const _quizCache = {};
+let _quizScoresPatchScheduled = false;   // ← tambahkan ini  // ← tambahkan ini
 
 /* ── Cek apakah sedang dalam mode quiz aktif ── */
 function isQuizActive() {
@@ -633,4 +634,3 @@ async function renderQuizList() {
     _prefetchNextQuiz();
   }
 }
-let _quizScoresPatchScheduled = false;

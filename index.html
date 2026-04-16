@@ -55,6 +55,7 @@
     <link rel="stylesheet" href="CSS/level.css" />
     <link rel="stylesheet" href="CSS/onboarding.css" />
     <link rel="stylesheet" href="CSS/tour.css" />
+    <link rel="stylesheet" href="CSS/lesson.css" />
     <link rel="stylesheet" href="CSS/search.css" />
     <link rel="stylesheet" href="CSS/nada.css">
     <link rel="stylesheet" href="CSS/navbar.css">
@@ -2070,6 +2071,48 @@
       </div>
     </div>
 
+    <!-- LESSON SCREEN -->
+    <div id="lesson-screen" class="screen">
+      
+      <!-- Progress bar tipis di atas -->
+      <div class="lesson-progress-top">
+        <div class="lesson-progress-fill-top" id="lessonProgressFillTop"></div>
+      </div>
+
+      <!-- Screen Container -->
+      <div class="lesson-screen-container">
+        
+        <!-- INTRO SCREEN -->
+        <div class="lesson-screen" id="lesson-screen-intro">
+          <div class="lesson-intro-content">
+            <!-- konten intro sama -->
+          </div>
+        </div>
+
+        <!-- QUESTION SCREEN -->
+        <div class="lesson-screen" id="lesson-screen-question">
+          <div class="lesson-question-wrap" id="lesson-question-wrap"></div>
+          
+          <div class="lesson-action-bar">
+            <div class="lesson-feedback-panel" id="lessonFeedbackPanel">
+              <div class="lesson-feedback-status" id="lessonFeedbackStatus"></div>
+              <div class="lesson-feedback-answer" id="lessonFeedbackAnswer"></div>
+            </div>
+            <button class="lesson-btn-cek" id="lessonBtnCek" onclick="handleCek()">✓ Cek Jawaban</button>
+          </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div class="lesson-screen" id="lesson-screen-result">
+          <!-- konten result sama -->
+        </div>
+      </div>
+
+      <!-- Toast & Combo -->
+      <div class="lesson-toast" id="lessonToast"></div>
+      <div class="lesson-combo-banner" id="lessonComboBanner"></div>
+    </div>
+
     <!-- PROFILE SCREEN -->
     <div id="profile-screen" class="screen">
       <!-- Header -->
@@ -2377,7 +2420,7 @@
     <script src="JS/navigation.js"></script>
 
     <!-- 7. Core Features (butuh config, auth, navigation) -->
-    <script src="JS/dashboard.js"></script>
+     <script src="JS/dashboard.js"></script>
     <script src="JS/quiz.js"></script>
     <script src="JS/kalimat.js"></script>
     <script src="JS/hanzi.js"></script>
@@ -2388,12 +2431,14 @@
     <script src="JS/nada.js"></script>
     <script src="JS/speaking.js"></script>
     <script src="JS/petualangan.js"></script>
+    <script src="JS/lesson.js"></script>
 
     <!-- 8. UI / Screen (butuh auth, navigation, core features) -->
     <script src="JS/onboarding.js"></script>
     <script src="JS/tour.js"></script>
     <script src="JS/profile.js"></script>
     <script src="JS/sosial.js"></script>
+
 
     <!-- 9. App Init (paling akhir) -->
 <script src="JS/app-init.js"></script>
