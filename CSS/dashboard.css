@@ -267,7 +267,7 @@
 
 /* ── Streak Banner ── */
 .streak-banner {
-  margin: 10px 16px 0;
+  margin: 10px 32px 0;
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 16px;
@@ -434,20 +434,10 @@ body.light .act-item {
   letter-spacing: 0.3px;
 }
 
-/* ── Responsive ── */
 @media (max-width: 640px) {
-  .menu-sec {
-    margin: 16px 16px 0;
-    padding-bottom: 32px;
-  }
-  .menu-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
+  .streak-banner { margin: 10px 16px 0; }
 }
 
 @media (max-width: 400px) {
-  .streak-banner {
-    margin: 10px 12px 0;
-  }
+  .streak-banner { margin: 10px 12px 0; }
 }
