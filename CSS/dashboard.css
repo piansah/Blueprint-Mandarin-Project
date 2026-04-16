@@ -267,7 +267,7 @@
 
 /* ── Streak Banner ── */
 .streak-banner {
-  margin: 20px 16px 0;
+  margin: 10px 16px 0;
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 16px;
