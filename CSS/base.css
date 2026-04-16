@@ -306,6 +306,12 @@ body.light {
   font-weight: 500;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 /* ── Hide btn-back on mobile — gesture & hardware back sudah cukup ── */
 @media (max-width: 640px) {
   .btn-back {
