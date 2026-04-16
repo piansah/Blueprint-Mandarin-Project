@@ -375,6 +375,7 @@
 }
 .streak-stat {
   flex: 1;
+
   background: var(--sur2);
   border: 1px solid var(--bdr);
   border-radius: 10px;
@@ -382,7 +383,7 @@
   text-align: center;
 }
 .streak-stat-n {
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   font-size: 20px;
   font-weight: 700;
   color: var(--gold);
