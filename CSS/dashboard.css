@@ -267,7 +267,7 @@
 
 /* ── Streak Banner ── */
 .streak-banner {
-  margin: 0 0 10px 0;
+  margin: 22px 32px 10px;
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 16px;
@@ -448,6 +448,6 @@ body.light .act-item {
 
 @media (max-width: 400px) {
   .streak-banner {
-    margin: 10px 12px 0;
+    margin: 16px 16px 10px;
   }
 }
