@@ -415,6 +415,13 @@ body.light .act-item {
   position: relative;
   box-sizing: border-box;
 }
+
+@media (max-width: 400px) {
+  .streak-banner {
+    margin: 10px 16px 0;
+  }
+}
+
 .streak-banner-inner {
   padding: 14px 16px 12px;
 }
