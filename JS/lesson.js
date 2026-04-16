@@ -56,14 +56,15 @@ function _lessonSpeak(text) {
   }
 }
 
+
 function _lessonGetCurrentHanzi() {
   const q = lessonState.questions[lessonState.currentIdx];
   if (!q) return null;
   if (q.type === "mc" || q.type === "tf" || q.type === "speaking")
     return q.question?.hanzi || null;
-  if (q.type === "arrange") return q.question?.target_hanzi || null;
+  if (q.type === "arrange") return null;  // ← Arrange tidak auto-play
   if (q.type === "fill") return q.question?.full_hanzi || null;
-  if (q.type === "match") return null; // match tidak auto-play
+  if (q.type === "match") return null;
   return null;
 }
 
@@ -265,9 +266,7 @@ function renderQuestion() {
     // Render baris per baris: hanzi kiri, meaning kanan — supaya row-nya sejajar
     q.pairs.forEach((p, i) => {
       const rightPair = shuffledRight[i];
-      const rightOrigIdx = q.pairs.findIndex(
-        (x) => x.meaning === rightPair.meaning,
-      );
+      const rightOrigIdx = q.pairs.findIndex((x) => x.meaning === rightPair.meaning);
       html += `
         <div class="match-item hanzi-item" onclick="selectHanzi(${i})" data-idx="${i}">
           <div>${p.hanzi}</div>
@@ -689,9 +688,7 @@ function checkAnswer() {
   if (q.type === "mc") {
     const shuffled = lessonState._mcShuffled || [];
     // Find which shuffled position holds the correct answer (origIdx === q.answer)
-    const correctShuffledIdx = shuffled.findIndex(
-      ({ origIdx }) => origIdx === q.answer,
-    );
+    const correctShuffledIdx = shuffled.findIndex(({ origIdx }) => origIdx === q.answer);
     isCorrect = lessonState.selectedOption === correctShuffledIdx;
     const correctOpt = q.options[q.answer];
     const correctMeaning =
