@@ -13,7 +13,7 @@ let _isRestoringNav = false;
    BOTTOM NAVBAR CONTROLLER
 ══════════════════════════════════════════ */
 
-const _NAVBAR_SCREENS = ["dash", "search-screen", "sosial-screen", "profile-screen"];
+const _NAVBAR_SCREENS = ["petualangan-screen", "dash", "search-screen", "sosial-screen", "profile-screen"];
 
 /**
  * Satu-satunya fungsi yang boleh mengatur visibilitas navbar.
@@ -84,7 +84,7 @@ function _cleanupCurrentScreen() {
 
 /* ── Snapshot ── */
 function _getSnapshot() {
-  const activeScreen = document.querySelector(".screen.active")?.id || "dash";
+  const activeScreen = document.querySelector(".screen.active")?.id || "petualangan-screen";
   const activeLayers = [...document.querySelectorAll(".layer.active")].map(
     (l) => l.id,
   );
@@ -234,6 +234,12 @@ function backToLayer(id) {
 ══════════════════════════════════════════ */
 
 setTimeout(() => {
+  // Set petualangan-screen sebagai screen aktif pertama jika belum ada screen aktif
+  const anyActive = document.querySelector(".screen.active");
+  if (!anyActive) {
+    const petualangan = document.getElementById("petualangan-screen");
+    if (petualangan) petualangan.classList.add("active");
+  }
   _appHistory = [_getSnapshot()];
   _appHistIdx = 0;
   history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);

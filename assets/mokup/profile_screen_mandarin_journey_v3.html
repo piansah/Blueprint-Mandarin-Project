@@ -1,0 +1,330 @@
+
+<style>
+  :root {
+    --bg: #0a0a0d; --sur: #13131a; --sur2: #1a1a24; --sur3: #20202e;
+    --bdr: #2a2a3e; --txt: #e8e8f4; --dim: #6666aa; --dim2: #9999bb;
+    --gold: #e8c96d; --green: #4ade80; --blue: #60a5fa;
+    --font-serif: 'Georgia', serif; --font-ui: 'Poppins', 'Segoe UI', sans-serif;
+    --font-hanzi: 'Noto Serif SC', 'STSong', serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: transparent; font-family: var(--font-ui); color: var(--txt); }
+  .phone-frame {
+    width: 360px; margin: 24px auto; background: var(--bg);
+    border-radius: 36px; border: 1.5px solid #2a2a3e;
+    overflow: hidden; font-size: 13px;
+  }
+  .status-bar {
+    background: var(--sur); padding: 10px 20px 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--dim2);
+  }
+  .screen-hd {
+    background: var(--sur); border-bottom: 1px solid var(--bdr);
+    padding: 14px 16px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .screen-hd-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: var(--gold); }
+  .screen-hd-sub { font-size: 10px; color: var(--dim2); margin-top: 1px; }
+  .edit-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--sur2); border: 1px solid var(--bdr);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .profile-hero {
+    background: var(--sur); padding: 24px 16px 20px;
+    border-bottom: 1px solid var(--bdr);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .avatar-wrap { position: relative; cursor: pointer; }
+  .avatar-ring {
+    width: 76px; height: 76px; border-radius: 50%;
+    border: 2.5px solid var(--gold); padding: 3px; flex-shrink: 0;
+  }
+  .avatar-inner {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: var(--sur2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-hanzi); font-size: 26px; color: var(--gold);
+    overflow: hidden; position: relative;
+  }
+  .avatar-inner img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .avatar-overlay {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .level-badge {
+    position: absolute; bottom: -4px; right: -4px;
+    background: var(--gold); color: #2a1a00;
+    font-size: 9px; font-weight: 700;
+    padding: 2px 6px; border-radius: 10px;
+    border: 1.5px solid var(--bg);
+  }
+  .avatar-hint { font-size: 9px; color: var(--dim2); margin-top: -4px; }
+
+  .profile-name { font-size: 18px; font-weight: 700; color: var(--txt); text-align: center; }
+  .profile-email { font-size: 11px; color: var(--dim2); text-align: center; margin-top: 2px; }
+  .profile-title-hanzi {
+    font-family: var(--font-hanzi); font-size: 13px; color: var(--gold);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .profile-title-hanzi::before, .profile-title-hanzi::after {
+    content: ''; width: 24px; height: 0.5px; background: rgba(232,201,109,0.35);
+  }
+
+  .xp-section {
+    padding: 14px 16px;
+    background: var(--sur); border-bottom: 1px solid var(--bdr);
+  }
+  .xp-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .xp-label { font-size: 10px; color: var(--dim2); letter-spacing: 1px; text-transform: uppercase; }
+  .xp-val { font-size: 11px; color: var(--gold); font-weight: 600; }
+  .xp-bar { height: 6px; background: var(--bdr); border-radius: 3px; overflow: hidden; }
+  .xp-fill { height: 100%; background: var(--gold); border-radius: 3px; width: 62%; }
+  .xp-next { font-size: 10px; color: var(--dim); margin-top: 5px; text-align: right; }
+
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; padding: 12px 14px;
+    background: var(--bg); border-bottom: 1px solid var(--bdr);
+  }
+  .stat-cell {
+    background: var(--sur); border: 1px solid var(--bdr);
+    border-radius: 10px; padding: 12px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .stat-num { font-size: 16px; font-weight: 700; color: var(--txt); line-height: 1; }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.green { color: var(--green); }
+  .stat-num.blue { color: var(--blue); }
+  .stat-lbl { font-size: 10px; color: var(--dim2); text-align: center; margin-top: 1px; }
+
+  .section-block { padding: 14px 16px; border-bottom: 1px solid var(--bdr); }
+  .section-title {
+    font-size: 10px; color: var(--dim); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 0.5px; background: var(--bdr); }
+
+  .badge-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    background: var(--sur2); border: 1px solid var(--bdr);
+    border-radius: 8px; padding: 8px 10px;
+    display: flex; align-items: center; gap: 7px;
+    flex: 0 0 auto; min-width: 100px;
+  }
+  .badge.earned { border-color: rgba(232,201,109,0.3); background: rgba(232,201,109,0.06); }
+  .badge-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-hanzi); font-size: 14px;
+    background: var(--sur3); flex-shrink: 0;
+  }
+  .badge.earned .badge-icon { background: rgba(232,201,109,0.15); }
+  .badge-name { font-size: 11px; font-weight: 600; color: var(--dim2); white-space: nowrap; }
+  .badge.earned .badge-name { color: var(--gold); }
+  .badge-desc { font-size: 9px; color: var(--dim); margin-top: 1px; }
+
+  .course-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 0.5px solid var(--bdr);
+  }
+  .course-item:last-child { border-bottom: none; }
+  .course-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: var(--sur2); border: 1px solid var(--bdr);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-hanzi); font-size: 16px; color: var(--dim2); flex-shrink: 0;
+  }
+  .course-info { flex: 1; min-width: 0; }
+  .course-name { font-size: 12px; font-weight: 600; color: var(--txt); }
+  .course-prog { font-size: 10px; color: var(--dim2); margin-top: 1px; }
+  .course-pct { font-size: 12px; font-weight: 600; color: var(--gold); flex-shrink: 0; }
+  .mini-progress { height: 3px; background: var(--bdr); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .mini-fill { height: 100%; background: var(--gold); border-radius: 2px; }
+
+  .logout-btn {
+    margin: 14px 16px;
+    width: calc(100% - 32px);
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(224,85,85,0.3);
+    background: rgba(224,85,85,0.07);
+    color: #e05555;
+    font-size: 13px; font-weight: 600;
+    font-family: var(--font-ui);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer;
+  }
+
+  .bottom-bar {
+    background: var(--sur); border-top: 1px solid var(--bdr);
+    display: flex; justify-content: space-around; padding: 8px 0 14px;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 16px; }
+  .nav-label { font-size: 9px; color: var(--dim2); }
+  .nav-item.active .nav-label { color: var(--gold); font-weight: 500; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+
+<h2 class="sr-only">Mockup layar profil Mandarin Journey — avatar bisa diklik untuk ganti foto, hanya ada tombol logout</h2>
+
+<div class="phone-frame">
+  <div class="status-bar">
+    <span>9:41</span><span>Mandarin Journey</span><span>&#9679;&#9679;&#9679;</span>
+  </div>
+
+  <div class="screen-hd">
+    <div>
+      <div class="screen-hd-title">Profil</div>
+      <div class="screen-hd-sub">个人资料 — Halaman Profil</div>
+    </div>
+    <div class="edit-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    </div>
+  </div>
+
+  <div class="profile-hero">
+    <div class="avatar-wrap">
+      <div class="avatar-ring">
+        <div class="avatar-inner">
+          <img src="/mnt/user-data/uploads/1776126660816_image.png" alt="Avatar" onerror="this.style.display='none';this.parentNode.querySelector('.avatar-overlay').style.background='rgba(0,0,0,0)';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px;color:var(--gold)>坚</span>');" />
+          <div class="avatar-overlay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="level-badge">Lv 7</div>
+    </div>
+    <div class="avatar-hint">Ketuk foto untuk ganti avatar</div>
+    <div>
+      <div class="profile-name">Pian Sah</div>
+      <div class="profile-email">alifalpian157@gmail.com</div>
+    </div>
+    <div class="profile-title-hanzi">坚持不懈学中文</div>
+  </div>
+
+  <div class="xp-section">
+    <div class="xp-label-row">
+      <span class="xp-label">Progres Level 7</span>
+      <span class="xp-val">6.230 / 10.000 XP</span>
+    </div>
+    <div class="xp-bar"><div class="xp-fill"></div></div>
+    <div class="xp-next">3.770 XP lagi menuju Level 8 · 龙王</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      <div class="stat-num green">14</div>
+      <div class="stat-lbl">Hari Streak</div>
+    </div>
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e8c96d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <div class="stat-num gold">6.230</div>
+      <div class="stat-lbl">Total XP</div>
+    </div>
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      <div class="stat-num blue">143</div>
+      <div class="stat-lbl">Kosakata</div>
+    </div>
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <div class="stat-num">28</div>
+      <div class="stat-lbl">Sesi Belajar</div>
+    </div>
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <div class="stat-num">87%</div>
+      <div class="stat-lbl">Akurasi Quiz</div>
+    </div>
+    <div class="stat-cell">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1" fill="#9999bb"/><rect x="10" y="7" width="4" height="14" rx="1" fill="#9999bb"/><rect x="17" y="4" width="4" height="17" rx="1" fill="#9999bb"/></svg>
+      <div class="stat-num">#7</div>
+      <div class="stat-lbl">Peringkat</div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">Lencana Diraih</div>
+    <div class="badge-grid">
+      <div class="badge earned">
+        <div class="badge-icon" style="color:#e8c96d;">火</div>
+        <div><div class="badge-name">Api Semangat</div><div class="badge-desc">7 hari berturut</div></div>
+      </div>
+      <div class="badge earned">
+        <div class="badge-icon" style="color:#e8c96d;">龙</div>
+        <div><div class="badge-name">Naga Muda</div><div class="badge-desc">100 kosakata</div></div>
+      </div>
+      <div class="badge earned">
+        <div class="badge-icon" style="color:#e8c96d;">晨</div>
+        <div><div class="badge-name">Fajar Rajin</div><div class="badge-desc">Belajar pagi 5x</div></div>
+      </div>
+      <div class="badge" style="opacity:0.45;">
+        <div class="badge-icon">王</div>
+        <div><div class="badge-name">Raja Hanzi</div><div class="badge-desc">300 kosakata</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <div class="section-title">Kursus Aktif</div>
+    <div class="course-item">
+      <div class="course-icon">汉</div>
+      <div class="course-info">
+        <div class="course-name">Hanzi Dasar</div>
+        <div class="course-prog">Deck 12 dari 20</div>
+        <div class="mini-progress"><div class="mini-fill" style="width:60%"></div></div>
+      </div>
+      <div class="course-pct">60%</div>
+    </div>
+    <div class="course-item">
+      <div class="course-icon">拼</div>
+      <div class="course-info">
+        <div class="course-name">Pinyin Mahir</div>
+        <div class="course-prog">Deck 8 dari 15</div>
+        <div class="mini-progress"><div class="mini-fill" style="width:53%"></div></div>
+      </div>
+      <div class="course-pct">53%</div>
+    </div>
+    <div class="course-item">
+      <div class="course-icon">会</div>
+      <div class="course-info">
+        <div class="course-name">Percakapan HSK 2</div>
+        <div class="course-prog">Deck 3 dari 12</div>
+        <div class="mini-progress"><div class="mini-fill" style="width:25%"></div></div>
+      </div>
+      <div class="course-pct">25%</div>
+    </div>
+  </div>
+
+  <button class="logout-btn">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    Logout
+  </button>
+
+  <div class="bottom-bar">
+    <div class="nav-item">
+      <div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6666aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+      </div>
+      <div class="nav-label">Beranda</div>
+    </div>
+    <div class="nav-item">
+      <div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6666aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg>
+      </div>
+      <div class="nav-label">Sosial</div>
+    </div>
+    <div class="nav-item active">
+      <div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8c96d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4" fill="#e8c96d"/></svg>
+      </div>
+      <div class="nav-label" style="color:var(--gold);font-weight:500;">Profil</div>
+    </div>
+  </div>
+</div>
