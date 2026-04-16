@@ -305,9 +305,7 @@
   font-size: 11px;
   color: var(--dim2);
   margin-top: 3px;
-  padding-bottom: 14px;
-  border-bottom: 0.5px solid var(--bdr);
-  margin-bottom: 14px; /* ganti dari margin-bottom sebelumnya */
+  margin-bottom: 14px;
 }
 
 /* Day dots row */
