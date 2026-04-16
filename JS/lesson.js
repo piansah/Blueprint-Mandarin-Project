@@ -94,6 +94,11 @@ async function openLesson(unitId, unitData, sectionData) {
   }
 
   showScreen("lesson-screen");
+  // Pastikan elemen fixed lesson terlihat saat lesson aktif
+  const actionBar = document.querySelector(".lesson-action-bar");
+  const progressTop = document.querySelector(".lesson-progress-top");
+  if (actionBar) actionBar.style.display = "";
+  if (progressTop) progressTop.style.display = "";
 }
 
 // ============================================================
@@ -177,9 +182,7 @@ function renderQuestion() {
   };
 
   let html = `
-    <div class="lesson-counter">${lessonState.currentIdx + 1} / ${lessonState.questions.length}</div>
-    <div class="lesson-card">
-      <div class="lesson-type">${typeNames[q.type] || "SOAL"}</div>
+    <div class="lesson-type">${typeNames[q.type] || "SOAL"}</div>
   `;
 
   // ========== MC ==========
@@ -301,7 +304,6 @@ function renderQuestion() {
         <span class="opt-letter">${letters[i]}</span>
         <div class="opt-content">
           <div class="opt-hanzi">${opt.hanzi}</div>
-          <div class="opt-pinyin">${opt.pinyin}</div>
         </div>
       </div>
     `;
@@ -326,7 +328,6 @@ function renderQuestion() {
     `;
   }
 
-  html += `</div>`;
   wrap.innerHTML = html;
 
   // Reset state
@@ -550,7 +551,11 @@ function addWord(el) {
   const pinyin = el.getAttribute("data-pinyin");
   const meaning = el.getAttribute("data-meaning");
 
-  lessonState.arrangeAnswer.push({ hanzi, pinyin, meaning, el });
+  // Gunakan index unik berdasarkan posisi di word bank agar kata duplikat tidak konflik
+  const wordBankEls = Array.from(document.querySelectorAll("#wordBank .word"));
+  const elIdx = wordBankEls.indexOf(el);
+
+  lessonState.arrangeAnswer.push({ hanzi, pinyin, meaning, el, elIdx });
   el.classList.add("placed");
 
   // TTS per kata yang dipilih
@@ -566,9 +571,8 @@ function addWord(el) {
   chip.onclick = () => removeWord(chip, el);
   drop.appendChild(chip);
 
-  const q = lessonState.questions[lessonState.currentIdx];
-  // Button aktif ketika jumlah kata = panjang jawaban yang benar
-  setBtnReady(lessonState.arrangeAnswer.length === q.answer.length);
+  // Button aktif ketika ada minimal 1 kata di drop area — TIDAK ada batas maksimum
+  setBtnReady(lessonState.arrangeAnswer.length > 0);
 }
 
 function removeWord(chip, origEl) {
@@ -583,8 +587,7 @@ function removeWord(chip, origEl) {
     drop.innerHTML =
       '<span class="placeholder">Ketuk kata untuk menyusun...</span>';
   }
-  const q = lessonState.questions[lessonState.currentIdx];
-  setBtnReady(lessonState.arrangeAnswer.length === q.answer.length);
+  setBtnReady(lessonState.arrangeAnswer.length > 0);
 }
 
 function selectHanzi(idx) {
@@ -861,17 +864,180 @@ function showResult() {
   document.getElementById("lesson-screen-result")?.classList.add("active");
 
   const total = lessonState.questions.length;
-  const acc = Math.round((lessonState.correctCount / total) * 100);
-  const xp = lessonState.correctCount * 10;
-
-  document.getElementById("lessonResCorrect").innerText =
-    lessonState.correctCount;
-  document.getElementById("lessonResWrong").innerText = lessonState.wrongCount;
-  document.getElementById("lessonResAccuracy").innerText = acc + "%";
-  document.getElementById("lessonXpBadge").innerHTML = `+${xp} XP`;
+  const correct = lessonState.correctCount;
+  const wrong = lessonState.wrongCount;
+  const acc = Math.round((correct / total) * 100);
+  const xp = correct * 10;
 
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
+
+  // Render done screen HTML with animation placeholders
+  const resultWrap = document.getElementById("lesson-result-wrap");
+  if (!resultWrap) return;
+
+  const grade =
+    acc >= 90
+      ? "sempurna"
+      : acc >= 70
+        ? "bagus"
+        : acc >= 50
+          ? "lumayan"
+          : "latihan";
+  const gradeIcon =
+    acc >= 90 ? "🏆" : acc >= 70 ? "⭐" : acc >= 50 ? "💪" : "📚";
+  const gradeMsg =
+    acc >= 90
+      ? "Luar Biasa!"
+      : acc >= 70
+        ? "Kerja Bagus!"
+        : acc >= 50
+          ? "Terus Semangat!"
+          : "Jangan Menyerah!";
+  const gradeColor =
+    acc >= 90
+      ? "var(--gold)"
+      : acc >= 70
+        ? "var(--green)"
+        : acc >= 50
+          ? "#60a5fa"
+          : "var(--red)";
+
+  resultWrap.innerHTML = `
+    <div class="done-screen">
+      <!-- Celebration burst -->
+      <div class="done-burst" id="doneBurst"></div>
+
+      <!-- Icon animasi masuk -->
+      <div class="done-icon-wrap done-anim-pop" style="--delay:0ms">
+        <div class="done-icon-bg" style="background:${gradeColor}20; border:2px solid ${gradeColor}40">
+          <span class="done-icon-emoji">${gradeIcon}</span>
+        </div>
+      </div>
+
+      <div class="done-title done-anim-up" style="--delay:150ms">${gradeMsg}</div>
+      <div class="done-subtitle done-anim-up" style="--delay:250ms">Kamu menyelesaikan ${total} soal</div>
+
+      <!-- XP Badge -->
+      <div class="done-xp-row done-anim-up" style="--delay:350ms">
+        <div class="done-xp-pill" style="border-color:${gradeColor}; background:${gradeColor}15">
+          <span class="done-xp-icon">⚡</span>
+          <span class="done-xp-text">+${xp} XP</span>
+        </div>
+      </div>
+
+      <!-- Stats cards -->
+      <div class="done-stats done-anim-up" style="--delay:450ms">
+        <div class="done-stat-card">
+          <div class="done-stat-num" style="color:var(--green)" id="animCorrect">0</div>
+          <div class="done-stat-label">✓ Benar</div>
+        </div>
+        <div class="done-stat-card done-stat-center">
+          <div class="done-stat-num" id="animAcc">0%</div>
+          <div class="done-stat-label">Akurasi</div>
+          <div class="done-stat-bar-wrap">
+            <div class="done-stat-bar-fill" id="accBarFill" style="background:${gradeColor}; width:0%"></div>
+          </div>
+        </div>
+        <div class="done-stat-card">
+          <div class="done-stat-num" style="color:var(--red)" id="animWrong">0</div>
+          <div class="done-stat-label">✗ Salah</div>
+        </div>
+      </div>
+
+      <!-- Performance insights -->
+      <div class="done-insight done-anim-up" style="--delay:550ms">
+        <div class="done-insight-label">Performa</div>
+        <div class="done-insight-bar-wrap">
+          ${_generateInsightBars(lessonState.questions)}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="done-actions done-anim-up" style="--delay:650ms">
+        <button class="done-btn-main" onclick="lessonRetry()">🔁 Ulangi Lesson</button>
+        <button class="done-btn-sec" onclick="lessonClose()">← Kembali</button>
+      </div>
+    </div>
+  `;
+
+  // Trigger confetti burst
+  _triggerDoneBurst(acc, gradeColor);
+
+  // Animate counters
+  setTimeout(() => {
+    _animateCounter("animCorrect", 0, correct, 800);
+    _animateCounter("animWrong", 0, wrong, 800, true);
+    _animateAccuracy("animAcc", acc, "accBarFill", 900);
+  }, 600);
+}
+
+function _generateInsightBars(questions) {
+  // Show per-question result dots
+  const answeredQ = questions.slice(0, lessonState.currentIdx + 1);
+  // We don't have per-question tracking, so show overall ratio visually
+  const total = questions.length;
+  const correct = lessonState.correctCount;
+  let bars = "";
+  for (let i = 0; i < total; i++) {
+    const isCorrect = i < correct;
+    bars += `<div class="done-dot ${isCorrect ? "done-dot-ok" : "done-dot-err"}" style="animation-delay:${600 + i * 60}ms"></div>`;
+  }
+  return bars;
+}
+
+function _animateCounter(elId, from, to, duration, isWrong) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(from + (to - from) * ease);
+    el.textContent = val;
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function _animateAccuracy(elId, targetAcc, barId, duration) {
+  const el = document.getElementById(elId);
+  const bar = document.getElementById(barId);
+  if (!el) return;
+  const start = performance.now();
+  function step(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(targetAcc * ease);
+    el.textContent = val + "%";
+    if (bar) bar.style.width = val + "%";
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function _triggerDoneBurst(acc, color) {
+  const burst = document.getElementById("doneBurst");
+  if (!burst) return;
+  const count = acc >= 70 ? 24 : 10;
+  const colors = [color, "var(--gold)", "#60a5fa", "#f472b6", "#34d399"];
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement("div");
+    dot.className = "burst-dot";
+    const angle = (i / count) * 360;
+    const dist = 80 + Math.random() * 80;
+    const c = colors[i % colors.length];
+    dot.style.cssText = `
+      background:${c};
+      --angle:${angle}deg;
+      --dist:${dist}px;
+      animation-delay:${Math.random() * 300}ms;
+      width:${6 + Math.random() * 6}px;
+      height:${6 + Math.random() * 6}px;
+      border-radius:${Math.random() > 0.5 ? "50%" : "2px"};
+    `;
+    burst.appendChild(dot);
+  }
 }
 
 // ============================================================
@@ -881,8 +1047,23 @@ function updateProgress() {
   const current = lessonState.currentIdx;
   const total = lessonState.questions.length;
   const pct = total > 0 ? (current / total) * 100 : 0;
+
+  // Rebuild progress bar HTML once (if not yet rendered)
+  const progTop = document.querySelector(".lesson-progress-top");
+  if (progTop && !progTop.querySelector(".lesson-progress-counter")) {
+    progTop.innerHTML = `
+      <button class="lesson-progress-close" onclick="lessonClose()">✕</button>
+      <div class="lesson-progress-fill-top">
+        <div id="lessonProgressFillTop" style="width:0%"></div>
+      </div>
+      <div class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}</div>
+    `;
+  }
+
   const fill = document.getElementById("lessonProgressFillTop");
   if (fill) fill.style.width = pct + "%";
+  const counter = document.getElementById("lessonProgressCounter");
+  if (counter) counter.textContent = `${current + 1}/${total}`;
 }
 
 function resetFeedback() {
@@ -925,12 +1106,22 @@ function lessonRetry() {
   lessonState.matchDoneCount = 0;
   lessonState.matchAllCorrect = false;
   matchTemp = { type: null, idx: null };
+  // Pastikan action bar dan progress top terlihat kembali
+  const actionBar = document.querySelector(".lesson-action-bar");
+  const progressTop = document.querySelector(".lesson-progress-top");
+  if (actionBar) actionBar.style.display = "";
+  if (progressTop) progressTop.style.display = "";
   renderQuestion();
 }
 
 function lessonClose() {
   if (typeof cancelTTS === "function") cancelTTS();
   _stopLessonMic();
+  // Sembunyikan elemen fixed lesson agar tidak bocor ke screen lain
+  const actionBar = document.querySelector(".lesson-action-bar");
+  const progressTop = document.querySelector(".lesson-progress-top");
+  if (actionBar) actionBar.style.display = "none";
+  if (progressTop) progressTop.style.display = "none";
   showScreen("petualangan-screen");
 }
 

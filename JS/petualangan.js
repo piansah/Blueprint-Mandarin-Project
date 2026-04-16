@@ -151,7 +151,7 @@ function _renderReviewNode(unit, pos, canvasW, delay) {
       <div class="node-review-tag ${tagClass}">ULASAN</div>
 
       <div class="node-label ${labelSide}" style="top: 30px;">
-        <div class="node-label-title">${unit.title}</div>
+        
       </div>
 
     </div>
@@ -191,7 +191,7 @@ function _renderLessonNode(unit, pos, canvasW, delay) {
       </div>
 
       <div class="node-label ${labelSide}">
-        <div class="node-label-title">${unit.title}</div>
+        
       </div>
 
     </div>

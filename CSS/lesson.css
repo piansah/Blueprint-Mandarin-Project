@@ -16,7 +16,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 4px;
   background: var(--sur2);
   z-index: 200;
 }
@@ -49,25 +49,17 @@
 /* Question Wrap */
 .lesson-question-wrap {
   flex: 1;
-  padding: 20px;
-  padding-bottom: 100px;
+  padding: 28px 24px;
+  padding-bottom: 120px;
 }
 
 /* Counter */
 .lesson-counter {
-  text-align: center;
-  font-size: 13px;
-  color: var(--dim);
-  margin-bottom: 20px;
+  display: none; /* counter disembunyikan, pakai progress bar top saja */
 }
 
 /* Card */
-.lesson-card {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 24px;
-  padding: 24px 20px;
-}
+/* lesson-card dihapus — layout terbuka */
 
 /* Card header tappable hint */
 .lesson-question-header {
@@ -79,13 +71,14 @@
 
 /* Type badge */
 .lesson-type {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dim);
   text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 20px;
+  letter-spacing: 1.5px;
+  margin-bottom: 28px;
   text-align: center;
+  opacity: 0.6;
 }
 
 /* ========== QUESTION HEADER (hanzi + listen btn) ========== */
@@ -93,17 +86,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 32px;
   position: relative;
 }
 
 /* Hanzi besar */
 .hanzi-big {
   font-family: var(--font-hanzi);
-  font-size: 42px;
+  font-size: 38px;
   font-weight: 700;
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  line-height: 1.1;
 }
 
 /* Pinyin */
@@ -784,4 +778,354 @@
   color: var(--dim);
   text-align: center;
   margin-bottom: 24px;
+}
+
+/* ============================================================
+   DONE SCREEN — Animated result (v3)
+   ============================================================ */
+
+/* Wrapper untuk done screen */
+.lesson-result-wrap {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.done-screen {
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  min-height: 100%;
+}
+
+/* Burst container */
+.done-burst {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 300;
+}
+
+.burst-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  animation: burst-fly 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes burst-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle))
+      translateY(calc(-1 * var(--dist)));
+  }
+}
+
+/* Entry animations */
+.done-anim-pop {
+  opacity: 0;
+  transform: scale(0.5);
+  animation: done-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+.done-anim-up {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: done-up 0.45s ease forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes done-pop {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes done-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Icon */
+.done-icon-wrap {
+  margin-bottom: 20px;
+}
+
+.done-icon-bg {
+  width: 96px;
+  height: 96px;
+  border-radius: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.done-icon-emoji {
+  font-size: 48px;
+  line-height: 1;
+}
+
+/* Title */
+.done-title {
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 6px;
+  color: var(--txt);
+}
+
+.done-subtitle {
+  font-size: 14px;
+  color: var(--dim);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* XP Row */
+.done-xp-row {
+  margin-bottom: 24px;
+}
+
+.done-xp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid;
+  border-radius: 40px;
+  padding: 8px 20px;
+}
+
+.done-xp-icon {
+  font-size: 18px;
+}
+
+.done-xp-text {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Stats */
+.done-stats {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.done-stat-card {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  padding: 16px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.done-stat-center {
+  padding-bottom: 12px;
+}
+
+.done-stat-num {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.done-stat-label {
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 500;
+}
+
+/* Accuracy bar inside center stat */
+.done-stat-bar-wrap {
+  width: 100%;
+  height: 4px;
+  background: var(--bdr);
+  border-radius: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.done-stat-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* Insight dots */
+.done-insight {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  padding: 16px;
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.done-insight-label {
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.done-insight-bar-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.done-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  opacity: 0;
+  animation: done-dot-in 0.3s ease forwards;
+}
+
+@keyframes done-dot-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.done-dot-ok {
+  background: var(--green);
+}
+
+.done-dot-err {
+  background: var(--red);
+}
+
+/* Action buttons */
+.done-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.done-btn-main {
+  width: 100%;
+  padding: 16px;
+  border-radius: 40px;
+  border: none;
+  background: var(--gold);
+  color: #0e0e14;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s;
+}
+
+.done-btn-main:active {
+  transform: scale(0.97);
+}
+
+.done-btn-sec {
+  width: 100%;
+  padding: 14px;
+  border-radius: 40px;
+  border: 1px solid var(--bdr);
+  background: transparent;
+  color: var(--dim);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ============================================================
+   PROGRESS TOP REDESIGN — Duolingo style dengan counter
+   ============================================================ */
+
+/* Sembunyikan elemen fixed milik lesson saat lesson-screen tidak aktif */
+#lesson-screen:not(.active) .lesson-progress-top,
+#lesson-screen:not(.active) ~ * .lesson-progress-top,
+body:not(:has(#lesson-screen.active)) .lesson-progress-top {
+  display: none !important;
+}
+
+body:not(:has(#lesson-screen.active)) .lesson-action-bar {
+  display: none !important;
+}
+
+.lesson-progress-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  height: auto !important;
+  background: var(--bg);
+  border-bottom: 1px solid var(--sur2);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+}
+
+.lesson-progress-fill-top {
+  flex: 1;
+  height: 8px;
+  background: var(--sur2);
+  border-radius: 40px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Override fill — goes inside the new flex wrapper */
+#lessonProgressFillTop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--gold);
+  border-radius: 40px;
+  transition: width 0.3s ease;
+}
+
+.lesson-progress-counter {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.lesson-progress-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Adjust container padding for new thicker header */
+.lesson-screen-container {
+  padding-top: 56px !important;
 }
