@@ -31,6 +31,7 @@ const ceritaQuizScores = {};
 
 /* ── Streak Cache ── */
 let _currentStreak = 0;
+let _streakDates = new Set(); // simpan dates agar _renderStreak bisa akses
 let _streakLoading = false; // guard: cegah race condition loadStreak paralel
 // flag untuk mencegah double save
 
@@ -222,6 +223,7 @@ async function loadStreak() {
     }
 
     const dates = new Set(data.map((r) => r.date));
+    _streakDates = dates;
     const today = _todayWIB();
     const yesterday = (() => {
       const d = new Date(today);
@@ -303,11 +305,90 @@ async function _recordDailyStreak() {
 }
 
 /* ── Update UI streak ── */
+/* ── Update UI streak ── */
 function _renderStreak() {
+  // heatmap label (existing)
   const lbl = document.getElementById("heatmap-streak-label");
   if (lbl) lbl.textContent = _currentStreak > 0 ? `🔥 ${_currentStreak}` : "";
+
+  // streak-banner: angka besar + stat skrg
+  const bigEl = document.getElementById("streak-days-big");
+  if (bigEl) bigEl.textContent = _currentStreak;
+  const statSkrg = document.getElementById("streak-stat-skrg");
+  if (statSkrg) statSkrg.textContent = _currentStreak;
+
+  // streak terbaik — hitung dari _streakDates
+  const statBest = document.getElementById("streak-stat-best");
+  if (statBest) statBest.textContent = _calcBestStreak(_streakDates);
+
+  // konsistensi — hari aktif / total hari sejak pertama belajar
+  const statKon = document.getElementById("streak-stat-kon");
+  if (statKon) statKon.textContent = _calcKonsistensi(_streakDates) + "%";
+
+  // 7 dot minggu ini
+  _renderStreakDots(_streakDates);
 }
 
+function _calcBestStreak(dates) {
+  if (!dates.size) return 0;
+  const sorted = [...dates].sort();
+  let best = 1, cur = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = new Date(sorted[i - 1]);
+    const curr = new Date(sorted[i]);
+    prev.setDate(prev.getDate() + 1);
+    if (prev.toISOString().slice(0, 10) === sorted[i]) {
+      cur++;
+      if (cur > best) best = cur;
+    } else {
+      cur = 1;
+    }
+  }
+  return best;
+}
+
+function _calcKonsistensi(dates) {
+  if (!dates.size) return 0;
+  const sorted = [...dates].sort();
+  const first = new Date(sorted[0]);
+  const today = new Date(_todayWIB());
+  const totalDays = Math.round((today - first) / 86400000) + 1;
+  return Math.round((dates.size / totalDays) * 100);
+}
+
+function _renderStreakDots(dates) {
+  const row = document.getElementById("streak-dots-row");
+  if (!row) return;
+  const DAY_ID = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const today = new Date(_todayWIB());
+  const todayStr = _todayWIB();
+
+  // Mulai dari Senin minggu ini
+  const dayOfWeek = today.getDay(); // 0=Min
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((dayOfWeek + 6) % 7));
+
+  row.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const dStr = d.toISOString().slice(0, 10);
+    const isFuture = dStr > todayStr;
+    const isToday = dStr === todayStr;
+    const isDone = dates.has(dStr);
+
+    const dot = document.createElement("div");
+    dot.className = "s-dot" + (isToday ? " today" : isDone ? " done" : " miss");
+    if (isFuture) dot.style.opacity = "0.3";
+
+    dot.innerHTML = `
+      <div class="s-dot-fill">
+        <div class="s-dot-mark">${isToday ? "&#9679;" : isDone ? "&#10003;" : "&#8211;"}</div>
+      </div>
+      <div class="s-dot-day" ${isToday ? 'style="color:var(--gold);"' : ""}>${DAY_ID[d.getDay()]}</div>`;
+    row.appendChild(dot);
+  }
+}
 /* ══════════════════════════════════════════════
    LEVEL SYSTEM — berbasis total XP dinamis
 ══════════════════════════════════════════════ */

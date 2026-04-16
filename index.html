@@ -530,54 +530,43 @@
 
     <!-- DASHBOARD -->
     <div id="dash" class="screen">
-
-      <div class="streak-banner">
-      <div class="streak-banner-inner">
-        <div class="streak-banner-top">
-          <div>
-            <div class="streak-banner-label">Streak kamu</div>
-            <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px;">
-              <div class="streak-days-big">14</div>
-              <div class="streak-days-lbl">hari berturut-turut</div>
+        <div class="streak-banner">
+        <div class="streak-banner-inner">
+          <div class="streak-banner-top">
+            <div>
+              <div class="streak-banner-label">Streak kamu</div>
+              <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px;">
+                <div class="streak-days-big" id="streak-days-big">0</div>
+                <div class="streak-days-lbl">hari berturut-turut</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2C9 7 6 9 6 13a6 6 0 0012 0c0-4-3-6-6-11z" fill="#e8c96d" opacity="0.9"/>
+                <path d="M12 10c-1 2.5-2 3.5-2 5a2 2 0 004 0c0-1.5-1-2.5-2-5z" fill="#fff" opacity="0.4"/>
+              </svg>
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2C9 7 6 9 6 13a6 6 0 0012 0c0-4-3-6-6-11z" fill="#e8c96d" opacity="0.9"/>
-              <path d="M12 10c-1 2.5-2 3.5-2 5a2 2 0 004 0c0-1.5-1-2.5-2-5z" fill="#fff" opacity="0.4"/>
-            </svg>
-            <div style="font-size:9px;color:var(--dim2);">Top 15%</div>
-          </div>
-        </div>
 
-        <div class="streak-dots-row">
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Sen</div></div>
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Sel</div></div>
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Rab</div></div>
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Kam</div></div>
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Jum</div></div>
-          <div class="s-dot done"><div class="s-dot-fill"><div class="s-dot-mark">&#10003;</div></div><div class="s-dot-day">Sab</div></div>
-          <div class="s-dot today"><div class="s-dot-fill"><div class="s-dot-mark">&#9679;</div></div><div class="s-dot-day" style="color:var(--gold);">Min</div></div>
-        </div>
+          <div class="streak-dots-row" id="streak-dots-row"></div>
 
-        <div class="streak-stats-row">
-          <div class="streak-stat">
-            <div class="streak-stat-n">14</div>
-            <div class="streak-stat-l">Streak skrg</div>
-          </div>
-          <div class="streak-stat">
-            <div class="streak-stat-n">21</div>
-            <div class="streak-stat-l">Streak terbaik</div>
-          </div>
-          <div class="streak-stat">
-            <div class="streak-stat-n">87%</div>
-            <div class="streak-stat-l">Konsistensi</div>
+          <div class="streak-stats-row">
+            <div class="streak-stat">
+              <div class="streak-stat-n" id="streak-stat-skrg">0</div>
+              <div class="streak-stat-l">Streak skrg</div>
+            </div>
+            <div class="streak-stat">
+              <div class="streak-stat-n" id="streak-stat-best">0</div>
+              <div class="streak-stat-l">Streak terbaik</div>
+            </div>
+            <div class="streak-stat">
+              <div class="streak-stat-n" id="streak-stat-kon">0%</div>
+              <div class="streak-stat-l">Konsistensi</div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-  
       <!-- SRS KOSAKATA -->
       <div class="srs-sec" id="srs-sec" style="display: none">
         <div class="srs-header">
