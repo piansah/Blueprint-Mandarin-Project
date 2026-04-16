@@ -6,7 +6,9 @@
 #lesson-screen {
   background: var(--bg);
   min-height: 100dvh;
-  display: flex;
+  /* display dihandle oleh .screen / .screen.active di base.css
+     Jangan set display:flex di sini — ID specificity lebih tinggi dari
+     .screen selector sehingga akan override display:none pada .screen */
   flex-direction: column;
 }
 
@@ -529,7 +531,9 @@
 }
 
 /* ========== ACTION BAR ========== */
-.lesson-action-bar {
+/* position:fixed hanya aktif saat lesson-screen aktif —
+   tanpa guard ini action bar bocor ke semua screen lain */
+#lesson-screen.active .lesson-action-bar {
   position: fixed;
   bottom: 0;
   left: 50%;
@@ -729,8 +733,8 @@
   cursor: pointer;
 }
 
-/* Toast */
-.lesson-toast {
+/* Toast — position:fixed hanya saat lesson aktif */
+#lesson-screen.active .lesson-toast {
   position: fixed;
   top: 60px;
   left: 50%;
@@ -1062,19 +1066,38 @@
    PROGRESS TOP REDESIGN — Duolingo style dengan counter
    ============================================================ */
 
-/* Sembunyikan elemen fixed milik lesson saat lesson-screen tidak aktif */
-#lesson-screen:not(.active) .lesson-progress-top,
-#lesson-screen:not(.active) ~ * .lesson-progress-top,
-body:not(:has(#lesson-screen.active)) .lesson-progress-top {
+/* ── Sembunyikan SEMUA elemen lesson saat lesson-screen tidak aktif ──
+   Guard berlapis: selector parent + :has() fallback.
+   Mencegah .lesson-screen-container bocor ke screen lain.
+
+   PENTING: Semua rule yang set display/visibility pada elemen lesson
+   harus pakai selector #lesson-screen.active agar tidak menang atas
+   guard ini via cascade position (same specificity, later = wins).
+   ─────────────────────────────────────────────────────────────────── */
+
+/* Default: sembunyikan semua elemen lesson */
+.lesson-progress-top,
+.lesson-action-bar,
+.lesson-screen-container,
+.lesson-toast,
+.lesson-combo-banner {
   display: none !important;
+  visibility: hidden !important;
 }
 
-body:not(:has(#lesson-screen.active)) .lesson-action-bar {
-  display: none !important;
+/* Tampilkan hanya saat lesson-screen aktif — specificity lebih tinggi */
+#lesson-screen.active .lesson-progress-top,
+#lesson-screen.active .lesson-action-bar,
+#lesson-screen.active .lesson-screen-container,
+#lesson-screen.active .lesson-toast,
+#lesson-screen.active .lesson-combo-banner {
+  display: revert !important;
+  visibility: visible !important;
 }
 
-.lesson-progress-top {
-  display: flex;
+/* Style aktif untuk progress top — hanya berlaku saat lesson aktif */
+#lesson-screen.active .lesson-progress-top {
+  display: flex !important;
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
