@@ -414,6 +414,11 @@ body.light .act-item {
   padding: 14px 16px 12px;
   position: relative;
   z-index: 1;
+  /* TAMBAHKAN INI */
+  width: 350px;
+  max-width: 100%;
+  height: 146px;
+  box-sizing: border-box;
 }
 
 
