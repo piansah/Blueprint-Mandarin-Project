@@ -257,9 +257,6 @@ function renderQuestion() {
   }
 
   // ========== MATCH ==========
-  // Kiri: hanzi + pinyin, Kanan: arti saja
-  // Ukuran kotak sama (diatur via CSS .match-item min-height)
-  // ========== MATCH ==========
   else if (q.type === "match") {
     const shuffledRight = [...q.pairs].sort(() => Math.random() - 0.5);
     html += `<div class="match-grid">`;
@@ -593,6 +590,33 @@ function removeWord(chip, origEl) {
 
 function selectHanzi(idx) {
   if (lessonState.answered) return;
+  if (matchTemp.type === null) {
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
+  } else if (matchTemp.type === "hanzi") {
+    document
+      .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
+      .classList.remove("selected");
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
+  } else {
+    const hanziIdx = idx;
+    const meaningIdx = matchTemp.idx;
+    _checkMatch(hanziIdx, meaningIdx);
+    document
+      .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
+      ?.classList.remove("selected");
+    matchTemp = { type: null, idx: null };
+  }
+}
+
+function selectHanziWithListen(idx, hanzi) {
+  _lessonSpeak(hanzi);
+  // Panggil selectHanzi asli tanpa mengubah apapun
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
     document
