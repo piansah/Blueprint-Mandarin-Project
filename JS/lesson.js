@@ -56,13 +56,12 @@ function _lessonSpeak(text) {
   }
 }
 
-
 function _lessonGetCurrentHanzi() {
   const q = lessonState.questions[lessonState.currentIdx];
   if (!q) return null;
   if (q.type === "mc" || q.type === "tf" || q.type === "speaking")
     return q.question?.hanzi || null;
-  if (q.type === "arrange") return null;  // ← Arrange tidak auto-play
+  if (q.type === "arrange") return null; // ← Arrange tidak auto-play
   if (q.type === "fill") return q.question?.full_hanzi || null;
   if (q.type === "match") return null;
   return null;
@@ -260,22 +259,24 @@ function renderQuestion() {
   // ========== MATCH ==========
   // Kiri: hanzi + pinyin, Kanan: arti saja
   // Ukuran kotak sama (diatur via CSS .match-item min-height)
+  // ========== MATCH ==========
   else if (q.type === "match") {
     const shuffledRight = [...q.pairs].sort(() => Math.random() - 0.5);
     html += `<div class="match-grid">`;
-    // Render baris per baris: hanzi kiri, meaning kanan — supaya row-nya sejajar
     q.pairs.forEach((p, i) => {
       const rightPair = shuffledRight[i];
-      const rightOrigIdx = q.pairs.findIndex((x) => x.meaning === rightPair.meaning);
+      const rightOrigIdx = q.pairs.findIndex(
+        (x) => x.meaning === rightPair.meaning,
+      );
       html += `
-        <div class="match-item hanzi-item" onclick="selectHanzi(${i})" data-idx="${i}">
-          <div>${p.hanzi}</div>
-          <span class="match-pinyin">${p.pinyin}</span>
-        </div>
-        <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
-          <div class="match-meaning-text">${rightPair.meaning}</div>
-        </div>
-      `;
+      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}')" data-idx="${i}">
+        <div>${p.hanzi}</div>
+        <span class="match-pinyin">${p.pinyin}</span>
+      </div>
+      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
+        <div class="match-meaning-text">${rightPair.meaning}</div>
+      </div>
+    `;
     });
     html += `</div>`;
   }
@@ -688,7 +689,9 @@ function checkAnswer() {
   if (q.type === "mc") {
     const shuffled = lessonState._mcShuffled || [];
     // Find which shuffled position holds the correct answer (origIdx === q.answer)
-    const correctShuffledIdx = shuffled.findIndex(({ origIdx }) => origIdx === q.answer);
+    const correctShuffledIdx = shuffled.findIndex(
+      ({ origIdx }) => origIdx === q.answer,
+    );
     isCorrect = lessonState.selectedOption === correctShuffledIdx;
     const correctOpt = q.options[q.answer];
     const correctMeaning =
