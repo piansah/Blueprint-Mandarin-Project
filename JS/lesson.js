@@ -266,11 +266,11 @@ function renderQuestion() {
         (x) => x.meaning === rightPair.meaning,
       );
       html += `
-      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}')" data-idx="${i}">
+      <div class="match-item hanzi-item" onclick="selectHanzi(${i})" data-idx="${i}" data-hanzi="${p.hanzi.replace(/"/g, "&quot;")}">
         <div>${p.hanzi}</div>
         <span class="match-pinyin">${p.pinyin}</span>
       </div>
-      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
+      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}" data-hanzi="${rightPair.hanzi.replace(/"/g, "&quot;")}">
         <div class="match-meaning-text">${rightPair.meaning}</div>
       </div>
     `;
@@ -590,47 +590,23 @@ function removeWord(chip, origEl) {
 
 function selectHanzi(idx) {
   if (lessonState.answered) return;
-  if (matchTemp.type === null) {
-    matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
-  } else if (matchTemp.type === "hanzi") {
-    document
-      .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
-    matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
-  } else {
-    const hanziIdx = idx;
-    const meaningIdx = matchTemp.idx;
-    _checkMatch(hanziIdx, meaningIdx);
-    document
-      .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
-      ?.classList.remove("selected");
-    matchTemp = { type: null, idx: null };
-  }
-}
 
-function selectHanziWithListen(idx, hanzi) {
-  _lessonSpeak(hanzi);
-  // Panggil selectHanzi asli tanpa mengubah apapun
+  // TTS: ambil hanzi dari data attribute
+  const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
+  const hanzi = el?.getAttribute("data-hanzi");
+  if (hanzi) _lessonSpeak(hanzi);
+
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else if (matchTemp.type === "hanzi") {
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
+      ?.classList.remove("selected");
     matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else {
+    // matchTemp.type === "meaning" — langsung cek pasangan
     const hanziIdx = idx;
     const meaningIdx = matchTemp.idx;
     _checkMatch(hanziIdx, meaningIdx);
@@ -643,20 +619,23 @@ function selectHanziWithListen(idx, hanzi) {
 
 function selectMeaning(idx) {
   if (lessonState.answered) return;
+
+  // TTS: meaning-item juga menyimpan data-hanzi pasangannya
+  const el = document.querySelector(`.meaning-item[data-idx="${idx}"]`);
+  const hanzi = el?.getAttribute("data-hanzi");
+  if (hanzi) _lessonSpeak(hanzi);
+
   if (matchTemp.type === null) {
     matchTemp = { type: "meaning", idx };
-    document
-      .querySelector(`.meaning-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else if (matchTemp.type === "meaning") {
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
+      ?.classList.remove("selected");
     matchTemp = { type: "meaning", idx };
-    document
-      .querySelector(`.meaning-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else {
+    // matchTemp.type === "hanzi" — langsung cek pasangan
     const meaningIdx = idx;
     const hanziIdx = matchTemp.idx;
     _checkMatch(hanziIdx, meaningIdx);
