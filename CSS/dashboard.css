@@ -407,12 +407,16 @@ body.light .act-item {
 }
 
 .streak-banner {
-  margin: 12px 12px 0;
+  margin: 10px 32px 0;
   background: var(--sur);
-  border: 1px solid rgba(232, 201, 109, 0.25);
-  border-radius: 14px;
-  overflow: hidden;
+  border: 1px solid var(--bdr);
+  border-radius: 16px;
+  padding: 14px 16px 12px;
+  position: relative;
+  z-index: 1;
 }
+
+
 .streak-banner-inner {
   padding: 14px 16px 12px;
 }
