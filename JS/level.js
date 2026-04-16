@@ -207,25 +207,25 @@ const BADGES = [
   /* ── Sesi Belajar ── */
   {
     id: "e1", hanzi: "晨", label: "Fajar Rajin",
-    desc: "Selesaikan 10 sesi belajar.",
+    desc: "10 sesi belajar.",
     cat: "sesi",
     check: (s) => s.sesi >= 10,
   },
   {
     id: "e2", hanzi: "勤", label: "Tekun Belajar",
-    desc: "Selesaikan 25 sesi belajar.",
+    desc: "25 sesi belajar.",
     cat: "sesi",
     check: (s) => s.sesi >= 25,
   },
   {
     id: "e3", hanzi: "恒", label: "Tak Kenal Lelah",
-    desc: "Selesaikan 50 sesi belajar.",
+    desc: "50 sesi belajar.",
     cat: "sesi",
     check: (s) => s.sesi >= 50,
   },
   {
     id: "e4", hanzi: "毅", label: "Pejuang Sejati",
-    desc: "Selesaikan 100 sesi belajar.",
+    desc: "100 sesi belajar.",
     cat: "sesi",
     check: (s) => s.sesi >= 100,
   },

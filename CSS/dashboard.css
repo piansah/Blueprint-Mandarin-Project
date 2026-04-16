@@ -29,70 +29,25 @@
 
 /* ── Header ── */
 .dash-header {
-  padding: 40px 32px 0;
+  background: var(--sur);
+  padding: 14px 20px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  position: relative;
-  z-index: 1;
+  min-height: 56px;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--bdr);
 }
-.brand-tag {
+.dash-hd-title {
   font-size: 10px;
-  letter-spacing: 3px;
+  letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--dim2);
-  margin-bottom: 6px;
-}
-.brand-title {
-  font-family: var(--font-serif);
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--gold);
-}
-.brand-sub {
-  font-family: var(--font-hanzi);
-  font-size: 15px;
-  color: var(--dim2);
-  margin-top: 4px;
-  letter-spacing: 3px;
+  color: var(--dim);
+  font-family: var(--font-ui);
 }
 
 /* ── Auth FAB dihapus — profil ada di navbar ── */
-
-/* ── Stats Row ── */
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 14px 32px 0;
-  position: relative;
-  z-index: 1;
-}
-.stat-card {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 12px;
-  padding: 14px 16px;
-}
-.sc-n {
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-.sc-l {
-  font-size: 10px;
-  color: var(--dim2);
-  font-weight: 500;
-  margin-top: 3px;
-}
-.sc-sub {
-  font-size: 9px;
-  color: var(--dim);
-  margin-top: 2px;
-}
 
 /* ── Menu Section ── */
 .menu-sec {
@@ -280,119 +235,6 @@
   transition: width 0.4s ease;
 }
 
-/* ── Heatmap Aktivitas — hidden sebelum login ── */
-.heatmap-sec {
-  display: none;
-}
-body.user-logged-in .heatmap-sec {
-  display: block;
-}
-
-/* ── Heatmap Aktivitas ── */
-.heatmap-sec {
-  margin: 14px 32px 16px;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 16px;
-  padding: 14px 16px 12px;
-  position: relative;
-  z-index: 1;
-}
-.heatmap-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.heatmap-title {
-  font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.heatmap-streak-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gold);
-  min-height: 18px;
-}
-.heatmap-body {
-  display: flex;
-  flex-direction: column;
-}
-.heatmap-months {
-  position: relative;
-  height: 12px;
-  margin-bottom: 3px;
-  overflow: visible;
-}
-.heatmap-month-lbl {
-  font-size: 9px;
-  color: var(--dim);
-  line-height: 1;
-  white-space: nowrap;
-}
-.heatmap-wrap {
-  width: 100%;
-}
-.heatmap-grid {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-  justify-content: space-between;
-}
-.heatmap-col {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.heatmap-cell {
-  width: 11px;
-  height: 11px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-.hm-c0 {
-  background: var(--bdr);
-}
-
-.hm-c3 {
-  background: var(--gold);
-}
-.heatmap-cell.hm-today {
-  outline: 1.5px solid var(--gold);
-  outline-offset: 1px;
-}
-
-/* ── Heatmap Legend (kotak warna saja, tanpa teks) ── */
-.heatmap-legend-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: 4px;
-  gap: 3px;
-  width: 100%;
-}
-.hm-legend-cell {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 640px) {
-  .heatmap-sec {
-    margin: 12px 16px 14px;
-  }
-  .heatmap-cell {
-    width: 10px;
-    height: 10px;
-  }
-  .heatmap-month-lbl {
-    width: 10px !important;
-  }
-}
-
 /* ── Day Dots / Bar (legacy, hidden) ── */
 .ring-wrap {
   position: relative;
@@ -530,9 +372,6 @@ body.light #dash::before {
       transparent 60%
     );
 }
-body.light .brand-title {
-  color: var(--gold);
-}
 body.light .stat-card {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
@@ -548,19 +387,6 @@ body.light .act-item {
 
 /* ── Responsive ── */
 @media (max-width: 640px) {
-  .dash-header {
-    padding: 24px 16px 0;
-    flex-direction: row;
-    gap: 0;
-  }
-  .brand-title {
-    font-size: 36px;
-  }
-  .stats-row {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
-    margin: 12px 16px 0;
-  }
   .menu-sec {
     margin: 16px 16px 0;
     padding-bottom: 32px;

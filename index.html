@@ -531,66 +531,15 @@
     <!-- DASHBOARD -->
     <div id="dash" class="screen">
       <div class="dash-header">
-        <div>
-          <div class="brand-tag">Program Intensif</div>
-          <div class="brand-title">Mandarin</div>
-          <div class="brand-sub">坚持不懈学中文</div>
-        </div>
-        <div
-          style="
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            margin-top: 2px;
-          "
+        <div class="dash-hd-title">Menu Latihan</div>
+        <button
+          class="theme-toggle-btn"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          title="Ganti tema"
         >
-          <button
-            class="theme-toggle-btn"
-            id="theme-toggle-btn"
-            onclick="toggleTheme()"
-            title="Ganti tema"
-          >
-            🌙
-          </button>
-        </div>
-      </div>
-
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="sc-n" id="stat-total-days">0</div>
-          <div class="sc-l">Hari Belajar 📅</div>
-          <div class="sc-sub">total hari aktif</div>
-        </div>
-        <div class="stat-card">
-          <div class="sc-n" id="stat-best">—</div>
-          <div class="sc-l">Aktivitas 🎯</div>
-          <div class="sc-sub">total selesai</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-level-row">
-            <div class="sc-n" id="stat-level">1</div>
-            <span id="stat-level-title" class="sc-gelar-side"></span>
-          </div>
-          <div class="sc-l">Level ⭐</div>
-          <div class="sc-sub" id="stat-level-sub">0 XP</div>
-        </div>
-      </div>
-
-      <!-- HEATMAP AKTIVITAS -->
-      <div class="heatmap-sec">
-        <div class="heatmap-header">
-          <span class="heatmap-title">Aktivitas Belajar</span>
-          <span class="heatmap-streak-label" id="heatmap-streak-label"></span>
-        </div>
-        <div class="heatmap-body">
-          <div class="heatmap-months" id="heatmap-months"></div>
-          <div class="heatmap-wrap" id="heatmap-wrap">
-            <div class="heatmap-grid" id="heatmap-grid"></div>
-          </div>
-          <div class="heatmap-legend-wrap">
-            <div id="heatmap-legend" style="display: flex; gap: 3px"></div>
-          </div>
-        </div>
+          🌙
+        </button>
       </div>
 
       <!-- SRS KOSAKATA -->
