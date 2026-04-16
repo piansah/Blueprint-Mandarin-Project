@@ -266,11 +266,11 @@ function renderQuestion() {
         (x) => x.meaning === rightPair.meaning,
       );
       html += `
-      <div class="match-item hanzi-item" onclick="selectHanzi(${i})" data-idx="${i}" data-hanzi="${p.hanzi.replace(/"/g, "&quot;")}">
+      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}')" data-idx="${i}">
         <div>${p.hanzi}</div>
         <span class="match-pinyin">${p.pinyin}</span>
       </div>
-      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}" data-hanzi="${rightPair.hanzi.replace(/"/g, "&quot;")}">
+      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
         <div class="match-meaning-text">${rightPair.meaning}</div>
       </div>
     `;
@@ -302,7 +302,6 @@ function renderQuestion() {
         <div class="opt-content">
           <div class="opt-hanzi">${opt.hanzi}</div>
           <div class="opt-pinyin">${opt.pinyin}</div>
-          <div class="opt-meaning">${opt.meaning}</div>
         </div>
       </div>
     `;
@@ -590,23 +589,47 @@ function removeWord(chip, origEl) {
 
 function selectHanzi(idx) {
   if (lessonState.answered) return;
-
-  // TTS: ambil hanzi dari data attribute
-  const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
-  const hanzi = el?.getAttribute("data-hanzi");
-  if (hanzi) _lessonSpeak(hanzi);
-
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
-    el?.classList.add("selected");
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
   } else if (matchTemp.type === "hanzi") {
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
-      ?.classList.remove("selected");
+      .classList.remove("selected");
     matchTemp = { type: "hanzi", idx };
-    el?.classList.add("selected");
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
   } else {
-    // matchTemp.type === "meaning" — langsung cek pasangan
+    const hanziIdx = idx;
+    const meaningIdx = matchTemp.idx;
+    _checkMatch(hanziIdx, meaningIdx);
+    document
+      .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
+      ?.classList.remove("selected");
+    matchTemp = { type: null, idx: null };
+  }
+}
+
+function selectHanziWithListen(idx, hanzi) {
+  _lessonSpeak(hanzi);
+  // Panggil selectHanzi asli tanpa mengubah apapun
+  if (matchTemp.type === null) {
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
+  } else if (matchTemp.type === "hanzi") {
+    document
+      .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
+      .classList.remove("selected");
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      .classList.add("selected");
+  } else {
     const hanziIdx = idx;
     const meaningIdx = matchTemp.idx;
     _checkMatch(hanziIdx, meaningIdx);
@@ -619,23 +642,20 @@ function selectHanzi(idx) {
 
 function selectMeaning(idx) {
   if (lessonState.answered) return;
-
-  // TTS: meaning-item juga menyimpan data-hanzi pasangannya
-  const el = document.querySelector(`.meaning-item[data-idx="${idx}"]`);
-  const hanzi = el?.getAttribute("data-hanzi");
-  if (hanzi) _lessonSpeak(hanzi);
-
   if (matchTemp.type === null) {
     matchTemp = { type: "meaning", idx };
-    el?.classList.add("selected");
+    document
+      .querySelector(`.meaning-item[data-idx="${idx}"]`)
+      .classList.add("selected");
   } else if (matchTemp.type === "meaning") {
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
-      ?.classList.remove("selected");
+      .classList.remove("selected");
     matchTemp = { type: "meaning", idx };
-    el?.classList.add("selected");
+    document
+      .querySelector(`.meaning-item[data-idx="${idx}"]`)
+      .classList.add("selected");
   } else {
-    // matchTemp.type === "hanzi" — langsung cek pasangan
     const meaningIdx = idx;
     const hanziIdx = matchTemp.idx;
     _checkMatch(hanziIdx, meaningIdx);
