@@ -295,7 +295,7 @@
 
 /* Big number */
 .streak-days-big {
-  font-family: var(--font-serif);
+  font-family: var(--font-UI);
   font-size: 36px;
   font-weight: 700;
   color: var(--gold);
