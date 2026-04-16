@@ -37,3 +37,8 @@ if (document.readyState === "loading") {
   // DOM sudah siap (script defer/module, atau load setelah DOMContentLoaded)
   initApp();
 }
+
+// Paksa app-ready setelah 3 detik maksimal
+setTimeout(() => {
+  document.body.classList.add("app-ready");
+}, 3000);

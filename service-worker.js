@@ -113,19 +113,22 @@ self.addEventListener("fetch", (e) => {
 
   if (isJsOrCss) {
     e.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
-          }
-          return res;
-        })
-        .catch(() => caches.match(request)),
+      caches.match(request).then((cached) => {
+        const fetchPromise = fetch(request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+            }
+            return res;
+          })
+          .catch(() => null);
+        // Serve cache langsung, update di background
+        return cached || fetchPromise;
+      }),
     );
     return;
   }
-
   // Asset lain (icons, dll) — cache-first, update di background
   e.respondWith(
     caches.match(request).then((cached) => {
