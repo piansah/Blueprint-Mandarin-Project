@@ -313,6 +313,8 @@
   display: flex;
   gap: 5px;
   margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--bdr);
 }
 .s-dot {
   flex: 1;
