@@ -240,7 +240,6 @@ async function startFCDue() {
     ]),
   );
 
-  
   const dueCardIds = Array.from(progressMap.keys()).filter(
     (id) => (progressMap.get(id)?.next_review ?? "") <= today,
   );
@@ -743,7 +742,7 @@ async function showFCDone() {
 
   doneWrap.style.minHeight =
     (screen?.clientHeight ?? window.innerHeight) - hdH - progH + "px";
-  doneWrap.style.display = "flex";
+  doneWrap.style.display = "block";
   doneWrap.style.flexDirection = "column";
   doneWrap.style.alignItems = "center";
   doneWrap.style.justifyContent = "center";
@@ -782,48 +781,24 @@ async function showFCDone() {
   });
 }
 
+// HAPUS seluruh isi innerHTML di dalam _renderDoneStats(), ganti dengan:
 function _renderDoneStats() {
-  const total = _fcUniqueTotal;
-  const hafal = Math.min(_fcHafal, total);
-  const lupa = Math.min(_fcLupa, total);
+  const hafal = _fcHafal;
+  const lupa = _fcLupa;
+  const total = hafal + lupa;
   const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
+  const xpNow = Math.round(10 + (hafal * 2));
 
-  document.getElementById("fc-done-wrap").innerHTML = `
-    <div style="
-      margin: 0 20px;
-      background: var(--sur);
-      border: 1px solid var(--bdr);
-      border-radius: 20px;
-      padding: 28px 24px 24px;
-      width: 100%;
-      max-width: 320px;
-      box-sizing: border-box;
-      text-align: center;
-    ">
-      <div style="font-size:44px;line-height:1;margin-bottom:10px;">🎉</div>
-      <div style="font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px;">Selesai!</div>
-      <div style="font-size:13px;color:var(--dim2);margin-bottom:20px;">Kartu yang lupa akan muncul lagi besok.</div>
-      <div class="fc-done-chips">
-        <div class="fc-done-chip fc-done-chip--hafal">
-          <span class="fc-done-chip-num">${hafal}</span>
-          <span class="fc-done-chip-lbl">Hafal</span>
-        </div>
-        <div class="fc-done-chip fc-done-chip--lupa">
-          <span class="fc-done-chip-num">${lupa}</span>
-          <span class="fc-done-chip-lbl">Lupa</span>
-        </div>
-        <div class="fc-done-chip fc-done-chip--pct">
-          <span class="fc-done-chip-num">${pct}%</span>
-          <span class="fc-done-chip-lbl">hafal</span>
-        </div>
-      </div>
-      <div class="fc-done-divider"></div>
-      <div class="fc-done-actions">
-        <button class="fc-done-btn" onclick="restartFC()">🔀 Ulangi</button>
-        <button class="fc-done-btn" onclick="closeFC()">Kembali</button>
-      </div>
-    </div>
-  `;
+  showDoneScreen('fc-done-wrap', {
+    correct: hafal,
+    wrong: lupa,
+    total: total,
+    xp: xpNow,
+    btnMainLabel: '🔀 Ulangi Pelajaran',
+    btnMainFn: 'restartFC',
+    btnSecLabel: 'Kembali',
+    btnSecFn: 'closeFC',
+  });
 }
 
 /* ══════════════════════════════════════════════════════════════

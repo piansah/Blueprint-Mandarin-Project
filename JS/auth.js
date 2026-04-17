@@ -327,16 +327,14 @@ async function saveDisplayName() {
   }
 
   try {
-    const { error } = await supa
-      .from("user_profile")
-      .upsert(
-        {
-          user_id: currentUser.id,
-          display_name: newName,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
+    const { error } = await supa.from("user_profile").upsert(
+      {
+        user_id: currentUser.id,
+        display_name: newName,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
     if (error) throw error;
 
     /* Update cache lokal */

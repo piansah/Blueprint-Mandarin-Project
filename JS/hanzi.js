@@ -387,45 +387,33 @@ function _spActionTap() {
 
 /* ── Done Screen ── */
 function _showHanziDoneScreen() {
-  window.removeEventListener("popstate", _onSpeakingPopState);
-  const scr = document.getElementById("hanzi-speaking-screen");
-  if (!scr) return;
+  const total = _spItems.length;
 
-  scr.innerHTML = `
-    <div class="sp-hd">
-      <div>
-        <div class="sp-hd-title">Latihan Speaking</div>
-        <div class="sp-hd-sub">${currentHanziData.sub || currentHanziData.title}</div>
-      </div>
-    </div>
-    <div class="sp-prog">
-      <div class="sp-prog-fill" style="width:100%"></div>
-    </div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;">
-      <div class="sp-done-card">
-        <div class="sp-done-emoji">🎉</div>
-        <div class="sp-done-title">Selesai!</div>
-        <div class="sp-done-sub">Kartu yang lupa akan muncul lagi besok.</div>
-        <div class="fc-done-chips">
-          <div class="fc-done-chip fc-done-chip--hafal">
-            <span class="fc-done-chip-num">${_spItems.length}</span>
-            <span class="fc-done-chip-lbl">Kalimat</span>
-          </div>
-          <div class="fc-done-chip fc-done-chip--pct">
-            <span class="fc-done-chip-num">+20</span>
-            <span class="fc-done-chip-lbl">XP</span>
-          </div>
-        </div>
-        <div class="fc-done-divider"></div>
-        <div class="fc-done-actions">
-          <button class="fc-done-btn" onclick="_restartHanziLatihan()">🔀 Ulangi</button>
-          <button class="fc-done-btn" onclick="_closeHanziDone()">Kembali</button>
-        </div>
-      </div>
-    </div>`;
+  let doneEl = document.getElementById('hanzi-sp-done-wrap');
+  if (!doneEl) {
+    doneEl = document.createElement('div');
+    doneEl.id = 'hanzi-sp-done-wrap';
+    doneEl.style.cssText = 'flex:1; overflow-y:auto; display:block;';
+    document.getElementById('hanzi-speaking-screen').appendChild(doneEl);
+  }
 
-  // HAPUS atau JANGAN panggil _saveHanziProgress() di sini
-} //sudah
+  const body = document.querySelector('#hanzi-speaking-screen .sp-body');
+  const nav = document.querySelector('#hanzi-speaking-screen .sp-nav');
+  if (body) body.style.display = 'none';
+  if (nav) nav.style.display = 'none';
+
+  showDoneScreen('hanzi-sp-done-wrap', {
+    correct: total,   // speaking = semua dianggap selesai
+    wrong: 0,
+    total: total,
+    xp: 20,
+    showDots: false,  // speaking tidak perlu dots benar/salah
+    btnMainLabel: '🔀 Ulangi',
+    btnMainFn: '_restartHanziLatihan',
+    btnSecLabel: 'Kembali',
+    btnSecFn: '_closeHanziDone',
+  });
+}
 
 function _restartHanziLatihan() {
   const scr = document.getElementById("hanzi-speaking-screen");

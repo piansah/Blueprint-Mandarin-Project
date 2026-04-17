@@ -75,6 +75,7 @@
   width: 100%;
 }
 
+
 .nada-instr {
   font-size: 11px;
   color: var(--dim);
@@ -307,29 +308,7 @@
 }
 .nada-next-btn:not(:disabled):active { transform: scale(0.98); }
 
-/* ── Done Card ── */
-.nada-done-card {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 24px;
-  padding: 28px 24px 24px;
-  width: 100%;
-  max-width: 320px;
-  text-align: center;
-}
-.nada-done-emoji { font-size: 48px; margin-bottom: 12px; }
-.nada-done-title {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--gold);
-  margin-bottom: 6px;
-}
-.nada-done-sub {
-  font-size: 13px;
-  color: var(--dim2);
-  margin-bottom: 20px;
-}
+
 
 /* ── Responsive ── */
 @media (max-width: 360px) {

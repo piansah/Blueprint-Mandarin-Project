@@ -1,6 +1,6 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v2: fix hint leaks, TTS auto-play, speaking
+   LESSON.JS — v3: dynamic lessonOrder dari petualangan.js
    ============================================================ */
 
 // ============================================================
@@ -19,10 +19,13 @@ let lessonState = {
   matchSelected: null,
   matchDoneCount: 0,
   matchAllCorrect: false,
+  // Lesson tracking
+  currentLessonOrder: 1, // pelajaran ke-berapa yang sedang dikerjakan
+  totalLessons: 0, // total pelajaran di unit ini (dari DB)
   // Combo & XP tracking
-  currentStreak: 0,  // streak benar beruntun saat ini
-  combo5Bonus: 0,    // total bonus XP dari combo 5×
-  combo10Bonus: 0,   // total bonus XP dari combo 10× benar
+  currentStreak: 0, // streak benar beruntun saat ini
+  combo5Bonus: 0, // total bonus XP dari combo 5×
+  combo10Bonus: 0, // total bonus XP dari combo 10×
 };
 
 let matchTemp = { type: null, idx: null };
@@ -65,7 +68,7 @@ function _lessonGetCurrentHanzi() {
   if (!q) return null;
   if (q.type === "mc" || q.type === "tf" || q.type === "speaking")
     return q.question?.hanzi || null;
-  if (q.type === "arrange") return null; // ← Arrange tidak auto-play
+  if (q.type === "arrange") return null; // Arrange tidak auto-play
   if (q.type === "fill") return q.question?.full_hanzi || null;
   if (q.type === "match") return null;
   return null;
@@ -73,9 +76,17 @@ function _lessonGetCurrentHanzi() {
 
 // ============================================================
 // OPEN LESSON
+//
+// unitData dari petualangan.js sudah membawa:
+//   unitData.nextLessonOrder  → pelajaran ke-berapa yang harus dibuka
+//   unitData.totalLessons     → total pelajaran di unit ini
+//   unitData.completedLessons → berapa yang sudah selesai
 // ============================================================
 async function openLesson(unitId, unitData, sectionData) {
   console.log("openLesson", unitId, unitData);
+
+  // Ambil pelajaran yang harus dikerjakan dari data unit
+  const lessonOrder = unitData.nextLessonOrder || 1;
 
   lessonState.unitId = unitId;
   lessonState.unitData = unitData;
@@ -90,9 +101,11 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState.currentStreak = 0;
   lessonState.combo5Bonus = 0;
   lessonState.combo10Bonus = 0;
+  lessonState.currentLessonOrder = lessonOrder;
+  lessonState.totalLessons = unitData.totalLessons || 0;
   matchTemp = { type: null, idx: null };
 
-  await fetchQuestions(unitId, 1);
+  await fetchQuestions(unitId, lessonOrder);
 
   if (lessonState.questions.length > 0) {
     renderQuestion();
@@ -101,7 +114,6 @@ async function openLesson(unitId, unitData, sectionData) {
   }
 
   showScreen("lesson-screen");
-  // Pastikan elemen fixed lesson terlihat saat lesson aktif
   const actionBar = document.querySelector(".lesson-action-bar");
   const progressTop = document.querySelector(".lesson-progress-top");
   if (actionBar) actionBar.style.display = "";
@@ -131,7 +143,9 @@ async function fetchQuestions(unitId, lessonOrder) {
     ...q.data,
   }));
 
-  console.log("Questions loaded:", lessonState.questions.length);
+  console.log(
+    `Questions loaded: ${lessonState.questions.length} (unit ${unitId}, lesson_order ${lessonOrder})`,
+  );
 }
 
 // ============================================================
@@ -193,10 +207,6 @@ function renderQuestion() {
   `;
 
   // ========== MC ==========
-  // Soal: hanzi + pinyin (TANPA arti)
-  // Pilihan: jika pilihan punya hanzi → tampilkan hanzi+pinyin (tanpa arti)
-  //          jika pilihan hanya arti → tampilkan arti saja
-  // ========== MC ==========
   if (q.type === "mc") {
     const qHanzi = q.question.hanzi;
     html += `
@@ -207,10 +217,8 @@ function renderQuestion() {
     <div class="options">
   `;
     const letters = ["A", "B", "C", "D"];
-    // Shuffle options, track correct answer index
     const indexed = q.options.map((opt, i) => ({ opt, origIdx: i }));
     const shuffled = [...indexed].sort(() => Math.random() - 0.5);
-    // Store shuffled order on state so checkAnswer can find correct
     lessonState._mcShuffled = shuffled;
     shuffled.forEach(({ opt, origIdx }, i) => {
       const isString = typeof opt === "string";
@@ -225,8 +233,8 @@ function renderQuestion() {
     });
     html += `</div>`;
   }
+
   // ========== TF ==========
-  // Soal: hanzi + pinyin (TANPA arti di soal utama)
   else if (q.type === "tf") {
     const qHanzi = q.question.hanzi;
     html += `
@@ -243,9 +251,7 @@ function renderQuestion() {
   }
 
   // ========== ARRANGE ==========
-  // Soal: instruksi arti (target_meaning), tidak bocorkan hanzi
   else if (q.type === "arrange") {
-    const targetHanzi = q.question.target_hanzi;
     html += `
       <div class="instr">${q.question.target_meaning}</div>
       <div class="arrange-drop" id="arrangeDrop">
@@ -276,7 +282,7 @@ function renderQuestion() {
         (x) => x.meaning === rightPair.meaning,
       );
       html += `
-      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}')" data-idx="${i}">
+      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}' )" data-idx="${i}">
         <div>${p.hanzi}</div>
         <span class="match-pinyin">${p.pinyin}</span>
       </div>
@@ -290,10 +296,8 @@ function renderQuestion() {
 
   // ========== FILL ==========
   else if (q.type === "fill") {
-    // Buat pinyin rumpang (ganti kata yang hilang dengan ___)
     let hintPinyin = q.question.full_pinyin;
     const blankWord = q.options[q.answer].hanzi;
-    const blankPinyin = q.options[q.answer].pinyin;
     hintPinyin = hintPinyin.replace(blankWord, "_____");
 
     html += `
@@ -337,7 +341,7 @@ function renderQuestion() {
 
   wrap.innerHTML = html;
 
-  // Reset state
+  // Reset state per soal
   lessonState.answered = false;
   lessonState.selectedOption = null;
   lessonState.arrangeAnswer = [];
@@ -354,7 +358,7 @@ function renderQuestion() {
     btn.style.display = "block";
   }
 
-  // Speaking: btn Cek Jawaban tidak relevan, sembunyikan
+  // Speaking: sembunyikan tombol Cek Jawaban
   if (q.type === "speaking") {
     if (btn) btn.style.display = "none";
   }
@@ -410,7 +414,6 @@ function _startLessonMic() {
     const first = alternatives[0];
     const hz = q.question?.hanzi || "";
 
-    // Hitung skor
     let bestScore = 0;
     alternatives.forEach((t) => {
       const sc = _lessonSimilarity(t, hz);
@@ -425,7 +428,6 @@ function _startLessonMic() {
       _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
     }
 
-    // Anggap selesai, tampilkan tombol lanjut
     lessonState.selectedOption = true;
     lessonState.answered = true;
     const btn = document.getElementById("lessonBtnCek");
@@ -468,7 +470,6 @@ function _stopLessonMic() {
 
 function _updateMicBtn(active) {
   const btn = document.getElementById("lessonMicBtn");
-  const label = document.getElementById("lessonMicLabel");
   if (!btn) return;
   if (active) {
     btn.classList.add("speak-btn--recording");
@@ -494,7 +495,6 @@ function _lessonSimilarity(a, b) {
   b = b.replace(/\s/g, "");
   if (a === b) return 100;
   const maxLen = Math.max(a.length, b.length);
-  // Simple Levenshtein
   const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   const curr = new Array(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
@@ -542,7 +542,6 @@ function selectFill(idx) {
   document.querySelectorAll(".option").forEach((el, i) => {
     el.classList.toggle("selected", i === idx);
   });
-  // Tampilkan pilihan di blank, tapi belum bocorkan jawaban benar
   const blankSpan = document.getElementById("blankSpan");
   if (blankSpan && q.options) {
     blankSpan.textContent = q.options[idx].hanzi || q.options[idx].meaning;
@@ -558,14 +557,12 @@ function addWord(el) {
   const pinyin = el.getAttribute("data-pinyin");
   const meaning = el.getAttribute("data-meaning");
 
-  // Gunakan index unik berdasarkan posisi di word bank agar kata duplikat tidak konflik
   const wordBankEls = Array.from(document.querySelectorAll("#wordBank .word"));
   const elIdx = wordBankEls.indexOf(el);
 
   lessonState.arrangeAnswer.push({ hanzi, pinyin, meaning, el, elIdx });
   el.classList.add("placed");
 
-  // TTS per kata yang dipilih
   _lessonSpeak(hanzi);
 
   const drop = document.getElementById("arrangeDrop");
@@ -578,7 +575,6 @@ function addWord(el) {
   chip.onclick = () => removeWord(chip, el);
   drop.appendChild(chip);
 
-  // Button aktif ketika ada minimal 1 kata di drop area — TIDAK ada batas maksimum
   setBtnReady(lessonState.arrangeAnswer.length > 0);
 }
 
@@ -613,9 +609,7 @@ function selectHanzi(idx) {
       .querySelector(`.hanzi-item[data-idx="${idx}"]`)
       .classList.add("selected");
   } else {
-    const hanziIdx = idx;
-    const meaningIdx = matchTemp.idx;
-    _checkMatch(hanziIdx, meaningIdx);
+    _checkMatch(idx, matchTemp.idx);
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
       ?.classList.remove("selected");
@@ -625,7 +619,6 @@ function selectHanzi(idx) {
 
 function selectHanziWithListen(idx, hanzi) {
   _lessonSpeak(hanzi);
-  // Panggil selectHanzi asli tanpa mengubah apapun
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
     document
@@ -640,9 +633,7 @@ function selectHanziWithListen(idx, hanzi) {
       .querySelector(`.hanzi-item[data-idx="${idx}"]`)
       .classList.add("selected");
   } else {
-    const hanziIdx = idx;
-    const meaningIdx = matchTemp.idx;
-    _checkMatch(hanziIdx, meaningIdx);
+    _checkMatch(idx, matchTemp.idx);
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
       ?.classList.remove("selected");
@@ -666,9 +657,7 @@ function selectMeaning(idx) {
       .querySelector(`.meaning-item[data-idx="${idx}"]`)
       .classList.add("selected");
   } else {
-    const meaningIdx = idx;
-    const hanziIdx = matchTemp.idx;
-    _checkMatch(hanziIdx, meaningIdx);
+    _checkMatch(matchTemp.idx, idx);
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
       ?.classList.remove("selected");
@@ -721,7 +710,6 @@ function checkAnswer() {
   // MC
   if (q.type === "mc") {
     const shuffled = lessonState._mcShuffled || [];
-    // Find which shuffled position holds the correct answer (origIdx === q.answer)
     const correctShuffledIdx = shuffled.findIndex(
       ({ origIdx }) => origIdx === q.answer,
     );
@@ -744,7 +732,6 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-    // TTS jawaban benar setelah cek
     setTimeout(() => _lessonSpeak(q.question.hanzi), 400);
   }
 
@@ -782,7 +769,6 @@ function checkAnswer() {
     document.querySelectorAll(".placed-word").forEach((chip) => {
       chip.classList.add(isCorrect ? "correct" : "wrong");
     });
-    // TTS kalimat penuh setelah cek
     setTimeout(() => _lessonSpeak(q.question.target_hanzi), 400);
   }
 
@@ -803,7 +789,6 @@ function checkAnswer() {
         <div class="fb-meaning">${q.question.full_meaning}</div>
       </div>
     `;
-    // Setelah cek, tampilkan jawaban benar di blank
     const blankSpan = document.getElementById("blankSpan");
     if (blankSpan) {
       blankSpan.textContent = correct.hanzi || correct.meaning;
@@ -820,13 +805,12 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-    // Auto-play kalimat penuh setelah jawab
     if (q.question?.full_hanzi) {
       setTimeout(() => _lessonSpeak(q.question.full_hanzi), 400);
     }
   }
 
-  // Speaking — sudah ditangani di _startLessonMic, tapi fallback di sini
+  // Speaking
   else if (q.type === "speaking") {
     isCorrect = true;
     correctHtml = `
@@ -842,17 +826,18 @@ function checkAnswer() {
     if (isCorrect) {
       lessonState.correctCount++;
       lessonState.currentStreak++;
-      // Bonus combo setiap kelipatan 5 streak beruntun → +6 XP
-      if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0) {
+      if (
+        lessonState.currentStreak > 0 &&
+        lessonState.currentStreak % 5 === 0
+      ) {
         lessonState.combo5Bonus += 6;
       }
-      // Bonus setiap kelipatan 10 total benar → +10 XP
       if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0) {
         lessonState.combo10Bonus += 10;
       }
     } else {
       lessonState.wrongCount++;
-      lessonState.currentStreak = 0; // reset streak saat salah
+      lessonState.currentStreak = 0;
     }
   }
 
@@ -877,47 +862,31 @@ function nextQuestion() {
 }
 
 // ============================================================
-// RESULT
+// SHOW RESULT (UPDATED WITH SAVE)
 // ============================================================
 function showResult() {
-  document.getElementById("lesson-screen-question")?.classList.remove("active");
-  document.getElementById("lesson-screen-result")?.classList.add("active");
-
-  // Sembunyikan elemen fixed lesson agar tidak bocor ke screen lain
   const actionBar = document.querySelector(".lesson-action-bar");
   const progressTop = document.querySelector(".lesson-progress-top");
-  if (actionBar) actionBar.style.display = "none";
-  if (progressTop) progressTop.style.display = "none";
+  if (actionBar) actionBar.style.setProperty("display", "none", "important");
+  if (progressTop)
+    progressTop.style.setProperty("display", "none", "important");
+
+  const container = document.querySelector(".lesson-screen-container");
+  if (container) container.style.setProperty("padding-top", "0", "important");
+
+  const btn = document.getElementById("lessonBtnCek");
+  if (btn) btn.style.display = "none";
 
   const total = lessonState.questions.length;
   const correct = lessonState.correctCount;
   const wrong = lessonState.wrongCount;
   const acc = Math.round((correct / total) * 100);
 
-  // === Hitung XP ===
-  // Base: minimum 20 XP
-  // + setiap jawaban benar: 3 XP
-  // + bonus combo streak beruntun 5× : +6 XP per trigger
-  // + bonus total benar 10× : +10 XP per trigger
   const baseXP = 20;
   const correctXP = correct * 3;
-  const xp = baseXP + correctXP + lessonState.combo5Bonus + lessonState.combo10Bonus;
+  const xp =
+    baseXP + correctXP + lessonState.combo5Bonus + lessonState.combo10Bonus;
 
-  const btn = document.getElementById("lessonBtnCek");
-  if (btn) btn.style.display = "none";
-
-  // Render done screen HTML with animation placeholders
-  const resultWrap = document.getElementById("lesson-result-wrap");
-  if (!resultWrap) return;
-
-  const grade =
-    acc >= 90
-      ? "sempurna"
-      : acc >= 70
-        ? "bagus"
-        : acc >= 50
-          ? "lumayan"
-          : "latihan";
   const gradeIcon =
     acc >= 90 ? "🏆" : acc >= 70 ? "⭐" : acc >= 50 ? "💪" : "📚";
   const gradeMsg =
@@ -937,12 +906,27 @@ function showResult() {
           ? "#60a5fa"
           : "var(--red)";
 
+  const lessonSubtitle =
+    lessonState.totalLessons > 0
+      ? `Pelajaran ${lessonState.currentLessonOrder} dari ${lessonState.totalLessons} — ${total} soal`
+      : `${total} soal selesai`;
+
+  const questionScreen = document.getElementById("lesson-screen-question");
+  const resultScreen = document.getElementById("lesson-screen-result");
+  if (!resultScreen) return;
+
+  let resultWrap = document.getElementById("lesson-result-wrap");
+  if (!resultWrap) {
+    resultWrap = document.createElement("div");
+    resultWrap.id = "lesson-result-wrap";
+    resultWrap.className = "lesson-result-wrap";
+    resultScreen.appendChild(resultWrap);
+  }
+
   resultWrap.innerHTML = `
     <div class="done-screen">
-      <!-- Celebration burst -->
       <div class="done-burst" id="doneBurst"></div>
 
-      <!-- Icon animasi masuk -->
       <div class="done-icon-wrap done-anim-pop" style="--delay:0ms">
         <div class="done-icon-bg" style="background:${gradeColor}20; border:2px solid ${gradeColor}40">
           <span class="done-icon-emoji">${gradeIcon}</span>
@@ -950,21 +934,20 @@ function showResult() {
       </div>
 
       <div class="done-title done-anim-up" style="--delay:150ms">${gradeMsg}</div>
-      <div class="done-subtitle done-anim-up" style="--delay:250ms">Kamu menyelesaikan ${total} soal</div>
+      <div class="done-subtitle done-anim-up" style="--delay:250ms">${lessonSubtitle}</div>
 
-      <!-- XP Badge -->
       <div class="done-xp-row done-anim-up" style="--delay:350ms">
         <div class="done-xp-pill" style="border-color:${gradeColor}; background:${gradeColor}15">
           <span class="done-xp-icon">⚡</span>
           <span class="done-xp-text">+${xp} XP</span>
         </div>
-        ${(lessonState.combo5Bonus + lessonState.combo10Bonus) > 0 ? `
-        <div class="done-xp-bonus" style="color:${gradeColor}">
-          🔥 Combo Bonus +${lessonState.combo5Bonus + lessonState.combo10Bonus} XP
-        </div>` : ''}
+        ${
+          lessonState.combo5Bonus + lessonState.combo10Bonus > 0
+            ? `<div class="done-xp-bonus" style="color:${gradeColor}">🔥 Combo Bonus +${lessonState.combo5Bonus + lessonState.combo10Bonus} XP</div>`
+            : ""
+        }
       </div>
 
-      <!-- Stats cards -->
       <div class="done-stats done-anim-up" style="--delay:450ms">
         <div class="done-stat-card">
           <div class="done-stat-num" style="color:var(--green)" id="animCorrect">0</div>
@@ -983,7 +966,6 @@ function showResult() {
         </div>
       </div>
 
-      <!-- Performance insights -->
       <div class="done-insight done-anim-up" style="--delay:550ms">
         <div class="done-insight-label">Performa</div>
         <div class="done-insight-bar-wrap">
@@ -991,45 +973,68 @@ function showResult() {
         </div>
       </div>
 
-      <!-- Actions -->
       <div class="done-actions done-anim-up" style="--delay:650ms">
-        <button class="done-btn-main" onclick="lessonRetry()">🔁 Ulangi Lesson</button>
-        <button class="done-btn-sec" onclick="lessonClose()">← Kembali</button>
+        <button class="done-btn-main" onclick="lessonRetry()">Ulangi Pelajaran</button>
+        <button class="done-btn-sec" onclick="lessonClose()">Kembali</button>
       </div>
     </div>
   `;
 
-  // Trigger confetti burst
-  _triggerDoneBurst(acc, gradeColor);
+  const SLIDE_DURATION = 380;
 
-  // Tampilkan XP Toast
-  setTimeout(() => {
-    if (typeof showXPToast === "function") {
-      const bonusLabel = (lessonState.combo5Bonus + lessonState.combo10Bonus) > 0
-        ? `Lesson Selesai (+Bonus Combo)`
-        : `Lesson Selesai`;
-      showXPToast(xp, bonusLabel);
-    }
-  }, 900);
+  if (questionScreen && questionScreen.classList.contains("active")) {
+    questionScreen.style.transition = `transform ${SLIDE_DURATION}ms cubic-bezier(0.4,0,0.2,1), opacity ${SLIDE_DURATION}ms ease`;
+    questionScreen.style.transform = "translateY(-40px)";
+    questionScreen.style.opacity = "0";
+  }
 
-  // Animate counters
-  setTimeout(() => {
-    _animateCounter("animCorrect", 0, correct, 800);
-    _animateCounter("animWrong", 0, wrong, 800, true);
-    _animateAccuracy("animAcc", acc, "accBarFill", 900);
-  }, 600);
+  resultScreen.style.transform = "translateY(60px)";
+  resultScreen.style.opacity = "0";
+  resultScreen.classList.add("active");
+
+  setTimeout(
+    () => {
+      if (questionScreen) {
+        questionScreen.classList.remove("active");
+        questionScreen.style.transform = "";
+        questionScreen.style.opacity = "";
+        questionScreen.style.transition = "";
+      }
+
+      resultScreen.style.transition = `transform ${SLIDE_DURATION}ms cubic-bezier(0.34,1.56,0.64,1), opacity ${SLIDE_DURATION * 0.8}ms ease`;
+      resultScreen.style.transform = "translateY(0)";
+      resultScreen.style.opacity = "1";
+
+      setTimeout(() => {
+        resultScreen.style.transition = "";
+        _triggerDoneBurst(acc, gradeColor);
+
+        if (typeof showXPToast === "function") {
+          const bonusLabel =
+            lessonState.combo5Bonus + lessonState.combo10Bonus > 0
+              ? "Lesson Selesai (+Bonus Combo)"
+              : "Lesson Selesai";
+          showXPToast(xp, bonusLabel);
+        }
+
+        _animateCounter("animCorrect", 0, correct, 800);
+        _animateCounter("animWrong", 0, wrong, 800, true);
+        _animateAccuracy("animAcc", acc, "accBarFill", 900);
+
+        // --- SIMPAN SKOR KE DATABASE ---
+        saveLessonScore();
+      }, SLIDE_DURATION + 100);
+    },
+    Math.max(SLIDE_DURATION - 100, 80),
+  );
 }
 
 function _generateInsightBars(questions) {
-  // Show per-question result dots
-  const answeredQ = questions.slice(0, lessonState.currentIdx + 1);
-  // We don't have per-question tracking, so show overall ratio visually
   const total = questions.length;
   const correct = lessonState.correctCount;
   let bars = "";
   for (let i = 0; i < total; i++) {
-    const isCorrect = i < correct;
-    bars += `<div class="done-dot ${isCorrect ? "done-dot-ok" : "done-dot-err"}" style="animation-delay:${600 + i * 60}ms"></div>`;
+    bars += `<div class="done-dot ${i < correct ? "done-dot-ok" : "done-dot-err"}" style="animation-delay:${600 + i * 60}ms"></div>`;
   }
   return bars;
 }
@@ -1041,8 +1046,7 @@ function _animateCounter(elId, from, to, duration, isWrong) {
   function step(now) {
     const p = Math.min((now - start) / duration, 1);
     const ease = 1 - Math.pow(1 - p, 3);
-    const val = Math.round(from + (to - from) * ease);
-    el.textContent = val;
+    el.textContent = Math.round(from + (to - from) * ease);
     if (p < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -1096,7 +1100,12 @@ function updateProgress() {
   const total = lessonState.questions.length;
   const pct = total > 0 ? (current / total) * 100 : 0;
 
-  // Rebuild progress bar HTML once (if not yet rendered)
+  // Sub-label pelajaran ke-berapa (dari state yang diisi oleh openLesson)
+  const lessonLabel =
+    lessonState.totalLessons > 0
+      ? ` · Pelajaran ${lessonState.currentLessonOrder}/${lessonState.totalLessons}`
+      : "";
+
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop && !progTop.querySelector(".lesson-progress-counter")) {
     progTop.innerHTML = `
@@ -1104,14 +1113,14 @@ function updateProgress() {
       <div class="lesson-progress-fill-top">
         <div id="lessonProgressFillTop" style="width:0%"></div>
       </div>
-      <div class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}</div>
+      <div class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}${lessonLabel}</div>
     `;
   }
 
   const fill = document.getElementById("lessonProgressFillTop");
   if (fill) fill.style.width = pct + "%";
   const counter = document.getElementById("lessonProgressCounter");
-  if (counter) counter.textContent = `${current + 1}/${total}`;
+  if (counter) counter.textContent = `${current + 1}/${total}${lessonLabel}`;
 }
 
 function resetFeedback() {
@@ -1137,7 +1146,7 @@ function showFeedback(isCorrect, answerHtml) {
   if (isCorrect) {
     answer.innerHTML = answerHtml || "<div>Bagus! Pertahankan.</div>";
   } else {
-    answer.innerHTML = `<div style="margin-bottom:8px;">Jawaban yang benar:</div>${answerHtml}`;
+    answer.innerHTML = `<div style="margin-bottom:8px;">Jawaban benar:</div>${answerHtml}`;
   }
 }
 
@@ -1157,81 +1166,190 @@ function lessonRetry() {
   lessonState.combo5Bonus = 0;
   lessonState.combo10Bonus = 0;
   matchTemp = { type: null, idx: null };
-  // Pastikan action bar dan progress top terlihat kembali
+
   const actionBar = document.querySelector(".lesson-action-bar");
   const progressTop = document.querySelector(".lesson-progress-top");
-  if (actionBar) actionBar.style.display = "";
-  if (progressTop) progressTop.style.display = "";
+  if (actionBar) actionBar.style.removeProperty("display");
+  if (progressTop) progressTop.style.removeProperty("display");
+
+  const container = document.querySelector(".lesson-screen-container");
+  if (container) container.style.removeProperty("padding-top");
+
+  // Rebuild progress counter agar lesson-label muncul kembali
+  const progTop = document.querySelector(".lesson-progress-top");
+  if (progTop) progTop.innerHTML = "";
+
   renderQuestion();
 }
 
 function lessonClose() {
-  if (typeof cancelTTS === "function") cancelTTS();
-  _stopLessonMic();
-  // Sembunyikan elemen fixed lesson agar tidak bocor ke screen lain
-  const actionBar = document.querySelector(".lesson-action-bar");
-  const progressTop = document.querySelector(".lesson-progress-top");
-  if (actionBar) actionBar.style.display = "none";
-  if (progressTop) progressTop.style.display = "none";
-  showScreen("petualangan-screen");
+  const doneScreen = document.getElementById("lesson-screen-result");
+  const executeExit = () => {
+    if (typeof cancelTTS === "function") cancelTTS();
+    _stopLessonMic();
+
+    const actionBar = document.querySelector(".lesson-action-bar");
+    const progressTop = document.querySelector(".lesson-progress-top");
+    if (actionBar) actionBar.style.display = "none";
+    if (progressTop) progressTop.style.display = "none";
+
+    // Refresh data SEBELUM showScreen — hindari double render
+    // showScreen bisa trigger render via navigation, refreshPetualangan juga render
+    // Dengan urutan ini: refreshPetualangan jalan, lalu showScreen tampilkan screen yg sudah fresh
+    const needsRefresh = lessonState._needsMapRefresh;
+    if (needsRefresh) {
+      lessonState._needsMapRefresh = false;
+      if (typeof window.refreshPetualangan === "function") {
+        window.refreshPetualangan();
+      }
+    }
+
+    showScreen("petualangan-screen");
+  };
+
+  if (doneScreen && doneScreen.classList.contains("active")) {
+    doneScreen.classList.add("screen-exit-fade");
+    setTimeout(() => {
+      executeExit();
+      doneScreen.classList.remove("screen-exit-fade");
+    }, 400);
+  } else {
+    executeExit();
+  }
 }
 
-/* Tampilkan konfirmasi keluar jika lesson sedang berjalan */
 function lessonAskClose() {
-  // Kalau belum mulai atau sudah di result screen → langsung tutup
-  const resultActive = document.getElementById("lesson-screen-result")?.classList.contains("active");
-  if (resultActive || lessonState.currentIdx === 0 && !lessonState.answered) {
+  const resultActive = document
+    .getElementById("lesson-screen-result")
+    ?.classList.contains("active");
+  if (resultActive || (lessonState.currentIdx === 0 && !lessonState.answered)) {
     lessonClose();
     return;
   }
 
-  // Hapus popup lama jika ada
   document.getElementById("lesson-exit-modal")?.remove();
 
   const modal = document.createElement("div");
   modal.id = "lesson-exit-modal";
-  modal.style.cssText = `
-    position:fixed; inset:0; z-index:10000;
-    background:rgba(0,0,0,0.65); backdrop-filter:blur(4px);
-    display:flex; align-items:center; justify-content:center;
-    animation:fadeIn 0.18s ease;
-  `;
+  modal.className = "lesson-exit-modal";
   modal.innerHTML = `
-    <div style="
-      background:var(--card, #1e1e2e);
-      border:1px solid rgba(232,201,109,0.2);
-      border-radius:20px;
-      padding:32px 28px 24px;
-      max-width:320px;
-      width:90%;
-      text-align:center;
-      box-shadow:0 20px 60px rgba(0,0,0,0.5);
-      animation:slideUp 0.22s cubic-bezier(.34,1.56,.64,1);
-    ">
-      <div style="font-size:40px;margin-bottom:12px;">🚪</div>
-      <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
+    <div class="modal-card">
+        <div style="font-size:40px;margin-bottom:12px;">🚪</div>
+        <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
         Keluar dari Lesson?
-      </div>
-      <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
+        </div>
+        <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
         Progresmu di lesson ini akan hilang. Yakin ingin keluar?
-      </div>
-      <div style="display:flex;gap:10px;">
-        <button onclick="document.getElementById('lesson-exit-modal').remove()" style="
-          flex:1; padding:12px; border-radius:12px;
-          background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12);
-          color:var(--txt,#f0f0f0); font-family:'Poppins',sans-serif;
-          font-size:14px; font-weight:600; cursor:pointer;
-        ">Lanjutkan</button>
-        <button onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();" style="
-          flex:1; padding:12px; border-radius:12px;
-          background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.35);
-          color:#f87171; font-family:'Poppins',sans-serif;
-          font-size:14px; font-weight:600; cursor:pointer;
-        ">Keluar</button>
-      </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+        <button class="modal-continue-btn" onclick="document.getElementById('lesson-exit-modal').remove()">
+            Lanjutkan
+        </button>
+        <button class="modal-exit-btn" onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();">
+            Keluar
+        </button>
+        </div>
     </div>
-  `;
+    `;
   document.body.appendChild(modal);
+}
+
+// ============================================================
+// SAVE LESSON SCORE TO user_scores
+// ============================================================
+async function saveLessonScore() {
+  const total = lessonState.questions.length;
+  const correct = lessonState.correctCount;
+  const wrong = lessonState.wrongCount;
+  const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  const baseXP = 20;
+  const correctXP = correct * 3;
+  const totalXP =
+    baseXP + correctXP + lessonState.combo5Bonus + lessonState.combo10Bonus;
+
+  if (!currentUser) {
+    console.warn("Tidak ada user yang login, skor tidak disimpan");
+    return;
+  }
+
+  const key = `unit_${lessonState.unitId}_lesson_${lessonState.currentLessonOrder}`;
+
+  // Cek skor lama dulu — hanya simpan jika lebih tinggi
+  const { data: existing } = await supa
+    .from("user_scores")
+    .select("score")
+    .eq("user_id", currentUser.id)
+    .eq("type", "lesson")
+    .eq("key", key)
+    .maybeSingle();
+
+  const oldScore = existing?.score ?? 0;
+
+  if (totalXP <= oldScore) {
+    console.log(`Skor tidak diperbarui: baru=${totalXP} ≤ lama=${oldScore}`);
+    // Tetap update progress (lesson tetap dianggap selesai dikerjakan)
+    await updateLessonProgress();
+    return;
+  }
+
+  const payload = {
+    user_id: currentUser.id,
+    type: "lesson",
+    key: key,
+    score: totalXP,
+    meta: {
+      unit_id: lessonState.unitId,
+      lesson_order: lessonState.currentLessonOrder,
+      total_questions: total,
+      correct_count: correct,
+      wrong_count: wrong,
+      accuracy: acc,
+      combo5_bonus: lessonState.combo5Bonus,
+      combo10_bonus: lessonState.combo10Bonus,
+      completed_at: new Date().toISOString(),
+    },
+  };
+
+  const { error } = await supa
+    .from("user_scores")
+    .upsert(payload, { onConflict: "user_id,type,key" });
+
+  if (error) {
+    console.error("Gagal menyimpan skor:", error);
+  } else {
+    console.log(`Skor diperbarui: ${oldScore} → ${totalXP} (${key})`);
+  }
+
+  await updateLessonProgress();
+}
+
+async function updateLessonProgress() {
+  if (!currentUser) return;
+
+  const { data: existing } = await supa
+    .from("user_lesson_progress")
+    .select("completed_lesson_order")
+    .eq("user_id", currentUser.id)
+    .eq("unit_id", lessonState.unitId)
+    .maybeSingle();
+
+  const oldCompleted = existing?.completed_lesson_order ?? 0;
+  const newCompleted = Math.max(oldCompleted, lessonState.currentLessonOrder);
+
+  await supa.from("user_lesson_progress").upsert(
+    {
+      user_id: currentUser.id,
+      unit_id: lessonState.unitId,
+      completed_lesson_order: newCompleted,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id, unit_id" },
+  );
+
+  // Tandai bahwa map perlu di-refresh, tapi JANGAN render sekarang
+  // (user masih di done screen — render akan dipicu oleh lessonClose)
+  lessonState._needsMapRefresh = true;
 }
 
 // ============================================================

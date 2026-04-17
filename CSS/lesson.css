@@ -12,15 +12,26 @@
   flex-direction: column;
 }
 
-/* Progress bar tipis di atas */
+/* Sesudah */
 .lesson-progress-top {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 4px;
+  height: 52px;          /* ← cukup untuk tombol ✕ + bar + counter */
   background: var(--sur2);
   z-index: 200;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 10px;
+}
+
+.lesson-screen-container {
+  flex: 1;
+  padding-top: 52px;     /* ← sama dengan tinggi progress-top */
+  display: flex;
+  flex-direction: column;
 }
 
 .lesson-progress-fill-top {
@@ -28,14 +39,6 @@
   width: 0%;
   background: var(--gold);
   transition: width 0.2s ease;
-}
-
-/* Container */
-.lesson-screen-container {
-  flex: 1;
-  padding-top: 3px;
-  display: flex;
-  flex-direction: column;
 }
 
 .lesson-screen {
@@ -792,10 +795,17 @@
 .lesson-result-wrap {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ensure lesson-screen-result supports transform transitions */
+#lesson-screen-result {
+  will-change: transform, opacity;
+  overflow-y: auto;
 }
 
 .done-screen {
-  padding: 32px 24px 48px;
+  padding: 12px 24px 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -911,7 +921,7 @@
   gap: 8px;
   border: 1.5px solid;
   border-radius: 40px;
-  padding: 8px 20px;
+  padding: 4px 20px;
 }
 
 .done-xp-icon {
@@ -929,7 +939,7 @@
   grid-template-columns: 1fr 1.4fr 1fr;
   gap: 10px;
   width: 100%;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .done-stat-card {
@@ -1029,16 +1039,18 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  align-items: center;
 }
 
 .done-btn-main {
-  width: 100%;
-  padding: 16px;
+  width: fit-content;
+  min-width: 160px; /* Agar tidak terlalu kekecilan jika teks pendek */
+  padding: 12px 32px; /* Sesuaikan padding untuk mengatur besar tombol */
   border-radius: 40px;
   border: none;
   background: var(--gold);
   color: #0e0e14;
-  font-size: 16px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
@@ -1050,16 +1062,28 @@
 }
 
 .done-btn-sec {
-  width: 100%;
-  padding: 14px;
+  width: fit-content;
+  min-width: 160px; /* Agar tidak terlalu kekecilan jika teks pendek */
+  padding: 12px 50px; /* Sesuaikan padding untuk mengatur besar tombol */
   border-radius: 40px;
   border: 1px solid var(--bdr);
   background: transparent;
   color: var(--dim);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
+}
+
+/* --- Tambahkan kode ini --- */
+.done-btn-sec:hover {
+  border-color: var(--gold); /* Mengubah warna border saat di-hover */
+  color: var(--gold); /* Opsional: Ubah juga warna teksnya agar senada */
+
+  /* Opsional: Tambahkan sedikit transisi agar halus */
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* ============================================================
@@ -1095,6 +1119,13 @@
   visibility: visible !important;
 }
 
+/* Sembunyikan progress-top & action-bar saat result screen aktif */
+#lesson-screen.active:has(#lesson-screen-result.active) .lesson-progress-top,
+#lesson-screen.active:has(#lesson-screen-result.active) .lesson-action-bar {
+  display: none !important;
+  visibility: hidden !important;
+}
+
 /* Style aktif untuk progress top — hanya berlaku saat lesson aktif */
 #lesson-screen.active .lesson-progress-top {
   display: flex !important;
@@ -1118,6 +1149,14 @@
   border-radius: 40px;
   overflow: hidden;
   position: relative;
+}
+
+.lesson-progress-fill-top > div {  /* bar isian */
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transition: width 0.2s ease;
+  border-radius: 3px;
 }
 
 /* Override fill — goes inside the new flex wrapper */
@@ -1151,6 +1190,12 @@
 /* Adjust container padding for new thicker header */
 .lesson-screen-container {
   padding-top: 56px !important;
+}
+
+/* Hapus padding-top saat result screen aktif — progress bar tidak ada */
+#lesson-screen.active:has(#lesson-screen-result.active)
+  .lesson-screen-container {
+  padding-top: 0 !important;
 }
 
 /* ── Exit Confirmation Modal Animations ── */
@@ -1189,5 +1234,96 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Modal overlay */
+.lesson-exit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.18s ease;
+}
+
+/* Modal card */
+.lesson-exit-modal .modal-card {
+  background: var(--card, #1e1e2e);
+  border: 1px solid rgba(232, 201, 109, 0.2);
+  border-radius: 20px;
+  padding: 32px 28px 24px;
+  max-width: 320px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: slideUp 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Tombol Lanjutkan */
+.modal-continue-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--txt, #f0f0f0);
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Tombol Keluar */
+.modal-exit-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #f87171;
+  font-family: "Poppins", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Animasi keluar: layar turun sedikit dan memudar */
+.screen-exit-fade {
+  animation: screen-out 0.4s ease forwards;
+  pointer-events: none; /* Mencegah klik ganda saat transisi */
+}
+
+@keyframes screen-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px);
   }
 }

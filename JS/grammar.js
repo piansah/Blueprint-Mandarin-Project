@@ -773,44 +773,32 @@ function _gramStartReviewRonde() {
 
 /* ── Show Done Screen ── */
 async function showGramDone() {
-  _gramSaveState(
-    gramIdx < gramQuestions.length ? gramIdx : gramQuestions.length - 1,
-  );
+  const total = _gramItems.length;
+  const correct = _gramCorrect;
+  const wrong = _gramWrong;
+  const skipped = total - correct - wrong;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
 
-  gramIdx = gramQuestions.length;
-  _gramSaveSession();
+  const doneEl = document.getElementById('gram-done');
+  if (!doneEl) return;
+  doneEl.classList.add('show');
 
-  document.getElementById("gram-soal-wrap").style.display = "none";
-  document.getElementById("gram-done").classList.add("show");
-  document.getElementById("gram-prog-fill").style.width = "100%";
+  // Kosongkan elemen gram-done, isi dengan done screen baru
+  // (gram-done sudah punya id, jadi langsung render ke dalamnya)
+  showDoneScreen('gram-done', {
+    correct: correct,
+    wrong: wrong,
+    total: total,
+    xp: xp,
+    btnMainLabel: '🔀 Ulangi',
+    btnMainFn: 'restartGram',
+    btnSecLabel: 'Kembali',
+    btnSecFn: 'closeGram',
+  });
 
-  // Gunakan skor ronde 1 jika sudah melewati review, atau hitung skor saat ini
-  const isAfterReview = gramReviewRonde > 0;
-  const displayCorrect = isAfterReview ? gramRonde1Correct : gramCorrect;
-  const displayTotal = isAfterReview ? gramRonde1Total : gramQuestions.length;
-  const pct =
-    displayTotal > 0 ? Math.round((displayCorrect / displayTotal) * 100) : 0;
-
-  document.getElementById("gram-done-pct").textContent = pct + "%";
-  document.getElementById("gram-done-total").textContent =
-    `${displayCorrect} dari ${displayTotal} benar`;
-  document.getElementById("gram-done-correct").textContent = displayCorrect;
-  document.getElementById("gram-done-wrong").textContent =
-    displayTotal - displayCorrect;
-
-  const skippedEl = document.getElementById("gram-done-skipped");
-  if (skippedEl) skippedEl.textContent = 0;
-
-  // Jika baru selesai ronde 1 (belum lewat review), simpan skor ke DB
-  if (!isAfterReview && currentUser && currentGramPattern) {
-    gramScores[currentGramPattern.slug] = pct;
-    showXPToast(pct >= 80 ? 36 : pct >= 60 ? 18 : 9, "Pola kalimat selesai");
-    await upsertScore("grammar", currentGramPattern.slug, pct);
-    updateGrammarDashboard();
-    if (_gramSetsCache) renderGrammarList();
-  } else if (isAfterReview) {
-    showXPToast(36, "Review selesai — semua benar!");
-  }
+  showXPToast(xp, 'Grammar selesai');
+  await saveGramScore(pct);
 }
 
 /* ── Confirm Restart ── */

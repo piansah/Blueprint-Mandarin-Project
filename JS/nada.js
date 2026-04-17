@@ -551,57 +551,38 @@ function _nadaNext() {
 
 /* ── Done Screen ── */
 function _nadaShowDone() {
-  const pct = Math.round((_nadaCorrect / _nadaTotal) * 100);
-  const emoji = pct >= 80 ? "🎉" : pct >= 60 ? "💪" : "📚";
-  const title =
-    pct >= 80 ? "Hebat!" : pct >= 60 ? "Lumayan!" : "Terus Berlatih!";
+  const pct = _nadaTotal > 0 ? Math.round((_nadaCorrect / _nadaTotal) * 100) : 0;
+  const xp = Math.round(10 + _nadaCorrect * 2);
 
-  const scr = document.getElementById("nada-screen");
-  if (!scr) return;
-  scr.innerHTML = `
-    <div class="nada-hd">
-      <div>
-        <div class="nada-hd-title">Latihan Nada</div>
-        <div class="nada-hd-sub">${_nadaTitle}</div>
-      </div>
-    </div>
-    <div class="nada-prog"><div class="nada-prog-fill" style="width:100%"></div></div>
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px;">
-      <div class="nada-done-card">
-        <div class="nada-done-emoji">${emoji}</div>
-        <div class="nada-done-title">${title}</div>
-        <div class="nada-done-sub">${_nadaCorrect} dari ${_nadaTotal} soal benar</div>
-        <div class="fc-done-chips">
-          <div class="fc-done-chip fc-done-chip--hafal">
-            <span class="fc-done-chip-num">${_nadaCorrect}</span>
-            <span class="fc-done-chip-lbl">Benar</span>
-          </div>
-          <div class="fc-done-chip fc-done-chip--lupa">
-            <span class="fc-done-chip-num">${_nadaWrong}</span>
-            <span class="fc-done-chip-lbl">Salah</span>
-          </div>
-          <div class="fc-done-chip fc-done-chip--pct">
-            <span class="fc-done-chip-num">${pct}%</span>
-            <span class="fc-done-chip-lbl">Skor</span>
-          </div>
-        </div>
-        <div class="fc-done-divider"></div>
-        <div class="fc-done-actions">
-          <button class="fc-done-btn" onclick="_nadaRestart()">🔀 Ulangi</button>
-          <button class="fc-done-btn" onclick="_nadaClose()">Kembali</button>
-        </div>
-      </div>
-    </div>
-  `;
+  // Tampilkan container done, sembunyikan body soal
+  const body = document.querySelector('.nada-body');
+  const nav = document.querySelector('.nada-nav');
+  if (body) body.style.display = 'none';
+  if (nav) nav.style.display = 'none';
 
-  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
-  if (typeof showXPToast === "function") showXPToast(xp, "Latihan Nada");
+  // Pastikan ada container done
+  let doneEl = document.getElementById('nada-done-wrap');
+  if (!doneEl) {
+    doneEl = document.createElement('div');
+    doneEl.id = 'nada-done-wrap';
+    doneEl.style.cssText = 'flex:1; overflow-y:auto;';
+    document.getElementById('nada-screen').appendChild(doneEl);
+  }
+  doneEl.style.display = 'block';
 
-  // Batch upsert semua hasil kata, lalu simpan skor sesi
-  _nadaFlushWordHistory().catch(console.warn);
-  _nadaSaveSession(pct).catch(console.warn);
+  showDoneScreen('nada-done-wrap', {
+    correct: _nadaCorrect,
+    wrong: _nadaWrong,
+    total: _nadaTotal,
+    xp: xp,
+    btnMainLabel: '🔀 Ulangi',
+    btnMainFn: '_nadaRestart',
+    btnSecLabel: 'Kembali',
+    btnSecFn: '_nadaClose',
+  });
+
+  _nadaSaveSession();
 }
-
 /* ── Restart ── */
 function _nadaRestart() {
   _nadaIdx = 0;

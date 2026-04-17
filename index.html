@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="CSS/auth.css" />
     <link rel="stylesheet" href="CSS/avatar.css" />
     <link rel="stylesheet" href="CSS/grammar.css" />
+    <link rel="stylesheet" href="CSS/done-screen.css" />
     <link rel="stylesheet" href="CSS/petualangan.css" />
     <link rel="stylesheet" href="CSS/cerita.css" />
     <link rel="stylesheet" href="CSS/srs-dashboard.css" />
@@ -2064,10 +2065,68 @@
   
     <!-- PETUALANGAN SCREEN -->
     <div id="petualangan-screen" class="screen">
-      <!-- <button class="petualangan-theme-btn" onclick="toggleTheme()">🌙</button> -->
-      <!-- Duolingo Style Path -->
+
+      <!-- Sticky Header: satu teks tier + toggle dropdown -->
+      <div class="pet-tier-header" id="pet-tier-header">
+        <button class="pet-tier-toggle" id="pet-tier-toggle" onclick="_petToggleDropdown()">
+          <span class="pet-tier-toggle-label" id="pet-tier-toggle-label">Tingkat Dasar</span>
+          <svg class="pet-tier-toggle-arrow" id="pet-tier-toggle-arrow"
+               width="14" height="14" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <!-- Dropdown tooltip -->
+        <div class="pet-tier-dropdown" id="pet-tier-dropdown">
+          <button class="pet-tier-opt active" data-tier="dasar" onclick="_petSwitchTier('dasar')">
+            <div class="pet-tier-opt-main">
+              <span class="pet-tier-opt-label">Tingkat Dasar</span>
+              <span class="pet-tier-opt-sub">HSK 1–2</span>
+            </div>
+            <svg class="pet-tier-opt-check" width="16" height="16" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </button>
+          <button class="pet-tier-opt" data-tier="lanjut" onclick="_petSwitchTier('lanjut')">
+            <div class="pet-tier-opt-main">
+              <span class="pet-tier-opt-label">Tingkat Lanjut</span>
+              <span class="pet-tier-opt-sub">HSK 3–4</span>
+            </div>
+            <span class="pet-tier-opt-lock">🔒</span>
+          </button>
+          <button class="pet-tier-opt" data-tier="master" onclick="_petSwitchTier('master')">
+            <div class="pet-tier-opt-main">
+              <span class="pet-tier-opt-label">Tingkat Master</span>
+              <span class="pet-tier-opt-sub">HSK 5–6</span>
+            </div>
+            <span class="pet-tier-opt-lock">🔒</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Path container -->
       <div class="petualangan-path" id="petualangan-path">
-        <!-- Node akan di-render oleh JS -->
+        <!-- Node di-render oleh JS -->
+      </div>
+
+      <!-- Skip confirmation modal -->
+      <div class="pet-skip-modal" id="pet-skip-modal" style="display:none">
+        <div class="pet-skip-backdrop" onclick="_petSkipCancel()"></div>
+        <div class="pet-skip-panel">
+          <div class="pet-skip-icon">⚠️</div>
+          <div class="pet-skip-title">Lewati tier ini?</div>
+          <div class="pet-skip-body" id="pet-skip-body">
+            Kamu akan melewati materi dasar. Unit dalam tier berikutnya tetap harus diselesaikan satu per satu.
+          </div>
+          <div class="pet-skip-actions">
+            <button class="pet-skip-btn-cancel" onclick="_petSkipCancel()">Kembali</button>
+            <button class="pet-skip-btn-confirm" id="pet-skip-confirm-btn" onclick="_petSkipConfirm()">Ya, Lewati</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2102,10 +2161,9 @@
           </div>
         </div>
 
-        <!-- RESULT SCREEN -->
-        <div class="lesson-screen" id="lesson-screen-result">
-          <!-- konten result sama -->
-        </div>
+        <div id="lesson-screen-result" class="lesson-screen">
+  <!-- lesson-result-wrap akan di-inject otomatis oleh JS -->
+</div>
       </div>
 
       <!-- Toast & Combo -->
@@ -2134,6 +2192,7 @@
       <div class="prof-scroll" id="prof-scroll"></div>
 
     </div>
+
     <!-- SOSIAL SCREEN — struktur yang benar (REBUILD) -->
     <div class="screen" id="sosial-screen">
 
@@ -2198,6 +2257,7 @@
         </div>
       </div>
     </div>
+    
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -2407,6 +2467,9 @@
     <script src="JS/config.js"></script>
     <script src="JS/utils.js"></script>
 
+    <!-- 6. Navigation (butuh auth) -->
+    <script src="JS/navigation.js"></script>
+
     <!-- 3. Level System (independen) -->
     <script src="JS/level.js"></script>
 
@@ -2416,11 +2479,9 @@
     <!-- 5. Avatar (butuh auth, level) -->
     <script src="JS/avatar.js"></script>
 
-    <!-- 6. Navigation (butuh auth) -->
-    <script src="JS/navigation.js"></script>
 
     <!-- 7. Core Features (butuh config, auth, navigation) -->
-     <script src="JS/dashboard.js"></script>
+    <script src="JS/dashboard.js"></script>
     <script src="JS/quiz.js"></script>
     <script src="JS/kalimat.js"></script>
     <script src="JS/hanzi.js"></script>
@@ -2438,6 +2499,7 @@
     <script src="JS/tour.js"></script>
     <script src="JS/profile.js"></script>
     <script src="JS/sosial.js"></script>
+    <script src="JS/done-screen.js"></script>
 
 
     <!-- 9. App Init (paling akhir) -->

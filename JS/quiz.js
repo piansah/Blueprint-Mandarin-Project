@@ -18,7 +18,7 @@ let activeQuizTab = "all";
 let _isRestoringFromRefresh = false; // Flag untuk deteksi restore dari refresh
 
 const _quizCache = {};
-let _quizScoresPatchScheduled = false;   // ← tambahkan ini  // ← tambahkan ini
+let _quizScoresPatchScheduled = false; // ← tambahkan ini  // ← tambahkan ini
 
 /* ── Cek apakah sedang dalam mode quiz aktif ── */
 function isQuizActive() {
@@ -105,10 +105,10 @@ async function loadQuizFromDB(key) {
 async function startQuiz(key) {
   currentQuizKey = key;
   _isRestoringFromRefresh = false;
-  
+
   closeLayer("layer-quiz", true);
   showScreen("quiz-screen");
-  
+
   // Reset state
   document.getElementById("result-panel").classList.remove("show");
   document.getElementById("warn-box").classList.remove("show");
@@ -159,7 +159,11 @@ async function startQuiz(key) {
     updateLive();
     // JANGAN set LS_ACTIVE_QUIZ saat restore dari refresh
     // Karena ini hanya restore visual, user sudah punya session aktif
-  } else if (currentUser && quizMeta[key]?.allQ?.length === 100 && !quizMeta[key].submitted) {
+  } else if (
+    currentUser &&
+    quizMeta[key]?.allQ?.length === 100 &&
+    !quizMeta[key].submitted
+  ) {
     // Restore dari Supabase (device lain)
     _isRestoringFromRefresh = true;
     const remote = quizMeta[key];
@@ -187,7 +191,7 @@ async function startQuiz(key) {
     renderQuiz();
     updateLive();
   }
-  
+
   // HAPUS LS_ACTIVE_QUIZ setelah restore selesai - ini kunci perbaikan!
   // LS_ACTIVE_QUIZ hanya boleh ada saat user sedang mengerjakan dari awal,
   // bukan saat restore dari refresh
@@ -385,7 +389,7 @@ function selectAns(gi, sel, cor) {
   const saved = lsGet(LS_QUIZ_STATE);
   saved[currentQuizKey] = { allQ, answered, submitted: false };
   lsSet(LS_QUIZ_STATE, saved);
-  
+
   // Set active key saat pertama kali menjawab (bukan restore)
   if (!_isRestoringFromRefresh && currentQuizKey) {
     lsSet(LS_ACTIVE_QUIZ, currentQuizKey);
@@ -446,12 +450,26 @@ function submitQuiz(silent = false) {
   document.getElementById("r-grade").textContent = grade;
   document.getElementById("r-msg").textContent = msg;
 
+  // Di dalam showResult(), setelah hitung pct/grade, GANTI semua manipulasi DOM panel dengan:
+
   const panel = document.getElementById("result-panel");
   panel.classList.add("show");
   document.getElementById("prog").style.width = "100%";
 
+  showDoneScreen("result-panel", {
+    correct: totalCorrect,
+    wrong: totalWrong, // pastikan variabel ini sudah ada, atau hitung: allQ.length - totalCorrect - totalSkipped
+    total: allQ.length,
+    xp: xp,
+    btnMainLabel: "🔀 Ulangi Quiz",
+    btnMainFn: "confirmRetryQuiz",
+    btnSecLabel: "Kembali",
+    btnSecFn: "closeQuiz",
+  });
+
   if (!silent) {
     panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    showXPToast(xp, "Quiz selesai");
   }
 
   if (currentQuizKey) {
@@ -467,7 +485,7 @@ function submitQuiz(silent = false) {
       const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
       showXPToast(xp, "Quiz selesai");
     }
-    
+
     // Hapus active quiz key setelah submit (baik silent maupun tidak)
     localStorage.removeItem(LS_ACTIVE_QUIZ);
   }
@@ -530,7 +548,7 @@ function closeQuiz() {
   answered = {};
   totalCorrect = 0;
   totalAnswered = 0;
-  
+
   // Kembali ke layer quiz
   backToLayer("layer-quiz");
 }
@@ -551,7 +569,9 @@ function _ensureQuizSetsCache() {
       _quizListFetchPromise = null;
       if (!error && data) _quizSetsCache = data;
     })
-    .catch(() => { _quizListFetchPromise = null; });
+    .catch(() => {
+      _quizListFetchPromise = null;
+    });
   return _quizListFetchPromise;
 }
 // Mulai prefetch segera di background (fire-and-forget)
@@ -612,7 +632,11 @@ async function renderQuizList() {
     if (p) {
       grid.innerHTML =
         '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-      try { await p; } catch { /* handled inside _ensureQuizSetsCache */ }
+      try {
+        await p;
+      } catch {
+        /* handled inside _ensureQuizSetsCache */
+      }
     }
     if (!_quizSetsCache) {
       grid.innerHTML =

@@ -296,43 +296,6 @@
   background: var(--gold);
 }
 
-/* ── Result Panel (Kalimat) ── */
-.kal-res {
-  display: none;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 14px;
-  padding: 28px;
-  text-align: center;
-  margin-top: 24px;
-}
-.kal-res.show {
-  display: block;
-}
-.kal-res h2 {
-  font-family: var(--font-serif);
-  font-size: 24px;
-  color: var(--gold);
-  margin-bottom: 4px;
-}
-.kal-res-big {
-  font-size: 60px;
-  font-weight: 700;
-  font-family: var(--font-serif);
-  line-height: 1;
-  margin: 12px 0;
-}
-.kal-res-grade {
-  font-size: 15px;
-  color: var(--dim2);
-  margin-bottom: 14px;
-}
-.kal-res-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 14px 0;
-}
 .krc {
   background: var(--sur2);
   border: 1px solid var(--bdr);
@@ -348,31 +311,6 @@
   font-size: 9px;
   color: var(--dim);
   margin-top: 2px;
-}
-.krc-ok .krn { color: #4ade80; }
-.krc-bad .krn { color: #f87171; }
-.krc-sk .krn { color: var(--t4); }
-.kal-res-msg {
-  font-size: 11px;
-  color: var(--dim2);
-  margin-bottom: 14px;
-  line-height: 1.6;
-}
-.btn-retry2 {
-  background: transparent;
-  color: var(--gold);
-  border: 1px solid var(--gold);
-  padding: 9px 22px;
-  border-radius: 9px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-ui);
-  transition: all 0.2s;
-}
-.btn-retry2:hover {
-  background: var(--gold);
-  color: #000;
 }
 
 /* ── Responsive ── */
