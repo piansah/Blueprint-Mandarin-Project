@@ -75,13 +75,8 @@
   border-radius: 40px;
   padding: 5px 20px;
 }
-.ds-xp-icon {
-  font-size: 16px;
-}
-.ds-xp-text {
-  font-size: 18px;
-  font-weight: 800;
-}
+.ds-xp-icon { font-size: 16px; }
+.ds-xp-text { font-size: 18px; font-weight: 800; }
 .ds-xp-bonus {
   font-size: 12px;
   font-weight: 700;
@@ -111,9 +106,7 @@
   align-items: center;
   gap: 4px;
 }
-.ds-stat-card--center {
-  padding-bottom: 12px;
-}
+.ds-stat-card--center { padding-bottom: 12px; }
 .ds-stat-num {
   font-size: 32px;
   font-weight: 800;
@@ -171,12 +164,8 @@
   opacity: 0;
   animation: ds-dot-in 0.3s ease forwards;
 }
-.ds-dot--ok {
-  background: var(--green);
-}
-.ds-dot--err {
-  background: var(--red);
-}
+.ds-dot--ok  { background: var(--green); }
+.ds-dot--err { background: var(--red); }
 
 /* ── Actions ── */
 .ds-actions {
@@ -203,12 +192,10 @@
   font-family: inherit;
   transition: transform 0.15s;
 }
-.ds-btn-main:active {
-  transform: scale(0.97);
-}
+.ds-btn-main:active { transform: scale(0.97); }
 .ds-btn-sec {
   min-width: 160px;
-  padding: 12px 72px;
+  padding: 12px 32px;
   border-radius: 40px;
   border: 1px solid var(--bdr);
   background: transparent;
@@ -217,9 +204,7 @@
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  transition:
-    border-color 0.2s,
-    color 0.2s;
+  transition: border-color 0.2s, color 0.2s;
 }
 .ds-btn-sec:hover {
   border-color: var(--gold);
@@ -228,58 +213,35 @@
 
 /* ── Animasi ── */
 @keyframes ds-pop {
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  to { opacity: 1; transform: scale(1); }
 }
 @keyframes ds-up {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes ds-dot-in {
-  to {
-    opacity: 1;
-  }
+  to { opacity: 1; }
 }
 @keyframes ds-pulse {
-  from {
-    opacity: 0.7;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0.7; }
+  to   { opacity: 1; }
 }
 
 /* ── Burst Confetti ── */
 .ds-burst {
   position: fixed;
-  top: 50%;
-  left: 50%;
+  top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 300;
 }
 .ds-burst-dot {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 50%; left: 50%;
   opacity: 0;
   animation: ds-burst-fly 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 @keyframes ds-burst-fly {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(var(--angle))
-      translateY(calc(-1 * var(--dist)));
-  }
+  0%   { opacity: 1; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(0); }
+  60%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(calc(-1 * var(--dist))); }
 }
