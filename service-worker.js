@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
   "/CSS/done-screen.css",
   "/CSS/speaking.css",
   "/CSS/auth.css",
+  "/CSS/utils.css",
   "/CSS/avatar.css",
   "/CSS/grammar.css",
   "/CSS/cerita.css",

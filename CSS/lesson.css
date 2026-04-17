@@ -1,44 +1,22 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.CSS — v2: fix match sizing, TTS btn, speaking
+   LESSON.CSS — v3
+   Animasi masuk/keluar layar: utils-screen-anim.css + .js
+   Tidak ada @keyframes fadeIn / slideUp di sini (sudah dipindah
+   ke utils-screen-anim.css agar tidak duplikat & tidak glitch).
    ============================================================ */
 
+/* ── Layout utama ── */
 #lesson-screen {
   background: var(--bg);
   min-height: 100dvh;
-  /* display dihandle oleh .screen / .screen.active di base.css
-     Jangan set display:flex di sini — ID specificity lebih tinggi dari
-     .screen selector sehingga akan override display:none pada .screen */
   flex-direction: column;
-}
-
-/* Sesudah */
-.lesson-progress-top {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 52px;          /* ← cukup untuk tombol ✕ + bar + counter */
-  background: var(--sur2);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  gap: 10px;
 }
 
 .lesson-screen-container {
   flex: 1;
-  padding-top: 52px;     /* ← sama dengan tinggi progress-top */
   display: flex;
   flex-direction: column;
-}
-
-.lesson-progress-fill-top {
-  height: 100%;
-  width: 0%;
-  background: var(--gold);
-  transition: width 0.2s ease;
 }
 
 .lesson-screen {
@@ -51,30 +29,13 @@
   flex-direction: column;
 }
 
-/* Question Wrap */
+/* ── Question wrap ── */
 .lesson-question-wrap {
   flex: 1;
-  padding: 28px 24px;
-  padding-bottom: 120px;
+  padding: 28px 24px 120px;
 }
 
-/* Counter */
-.lesson-counter {
-  display: none; /* counter disembunyikan, pakai progress bar top saja */
-}
-
-/* Card */
-/* lesson-card dihapus — layout terbuka */
-
-/* Card header tappable hint */
-.lesson-question-header {
-  cursor: pointer;
-}
-.lesson-question-header:active .hanzi-big {
-  opacity: 0.7;
-}
-
-/* Type badge */
+/* ── Type badge ── */
 .lesson-type {
   font-size: 10px;
   font-weight: 700;
@@ -86,16 +47,20 @@
   opacity: 0.6;
 }
 
-/* ========== QUESTION HEADER (hanzi + listen btn) ========== */
+/* ── Question header (hanzi + pinyin, tappable untuk TTS) ── */
 .lesson-question-header {
   display: flex;
   flex-direction: column;
   align-items: center;
   margin-bottom: 32px;
   position: relative;
+  cursor: pointer;
 }
 
-/* Hanzi besar */
+.lesson-question-header:active .hanzi-big {
+  opacity: 0.7;
+}
+
 .hanzi-big {
   font-family: var(--font-hanzi);
   font-size: 38px;
@@ -105,7 +70,6 @@
   line-height: 1.1;
 }
 
-/* Pinyin */
 .pinyin {
   font-size: 14px;
   color: var(--gold);
@@ -114,7 +78,6 @@
   margin-bottom: 6px;
 }
 
-/* Meaning (hanya di speaking) */
 .speaking-meaning {
   font-size: 13px;
   color: var(--dim);
@@ -122,7 +85,7 @@
   margin-bottom: 20px;
 }
 
-/* ========== LISTEN BUTTON ========== */
+/* ── Listen button ── */
 .lesson-listen-btn {
   display: inline-flex;
   align-items: center;
@@ -144,7 +107,7 @@
   background: rgba(232, 201, 109, 0.22);
 }
 
-/* Instruction */
+/* ── Instruction (arrange) ── */
 .instr {
   background: var(--sur2);
   border-radius: 12px;
@@ -156,7 +119,7 @@
   border-left: 3px solid var(--gold);
 }
 
-/* TF Box */
+/* ── TF statement box ── */
 .tf-box {
   background: var(--sur2);
   border-radius: 12px;
@@ -167,7 +130,9 @@
   margin-bottom: 20px;
 }
 
-/* ========== OPTIONS (MC & FILL) ========== */
+/* ══════════════════════════════════════════
+   OPTIONS (MC & FILL)
+══════════════════════════════════════════ */
 .options {
   display: flex;
   flex-direction: column;
@@ -222,12 +187,10 @@
   background: var(--green);
   color: #000;
 }
-
 .option.wrong .opt-letter {
   background: var(--red);
   color: #fff;
 }
-
 .option.selected .opt-letter {
   background: var(--gold);
   color: #000;
@@ -253,7 +216,9 @@
   color: var(--txt);
 }
 
-/* ========== TRUE/FALSE ========== */
+/* ══════════════════════════════════════════
+   TRUE / FALSE
+══════════════════════════════════════════ */
 .tf-options {
   display: flex;
   gap: 12px;
@@ -276,20 +241,20 @@
   border-color: var(--gold);
   background: rgba(232, 201, 109, 0.1);
 }
-
 .tf-opt.correct {
   border-color: var(--green);
   background: rgba(74, 222, 128, 0.1);
   color: var(--green);
 }
-
 .tf-opt.wrong {
   border-color: var(--red);
   background: rgba(248, 113, 113, 0.1);
   color: var(--red);
 }
 
-/* ========== ARRANGE WORDS ========== */
+/* ══════════════════════════════════════════
+   ARRANGE WORDS
+══════════════════════════════════════════ */
 .arrange-drop {
   min-height: 70px;
   background: var(--sur2);
@@ -301,6 +266,10 @@
   gap: 8px;
   align-items: center;
   margin-bottom: 16px;
+}
+
+.arrange-drop--meaning {
+  min-height: 60px;
 }
 
 .placeholder {
@@ -328,6 +297,14 @@
   gap: 2px;
 }
 
+.word:active {
+  transform: scale(0.95);
+}
+.word.placed {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
 .word-hz {
   font-family: var(--font-hanzi);
   font-size: 20px;
@@ -339,15 +316,33 @@
   color: var(--gold);
 }
 
-.word:active {
-  transform: scale(0.95);
+/* Meaning mode */
+.word--meaning {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.1s;
+  display: flex;
+  align-items: center;
 }
 
-.word.placed {
+.word--meaning:active {
+  transform: scale(0.95);
+}
+.word--meaning.placed {
   opacity: 0.3;
   pointer-events: none;
 }
 
+.word-meaning-label {
+  font-size: 14px;
+  color: var(--txt);
+  font-weight: 600;
+}
+
+/* Placed word chips */
 .placed-word {
   background: rgba(232, 201, 109, 0.15);
   border: 1px solid var(--gold);
@@ -360,20 +355,19 @@
   cursor: pointer;
 }
 
-.placed-hz {
-  font-family: var(--font-hanzi);
-  font-size: 18px;
-  font-weight: 700;
-}
-
 .placed-word.correct {
   background: rgba(74, 222, 128, 0.15);
   border-color: var(--green);
 }
-
 .placed-word.wrong {
   background: rgba(248, 113, 113, 0.15);
   border-color: var(--red);
+}
+
+.placed-hz {
+  font-family: var(--font-hanzi);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .chip-pinyin {
@@ -382,19 +376,38 @@
   color: var(--gold);
 }
 
-/* ========== MATCH ========== */
-.match-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  align-items: start;
+/* Meaning placed chips */
+.placed-word--meaning {
+  background: rgba(232, 201, 109, 0.15);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
 }
 
-.match-col {
-  display: contents; /* let grid handle row alignment */
+.placed-word--meaning.correct {
+  background: rgba(74, 222, 128, 0.15);
+  border-color: var(--green);
+}
+.placed-word--meaning.wrong {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: var(--red);
 }
 
-/* Use subgrid so both columns share the same row tracks */
+.placed-meaning-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--txt);
+}
+
+/* ══════════════════════════════════════════
+   MATCH
+   hanzi-item selalu bisa di-tap untuk TTS
+   meaning-item pointer-events:none sebelum matched tidak dipakai
+   karena TTS arti memang tidak bunyi sebelum matched (dihandle JS)
+══════════════════════════════════════════ */
 .match-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -402,11 +415,6 @@
   gap: 10px;
 }
 
-.match-col {
-  display: contents;
-}
-
-/* Kedua kolom pakai ukuran yang sama — min-height seragam */
 .match-item {
   background: var(--sur2);
   border: 1px solid var(--bdr);
@@ -452,7 +460,8 @@
   border-color: var(--green);
   background: rgba(74, 222, 128, 0.1);
   color: var(--green);
-  pointer-events: none;
+  /* pointer-events tetap aktif agar tap matched item bisa bunyi TTS */
+  cursor: pointer;
 }
 
 .match-item.wrong {
@@ -461,7 +470,9 @@
   animation: shake 0.3s;
 }
 
-/* ========== FILL ========== */
+/* ══════════════════════════════════════════
+   FILL
+══════════════════════════════════════════ */
 .fill-sentence {
   font-family: var(--font-hanzi);
   font-size: 24px;
@@ -480,7 +491,68 @@
   margin: 0 4px;
 }
 
-/* ========== SPEAKING ========== */
+.hint-pinyin {
+  font-size: 13px;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 8px;
+  font-style: italic;
+}
+
+.hint-meaning {
+  font-size: 12px;
+  color: var(--dim);
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+/* ══════════════════════════════════════════
+   DICTATION
+══════════════════════════════════════════ */
+.dictation-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.dictation-hint {
+  font-size: 13px;
+  color: var(--dim);
+  text-align: center;
+}
+
+.dictation-play-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(232, 201, 109, 0.1);
+  border: 2px solid var(--gold);
+  border-radius: 40px;
+  padding: 16px 32px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 180px;
+}
+
+.dictation-play-btn:active {
+  transform: scale(0.96);
+}
+
+.dictation-play-btn--playing {
+  background: rgba(232, 201, 109, 0.2);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ══════════════════════════════════════════
+   SPEAKING
+══════════════════════════════════════════ */
 .speak-btn {
   background: var(--sur2);
   border: 1px solid var(--bdr);
@@ -533,9 +605,105 @@
   font-style: italic;
 }
 
-/* ========== ACTION BAR ========== */
-/* position:fixed hanya aktif saat lesson-screen aktif —
-   tanpa guard ini action bar bocor ke semua screen lain */
+/* ══════════════════════════════════════════
+   PROGRESS TOP (Duolingo style)
+   Guard !important: semua elemen lesson tersembunyi
+   secara default, hanya tampil saat #lesson-screen.active
+══════════════════════════════════════════ */
+
+/* Default: sembunyi */
+.lesson-progress-top,
+.lesson-action-bar,
+.lesson-screen-container,
+.lesson-toast,
+.lesson-combo-banner {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Tampil saat lesson aktif */
+#lesson-screen.active .lesson-progress-top,
+#lesson-screen.active .lesson-action-bar,
+#lesson-screen.active .lesson-screen-container,
+#lesson-screen.active .lesson-toast,
+#lesson-screen.active .lesson-combo-banner {
+  display: revert !important;
+  visibility: visible !important;
+}
+
+/* Sembunyikan progress + action saat result aktif */
+#lesson-screen.active:has(#lesson-screen-result.active) .lesson-progress-top,
+#lesson-screen.active:has(#lesson-screen-result.active) .lesson-action-bar {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Progress bar — style saat lesson aktif */
+#lesson-screen.active .lesson-progress-top {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  height: auto !important;
+  background: var(--bg);
+  border-bottom: 1px solid var(--sur2);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+}
+
+.lesson-progress-fill-top {
+  flex: 1;
+  height: 8px;
+  background: var(--sur2);
+  border-radius: 40px;
+  overflow: hidden;
+  position: relative;
+}
+
+#lessonProgressFillTop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--gold);
+  border-radius: 40px;
+  transition: width 0.3s ease;
+}
+
+.lesson-progress-counter {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.lesson-progress-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Container padding untuk header fixed */
+.lesson-screen-container {
+  padding-top: 56px !important;
+}
+
+/* Hapus padding saat result aktif */
+#lesson-screen.active:has(#lesson-screen-result.active)
+  .lesson-screen-container {
+  padding-top: 0 !important;
+}
+
+/* ══════════════════════════════════════════
+   ACTION BAR
+══════════════════════════════════════════ */
 #lesson-screen.active .lesson-action-bar {
   position: fixed;
   bottom: 0;
@@ -568,24 +736,23 @@
   color: #0e0e14;
   pointer-events: auto;
 }
-
 .lesson-btn-cek.correct-state {
   background: var(--green);
   color: #000;
   pointer-events: auto;
 }
-
 .lesson-btn-cek.wrong-state {
   background: var(--red);
   color: #fff;
   pointer-events: auto;
 }
-
 .lesson-btn-cek:active {
   transform: scale(0.98);
 }
 
-/* ========== FEEDBACK PANEL ========== */
+/* ══════════════════════════════════════════
+   FEEDBACK PANEL
+══════════════════════════════════════════ */
 .lesson-feedback-panel {
   background: var(--sur);
   border-radius: 20px 20px 0 0;
@@ -600,11 +767,9 @@
   max-height: 200px;
   padding: 16px 20px;
 }
-
 .lesson-feedback-panel.correct {
   background: rgba(74, 222, 128, 0.1);
 }
-
 .lesson-feedback-panel.wrong {
   background: rgba(248, 113, 113, 0.1);
 }
@@ -618,7 +783,6 @@
 .lesson-feedback-panel.correct .lesson-feedback-status {
   color: var(--green);
 }
-
 .lesson-feedback-panel.wrong .lesson-feedback-status {
   color: var(--red);
 }
@@ -651,92 +815,9 @@
   color: var(--dim);
 }
 
-/* ========== RESULT SCREEN ========== */
-.lesson-result-wrap {
-  padding: 40px 20px;
-  text-align: center;
-  flex: 1;
-}
-
-.lesson-result-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
-}
-
-.lesson-result-title {
-  font-size: 28px;
-  font-weight: 800;
-  margin-bottom: 8px;
-}
-
-.lesson-result-sub {
-  font-size: 14px;
-  color: var(--dim);
-  margin-bottom: 32px;
-}
-
-.lesson-result-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 32px;
-}
-
-.lesson-result-stat {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 16px;
-}
-
-.lesson-result-stat-num {
-  font-size: 32px;
-  font-weight: 800;
-}
-
-.lesson-result-stat-label {
-  font-size: 11px;
-  color: var(--dim);
-  margin-top: 4px;
-}
-
-.lesson-xp-badge {
-  background: rgba(232, 201, 109, 0.1);
-  border: 1px solid var(--gold);
-  border-radius: 20px;
-  padding: 16px;
-  margin-bottom: 32px;
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--gold);
-}
-
-.lesson-btn-primary {
-  width: 100%;
-  padding: 16px;
-  border-radius: 40px;
-  border: none;
-  background: var(--gold);
-  color: #0e0e14;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-bottom: 12px;
-}
-
-.lesson-btn-secondary {
-  width: 100%;
-  padding: 14px;
-  border-radius: 40px;
-  border: 1px solid var(--bdr);
-  background: transparent;
-  color: var(--dim);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Toast — position:fixed hanya saat lesson aktif */
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
 #lesson-screen.active .lesson-toast {
   position: fixed;
   top: 60px;
@@ -758,7 +839,79 @@
   transform: translateX(-50%) translateY(0);
 }
 
-/* Animation */
+/* ══════════════════════════════════════════
+   RESULT WRAP (container dari showDoneScreen)
+══════════════════════════════════════════ */
+.lesson-result-wrap {
+  padding: 40px 20px;
+  text-align: center;
+  flex: 1;
+}
+
+/* ══════════════════════════════════════════
+   EXIT MODAL
+   Animasi pakai class dari utils-screen-anim.css:
+     .lesson-exit-modal     → .screen-modal-enter (fade)
+     .modal-card            → .screen-modal-card-enter (pop)
+   Tidak ada @keyframes fadeIn / slideUp di sini.
+══════════════════════════════════════════ */
+.lesson-exit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: _sa-fade-in 0.18s ease;
+}
+
+.lesson-exit-modal .modal-card {
+  background: var(--card, #1e1e2e);
+  border: 1px solid rgba(232, 201, 109, 0.2);
+  border-radius: 20px;
+  padding: 32px 28px 24px;
+  max-width: 320px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: _sa-pop-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal-continue-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--txt, #f0f0f0);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-exit-btn {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #f87171;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ══════════════════════════════════════════
+   KEYFRAMES — hanya yang unik untuk lesson
+   Semua fadeIn / slideUp / slideOut sudah
+   dipindah ke utils-screen-anim.css
+══════════════════════════════════════════ */
+
+/* shake — untuk match wrong */
 @keyframes shake {
   0%,
   100% {
@@ -772,343 +925,7 @@
   }
 }
 
-/* ========== ARRANGE MEANING MODE ========== */
-.arrange-drop--meaning {
-  min-height: 60px;
-}
-
-.word--meaning {
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 12px;
-  padding: 10px 16px;
-  cursor: pointer;
-  transition: all 0.1s;
-  display: flex;
-  align-items: center;
-}
-
-.word--meaning:active {
-  transform: scale(0.95);
-}
-
-.word--meaning.placed {
-  opacity: 0.3;
-  pointer-events: none;
-}
-
-.word-meaning-label {
-  font-size: 14px;
-  color: var(--txt);
-  font-weight: 600;
-}
-
-.placed-word--meaning {
-  background: rgba(232, 201, 109, 0.15);
-  border: 1px solid var(--gold);
-  border-radius: 12px;
-  padding: 8px 14px;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.placed-word--meaning.correct {
-  background: rgba(74, 222, 128, 0.15);
-  border-color: var(--green);
-}
-
-.placed-word--meaning.wrong {
-  background: rgba(248, 113, 113, 0.15);
-  border-color: var(--red);
-}
-
-.placed-meaning-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--txt);
-}
-
-/* ========== DICTATION ========== */
-.dictation-prompt {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 36px;
-}
-
-.dictation-hint {
-  font-size: 13px;
-  color: var(--dim);
-  text-align: center;
-}
-
-.dictation-play-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: rgba(232, 201, 109, 0.1);
-  border: 2px solid var(--gold);
-  border-radius: 40px;
-  padding: 16px 32px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--gold);
-  cursor: pointer;
-  transition: all 0.2s;
-  min-width: 180px;
-}
-
-.dictation-play-btn:active {
-  transform: scale(0.96);
-}
-
-.dictation-play-btn--playing {
-  background: rgba(232, 201, 109, 0.2);
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.hint-pinyin {
-  font-size: 13px;
-  color: var(--gold);
-  text-align: center;
-  margin-bottom: 8px;
-  font-style: italic;
-}
-
-.hint-meaning {
-  font-size: 12px;
-  color: var(--dim);
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-
-/* ============================================================
-   PROGRESS TOP REDESIGN — Duolingo style dengan counter
-   ============================================================ */
-
-/* ── Sembunyikan SEMUA elemen lesson saat lesson-screen tidak aktif ──
-   Guard berlapis: selector parent + :has() fallback.
-   Mencegah .lesson-screen-container bocor ke screen lain.
-
-   PENTING: Semua rule yang set display/visibility pada elemen lesson
-   harus pakai selector #lesson-screen.active agar tidak menang atas
-   guard ini via cascade position (same specificity, later = wins).
-   ─────────────────────────────────────────────────────────────────── */
-
-/* Default: sembunyikan semua elemen lesson */
-.lesson-progress-top,
-.lesson-action-bar,
-.lesson-screen-container,
-.lesson-toast,
-.lesson-combo-banner {
-  display: none !important;
-  visibility: hidden !important;
-}
-
-/* Tampilkan hanya saat lesson-screen aktif — specificity lebih tinggi */
-#lesson-screen.active .lesson-progress-top,
-#lesson-screen.active .lesson-action-bar,
-#lesson-screen.active .lesson-screen-container,
-#lesson-screen.active .lesson-toast,
-#lesson-screen.active .lesson-combo-banner {
-  display: revert !important;
-  visibility: visible !important;
-}
-
-/* Sembunyikan progress-top & action-bar saat result screen aktif */
-#lesson-screen.active:has(#lesson-screen-result.active) .lesson-progress-top,
-#lesson-screen.active:has(#lesson-screen-result.active) .lesson-action-bar {
-  display: none !important;
-  visibility: hidden !important;
-}
-
-/* Style aktif untuk progress top — hanya berlaku saat lesson aktif */
-#lesson-screen.active .lesson-progress-top {
-  display: flex !important;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px;
-  height: auto !important;
-  background: var(--bg);
-  border-bottom: 1px solid var(--sur2);
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 200;
-}
-
-.lesson-progress-fill-top {
-  flex: 1;
-  height: 8px;
-  background: var(--sur2);
-  border-radius: 40px;
-  overflow: hidden;
-  position: relative;
-}
-
-.lesson-progress-fill-top > div {  /* bar isian */
-  position: absolute;
-  inset: 0;
-  background: var(--gold);
-  transition: width 0.2s ease;
-  border-radius: 3px;
-}
-
-/* Override fill — goes inside the new flex wrapper */
-#lessonProgressFillTop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  background: var(--gold);
-  border-radius: 40px;
-  transition: width 0.3s ease;
-}
-
-.lesson-progress-counter {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--dim);
-  white-space: nowrap;
-}
-
-.lesson-progress-close {
-  background: none;
-  border: none;
-  color: var(--dim);
-  cursor: pointer;
-  padding: 4px;
-  font-size: 18px;
-  line-height: 1;
-}
-
-/* Adjust container padding for new thicker header */
-.lesson-screen-container {
-  padding-top: 56px !important;
-}
-
-/* Hapus padding-top saat result screen aktif — progress bar tidak ada */
-#lesson-screen.active:has(#lesson-screen-result.active)
-  .lesson-screen-container {
-  padding-top: 0 !important;
-}
-
-/* ── Exit Confirmation Modal Animations ── */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulse {
-  from {
-    opacity: 0.7;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Animations */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Modal overlay */
-.lesson-exit-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fadeIn 0.18s ease;
-}
-
-/* Modal card */
-.lesson-exit-modal .modal-card {
-  background: var(--card, #1e1e2e);
-  border: 1px solid rgba(232, 201, 109, 0.2);
-  border-radius: 20px;
-  padding: 32px 28px 24px;
-  max-width: 320px;
-  width: 90%;
-  text-align: center;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  animation: slideUp 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* Tombol Lanjutkan */
-.modal-continue-btn {
-  flex: 1;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--txt, #f0f0f0);
-  font-family: "Poppins", sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Tombol Keluar */
-.modal-exit-btn {
-  flex: 1;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(248, 113, 113, 0.15);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  color: #f87171;
-  font-family: "Poppins", sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Animasi keluar: layar turun sedikit dan memudar */
-.screen-exit-fade {
-  animation: screen-out 0.4s ease forwards;
-  pointer-events: none; /* Mencegah klik ganda saat transisi */
-}
-
+/* screen-out — fallback jika utils-screen-anim belum load */
 @keyframes screen-out {
   from {
     opacity: 1;
@@ -1118,4 +935,9 @@
     opacity: 0;
     transform: translateY(24px);
   }
+}
+
+.screen-exit-fade {
+  animation: screen-out 0.28s ease forwards;
+  pointer-events: none;
 }

@@ -1,4 +1,31 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
+/* ============================================================
+   UTILS-SCREEN-ANIM.JS
+   Animasi masuk / keluar layar — dapat dipakai dari mana saja.
+
+   CARA PAKAI:
+     screenEnter(el)                  → animasi masuk (slide up + fade in)
+     screenEnter(el, { preset })      → pilih preset animasi
+     screenLeave(el, onDone)          → animasi keluar, lalu callback
+     screenEnterFrom(el, direction)   → masuk dari arah tertentu
+
+   PRESET TERSEDIA:
+     "slideUp"   (default) — naik dari bawah, cocok untuk result / done screen
+     "fadeIn"              — fade saja, cocok untuk overlay ringan
+     "pop"                 — scale dari kecil, cocok untuk modal / card
+     "slideLeft"           — geser dari kanan ke kiri (next screen)
+     "slideRight"          — geser dari kiri ke kanan (back)
+
+   CONTOH PEMAKAIAN DI lesson.js → showResult():
+     screenEnter(resultScreen);
+
+   CONTOH PEMAKAIAN DI speaking / flashcard / lainnya:
+     screenEnter(document.getElementById("my-panel"), { preset: "pop" });
+
+   CONTOH KELUAR:
+     screenLeave(el, () => showScreen("petualangan-screen"));
+   ============================================================ */
+   
 /* ── Tone Map for colorPy ── */
 const TM = {
   ā: 1,
@@ -475,3 +502,156 @@ function calculateXPFromScores(scoresArray) {
 
   return xp;
 }
+
+
+// ============================================================
+// PRESET DEFINITIONS
+// ============================================================
+const _SCREEN_PRESETS = {
+  slideUp: {
+    from: { transform: "translateY(48px)", opacity: "0" },
+    to:   { transform: "translateY(0)",    opacity: "1" },
+    easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+    duration: 380,
+  },
+  fadeIn: {
+    from: { transform: "none", opacity: "0" },
+    to:   { transform: "none", opacity: "1" },
+    easing: "ease",
+    duration: 260,
+  },
+  pop: {
+    from: { transform: "scale(0.88)", opacity: "0" },
+    to:   { transform: "scale(1)",    opacity: "1" },
+    easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+    duration: 340,
+  },
+  slideLeft: {
+    from: { transform: "translateX(48px)", opacity: "0" },
+    to:   { transform: "translateX(0)",    opacity: "1" },
+    easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+    duration: 320,
+  },
+  slideRight: {
+    from: { transform: "translateX(-48px)", opacity: "0" },
+    to:   { transform: "translateX(0)",     opacity: "1" },
+    easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+    duration: 320,
+  },
+};
+
+const _SCREEN_LEAVE_PRESETS = {
+  slideDown: {
+    from: { transform: "translateY(0)",    opacity: "1" },
+    to:   { transform: "translateY(32px)", opacity: "0" },
+    easing: "ease",
+    duration: 280,
+  },
+  fadeOut: {
+    from: { transform: "none", opacity: "1" },
+    to:   { transform: "none", opacity: "0" },
+    easing: "ease",
+    duration: 220,
+  },
+};
+
+// ============================================================
+// screenEnter(el, options)
+// Jalankan animasi MASUK pada elemen.
+// options: { preset: "slideUp" | "fadeIn" | "pop" | "slideLeft" | "slideRight",
+//            duration: ms (override),
+//            delay: ms }
+// ============================================================
+function screenEnter(el, options = {}) {
+  if (!el) return;
+
+  const presetName = options.preset || "slideUp";
+  const preset     = _SCREEN_PRESETS[presetName] || _SCREEN_PRESETS.slideUp;
+  const duration   = options.duration ?? preset.duration;
+  const delay      = options.delay    ?? 0;
+
+  // Batalkan animasi yang mungkin sedang berjalan
+  el.style.transition = "none";
+
+  // Set state awal (from)
+  Object.assign(el.style, preset.from);
+
+  // Paksa reflow agar browser "melihat" state awal sebelum transisi
+  // eslint-disable-next-line no-unused-expressions
+  el.offsetHeight;
+
+  // Set transisi & state akhir (to) setelah delay
+  setTimeout(() => {
+    el.style.transition = [
+      `transform ${duration}ms ${preset.easing}`,
+      `opacity ${Math.round(duration * 0.8)}ms ease`,
+    ].join(", ");
+
+    Object.assign(el.style, preset.to);
+
+    // Bersihkan inline style setelah animasi selesai
+    setTimeout(() => {
+      el.style.transition = "";
+      el.style.transform  = "";
+      el.style.opacity    = "";
+    }, duration + delay + 20);
+  }, delay);
+}
+
+// ============================================================
+// screenLeave(el, onDone, options)
+// Jalankan animasi KELUAR, lalu panggil onDone().
+// options: { preset: "slideDown" | "fadeOut",
+//            duration: ms }
+// ============================================================
+function screenLeave(el, onDone, options = {}) {
+  if (!el) {
+    if (typeof onDone === "function") onDone();
+    return;
+  }
+
+  const presetName = options.preset || "slideDown";
+  const preset     = _SCREEN_LEAVE_PRESETS[presetName] || _SCREEN_LEAVE_PRESETS.slideDown;
+  const duration   = options.duration ?? preset.duration;
+
+  el.style.transition = "none";
+  Object.assign(el.style, preset.from);
+  // eslint-disable-next-line no-unused-expressions
+  el.offsetHeight;
+
+  el.style.transition = [
+    `transform ${duration}ms ${preset.easing}`,
+    `opacity ${duration}ms ${preset.easing}`,
+  ].join(", ");
+  el.style.pointerEvents = "none";
+
+  Object.assign(el.style, preset.to);
+
+  setTimeout(() => {
+    el.style.transition    = "";
+    el.style.pointerEvents = "";
+    if (typeof onDone === "function") onDone();
+  }, duration + 10);
+}
+
+// ============================================================
+// screenEnterFrom(el, direction)
+// Shorthand arah masuk: "bottom" | "top" | "left" | "right" | "center"
+// ============================================================
+function screenEnterFrom(el, direction = "bottom") {
+  const MAP = {
+    bottom: "slideUp",
+    top:    "slideRight",   // dari atas → efek slide kanan cukup
+    left:   "slideLeft",
+    right:  "slideRight",
+    center: "pop",
+  };
+  screenEnter(el, { preset: MAP[direction] || "slideUp" });
+}
+
+// ============================================================
+// EXPOSE GLOBALS
+// ============================================================
+window.screenEnter     = screenEnter;
+window.screenLeave     = screenLeave;
+window.screenEnterFrom = screenEnterFrom;

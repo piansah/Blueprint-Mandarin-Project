@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v4: gunakan speakMandarin() dari utils.js,
-   _spkSimilarity() & _levenshtein() dari speaking.js
+   LESSON.JS — v5: bug fix speaking correctCount, match TTS,
+   animasi done screen via screenEnter() dari utils-screen-anim.js
    ============================================================ */
 
 // ============================================================
@@ -30,6 +30,8 @@ let lessonState = {
   // Review soal salah
   _wrongQueue: [],
   _isReviewRound: false,
+  _lastWasWrong: false,
+  _needsMapRefresh: false,
 };
 
 let matchTemp = { type: null, idx: null };
@@ -108,6 +110,8 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState.totalLessons = unitData.totalLessons || 0;
   lessonState._wrongQueue = [];
   lessonState._isReviewRound = false;
+  lessonState._lastWasWrong = false;
+  lessonState._needsMapRefresh = false;
   matchTemp = { type: null, idx: null };
 
   await fetchQuestions(unitId, lessonOrder);
@@ -168,18 +172,6 @@ function renderEmpty() {
   }
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
-}
-
-// ============================================================
-// LISTEN BUTTON HTML
-// ============================================================
-function _listenBtnHtml(hanzi) {
-  if (!hanzi) return "";
-  return `
-    <button class="lesson-listen-btn" onclick="_lessonSpeak('${hanzi.replace(/'/g, "\\'")}')">
-      ${SVG_LISTEN}
-    </button>
-  `;
 }
 
 // ============================================================
@@ -319,6 +311,8 @@ function renderQuestion() {
   }
 
   // ========== MATCH ==========
+  // FIX: hanzi selalu bunyi saat di-tap (via selectHanziWithListen)
+  // FIX: arti TIDAK bunyi sebelum matched (dihandle di selectMeaning)
   else if (q.type === "match") {
     const shuffledRight = [...q.pairs].sort(() => Math.random() - 0.5);
     html += `<div class="match-grid">`;
@@ -433,7 +427,7 @@ function renderQuestion() {
     if (btn) btn.style.display = "none";
   }
 
-  // Auto-play TTS — pakai speakMandarin() via _lessonSpeak()
+  // Auto-play TTS
   const hanziToSpeak = _lessonGetCurrentHanzi();
   if (hanziToSpeak) {
     setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
@@ -441,7 +435,7 @@ function renderQuestion() {
 }
 
 // ============================================================
-// DICTATION HELPER — pakai _lessonSpeak() → speakMandarin()
+// DICTATION HELPER
 // ============================================================
 function _dictationPlay() {
   const q = lessonState.questions[lessonState.currentIdx];
@@ -454,7 +448,7 @@ function _dictationPlay() {
   if (btn) btn.classList.add("dictation-play-btn--playing");
   if (label) label.textContent = "Memutar...";
 
-  _lessonSpeak(hanzi); // → speakMandarin() dari utils.js
+  _lessonSpeak(hanzi);
 
   setTimeout(() => {
     if (btn) btn.classList.remove("dictation-play-btn--playing");
@@ -464,9 +458,9 @@ function _dictationPlay() {
 
 // ============================================================
 // SPEAKING / MIC
-// Pakai SpeechRecognition langsung (speaking.js adalah modul
-// flashcard — tidak di-share). Tapi pakai _spkSimilarity()
-// dari speaking.js untuk konsistensi algoritma similarity.
+// FIX: correctCount hanya naik jika bestScore >= 55
+//      wrongCount naik jika bestScore < 55
+//      _lastWasWrong diset agar soal masuk review queue
 // ============================================================
 let _lessonMicActive = false;
 let _lessonMicRecog = null;
@@ -506,7 +500,7 @@ function _startLessonMic() {
     const first = alternatives[0];
     const hz = q.question?.hanzi || "";
 
-    /* Pakai _spkSimilarity() dari speaking.js — algoritma Levenshtein yang sama */
+    // Pakai _spkSimilarity() dari speaking.js, fallback ke lokal
     let bestScore = 0;
     alternatives.forEach((t) => {
       const sc =
@@ -516,6 +510,7 @@ function _startLessonMic() {
       if (sc > bestScore) bestScore = sc;
     });
 
+    // Feedback teks
     if (bestScore >= 80) {
       _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
     } else if (bestScore >= 55) {
@@ -524,17 +519,41 @@ function _startLessonMic() {
       _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
     }
 
-    lessonState.selectedOption = true;
+    // FIX: simpan skor sebagai selectedOption, bukan boolean
+    lessonState.selectedOption = bestScore;
     lessonState.answered = true;
+
     const btn = document.getElementById("lessonBtnCek");
     if (btn) {
       btn.style.display = "block";
-      btn.textContent =
-        lessonState.currentIdx >= lessonState.questions.length - 1
-          ? "Lihat Hasil"
-          : "Lanjut →";
-      btn.className = "lesson-btn-cek correct-state";
-      lessonState.correctCount++;
+      const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
+      btn.textContent = isLast ? "Lihat Hasil" : "Lanjut →";
+
+      // FIX: naik counter berdasarkan skor, bukan selalu correct
+      if (bestScore >= 55) {
+        lessonState.correctCount++;
+        lessonState.currentStreak++;
+        lessonState._lastWasWrong = false;
+        btn.className = "lesson-btn-cek correct-state";
+
+        if (
+          lessonState.currentStreak > 0 &&
+          lessonState.currentStreak % 5 === 0
+        ) {
+          lessonState.combo5Bonus += 6;
+        }
+        if (
+          lessonState.correctCount > 0 &&
+          lessonState.correctCount % 10 === 0
+        ) {
+          lessonState.combo10Bonus += 10;
+        }
+      } else {
+        lessonState.wrongCount++;
+        lessonState.currentStreak = 0;
+        lessonState._lastWasWrong = true;
+        btn.className = "lesson-btn-cek wrong-state";
+      }
     }
   };
 
@@ -564,8 +583,7 @@ function _stopLessonMic() {
   _updateMicBtn(false);
 }
 
-/* Fallback similarity — hanya aktif jika speaking.js belum load.
-   Normalnya _spkSimilarity() dari speaking.js yang dipakai. */
+// Fallback similarity — aktif jika speaking.js belum load
 function _lessonFallbackSimilarity(a, b) {
   if (!a || !b) return 0;
   a = a.replace(/\s/g, "");
@@ -700,38 +718,19 @@ function removeWord(chip, origEl) {
   setBtnReady(lessonState.arrangeAnswer.length > 0);
 }
 
-function selectHanzi(idx) {
-  if (lessonState.answered) return;
-  if (matchTemp.type === null) {
-    matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
-  } else if (matchTemp.type === "hanzi") {
-    document
-      .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
-    matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
-  } else {
-    _checkMatch(idx, matchTemp.idx);
-    document
-      .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
-      ?.classList.remove("selected");
-    matchTemp = { type: null, idx: null };
-  }
-}
-
+// ============================================================
+// MATCH HANDLERS
+// FIX: selectHanziWithListen → hanzi selalu bunyi kapanpun di-tap
+//      selectMeaning → arti TIDAK bunyi sebelum matched
+//                      arti bunyi HANYA setelah matched (bunyikan hanzinya)
+// ============================================================
 function selectHanziWithListen(idx, hanzi) {
+  // FIX: TTS selalu jalan kapanpun hanzi di-tap, termasuk sudah matched
+  _lessonSpeak(hanzi);
+
   const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
   const isMatched = el?.classList.contains("matched");
-
-  _lessonSpeak(hanzi); // selalu speak
-
-  if (isMatched) return;
-  if (lessonState.answered) return;
+  if (isMatched || lessonState.answered) return;
 
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
@@ -739,10 +738,11 @@ function selectHanziWithListen(idx, hanzi) {
   } else if (matchTemp.type === "hanzi") {
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
+      ?.classList.remove("selected");
     matchTemp = { type: "hanzi", idx };
     el?.classList.add("selected");
   } else {
+    // matchTemp.type === "meaning"
     _checkMatch(idx, matchTemp.idx);
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
@@ -756,12 +756,14 @@ function selectMeaning(idx) {
   const isMatched = el?.classList.contains("matched");
 
   if (isMatched) {
+    // FIX: setelah matched, tap arti → bunyikan hanzi pasangannya
     const q = lessonState.questions[lessonState.currentIdx];
     const pair = q?.pairs?.[idx];
     if (pair?.hanzi) _lessonSpeak(pair.hanzi);
     return;
   }
 
+  // FIX: SEBELUM matched → arti tidak bunyi apapun
   if (lessonState.answered) return;
 
   if (matchTemp.type === null) {
@@ -770,13 +772,39 @@ function selectMeaning(idx) {
   } else if (matchTemp.type === "meaning") {
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
-      .classList.remove("selected");
+      ?.classList.remove("selected");
     matchTemp = { type: "meaning", idx };
     el?.classList.add("selected");
   } else {
+    // matchTemp.type === "hanzi"
     _checkMatch(matchTemp.idx, idx);
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
+      ?.classList.remove("selected");
+    matchTemp = { type: null, idx: null };
+  }
+}
+
+// selectHanzi — tetap ada sebagai fallback internal
+function selectHanzi(idx) {
+  if (lessonState.answered) return;
+  if (matchTemp.type === null) {
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      ?.classList.add("selected");
+  } else if (matchTemp.type === "hanzi") {
+    document
+      .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
+      ?.classList.remove("selected");
+    matchTemp = { type: "hanzi", idx };
+    document
+      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
+      ?.classList.add("selected");
+  } else {
+    _checkMatch(idx, matchTemp.idx);
+    document
+      .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
       ?.classList.remove("selected");
     matchTemp = { type: null, idx: null };
   }
@@ -975,9 +1003,11 @@ function checkAnswer() {
     });
   }
 
-  // Speaking
+  // Speaking — counter sudah dihandle di _startLessonMic()
+  // isCorrect di sini hanya untuk feedback panel (selalu tampil)
   else if (q.type === "speaking") {
-    isCorrect = true;
+    const score = lessonState.selectedOption ?? 0;
+    isCorrect = score >= 55;
     correctHtml = `
       <div class="feedback-answer-box">
         <div class="fb-hanzi">${q.question.hanzi}</div>
@@ -986,6 +1016,7 @@ function checkAnswer() {
       </div>`;
   }
 
+  // Naik counter untuk semua tipe KECUALI speaking (sudah dihandle di mic)
   if (q.type !== "speaking") {
     if (isCorrect) {
       lessonState.correctCount++;
@@ -1047,7 +1078,6 @@ function _showReviewBanner(onDone) {
 }
 
 function nextQuestion() {
-  /* Hentikan TTS & mic — pakai cancelTTS() dari utils.js */
   if (typeof cancelTTS === "function") cancelTTS();
   _stopLessonMic();
 
@@ -1082,6 +1112,8 @@ function nextQuestion() {
 
 // ============================================================
 // SHOW RESULT
+// FIX: hapus animasi inline manual, delegasikan ke screenEnter()
+//      dari utils-screen-anim.js agar tidak ada double flash
 // ============================================================
 function showResult() {
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1146,7 +1178,6 @@ function showResult() {
     }
   }
 
-  /* showXPToast dari utils.js */
   if (typeof showXPToast === "function") {
     const bonusLabel =
       bonusTotal > 0 ? "Lesson Selesai (+Bonus Combo)" : "Lesson Selesai";
@@ -1155,17 +1186,11 @@ function showResult() {
 
   saveLessonScore();
 
-  resultScreen.style.transform = "translateY(60px)";
-  resultScreen.style.opacity = "0";
-  setTimeout(() => {
-    resultScreen.style.transition =
-      "transform 380ms cubic-bezier(0.34,1.56,0.64,1), opacity 300ms ease";
-    resultScreen.style.transform = "translateY(0)";
-    resultScreen.style.opacity = "1";
-    setTimeout(() => {
-      resultScreen.style.transition = "";
-    }, 400);
-  }, 50);
+  // FIX: Gunakan screenEnter() dari utils-screen-anim.js
+  // Tidak ada lagi animasi inline manual yang bertabrakan dengan CSS .active
+  if (typeof screenEnter === "function") {
+    screenEnter(resultScreen, { preset: "slideUp" });
+  }
 }
 
 // ============================================================
@@ -1243,6 +1268,7 @@ function lessonRetry() {
   lessonState.combo10Bonus = 0;
   lessonState._wrongQueue = [];
   lessonState._isReviewRound = false;
+  lessonState._lastWasWrong = false;
   matchTemp = { type: null, idx: null };
 
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1262,7 +1288,7 @@ function lessonRetry() {
 function lessonClose() {
   const doneScreen = document.getElementById("lesson-screen-result");
   const executeExit = () => {
-    if (typeof cancelTTS === "function") cancelTTS(); // utils.js
+    if (typeof cancelTTS === "function") cancelTTS();
     _stopLessonMic();
 
     const actionBar = document.querySelector(".lesson-action-bar");
@@ -1282,11 +1308,16 @@ function lessonClose() {
   };
 
   if (doneScreen?.classList.contains("active")) {
-    doneScreen.classList.add("screen-exit-fade");
-    setTimeout(() => {
-      executeExit();
-      doneScreen.classList.remove("screen-exit-fade");
-    }, 400);
+    // FIX: pakai screenLeave() dari utils-screen-anim.js
+    if (typeof screenLeave === "function") {
+      screenLeave(doneScreen, executeExit);
+    } else {
+      doneScreen.classList.add("screen-exit-fade");
+      setTimeout(() => {
+        executeExit();
+        doneScreen.classList.remove("screen-exit-fade");
+      }, 280);
+    }
   } else {
     executeExit();
   }
