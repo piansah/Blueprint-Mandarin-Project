@@ -245,9 +245,7 @@
   color: var(--txt);
   font-family: var(--font-ui);
 }
-.opt .py {
-  font-size: 13px;
-}
+.opt .py { font-size: 13px; }
 .opt.opt-hz {
   font-family: var(--font-hanzi);
   font-size: 18px;
@@ -334,9 +332,7 @@
   font-weight: 700;
   cursor: pointer;
   font-family: var(--font-ui);
-  transition:
-    opacity 0.2s,
-    transform 0.1s;
+  transition: opacity 0.2s, transform 0.1s;
 }
 .btn-submit:hover {
   opacity: 0.85;
@@ -360,10 +356,80 @@
 /* ── Result Panel ── */
 .result-panel {
   display: none;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 30px;
+  text-align: center;
   margin-top: 28px;
 }
 .result-panel.show {
   display: block;
+}
+.result-panel h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.result-big {
+  font-size: 60px;
+  font-weight: 700;
+  font-family: var(--font-serif);
+  line-height: 1;
+  margin: 14px 0;
+}
+.result-grade {
+  font-size: 15px;
+  color: var(--dim2);
+  margin-bottom: 16px;
+}
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+.rc {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 9px;
+  padding: 12px 6px;
+}
+.rc .rn {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--font-serif);
+}
+.rc .rl {
+  font-size: 9px;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.rc-ok .rn { color: #4ade80; }
+.rc-bad .rn { color: #f87171; }
+.rc-sk .rn { color: var(--t4); }
+.result-msg {
+  font-size: 13px;
+  color: var(--dim);
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+.btn-retry {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  padding: 9px 24px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: all 0.2s;
+}
+.btn-retry:hover {
+  background: var(--gold);
+  color: #000;
 }
 
 /* ── Sticky Progress Indicator ── */

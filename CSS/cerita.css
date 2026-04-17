@@ -614,6 +614,28 @@
   text-align: center;
 }
 
+/* ── Done screen ── */
+.cq-done {
+  padding: 24px 18px 20px;
+  text-align: center;
+}
+.cq-done-emoji {
+  font-size: 40px;
+  margin-bottom: 10px;
+  line-height: 1;
+}
+.cq-done-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.cq-done-sub {
+  font-size: 13px;
+  color: var(--dim2);
+  margin-bottom: 18px;
+}
 
 /* ── Responsive ── */
 @media (max-width: 640px) {

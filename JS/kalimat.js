@@ -71,12 +71,10 @@ function renderKalOptLabel(filter, o) {
 
 /* ── Render kalimat rumpang: blank = garis saja, wrap CJK & terjemahan ── */
 function renderKalRumpang(text) {
-  let out = text.replace(/_{2,}/g, "\x00BLANK\x00");
+  let out = text.replace(/_{2,}/g, '\x00BLANK\x00');
   out = out.replace(/\(([^)]+)\)/g, '<span class="lat">($1)</span>');
-  out = out.replace(
-    /([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
-    '<span class="hz">$1</span>',
-  );
+  out = out.replace(/([\u4e00-\u9fff\u3400-\u4dbf\uff01-\uff5e\u3001-\u303f\u300c-\u300f]+)/g,
+    '<span class="hz">$1</span>');
   out = out.replace(/\x00BLANK\x00/g, '<span class="blank"> </span>');
   return out;
 }
@@ -466,20 +464,8 @@ function submitKalimat(silent = false) {
   res.classList.add("show");
   document.getElementById("kal-prog").style.width = "100%";
 
-  showDoneScreen("kal-res", {
-    correct: kalCorrect,
-    wrong: kalWrong, // hitung: total - kalCorrect - kalSkipped
-    total: total,
-    xp: xp,
-    btnMainLabel: "🔀 Ulangi",
-    btnMainFn: "confirmRetryKalimat",
-    btnSecLabel: "Kembali",
-    btnSecFn: "closeKalimat",
-  });
-
   if (!silent) {
     res.scrollIntoView({ behavior: "smooth", block: "center" });
-    showXPToast(xp, "Kalimat selesai");
   }
 
   // Simpan score & flag submitted ke localStorage

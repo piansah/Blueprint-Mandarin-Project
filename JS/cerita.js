@@ -688,29 +688,49 @@ function _cqNext() {
 
 /* ── Done screen ── */
 function _cqShowDone() {
-  const wrong = _cqItems.length - _cqCorrect;
-  const pct = _cqItems.length > 0 ? Math.round((_cqCorrect / _cqItems.length) * 100) : 0;
-  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
-
-  _cqSaveScore();
-
-  const panel = _cqPanel; // elemen .cerita-cq-panel
+  const panel = document.getElementById("cerita-cq-panel");
   if (!panel) return;
 
-  // Bersihkan soal, ganti dengan container done
-  panel.innerHTML = '<div id="cerita-cq-done-wrap"></div>';
+  const pct = Math.round((_cqCorrect / _cqItems.length) * 100);
+  const wrong = _cqItems.length - _cqCorrect;
+  const emoji = pct >= 80 ? "🎉" : pct >= 60 ? "💪" : "📚";
+  const title =
+    pct >= 80 ? "Hebat!" : pct >= 60 ? "Lumayan!" : "Terus Berlatih!";
 
-  showDoneScreen('cerita-cq-done-wrap', {
-    correct: _cqCorrect,
-    wrong: wrong,
-    total: _cqItems.length,
-    xp: xp,
-    showBurst: false,  // panel kecil dalam halaman, burst tidak cocok
-    btnMainLabel: '🔀 Coba Lagi',
-    btnMainFn: 'startCeritaQuiz',
-    btnSecLabel: 'Tutup',
-    btnSecFn: '_cqClose',
-  });
+  panel.innerHTML = `
+    <div class="cq-header">
+      <span class="cq-badge">Uji Pemahaman</span>
+    </div>
+    <div class="cq-done">
+      <div class="cq-done-emoji">${emoji}</div>
+      <div class="cq-done-title">${title}</div>
+      <div class="cq-done-sub">${_cqCorrect} dari ${_cqItems.length} soal benar</div>
+      <div class="fc-done-chips">
+        <div class="fc-done-chip fc-done-chip--hafal">
+          <span class="fc-done-chip-num">${_cqCorrect}</span>
+          <span class="fc-done-chip-lbl">Benar</span>
+        </div>
+        <div class="fc-done-chip fc-done-chip--lupa">
+          <span class="fc-done-chip-num">${wrong}</span>
+          <span class="fc-done-chip-lbl">Salah</span>
+        </div>
+        <div class="fc-done-chip fc-done-chip--pct">
+          <span class="fc-done-chip-num">${pct}%</span>
+          <span class="fc-done-chip-lbl">Skor</span>
+        </div>
+      </div>
+      <div class="fc-done-divider"></div>
+      <div class="fc-done-actions">
+        <button class="fc-done-btn" onclick="startCeritaQuiz()">🔀 Coba Lagi</button>
+        <button class="fc-done-btn" onclick="_cqClose()">Tutup</button>
+      </div>
+    </div>`;
+
+  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  if (typeof showXPToast === "function") showXPToast(xp, "Uji Pemahaman");
+
+  /* Simpan skor final — satu request saja setelah semua soal selesai */
+  _cqSaveResult().catch(console.warn);
 }
 
 /* ── Tutup panel quiz ── */
