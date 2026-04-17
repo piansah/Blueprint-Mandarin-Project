@@ -211,9 +211,7 @@
 @keyframes ds-pop {
   to { opacity: 1; transform: scale(1); }
 }
-@keyframes ds-up {
-  to { opacity: 1; transform: translateY(0); }
-}
+
 @keyframes ds-dot-in {
   to { opacity: 1; }
 }
