@@ -1,7 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
-   v6 — feat: explanation di bawah result banner (benar & salah)
+   v7 — fix: showGramDone variable names, saveGramScore, hide header on done
    ============================================================ */
 
 let grammarPatterns = [];
@@ -19,10 +19,10 @@ let _gramTotalCount = null;
 const gramScores = {};
 
 /* ── Review Round State ── */
-let gramReviewRonde = 0; // 0 = ronde 1, 1+ = ronde review
-let gramWrongQuestions = []; // soal yang salah di ronde sebelumnya
-let gramRonde1Correct = 0; // skor ronde 1 yang disimpan ke DB
-let gramRonde1Total = 0; // total soal ronde 1
+let gramReviewRonde = 0;
+let gramWrongQuestions = [];
+let gramRonde1Correct = 0;
+let gramRonde1Total = 0;
 
 /* ── Key localStorage ── */
 function _gramSessionKey(slug) {
@@ -102,6 +102,13 @@ function _gramDeleteSession(slug) {
   }
 }
 
+/* ── Helper: show/hide elemen grammar screen ── */
+function _gramShowHeader(visible) {
+  const gramHd = document.querySelector("#grammar-screen .gram-hd");
+  const gramProg = document.querySelector("#grammar-screen .gram-prog");
+  if (gramHd) gramHd.style.display = visible ? "" : "none";
+  if (gramProg) gramProg.style.display = visible ? "" : "none";
+}
 
 /* ── Render Grammar List ── */
 async function renderGrammarList() {
@@ -188,7 +195,7 @@ function _gramTruncate(str, maxLen) {
   return str.length > maxLen ? str.slice(0, maxLen).trimEnd() + "…" : str;
 }
 
-/* ── Locked deck toast — baca judul dari data-prev-title, zero string injection ── */
+/* ── Locked deck toast ── */
 function _gramLockedToast(el) {
   const title = el.closest("[data-prev-title]")?.dataset.prevTitle || "";
   showToast(`Selesaikan dulu latihan sebelumnya!`, "warn");
@@ -232,21 +239,19 @@ async function startGrammar(patternId, slug) {
   gramRonde1Correct = 0;
   gramRonde1Total = 0;
 
-  // 5. Setup UI loading
-  const soalWrap = document.getElementById("gram-soal-wrap");
+  // 5. Setup UI loading — restore header & semua phase
   const soalPhase = document.getElementById("gram-soal-phase");
   const theoryPhase = document.getElementById("gram-theory-phase");
   const doneEl = document.getElementById("gram-done");
   const progFill = document.getElementById("gram-prog-fill");
+  const footerTheory = document.getElementById("gram-footer-theory");
+  const footerSoal = document.getElementById("gram-footer-soal");
 
+  _gramShowHeader(true); // ← restore header yg mungkin di-hide oleh done screen
   if (soalPhase) soalPhase.style.display = "none";
   if (theoryPhase) theoryPhase.style.display = "none";
   if (doneEl) doneEl.classList.remove("show");
   if (progFill) progFill.style.width = "0%";
-
-  // Footer: mulai di mode teori
-  const footerTheory = document.getElementById("gram-footer-theory");
-  const footerSoal = document.getElementById("gram-footer-soal");
   if (footerTheory) footerTheory.style.display = "none";
   if (footerSoal) footerSoal.style.display = "none";
 
@@ -277,7 +282,6 @@ async function startGrammar(patternId, slug) {
       currentGramPattern.title,
       40,
     );
-    // Header screen: tampilkan sub_title, fallback ke jumlah soal
     document.getElementById("gram-sub").textContent = _gramTruncate(
       currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`,
       55,
@@ -297,10 +301,9 @@ async function startGrammar(patternId, slug) {
       gramCorrect = savedSession.gramCorrect || 0;
       gramWrong = savedSession.gramWrong || 0;
 
-      // Jika sesi sudah selesai ❯❯ langsung tampil done screen
+      // Jika sesi sudah selesai — langsung tampil done screen
       if (savedSession.finished) {
         renderGramTheory();
-        if (soalPhase) soalPhase.style.display = "";
         showGramDone();
         return;
       }
@@ -315,7 +318,6 @@ async function startGrammar(patternId, slug) {
     }
 
     renderGramTheory();
-    // Simpan restored words untuk dipakai saat gramStartSoal dipanggil
     const _restoredQ = gramQuestions[gramIdx];
     window._gramRestoredWds =
       isValidSession && _restoredQ?._shuffledWords
@@ -359,11 +361,9 @@ function renderGramTheory() {
     )
     .join("");
 
-  // Langsung tampilkan contoh tanpa toggle
   const exEl = document.getElementById("gram-theory-ex");
   if (exEl) exEl.classList.add("open");
 
-  // Sembunyikan tombol toggle
   const toggleEl = document.getElementById("gram-theory-toggle");
   if (toggleEl) toggleEl.style.display = "none";
 }
@@ -379,7 +379,6 @@ function gramStartSoal() {
   if (footerTheory) footerTheory.style.display = "none";
   if (footerSoal) footerSoal.style.display = "";
 
-  // Jika sudah ada progress, restore state — jangan render ulang dari awal
   const savedState = gramStates[gramIdx];
   if (savedState) {
     _gramRestoreState(gramIdx);
@@ -391,7 +390,7 @@ function gramStartSoal() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-/* ── Toggle Theory Examples (tidak dipakai — contoh langsung tampil) ── */
+/* ── Toggle Theory Examples (tidak dipakai) ── */
 function toggleGramTheory() {}
 
 /* ── Render Current Soal ── */
@@ -462,7 +461,6 @@ function renderGramSoal(restoredWords) {
       nextBtn.style.display = "";
       const isLastSoal = gramIdx >= total - 1;
       if (isLastSoal) {
-        // Hitung soal salah yang akan tersisa setelah soal ini
         const userArr = gramAnswer.map((a) => a.word);
         const isCorrect = _gramIsCorrect(
           userArr,
@@ -619,7 +617,6 @@ function gramCheck() {
     setTimeout(() => speakMandarin(q.correct_order.join(""), null, true), 300);
   } else {
     gramWrong++;
-    // Simpan soal yang salah untuk ronde review
     if (!gramWrongQuestions.find((wq) => wq.id === q.id)) {
       gramWrongQuestions.push(q);
     }
@@ -637,13 +634,6 @@ function gramCheck() {
   if (nextBtn) {
     nextBtn.style.display = "";
     if (isLast) {
-      nextBtn.textContent =
-        gramReviewRonde > 0 &&
-        isCorrect &&
-        gramWrongQuestions.filter((wq) => wq.id !== q.id).length === 0
-          ? "Selesai ✓"
-          : "Lanjut";
-      // Teks tombol akhir soal
       const newWrongCount = isCorrect
         ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
         : gramWrongQuestions.length;
@@ -670,7 +660,6 @@ function _gramIsCorrect(userArr, correctOrder, altOrders) {
 /* ── Prev Soal ── */
 function gramPrev() {
   if (gramIdx === 0) {
-    // Simpan state soal saat ini sebelum balik ke teori
     _gramSaveState(gramIdx);
     const soalPhase = document.getElementById("gram-soal-phase");
     const theoryPhase = document.getElementById("gram-theory-phase");
@@ -702,7 +691,6 @@ function gramNext() {
   gramIdx++;
   _gramSaveSession();
   if (gramIdx >= gramQuestions.length) {
-    // Cek apakah ada soal yang salah
     if (gramWrongQuestions.length > 0) {
       _gramStartReviewRonde();
     } else {
@@ -722,7 +710,6 @@ function gramNext() {
 
 /* ── Mulai Ronde Review (soal yang salah) ── */
 function _gramStartReviewRonde() {
-  // Simpan skor ronde 1 ke DB saat pertama kali masuk review
   if (gramReviewRonde === 0) {
     gramRonde1Correct = gramCorrect;
     gramRonde1Total = gramQuestions.length;
@@ -740,9 +727,7 @@ function _gramStartReviewRonde() {
 
   gramReviewRonde++;
 
-  // Reset soal ke daftar soal yang salah, shuffle ulang
   gramQuestions = shuffle([...gramWrongQuestions]).map((q) => {
-    // Reset shuffle words supaya diacak ulang
     const cloned = { ...q };
     delete cloned._shuffledWords;
     return cloned;
@@ -756,16 +741,21 @@ function _gramStartReviewRonde() {
   gramAnswer = [];
   gramChipUsed = [];
 
-  // Update label header
   const subEl = document.getElementById("gram-sub");
   if (subEl)
     subEl.textContent = `Ronde ${gramReviewRonde + 1} — Review Salah (${gramQuestions.length} soal)`;
 
-  // Tampilkan notif transisi singkat lalu langsung ke soal
-  const soalWrap = document.getElementById("gram-soal-wrap");
-  if (soalWrap) soalWrap.style.display = "";
-  document.getElementById("gram-done").classList.remove("show");
-  document.getElementById("gram-prog-fill").style.width = "0%";
+  const doneEl = document.getElementById("gram-done");
+  const progFill = document.getElementById("gram-prog-fill");
+  const soalPhase = document.getElementById("gram-soal-phase");
+  const footerSoal = document.getElementById("gram-footer-soal");
+
+  // Restore header & soal phase untuk ronde review
+  _gramShowHeader(true);
+  if (doneEl) doneEl.classList.remove("show");
+  if (progFill) progFill.style.width = "0%";
+  if (soalPhase) soalPhase.style.display = "";
+  if (footerSoal) footerSoal.style.display = "";
 
   renderGramSoal();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -773,32 +763,55 @@ function _gramStartReviewRonde() {
 
 /* ── Show Done Screen ── */
 async function showGramDone() {
-  const total = _gramItems.length;
-  const correct = _gramCorrect;
-  const wrong = _gramWrong;
-  const skipped = total - correct - wrong;
+  // ✅ FIX: pakai variable yang benar
+  const total = gramQuestions.length;
+  const correct = gramCorrect;
+  const wrong = gramWrong;
   const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
   const xp = pct >= 80 ? 36 : pct >= 60 ? 18 : 9;
 
-  const doneEl = document.getElementById('gram-done');
-  if (!doneEl) return;
-  doneEl.classList.add('show');
+  // ✅ Hide header, progress, soal, footer
+  _gramShowHeader(false);
+  const soalPhase = document.getElementById("gram-soal-phase");
+  const theoryPhase = document.getElementById("gram-theory-phase");
+  const footerSoal = document.getElementById("gram-footer-soal");
+  const footerTheory = document.getElementById("gram-footer-theory");
+  const footerParent = document.querySelector("#grammar-screen .gram-footer");
 
-  // Kosongkan elemen gram-done, isi dengan done screen baru
-  // (gram-done sudah punya id, jadi langsung render ke dalamnya)
-  showDoneScreen('gram-done', {
-    correct: correct,
-    wrong: wrong,
-    total: total,
-    xp: xp,
-    btnMainLabel: '🔀 Ulangi',
-    btnMainFn: 'restartGram',
-    btnSecLabel: 'Kembali',
-    btnSecFn: 'closeGram',
+  if (soalPhase) soalPhase.style.display = "none";
+  if (theoryPhase) theoryPhase.style.display = "none";
+  if (footerSoal) footerSoal.style.display = "none";
+  if (footerTheory) footerTheory.style.display = "none";
+  if (footerParent) footerParent.style.display = "none";
+
+  window.scrollTo({ top: 0, behavior: "instant" });
+
+  const doneEl = document.getElementById("gram-done");
+  if (!doneEl) return;
+  doneEl.classList.add("show");
+
+  // ✅ FIX: btnMainFn & btnSecFn pakai nama fungsi yang benar
+  showDoneScreen("gram-done", {
+    correct,
+    wrong,
+    total,
+    xp,
+    btnMainLabel: "🔀 Ulangi",
+    btnMainFn: "gramRestart",
+    btnSecLabel: "Kembali",
+    btnSecFn: "closeGrammar",
   });
 
-  showXPToast(xp, 'Grammar selesai');
-  await saveGramScore(pct);
+  showXPToast(xp, "Grammar selesai");
+
+  // ✅ FIX: ganti saveGramScore (tidak ada) dengan upsertScore
+  if (currentUser && currentGramPattern) {
+    gramScores[currentGramPattern.slug] = pct;
+    upsertScore("grammar", currentGramPattern.slug, pct);
+    updateGrammarDashboard();
+    if (_gramSetsCache) renderGrammarList();
+  }
+  _gramDeleteSession(currentGramPattern?.slug);
 }
 
 /* ── Confirm Restart ── */
@@ -822,12 +835,43 @@ function confirmGramRestart() {
 /* ── Restart ── */
 function gramRestart() {
   if (!currentGramPattern) return;
+
+  // Tampilkan kembali footer
+  const footerParent = document.querySelector("#grammar-screen .gram-footer");
+  if (footerParent) footerParent.style.display = "";
+
   _gramDeleteSession(currentGramPattern.slug);
   delete gramScores[currentGramPattern.slug];
   deleteScore("grammar", currentGramPattern.slug);
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
+}
+
+function gramStartSoal() {
+  // Tampilkan kembali footer
+  const footerParent = document.querySelector("#grammar-screen .gram-footer");
+  if (footerParent) footerParent.style.display = "";
+
+  const theoryPhase = document.getElementById("gram-theory-phase");
+  const soalPhase = document.getElementById("gram-soal-phase");
+  const footerTheory = document.getElementById("gram-footer-theory");
+  const footerSoal = document.getElementById("gram-footer-soal");
+
+  if (theoryPhase) theoryPhase.style.display = "none";
+  if (soalPhase) soalPhase.style.display = "";
+  if (footerTheory) footerTheory.style.display = "none";
+  if (footerSoal) footerSoal.style.display = "";
+
+  const savedState = gramStates[gramIdx];
+  if (savedState) {
+    _gramRestoreState(gramIdx);
+    renderGramSoal(savedState.words);
+  } else {
+    renderGramSoal(window._gramRestoredWds);
+  }
+  window._gramRestoredWds = undefined;
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ── Close Grammar Screen ── */
@@ -852,8 +896,6 @@ function updateGrammarDashboard() {
 
 /* ── Load Dashboard Grammar Count ── */
 async function loadGrammarCounts() {
-  /* Guard: hasilnya statis — skip fetch jika sudah ada.
-     Reset ke null dilakukan saat SIGNED_OUT / doLogout di auth.js. */
   if (_gramTotalCount !== null) {
     updateGrammarDashboard();
     return;

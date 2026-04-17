@@ -175,8 +175,7 @@
   flex-direction: column;
   gap: 10px;
 }
-.gram-ex-item {
-}
+
 .gram-ex-hz {
   font-family: var(--font-hanzi);
   font-size: 17px;
@@ -444,17 +443,13 @@
 }
 
 /* ── Done Screen ── */
+/* Tidak ada card styling — done-screen.js yang handle tampilannya sendiri */
 .gram-done {
   display: none;
-  text-align: center;
-  padding: 40px 20px;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 14px;
-  margin-top: 8px;
 }
 .gram-done.show {
   display: block;
+  /* Full area, tanpa border/background/padding supaya tidak double card */
 }
 
 /* ── Score Badge in Header ── */

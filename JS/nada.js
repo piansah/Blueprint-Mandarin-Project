@@ -371,8 +371,18 @@ function _nadaShuffle(arr) {
   return arr;
 }
 
+/* ── Tampilkan/Sembunyikan Header Nada ── */
+function _nadaShowHeader(visible) {
+  const nadaHd = document.querySelector("#nada-screen .nada-hd");
+  const nadaProg = document.querySelector("#nada-screen .nada-prog");
+  if (nadaHd) nadaHd.style.display = visible ? "" : "none";
+  if (nadaProg) nadaProg.style.display = visible ? "" : "none";
+}
+
 /* ── Entry Point ── */
 async function startNadaLatihan(cards, title) {
+_nadaShowHeader(true);
+
   _nadaTitle = title || "Latihan Nada";
   _nadaSourceCards = cards; // simpan untuk restart adaptif
   _nadaIdx = 0;
@@ -551,40 +561,45 @@ function _nadaNext() {
 
 /* ── Done Screen ── */
 function _nadaShowDone() {
-  const pct = _nadaTotal > 0 ? Math.round((_nadaCorrect / _nadaTotal) * 100) : 0;
+  const pct =
+    _nadaTotal > 0 ? Math.round((_nadaCorrect / _nadaTotal) * 100) : 0;
   const xp = Math.round(10 + _nadaCorrect * 2);
 
+  _nadaShowHeader(false);
+
   // Tampilkan container done, sembunyikan body soal
-  const body = document.querySelector('.nada-body');
-  const nav = document.querySelector('.nada-nav');
-  if (body) body.style.display = 'none';
-  if (nav) nav.style.display = 'none';
+  const body = document.querySelector(".nada-body");
+  const nav = document.querySelector(".nada-nav");
+  if (body) body.style.display = "none";
+  if (nav) nav.style.display = "none";
 
   // Pastikan ada container done
-  let doneEl = document.getElementById('nada-done-wrap');
+  let doneEl = document.getElementById("nada-done-wrap");
   if (!doneEl) {
-    doneEl = document.createElement('div');
-    doneEl.id = 'nada-done-wrap';
-    doneEl.style.cssText = 'flex:1; overflow-y:auto;';
-    document.getElementById('nada-screen').appendChild(doneEl);
+    doneEl = document.createElement("div");
+    doneEl.id = "nada-done-wrap";
+    doneEl.style.cssText = "flex:1; overflow-y:auto;";
+    document.getElementById("nada-screen").appendChild(doneEl);
   }
-  doneEl.style.display = 'block';
+  doneEl.style.display = "block";
 
-  showDoneScreen('nada-done-wrap', {
+  showDoneScreen("nada-done-wrap", {
     correct: _nadaCorrect,
     wrong: _nadaWrong,
     total: _nadaTotal,
     xp: xp,
-    btnMainLabel: '🔀 Ulangi',
-    btnMainFn: '_nadaRestart',
-    btnSecLabel: 'Kembali',
-    btnSecFn: '_nadaClose',
+    btnMainLabel: "🔀 Ulangi",
+    btnMainFn: "_nadaRestart",
+    btnSecLabel: "Kembali",
+    btnSecFn: "_nadaClose",
   });
 
   _nadaSaveSession();
 }
 /* ── Restart ── */
 function _nadaRestart() {
+  _nadaShowHeader(true);
+
   _nadaIdx = 0;
   _nadaCorrect = 0;
   _nadaWrong = 0;

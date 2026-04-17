@@ -45,6 +45,14 @@ function _todayStr() {
   return new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, timezone lokal browser
 }
 
+/* ── Tampilkan/Sembunyikan Header Flashcard ── */
+function _fcShowHeader(visible) {
+  const fcHd = document.querySelector("#fc-screen .fc-hd");
+  const fcProg = document.querySelector("#fc-screen .fc-prog");
+  if (fcHd) fcHd.style.display = visible ? "" : "none";
+  if (fcProg) fcProg.style.display = visible ? "" : "none";
+}
+
 async function _getUser() {
   if (!supa?.auth?.getUser) return null;
   const { data } = await supa.auth.getUser();
@@ -314,6 +322,7 @@ async function startFCDue() {
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId, _meta) {
+  fcShowHeader(true);
   currentFCKey = key;
   currentFCSetId = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
 
@@ -727,6 +736,7 @@ async function showFCDone() {
   } catch (e) {
     console.error("Flush reviews failed:", e);
   }
+  _fcShowHeader(false);
 
   document.getElementById("fc-card-wrap").style.display = "none";
 
@@ -787,17 +797,17 @@ function _renderDoneStats() {
   const lupa = _fcLupa;
   const total = hafal + lupa;
   const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
-  const xpNow = Math.round(10 + (hafal * 2));
+  const xpNow = Math.round(10 + hafal * 2);
 
-  showDoneScreen('fc-done-wrap', {
+  showDoneScreen("fc-done-wrap", {
     correct: hafal,
     wrong: lupa,
     total: total,
     xp: xpNow,
-    btnMainLabel: '🔀 Ulangi Pelajaran',
-    btnMainFn: 'restartFC',
-    btnSecLabel: 'Kembali',
-    btnSecFn: 'closeFC',
+    btnMainLabel: "🔀 Ulangi Pelajaran",
+    btnMainFn: "restartFC",
+    btnSecLabel: "Kembali",
+    btnSecFn: "closeFC",
   });
 }
 
@@ -806,6 +816,7 @@ function _renderDoneStats() {
 ══════════════════════════════════════════════════════════════ */
 function restartFC() {
   speechSynthesis.cancel();
+  _fcShowHeader(true);
   startFC(currentFCKey, currentFCSetId);
 }
 
