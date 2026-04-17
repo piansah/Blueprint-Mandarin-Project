@@ -1,7 +1,8 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
    SPEAKING.JS — Dengarkan & Coba Ucapkan di Flashcard Screen
-   v4 — _spkSimilarity pakai Levenshtein distance
+   v5 — pakai _stripTones() & cancelTTS() dari utils.js
+        (hapus duplikat _spkStripTones)
    Toolbar HTML sudah ada di index.html (#spk-toolbar).
    ============================================================ */
 
@@ -27,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
    Tidak ada monkey-patch — flashcard.js memanggil _spkReset() dengan guard
    "typeof _spkReset === 'function'" sehingga aman meski speaking.js belum load. */
 function _spkReset() {
-  _spkStopRec(true);
+  _spkStopRec();
   _spkHideFb();
 }
 
@@ -40,7 +41,12 @@ function _spkListen() {
   if (typeof speakMandarin === "function") {
     speakMandarin(card.hz, null, true);
   } else {
-    speechSynthesis.cancel();
+    /* Fallback: gunakan cancelTTS() dari utils agar state tap-counter ikut reset */
+    if (typeof cancelTTS === "function") {
+      cancelTTS();
+    } else {
+      speechSynthesis.cancel();
+    }
     const u = new SpeechSynthesisUtterance(card.hz);
     u.lang = "zh-CN";
     u.rate = 0.75;
@@ -92,18 +98,18 @@ function _spkStartRec() {
 
     /* Fallback homofon: kalau tidak match, cek apakah transcript adalah hanzi
        yang pinyinnya (strip tones) sama dengan pinyin kartu aktif.
-       Ini menangani semua kasus homofon (她/他/它, 哪/那, dll) tanpa tabel manual. */
+       Ini menangani semua kasus homofon (她/他/它, 哪/那, dll) tanpa tabel manual.
+       — gunakan _stripTones() dari utils.js (bukan duplikat lokal) */
     if (!matched) {
-      const cardPyPlain = _spkStripTones(card.py).replace(/\s+/g, "");
+      const cardPyPlain = _stripTones(card.py).replace(/\s+/g, "");
       matched = alternatives.some((t) => {
-        /* Cari kartu lain di sesi ini yang hanzinya = transcript tapi pinyinnya sama */
         const t2 = t.trim();
         return (
           typeof fcCards !== "undefined" &&
           fcCards.some(
             (c) =>
               c.hz === t2 &&
-              _spkStripTones(c.py).replace(/\s+/g, "") === cardPyPlain,
+              _stripTones(c.py).replace(/\s+/g, "") === cardPyPlain,
           )
         );
       });
@@ -134,14 +140,14 @@ function _spkStartRec() {
           ? "Tidak ada suara, coba lagi."
           : "Error: " + e.error;
     _spkShowFb("err", msg);
-    _spkStopRec(true);
+    _spkStopRec();
   };
 
-  _spkRecog.onend = () => _spkStopRec(true);
+  _spkRecog.onend = () => _spkStopRec();
   _spkRecog.start();
 }
 
-function _spkStopRec(silent) {
+function _spkStopRec() {
   _spkIsRec = false;
   if (_spkRecog) {
     try {
@@ -157,6 +163,7 @@ function _spkStopRec(silent) {
    1. Cocok hanzi PERSIS → benar
    2. Cocok hanzi SEBAGIAN ≥75% → benar
    3. Cocok pinyin SEBAGIAN ≥75% → benar
+   — _stripTones() dari utils.js dipakai di sini
 ════════════════════════════════════════════════════ */
 function _normalizeChinese(str) {
   if (!str) return "";
@@ -167,16 +174,17 @@ function _normalizeChinese(str) {
 
 /* Hitung edit distance antara dua string (insert / delete / replace = 1 langkah) */
 function _levenshtein(a, b) {
-  const m = a.length, n = b.length;
-  /* Optimasi: pakai dua baris saja, bukan matriks penuh */
+  const m = a.length,
+    n = b.length;
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
   let curr = new Array(n + 1);
   for (let i = 1; i <= m; i++) {
     curr[0] = i;
     for (let j = 1; j <= n; j++) {
-      curr[j] = a[i - 1] === b[j - 1]
-        ? prev[j - 1]
-        : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
+      curr[j] =
+        a[i - 1] === b[j - 1]
+          ? prev[j - 1]
+          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
     }
     [prev, curr] = [curr, prev];
   }
@@ -188,8 +196,6 @@ function _spkSimilarity(a, b) {
   b = _normalizeChinese(b);
   if (!a || !b) return 0;
   if (a === b) return 100;
-
-  /* Untuk hanzi: pakai Levenshtein langsung */
   const maxLen = Math.max(a.length, b.length);
   const dist = _levenshtein(a, b);
   return Math.max(0, Math.round((1 - dist / maxLen) * 100));
@@ -209,9 +215,10 @@ function _spkMatch(transcript, card) {
     if (t.length / hz.length >= 0.75) return true;
   }
 
-  /* Lapis 3: cocok pinyin — minimum 75% karakter pinyin */
-  const pyPlain = _spkStripTones(py).replace(/\s+/g, "");
-  const tLatin = _spkStripTones(t);
+  /* Lapis 3: cocok pinyin — minimum 75% karakter
+     — gunakan _stripTones() dari utils.js */
+  const pyPlain = _stripTones(py).replace(/\s+/g, "");
+  const tLatin = _stripTones(t);
 
   if (tLatin.length >= 2 && pyPlain.includes(tLatin)) {
     if (tLatin.length / pyPlain.length >= 0.75) return true;
@@ -221,40 +228,6 @@ function _spkMatch(transcript, card) {
   if (tLatin.length >= 2 && tLatin.includes(pyPlain)) return true;
 
   return false;
-}
-
-function _spkStripTones(s) {
-  const MAP = {
-    "\u0101": "a",
-    "\u00e1": "a",
-    "\u01ce": "a",
-    "\u00e0": "a",
-    "\u0113": "e",
-    "\u00e9": "e",
-    "\u011b": "e",
-    "\u00e8": "e",
-    "\u012b": "i",
-    "\u00ed": "i",
-    "\u01d0": "i",
-    "\u00ec": "i",
-    "\u014d": "o",
-    "\u00f3": "o",
-    "\u01d2": "o",
-    "\u00f2": "o",
-    "\u016b": "u",
-    "\u00fa": "u",
-    "\u01d4": "u",
-    "\u00f9": "u",
-    "\u01d6": "u",
-    "\u01d8": "u",
-    "\u01da": "u",
-    "\u01dc": "u",
-  };
-  return s
-    .toLowerCase()
-    .split("")
-    .map((c) => (MAP[c] !== undefined ? MAP[c] : c))
-    .join("");
 }
 
 /* ════════════════════ UI HELPERS ════════════════════ */

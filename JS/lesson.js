@@ -1,6 +1,7 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v3: dynamic lessonOrder dari petualangan.js
+   LESSON.JS — v4: gunakan speakMandarin() dari utils.js,
+   _spkSimilarity() & _levenshtein() dari speaking.js
    ============================================================ */
 
 // ============================================================
@@ -20,12 +21,15 @@ let lessonState = {
   matchDoneCount: 0,
   matchAllCorrect: false,
   // Lesson tracking
-  currentLessonOrder: 1, // pelajaran ke-berapa yang sedang dikerjakan
-  totalLessons: 0, // total pelajaran di unit ini (dari DB)
+  currentLessonOrder: 1,
+  totalLessons: 0,
   // Combo & XP tracking
-  currentStreak: 0, // streak benar beruntun saat ini
-  combo5Bonus: 0, // total bonus XP dari combo 5×
-  combo10Bonus: 0, // total bonus XP dari combo 10×
+  currentStreak: 0,
+  combo5Bonus: 0,
+  combo10Bonus: 0,
+  // Review soal salah
+  _wrongQueue: [],
+  _isReviewRound: false,
 };
 
 let matchTemp = { type: null, idx: null };
@@ -55,7 +59,7 @@ const SVG_MIC_REC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 </svg>`;
 
 // ============================================================
-// TTS HELPER — auto-play saat soal muncul
+// TTS HELPER — pakai speakMandarin() dari utils.js
 // ============================================================
 function _lessonSpeak(text) {
   if (typeof speakMandarin === "function" && text) {
@@ -66,26 +70,25 @@ function _lessonSpeak(text) {
 function _lessonGetCurrentHanzi() {
   const q = lessonState.questions[lessonState.currentIdx];
   if (!q) return null;
-  if (q.type === "mc" || q.type === "tf" || q.type === "speaking")
+  if (q.type === "mc") {
+    if (q.mode === "meaning_to_hanzi") return null;
     return q.question?.hanzi || null;
-  if (q.type === "arrange") return null; // Arrange tidak auto-play
+  }
+  if (q.type === "tf" || q.type === "speaking")
+    return q.question?.hanzi || null;
+  if (q.type === "arrange") return null;
   if (q.type === "fill") return q.question?.full_hanzi || null;
   if (q.type === "match") return null;
+  if (q.type === "dictation") return null;
   return null;
 }
 
 // ============================================================
 // OPEN LESSON
-//
-// unitData dari petualangan.js sudah membawa:
-//   unitData.nextLessonOrder  → pelajaran ke-berapa yang harus dibuka
-//   unitData.totalLessons     → total pelajaran di unit ini
-//   unitData.completedLessons → berapa yang sudah selesai
 // ============================================================
 async function openLesson(unitId, unitData, sectionData) {
   console.log("openLesson", unitId, unitData);
 
-  // Ambil pelajaran yang harus dikerjakan dari data unit
   const lessonOrder = unitData.nextLessonOrder || 1;
 
   lessonState.unitId = unitId;
@@ -103,6 +106,8 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState.combo10Bonus = 0;
   lessonState.currentLessonOrder = lessonOrder;
   lessonState.totalLessons = unitData.totalLessons || 0;
+  lessonState._wrongQueue = [];
+  lessonState._isReviewRound = false;
   matchTemp = { type: null, idx: null };
 
   await fetchQuestions(unitId, lessonOrder);
@@ -200,38 +205,60 @@ function renderQuestion() {
     match: "COCOKKAN",
     fill: "ISI RUMPANG",
     speaking: "UCAPKAN",
+    dictation: "DENGAR & PILIH",
   };
 
-  let html = `
-    <div class="lesson-type">${typeNames[q.type] || "SOAL"}</div>
-  `;
+  const typeBadge =
+    q.type === "arrange" && q.mode === "arrange_meaning"
+      ? "TERJEMAHKAN"
+      : typeNames[q.type] || "SOAL";
+
+  let html = `<div class="lesson-type">${typeBadge}</div>`;
 
   // ========== MC ==========
   if (q.type === "mc") {
-    const qHanzi = q.question.hanzi;
-    html += `
-    <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-      <div class="hanzi-big">${qHanzi}</div>
-      <div class="pinyin">${q.question.pinyin}</div>
-    </div>
-    <div class="options">
-  `;
     const letters = ["A", "B", "C", "D"];
     const indexed = q.options.map((opt, i) => ({ opt, origIdx: i }));
     const shuffled = [...indexed].sort(() => Math.random() - 0.5);
     lessonState._mcShuffled = shuffled;
-    shuffled.forEach(({ opt, origIdx }, i) => {
-      const isString = typeof opt === "string";
+
+    if (q.mode === "meaning_to_hanzi") {
       html += `
-      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-        <span class="opt-letter">${letters[i]}</span>
-        <div class="opt-content">
-          <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
-        </div>
+      <div class="lesson-question-header">
+        <div class="fill-sentence" style="font-size:18px; line-height:1.6;">${q.question.meaning}</div>
       </div>
-    `;
-    });
-    html += `</div>`;
+      <div class="options">`;
+      shuffled.forEach(({ opt, origIdx }, i) => {
+        html += `
+        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+          <span class="opt-letter">${letters[i]}</span>
+          <div class="opt-content">
+            <div class="opt-hanzi">${opt.hanzi}</div>
+            <div class="opt-pinyin" style="font-size:11px;color:var(--txt2,#aaa);">${opt.pinyin || ""}</div>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    } else {
+      const qHanzi = q.question.hanzi;
+      html += `
+      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+        <div class="hanzi-big">${qHanzi}</div>
+        <div class="pinyin">${q.question.pinyin}</div>
+      </div>
+      <div class="options">`;
+      shuffled.forEach(({ opt, origIdx }, i) => {
+        const isString = typeof opt === "string";
+        html += `
+        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+          <span class="opt-letter">${letters[i]}</span>
+          <div class="opt-content">
+            <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
   }
 
   // ========== TF ==========
@@ -246,30 +273,49 @@ function renderQuestion() {
       <div class="tf-options">
         <div class="tf-opt" onclick="selectTF(true)">✅ Benar</div>
         <div class="tf-opt" onclick="selectTF(false)">❌ Salah</div>
-      </div>
-    `;
+      </div>`;
   }
 
   // ========== ARRANGE ==========
   else if (q.type === "arrange") {
-    html += `
-      <div class="instr">${q.question.target_meaning}</div>
-      <div class="arrange-drop" id="arrangeDrop">
-        <span class="placeholder">Ketuk kata untuk menyusun...</span>
-      </div>
-      <div class="word-bank" id="wordBank">
-    `;
-    const shuffled = [...q.words].sort(() => Math.random() - 0.5);
-    shuffled.forEach((w) => {
+    if (q.mode === "arrange_meaning") {
+      const qHanzi = q.question.hanzi;
       html += `
-        <div class="word" onclick="addWord(this)"
-          data-hanzi="${w.hanzi}" data-pinyin="${w.pinyin}" data-meaning="${w.meaning}">
-          <span class="word-hz">${w.hanzi}</span>
-          <span class="word-py">${w.pinyin}</span>
+        <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+          <div class="hanzi-big">${qHanzi}</div>
+          <div class="pinyin">${q.question.pinyin}</div>
         </div>
-      `;
-    });
-    html += `</div>`;
+        <div class="arrange-drop arrange-drop--meaning" id="arrangeDrop">
+          <span class="placeholder">Ketuk kata untuk menyusun...</span>
+        </div>
+        <div class="word-bank" id="wordBank">`;
+      const shuffled = [...q.words].sort(() => Math.random() - 0.5);
+      shuffled.forEach((w) => {
+        html += `
+          <div class="word word--meaning" onclick="addWord(this)"
+            data-hanzi="${w.hanzi}" data-pinyin="${w.pinyin}" data-meaning="${w.meaning}">
+            <span class="word-meaning-label">${w.meaning}</span>
+          </div>`;
+      });
+      html += `</div>`;
+    } else {
+      html += `
+        <div class="instr">${q.question.target_meaning}</div>
+        <div class="arrange-drop" id="arrangeDrop">
+          <span class="placeholder">Ketuk kata untuk menyusun...</span>
+        </div>
+        <div class="word-bank" id="wordBank">`;
+      const shuffled = [...q.words].sort(() => Math.random() - 0.5);
+      shuffled.forEach((w) => {
+        html += `
+          <div class="word" onclick="addWord(this)"
+            data-hanzi="${w.hanzi}" data-pinyin="${w.pinyin}" data-meaning="${w.meaning}">
+            <span class="word-hz">${w.hanzi}</span>
+            <span class="word-py">${w.pinyin}</span>
+          </div>`;
+      });
+      html += `</div>`;
+    }
   }
 
   // ========== MATCH ==========
@@ -288,8 +334,7 @@ function renderQuestion() {
       </div>
       <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
         <div class="match-meaning-text">${rightPair.meaning}</div>
-      </div>
-    `;
+      </div>`;
     });
     html += `</div>`;
   }
@@ -306,8 +351,7 @@ function renderQuestion() {
     </div>
     <div class="pinyin hint-pinyin">${hintPinyin}</div>
     <div class="meaning hint-meaning">${q.question.full_meaning}</div>
-    <div class="options">
-  `;
+    <div class="options">`;
     const letters = ["A", "B", "C", "D"];
     q.options.forEach((opt, i) => {
       html += `
@@ -316,8 +360,36 @@ function renderQuestion() {
         <div class="opt-content">
           <div class="opt-hanzi">${opt.hanzi}</div>
         </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // ========== DICTATION ==========
+  else if (q.type === "dictation") {
+    const letters = ["A", "B", "C", "D"];
+    const indexed = q.options.map((opt, i) => ({ opt, origIdx: i }));
+    const shuffled = [...indexed].sort(() => Math.random() - 0.5);
+    lessonState._mcShuffled = shuffled;
+
+    html += `
+      <div class="dictation-prompt">
+        <div class="dictation-hint">Dengarkan dan pilih hanzi yang benar</div>
+        <button class="dictation-play-btn" id="dictationPlayBtn" onclick="_dictationPlay()">
+          ${SVG_LISTEN}
+          <span id="dictationPlayLabel">Putar Audio</span>
+        </button>
       </div>
-    `;
+      <div class="options">`;
+    shuffled.forEach(({ opt, origIdx }, i) => {
+      html += `
+        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+          <span class="opt-letter">${letters[i]}</span>
+          <div class="opt-content">
+            <div class="opt-hanzi">${opt.hanzi}</div>
+            <div class="opt-pinyin" style="font-size:11px;color:var(--txt2,#aaa);">${opt.pinyin || ""}</div>
+          </div>
+        </div>`;
     });
     html += `</div>`;
   }
@@ -335,8 +407,7 @@ function renderQuestion() {
         ${SVG_MIC}
         <span id="lessonMicLabel">Coba Ucapkan</span>
       </button>
-      <div class="lesson-spk-feedback" id="lessonSpkFb"></div>
-    `;
+      <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
   }
 
   wrap.innerHTML = html;
@@ -358,12 +429,11 @@ function renderQuestion() {
     btn.style.display = "block";
   }
 
-  // Speaking: sembunyikan tombol Cek Jawaban
   if (q.type === "speaking") {
     if (btn) btn.style.display = "none";
   }
 
-  // Auto-play TTS
+  // Auto-play TTS — pakai speakMandarin() via _lessonSpeak()
   const hanziToSpeak = _lessonGetCurrentHanzi();
   if (hanziToSpeak) {
     setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
@@ -371,17 +441,38 @@ function renderQuestion() {
 }
 
 // ============================================================
-// SPEAKING (lesson-specific)
+// DICTATION HELPER — pakai _lessonSpeak() → speakMandarin()
+// ============================================================
+function _dictationPlay() {
+  const q = lessonState.questions[lessonState.currentIdx];
+  if (!q || q.type !== "dictation") return;
+  const hanzi = q.question?.hanzi;
+  if (!hanzi) return;
+
+  const btn = document.getElementById("dictationPlayBtn");
+  const label = document.getElementById("dictationPlayLabel");
+  if (btn) btn.classList.add("dictation-play-btn--playing");
+  if (label) label.textContent = "Memutar...";
+
+  _lessonSpeak(hanzi); // → speakMandarin() dari utils.js
+
+  setTimeout(() => {
+    if (btn) btn.classList.remove("dictation-play-btn--playing");
+    if (label) label.textContent = "Putar Lagi";
+  }, 1800);
+}
+
+// ============================================================
+// SPEAKING / MIC
+// Pakai SpeechRecognition langsung (speaking.js adalah modul
+// flashcard — tidak di-share). Tapi pakai _spkSimilarity()
+// dari speaking.js untuk konsistensi algoritma similarity.
 // ============================================================
 let _lessonMicActive = false;
 let _lessonMicRecog = null;
 
 function toggleLessonMic() {
-  if (_lessonMicActive) {
-    _stopLessonMic();
-  } else {
-    _startLessonMic();
-  }
+  _lessonMicActive ? _stopLessonMic() : _startLessonMic();
 }
 
 function _startLessonMic() {
@@ -396,6 +487,7 @@ function _startLessonMic() {
   _setLessonSpkFb("", "");
 
   const q = lessonState.questions[lessonState.currentIdx];
+
   _lessonMicRecog = new SR();
   _lessonMicRecog.lang = "zh-CN";
   _lessonMicRecog.interimResults = true;
@@ -414,9 +506,13 @@ function _startLessonMic() {
     const first = alternatives[0];
     const hz = q.question?.hanzi || "";
 
+    /* Pakai _spkSimilarity() dari speaking.js — algoritma Levenshtein yang sama */
     let bestScore = 0;
     alternatives.forEach((t) => {
-      const sc = _lessonSimilarity(t, hz);
+      const sc =
+        typeof _spkSimilarity === "function"
+          ? _spkSimilarity(t, hz)
+          : _lessonFallbackSimilarity(t, hz);
       if (sc > bestScore) bestScore = sc;
     });
 
@@ -468,6 +564,29 @@ function _stopLessonMic() {
   _updateMicBtn(false);
 }
 
+/* Fallback similarity — hanya aktif jika speaking.js belum load.
+   Normalnya _spkSimilarity() dari speaking.js yang dipakai. */
+function _lessonFallbackSimilarity(a, b) {
+  if (!a || !b) return 0;
+  a = a.replace(/\s/g, "");
+  b = b.replace(/\s/g, "");
+  if (a === b) return 100;
+  const maxLen = Math.max(a.length, b.length);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const curr = new Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      curr[j] =
+        a[i - 1] === b[j - 1]
+          ? prev[j - 1]
+          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
+    }
+    prev = [...curr];
+  }
+  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
+}
+
 function _updateMicBtn(active) {
   const btn = document.getElementById("lessonMicBtn");
   if (!btn) return;
@@ -487,27 +606,6 @@ function _setLessonSpkFb(type, msg) {
   el.className =
     "lesson-spk-feedback" + (type ? " lesson-spk-fb--" + type : "");
   el.textContent = msg;
-}
-
-function _lessonSimilarity(a, b) {
-  if (!a || !b) return 0;
-  a = a.replace(/\s/g, "");
-  b = b.replace(/\s/g, "");
-  if (a === b) return 100;
-  const maxLen = Math.max(a.length, b.length);
-  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  const curr = new Array(b.length + 1);
-  for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] =
-        a[i - 1] === b[j - 1]
-          ? prev[j - 1]
-          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
-    }
-    prev.splice(0, prev.length, ...curr);
-  }
-  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
 }
 
 // ============================================================
@@ -563,15 +661,24 @@ function addWord(el) {
   lessonState.arrangeAnswer.push({ hanzi, pinyin, meaning, el, elIdx });
   el.classList.add("placed");
 
-  _lessonSpeak(hanzi);
+  const q = lessonState.questions[lessonState.currentIdx];
+  if (!(q.type === "arrange" && q.mode === "arrange_meaning")) {
+    _lessonSpeak(hanzi);
+  }
 
   const drop = document.getElementById("arrangeDrop");
   const placeholder = drop.querySelector(".placeholder");
   if (placeholder) placeholder.remove();
 
   const chip = document.createElement("div");
-  chip.className = "placed-word";
-  chip.innerHTML = `<span class="placed-hz">${hanzi}</span><span class="chip-pinyin">${pinyin}</span>`;
+  const isMeaningMode = q.type === "arrange" && q.mode === "arrange_meaning";
+  if (isMeaningMode) {
+    chip.className = "placed-word placed-word--meaning";
+    chip.innerHTML = `<span class="placed-meaning-label">${meaning}</span>`;
+  } else {
+    chip.className = "placed-word";
+    chip.innerHTML = `<span class="placed-hz">${hanzi}</span><span class="chip-pinyin">${pinyin}</span>`;
+  }
   chip.onclick = () => removeWord(chip, el);
   drop.appendChild(chip);
 
@@ -618,20 +725,23 @@ function selectHanzi(idx) {
 }
 
 function selectHanziWithListen(idx, hanzi) {
-  _lessonSpeak(hanzi);
+  const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
+  const isMatched = el?.classList.contains("matched");
+
+  _lessonSpeak(hanzi); // selalu speak
+
+  if (isMatched) return;
+  if (lessonState.answered) return;
+
   if (matchTemp.type === null) {
     matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else if (matchTemp.type === "hanzi") {
     document
       .querySelector(`.hanzi-item[data-idx="${matchTemp.idx}"]`)
       .classList.remove("selected");
     matchTemp = { type: "hanzi", idx };
-    document
-      .querySelector(`.hanzi-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else {
     _checkMatch(idx, matchTemp.idx);
     document
@@ -642,20 +752,27 @@ function selectHanziWithListen(idx, hanzi) {
 }
 
 function selectMeaning(idx) {
+  const el = document.querySelector(`.meaning-item[data-idx="${idx}"]`);
+  const isMatched = el?.classList.contains("matched");
+
+  if (isMatched) {
+    const q = lessonState.questions[lessonState.currentIdx];
+    const pair = q?.pairs?.[idx];
+    if (pair?.hanzi) _lessonSpeak(pair.hanzi);
+    return;
+  }
+
   if (lessonState.answered) return;
+
   if (matchTemp.type === null) {
     matchTemp = { type: "meaning", idx };
-    document
-      .querySelector(`.meaning-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else if (matchTemp.type === "meaning") {
     document
       .querySelector(`.meaning-item[data-idx="${matchTemp.idx}"]`)
       .classList.remove("selected");
     matchTemp = { type: "meaning", idx };
-    document
-      .querySelector(`.meaning-item[data-idx="${idx}"]`)
-      .classList.add("selected");
+    el?.classList.add("selected");
   } else {
     _checkMatch(matchTemp.idx, idx);
     document
@@ -715,15 +832,27 @@ function checkAnswer() {
     );
     isCorrect = lessonState.selectedOption === correctShuffledIdx;
     const correctOpt = q.options[q.answer];
-    const correctMeaning =
-      typeof correctOpt === "string" ? correctOpt : correctOpt.meaning;
-    correctHtml = `
-    <div class="feedback-answer-box">
-      <div class="fb-hanzi">${q.question.hanzi}</div>
-      <div class="fb-pinyin">${q.question.pinyin}</div>
-      <div class="fb-meaning">${correctMeaning}</div>
-    </div>
-  `;
+
+    if (q.mode === "meaning_to_hanzi") {
+      correctHtml = `
+      <div class="feedback-answer-box">
+        <div class="fb-hanzi">${correctOpt.hanzi}</div>
+        <div class="fb-pinyin">${correctOpt.pinyin || ""}</div>
+        <div class="fb-meaning">${q.question.meaning}</div>
+      </div>`;
+      if (isCorrect) setTimeout(() => _lessonSpeak(correctOpt.hanzi), 400);
+    } else {
+      const correctMeaning =
+        typeof correctOpt === "string" ? correctOpt : correctOpt.meaning;
+      correctHtml = `
+      <div class="feedback-answer-box">
+        <div class="fb-hanzi">${q.question.hanzi}</div>
+        <div class="fb-pinyin">${q.question.pinyin}</div>
+        <div class="fb-meaning">${correctMeaning}</div>
+      </div>`;
+      setTimeout(() => _lessonSpeak(q.question.hanzi), 400);
+    }
+
     shuffled.forEach(({ origIdx }, i) => {
       const el = document.querySelector(`.option[data-idx="${i}"]`);
       if (el) {
@@ -732,7 +861,6 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-    setTimeout(() => _lessonSpeak(q.question.hanzi), 400);
   }
 
   // TF
@@ -743,8 +871,7 @@ function checkAnswer() {
         <div class="fb-hanzi">${q.question.hanzi}</div>
         <div class="fb-pinyin">${q.question.pinyin}</div>
         <div class="fb-meaning">${q.question.meaning}</div>
-      </div>
-    `;
+      </div>`;
     const tfOpts = document.querySelectorAll(".tf-opt");
     tfOpts.forEach((el) => el.classList.remove("selected"));
     if (q.answer) tfOpts[0]?.classList.add("correct");
@@ -757,19 +884,33 @@ function checkAnswer() {
 
   // Arrange
   else if (q.type === "arrange") {
-    const userAnswer = lessonState.arrangeAnswer.map((a) => a.hanzi);
-    isCorrect = JSON.stringify(userAnswer) === JSON.stringify(q.answer);
-    correctHtml = `
-      <div class="feedback-answer-box">
-        <div class="fb-hanzi">${q.question.target_hanzi}</div>
-        <div class="fb-pinyin">${q.question.target_pinyin}</div>
-        <div class="fb-meaning">${q.question.target_meaning}</div>
-      </div>
-    `;
-    document.querySelectorAll(".placed-word").forEach((chip) => {
-      chip.classList.add(isCorrect ? "correct" : "wrong");
-    });
-    setTimeout(() => _lessonSpeak(q.question.target_hanzi), 400);
+    if (q.mode === "arrange_meaning") {
+      const userAnswer = lessonState.arrangeAnswer.map((a) => a.meaning);
+      isCorrect = JSON.stringify(userAnswer) === JSON.stringify(q.answer);
+      correctHtml = `
+        <div class="feedback-answer-box">
+          <div class="fb-hanzi">${q.question.hanzi}</div>
+          <div class="fb-pinyin">${q.question.pinyin}</div>
+          <div class="fb-meaning">${q.answer.join(" ")}</div>
+        </div>`;
+      document.querySelectorAll(".placed-word").forEach((chip) => {
+        chip.classList.add(isCorrect ? "correct" : "wrong");
+      });
+      setTimeout(() => _lessonSpeak(q.question.hanzi), 400);
+    } else {
+      const userAnswer = lessonState.arrangeAnswer.map((a) => a.hanzi);
+      isCorrect = JSON.stringify(userAnswer) === JSON.stringify(q.answer);
+      correctHtml = `
+        <div class="feedback-answer-box">
+          <div class="fb-hanzi">${q.question.target_hanzi}</div>
+          <div class="fb-pinyin">${q.question.target_pinyin}</div>
+          <div class="fb-meaning">${q.question.target_meaning}</div>
+        </div>`;
+      document.querySelectorAll(".placed-word").forEach((chip) => {
+        chip.classList.add(isCorrect ? "correct" : "wrong");
+      });
+      setTimeout(() => _lessonSpeak(q.question.target_hanzi), 400);
+    }
   }
 
   // Match
@@ -787,8 +928,7 @@ function checkAnswer() {
         <div class="fb-hanzi">${q.question.full_hanzi}</div>
         <div class="fb-pinyin">${q.question.full_pinyin}</div>
         <div class="fb-meaning">${q.question.full_meaning}</div>
-      </div>
-    `;
+      </div>`;
     const blankSpan = document.getElementById("blankSpan");
     if (blankSpan) {
       blankSpan.textContent = correct.hanzi || correct.meaning;
@@ -810,6 +950,31 @@ function checkAnswer() {
     }
   }
 
+  // Dictation
+  else if (q.type === "dictation") {
+    const shuffled = lessonState._mcShuffled || [];
+    const correctShuffledIdx = shuffled.findIndex(
+      ({ origIdx }) => origIdx === q.answer,
+    );
+    isCorrect = lessonState.selectedOption === correctShuffledIdx;
+    const correctOpt = q.options[q.answer];
+    correctHtml = `
+      <div class="feedback-answer-box">
+        <div class="fb-hanzi">${correctOpt.hanzi}</div>
+        <div class="fb-pinyin">${correctOpt.pinyin || ""}</div>
+        <div class="fb-meaning">${correctOpt.meaning || ""}</div>
+      </div>`;
+    if (isCorrect) setTimeout(() => _lessonSpeak(correctOpt.hanzi), 400);
+    shuffled.forEach(({ origIdx }, i) => {
+      const el = document.querySelector(`.option[data-idx="${i}"]`);
+      if (el) {
+        el.classList.remove("selected");
+        if (origIdx === q.answer) el.classList.add("correct");
+        else if (i === lessonState.selectedOption) el.classList.add("wrong");
+      }
+    });
+  }
+
   // Speaking
   else if (q.type === "speaking") {
     isCorrect = true;
@@ -818,14 +983,14 @@ function checkAnswer() {
         <div class="fb-hanzi">${q.question.hanzi}</div>
         <div class="fb-pinyin">${q.question.pinyin}</div>
         <div class="fb-meaning">${q.question.meaning}</div>
-      </div>
-    `;
+      </div>`;
   }
 
   if (q.type !== "speaking") {
     if (isCorrect) {
       lessonState.correctCount++;
       lessonState.currentStreak++;
+      lessonState._lastWasWrong = false;
       if (
         lessonState.currentStreak > 0 &&
         lessonState.currentStreak % 5 === 0
@@ -838,6 +1003,7 @@ function checkAnswer() {
     } else {
       lessonState.wrongCount++;
       lessonState.currentStreak = 0;
+      lessonState._lastWasWrong = true;
     }
   }
 
@@ -850,19 +1016,72 @@ function checkAnswer() {
     "lesson-btn-cek " + (isCorrect ? "correct-state" : "wrong-state");
 }
 
+// ============================================================
+// REVIEW ROUND BANNER
+// ============================================================
+function _showReviewBanner(onDone) {
+  const wrap = document.getElementById("lesson-question-wrap");
+  if (!wrap) {
+    onDone();
+    return;
+  }
+
+  const btn = document.getElementById("lessonBtnCek");
+  if (btn) btn.style.display = "none";
+
+  wrap.innerHTML = `
+    <div style="text-align:center; padding:60px 20px;">
+      <div style="font-size:52px; margin-bottom:16px;">🔁</div>
+      <div style="font-size:20px; font-weight:700; color:var(--txt,#f0f0f0); margin-bottom:10px;">
+        Ulang Soal yang Salah
+      </div>
+      <div style="font-size:14px; color:var(--txt2,#aaa); line-height:1.6;">
+        Kamu menjawab beberapa soal dengan salah.<br>Yuk coba lagi sebelum selesai!
+      </div>
+    </div>`;
+
+  setTimeout(() => {
+    if (btn) btn.style.display = "block";
+    onDone();
+  }, 1800);
+}
+
 function nextQuestion() {
+  /* Hentikan TTS & mic — pakai cancelTTS() dari utils.js */
   if (typeof cancelTTS === "function") cancelTTS();
   _stopLessonMic();
+
+  const q = lessonState.questions[lessonState.currentIdx];
+  if (q && !lessonState._isReviewRound && lessonState._lastWasWrong) {
+    lessonState._wrongQueue.push({ ...q });
+  }
+
+  lessonState._lastWasWrong = false;
   lessonState.currentIdx++;
+
   if (lessonState.currentIdx >= lessonState.questions.length) {
-    showResult();
+    if (!lessonState._isReviewRound && lessonState._wrongQueue.length > 0) {
+      lessonState._isReviewRound = true;
+      lessonState.questions = [...lessonState._wrongQueue];
+      lessonState._wrongQueue = [];
+      lessonState.currentIdx = 0;
+      lessonState.answered = false;
+      lessonState.selectedOption = null;
+      lessonState.arrangeAnswer = [];
+      lessonState.matchDoneCount = 0;
+      lessonState.matchAllCorrect = false;
+      matchTemp = { type: null, idx: null };
+      _showReviewBanner(() => renderQuestion());
+    } else {
+      showResult();
+    }
   } else {
     renderQuestion();
   }
 }
 
 // ============================================================
-// SHOW RESULT (UPDATED WITH SAVE)
+// SHOW RESULT
 // ============================================================
 function showResult() {
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -880,216 +1099,73 @@ function showResult() {
   const total = lessonState.questions.length;
   const correct = lessonState.correctCount;
   const wrong = lessonState.wrongCount;
-  const acc = Math.round((correct / total) * 100);
-
   const baseXP = 20;
   const correctXP = correct * 3;
   const xp =
     baseXP + correctXP + lessonState.combo5Bonus + lessonState.combo10Bonus;
 
-  const gradeIcon =
-    acc >= 90 ? "🏆" : acc >= 70 ? "⭐" : acc >= 50 ? "💪" : "📚";
-  const gradeMsg =
-    acc >= 90
-      ? "Luar Biasa!"
-      : acc >= 70
-        ? "Kerja Bagus!"
-        : acc >= 50
-          ? "Terus Semangat!"
-          : "Jangan Menyerah!";
-  const gradeColor =
-    acc >= 90
-      ? "var(--gold)"
-      : acc >= 70
-        ? "var(--green)"
-        : acc >= 50
-          ? "#60a5fa"
-          : "var(--red)";
-
-  const lessonSubtitle =
-    lessonState.totalLessons > 0
-      ? `Pelajaran ${lessonState.currentLessonOrder} dari ${lessonState.totalLessons} — ${total} soal`
-      : `${total} soal selesai`;
-
   const questionScreen = document.getElementById("lesson-screen-question");
   const resultScreen = document.getElementById("lesson-screen-result");
-  if (!resultScreen) return;
+  if (questionScreen) questionScreen.classList.remove("active");
 
   let resultWrap = document.getElementById("lesson-result-wrap");
   if (!resultWrap) {
     resultWrap = document.createElement("div");
     resultWrap.id = "lesson-result-wrap";
     resultWrap.className = "lesson-result-wrap";
-    resultScreen.appendChild(resultWrap);
+    if (resultScreen) resultScreen.appendChild(resultWrap);
   }
 
-  resultWrap.innerHTML = `
-    <div class="done-screen">
-      <div class="done-burst" id="doneBurst"></div>
+  resultScreen.classList.add("active");
+  resultWrap.style.display = "block";
 
-      <div class="done-icon-wrap done-anim-pop" style="--delay:0ms">
-        <div class="done-icon-bg" style="background:${gradeColor}20; border:2px solid ${gradeColor}40">
-          <span class="done-icon-emoji">${gradeIcon}</span>
-        </div>
-      </div>
+  showDoneScreen("lesson-result-wrap", {
+    correct: correct,
+    wrong: wrong,
+    total: total,
+    xp: xp,
+    btnMainLabel: "🔀 Ulangi Pelajaran",
+    btnMainFn: "lessonRetry",
+    btnSecLabel: "Kembali",
+    btnSecFn: "lessonClose",
+    showDots: true,
+    showBurst: true,
+    animateCounters: true,
+  });
 
-      <div class="done-title done-anim-up" style="--delay:150ms">${gradeMsg}</div>
-      <div class="done-subtitle done-anim-up" style="--delay:250ms">${lessonSubtitle}</div>
-
-      <div class="done-xp-row done-anim-up" style="--delay:350ms">
-        <div class="done-xp-pill" style="border-color:${gradeColor}; background:${gradeColor}15">
-          <span class="done-xp-icon">⚡</span>
-          <span class="done-xp-text">+${xp} XP</span>
-        </div>
-        ${
-          lessonState.combo5Bonus + lessonState.combo10Bonus > 0
-            ? `<div class="done-xp-bonus" style="color:${gradeColor}">🔥 Combo Bonus +${lessonState.combo5Bonus + lessonState.combo10Bonus} XP</div>`
-            : ""
-        }
-      </div>
-
-      <div class="done-stats done-anim-up" style="--delay:450ms">
-        <div class="done-stat-card">
-          <div class="done-stat-num" style="color:var(--green)" id="animCorrect">0</div>
-          <div class="done-stat-label">✓ Benar</div>
-        </div>
-        <div class="done-stat-card done-stat-center">
-          <div class="done-stat-num" id="animAcc">0%</div>
-          <div class="done-stat-label">Akurasi</div>
-          <div class="done-stat-bar-wrap">
-            <div class="done-stat-bar-fill" id="accBarFill" style="background:${gradeColor}; width:0%"></div>
-          </div>
-        </div>
-        <div class="done-stat-card">
-          <div class="done-stat-num" style="color:var(--red)" id="animWrong">0</div>
-          <div class="done-stat-label">✗ Salah</div>
-        </div>
-      </div>
-
-      <div class="done-insight done-anim-up" style="--delay:550ms">
-        <div class="done-insight-label">Performa</div>
-        <div class="done-insight-bar-wrap">
-          ${_generateInsightBars(lessonState.questions)}
-        </div>
-      </div>
-
-      <div class="done-actions done-anim-up" style="--delay:650ms">
-        <button class="done-btn-main" onclick="lessonRetry()">Ulangi Pelajaran</button>
-        <button class="done-btn-sec" onclick="lessonClose()">Kembali</button>
-      </div>
-    </div>
-  `;
-
-  const SLIDE_DURATION = 380;
-
-  if (questionScreen && questionScreen.classList.contains("active")) {
-    questionScreen.style.transition = `transform ${SLIDE_DURATION}ms cubic-bezier(0.4,0,0.2,1), opacity ${SLIDE_DURATION}ms ease`;
-    questionScreen.style.transform = "translateY(-40px)";
-    questionScreen.style.opacity = "0";
+  const bonusTotal = lessonState.combo5Bonus + lessonState.combo10Bonus;
+  if (bonusTotal > 0) {
+    const xpRow = document.querySelector("#lesson-result-wrap .ds-xp-row");
+    if (xpRow && !xpRow.querySelector(".ds-xp-bonus")) {
+      const bonusDiv = document.createElement("div");
+      bonusDiv.className = "ds-xp-bonus";
+      bonusDiv.style.cssText =
+        "color:var(--gold); margin-top:4px; font-size:11px;";
+      bonusDiv.textContent = `🔥 Combo Bonus +${bonusTotal} XP`;
+      xpRow.appendChild(bonusDiv);
+    }
   }
+
+  /* showXPToast dari utils.js */
+  if (typeof showXPToast === "function") {
+    const bonusLabel =
+      bonusTotal > 0 ? "Lesson Selesai (+Bonus Combo)" : "Lesson Selesai";
+    showXPToast(xp, bonusLabel);
+  }
+
+  saveLessonScore();
 
   resultScreen.style.transform = "translateY(60px)";
   resultScreen.style.opacity = "0";
-  resultScreen.classList.add("active");
-
-  setTimeout(
-    () => {
-      if (questionScreen) {
-        questionScreen.classList.remove("active");
-        questionScreen.style.transform = "";
-        questionScreen.style.opacity = "";
-        questionScreen.style.transition = "";
-      }
-
-      resultScreen.style.transition = `transform ${SLIDE_DURATION}ms cubic-bezier(0.34,1.56,0.64,1), opacity ${SLIDE_DURATION * 0.8}ms ease`;
-      resultScreen.style.transform = "translateY(0)";
-      resultScreen.style.opacity = "1";
-
-      setTimeout(() => {
-        resultScreen.style.transition = "";
-        _triggerDoneBurst(acc, gradeColor);
-
-        if (typeof showXPToast === "function") {
-          const bonusLabel =
-            lessonState.combo5Bonus + lessonState.combo10Bonus > 0
-              ? "Lesson Selesai (+Bonus Combo)"
-              : "Lesson Selesai";
-          showXPToast(xp, bonusLabel);
-        }
-
-        _animateCounter("animCorrect", 0, correct, 800);
-        _animateCounter("animWrong", 0, wrong, 800, true);
-        _animateAccuracy("animAcc", acc, "accBarFill", 900);
-
-        // --- SIMPAN SKOR KE DATABASE ---
-        saveLessonScore();
-      }, SLIDE_DURATION + 100);
-    },
-    Math.max(SLIDE_DURATION - 100, 80),
-  );
-}
-
-function _generateInsightBars(questions) {
-  const total = questions.length;
-  const correct = lessonState.correctCount;
-  let bars = "";
-  for (let i = 0; i < total; i++) {
-    bars += `<div class="done-dot ${i < correct ? "done-dot-ok" : "done-dot-err"}" style="animation-delay:${600 + i * 60}ms"></div>`;
-  }
-  return bars;
-}
-
-function _animateCounter(elId, from, to, duration, isWrong) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  const start = performance.now();
-  function step(now) {
-    const p = Math.min((now - start) / duration, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(from + (to - from) * ease);
-    if (p < 1) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-}
-
-function _animateAccuracy(elId, targetAcc, barId, duration) {
-  const el = document.getElementById(elId);
-  const bar = document.getElementById(barId);
-  if (!el) return;
-  const start = performance.now();
-  function step(now) {
-    const p = Math.min((now - start) / duration, 1);
-    const ease = 1 - Math.pow(1 - p, 3);
-    const val = Math.round(targetAcc * ease);
-    el.textContent = val + "%";
-    if (bar) bar.style.width = val + "%";
-    if (p < 1) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-}
-
-function _triggerDoneBurst(acc, color) {
-  const burst = document.getElementById("doneBurst");
-  if (!burst) return;
-  const count = acc >= 70 ? 24 : 10;
-  const colors = [color, "var(--gold)", "#60a5fa", "#f472b6", "#34d399"];
-  for (let i = 0; i < count; i++) {
-    const dot = document.createElement("div");
-    dot.className = "burst-dot";
-    const angle = (i / count) * 360;
-    const dist = 80 + Math.random() * 80;
-    const c = colors[i % colors.length];
-    dot.style.cssText = `
-      background:${c};
-      --angle:${angle}deg;
-      --dist:${dist}px;
-      animation-delay:${Math.random() * 300}ms;
-      width:${6 + Math.random() * 6}px;
-      height:${6 + Math.random() * 6}px;
-      border-radius:${Math.random() > 0.5 ? "50%" : "2px"};
-    `;
-    burst.appendChild(dot);
-  }
+  setTimeout(() => {
+    resultScreen.style.transition =
+      "transform 380ms cubic-bezier(0.34,1.56,0.64,1), opacity 300ms ease";
+    resultScreen.style.transform = "translateY(0)";
+    resultScreen.style.opacity = "1";
+    setTimeout(() => {
+      resultScreen.style.transition = "";
+    }, 400);
+  }, 50);
 }
 
 // ============================================================
@@ -1100,11 +1176,15 @@ function updateProgress() {
   const total = lessonState.questions.length;
   const pct = total > 0 ? (current / total) * 100 : 0;
 
-  // Sub-label pelajaran ke-berapa (dari state yang diisi oleh openLesson)
-  const lessonLabel =
-    lessonState.totalLessons > 0
-      ? ` · Pelajaran ${lessonState.currentLessonOrder}/${lessonState.totalLessons}`
-      : "";
+  let lessonLabel;
+  if (lessonState._isReviewRound) {
+    lessonLabel = " · Ulang Soal Salah";
+  } else {
+    lessonLabel =
+      lessonState.totalLessons > 0
+        ? ` · Pelajaran ${lessonState.currentLessonOrder}/${lessonState.totalLessons}`
+        : "";
+  }
 
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop && !progTop.querySelector(".lesson-progress-counter")) {
@@ -1113,8 +1193,7 @@ function updateProgress() {
       <div class="lesson-progress-fill-top">
         <div id="lessonProgressFillTop" style="width:0%"></div>
       </div>
-      <div class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}${lessonLabel}</div>
-    `;
+      <div class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}${lessonLabel}</div>`;
   }
 
   const fill = document.getElementById("lessonProgressFillTop");
@@ -1142,12 +1221,9 @@ function showFeedback(isCorrect, answerHtml) {
 
   panel.className = `lesson-feedback-panel show ${isCorrect ? "correct" : "wrong"}`;
   status.innerText = isCorrect ? "✓ Benar!" : "✗ Salah";
-
-  if (isCorrect) {
-    answer.innerHTML = answerHtml || "<div>Bagus! Pertahankan.</div>";
-  } else {
-    answer.innerHTML = `<div style="margin-bottom:8px;">Jawaban benar:</div>${answerHtml}`;
-  }
+  answer.innerHTML = isCorrect
+    ? answerHtml || "<div>Bagus! Pertahankan.</div>"
+    : `<div style="margin-bottom:8px;">Jawaban benar:</div>${answerHtml}`;
 }
 
 // ============================================================
@@ -1165,6 +1241,8 @@ function lessonRetry() {
   lessonState.currentStreak = 0;
   lessonState.combo5Bonus = 0;
   lessonState.combo10Bonus = 0;
+  lessonState._wrongQueue = [];
+  lessonState._isReviewRound = false;
   matchTemp = { type: null, idx: null };
 
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1175,7 +1253,6 @@ function lessonRetry() {
   const container = document.querySelector(".lesson-screen-container");
   if (container) container.style.removeProperty("padding-top");
 
-  // Rebuild progress counter agar lesson-label muncul kembali
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop) progTop.innerHTML = "";
 
@@ -1185,7 +1262,7 @@ function lessonRetry() {
 function lessonClose() {
   const doneScreen = document.getElementById("lesson-screen-result");
   const executeExit = () => {
-    if (typeof cancelTTS === "function") cancelTTS();
+    if (typeof cancelTTS === "function") cancelTTS(); // utils.js
     _stopLessonMic();
 
     const actionBar = document.querySelector(".lesson-action-bar");
@@ -1193,9 +1270,6 @@ function lessonClose() {
     if (actionBar) actionBar.style.display = "none";
     if (progressTop) progressTop.style.display = "none";
 
-    // Refresh data SEBELUM showScreen — hindari double render
-    // showScreen bisa trigger render via navigation, refreshPetualangan juga render
-    // Dengan urutan ini: refreshPetualangan jalan, lalu showScreen tampilkan screen yg sudah fresh
     const needsRefresh = lessonState._needsMapRefresh;
     if (needsRefresh) {
       lessonState._needsMapRefresh = false;
@@ -1207,7 +1281,7 @@ function lessonClose() {
     showScreen("petualangan-screen");
   };
 
-  if (doneScreen && doneScreen.classList.contains("active")) {
+  if (doneScreen?.classList.contains("active")) {
     doneScreen.classList.add("screen-exit-fade");
     setTimeout(() => {
       executeExit();
@@ -1234,35 +1308,33 @@ function lessonAskClose() {
   modal.className = "lesson-exit-modal";
   modal.innerHTML = `
     <div class="modal-card">
-        <div style="font-size:40px;margin-bottom:12px;">🚪</div>
-        <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
+      <div style="font-size:40px;margin-bottom:12px;">🚪</div>
+      <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
         Keluar dari Lesson?
-        </div>
-        <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
+      </div>
+      <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
         Progresmu di lesson ini akan hilang. Yakin ingin keluar?
-        </div>
-        <div style="display:flex;gap:10px;">
+      </div>
+      <div style="display:flex;gap:10px;">
         <button class="modal-continue-btn" onclick="document.getElementById('lesson-exit-modal').remove()">
-            Lanjutkan
+          Lanjutkan
         </button>
         <button class="modal-exit-btn" onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();">
-            Keluar
+          Keluar
         </button>
-        </div>
-    </div>
-    `;
+      </div>
+    </div>`;
   document.body.appendChild(modal);
 }
 
 // ============================================================
-// SAVE LESSON SCORE TO user_scores
+// SAVE LESSON SCORE
 // ============================================================
 async function saveLessonScore() {
   const total = lessonState.questions.length;
   const correct = lessonState.correctCount;
   const wrong = lessonState.wrongCount;
   const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
-
   const baseXP = 20;
   const correctXP = correct * 3;
   const totalXP =
@@ -1275,7 +1347,6 @@ async function saveLessonScore() {
 
   const key = `unit_${lessonState.unitId}_lesson_${lessonState.currentLessonOrder}`;
 
-  // Cek skor lama dulu — hanya simpan jika lebih tinggi
   const { data: existing } = await supa
     .from("user_scores")
     .select("score")
@@ -1288,7 +1359,6 @@ async function saveLessonScore() {
 
   if (totalXP <= oldScore) {
     console.log(`Skor tidak diperbarui: baru=${totalXP} ≤ lama=${oldScore}`);
-    // Tetap update progress (lesson tetap dianggap selesai dikerjakan)
     await updateLessonProgress();
     return;
   }
@@ -1347,8 +1417,6 @@ async function updateLessonProgress() {
     { onConflict: "user_id, unit_id" },
   );
 
-  // Tandai bahwa map perlu di-refresh, tapi JANGAN render sekarang
-  // (user masih di done screen — render akan dipicu oleh lessonClose)
   lessonState._needsMapRefresh = true;
 }
 
@@ -1368,3 +1436,4 @@ window.selectHanzi = selectHanzi;
 window.selectMeaning = selectMeaning;
 window.toggleLessonMic = toggleLessonMic;
 window._lessonSpeak = _lessonSpeak;
+window._dictationPlay = _dictationPlay;

@@ -772,6 +772,105 @@
   }
 }
 
+/* ========== ARRANGE MEANING MODE ========== */
+.arrange-drop--meaning {
+  min-height: 60px;
+}
+
+.word--meaning {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.1s;
+  display: flex;
+  align-items: center;
+}
+
+.word--meaning:active {
+  transform: scale(0.95);
+}
+
+.word--meaning.placed {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.word-meaning-label {
+  font-size: 14px;
+  color: var(--txt);
+  font-weight: 600;
+}
+
+.placed-word--meaning {
+  background: rgba(232, 201, 109, 0.15);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.placed-word--meaning.correct {
+  background: rgba(74, 222, 128, 0.15);
+  border-color: var(--green);
+}
+
+.placed-word--meaning.wrong {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: var(--red);
+}
+
+.placed-meaning-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--txt);
+}
+
+/* ========== DICTATION ========== */
+.dictation-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.dictation-hint {
+  font-size: 13px;
+  color: var(--dim);
+  text-align: center;
+}
+
+.dictation-play-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(232, 201, 109, 0.1);
+  border: 2px solid var(--gold);
+  border-radius: 40px;
+  padding: 16px 32px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 180px;
+}
+
+.dictation-play-btn:active {
+  transform: scale(0.96);
+}
+
+.dictation-play-btn--playing {
+  background: rgba(232, 201, 109, 0.2);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
 .hint-pinyin {
   font-size: 13px;
   color: var(--gold);
@@ -787,304 +886,6 @@
   margin-bottom: 24px;
 }
 
-/* ============================================================
-   DONE SCREEN — Animated result (v3)
-   ============================================================ */
-
-/* Wrapper untuk done screen */
-.lesson-result-wrap {
-  flex: 1;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Ensure lesson-screen-result supports transform transitions */
-#lesson-screen-result {
-  will-change: transform, opacity;
-  overflow-y: auto;
-}
-
-.done-screen {
-  padding: 12px 24px 48px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  min-height: 100%;
-}
-
-/* Burst container */
-.done-burst {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 300;
-}
-
-.burst-dot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  opacity: 0;
-  animation: burst-fly 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-@keyframes burst-fly {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(var(--angle))
-      translateY(calc(-1 * var(--dist)));
-  }
-}
-
-/* Entry animations */
-.done-anim-pop {
-  opacity: 0;
-  transform: scale(0.5);
-  animation: done-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  animation-delay: var(--delay, 0ms);
-}
-
-.done-anim-up {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: done-up 0.45s ease forwards;
-  animation-delay: var(--delay, 0ms);
-}
-
-@keyframes done-pop {
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes done-up {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Icon */
-.done-icon-wrap {
-  margin-bottom: 20px;
-}
-
-.done-icon-bg {
-  width: 96px;
-  height: 96px;
-  border-radius: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.done-icon-emoji {
-  font-size: 48px;
-  line-height: 1;
-}
-
-/* Title */
-.done-title {
-  font-size: 28px;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 6px;
-  color: var(--txt);
-}
-
-.done-subtitle {
-  font-size: 14px;
-  color: var(--dim);
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-/* XP Row */
-.done-xp-row {
-  margin-bottom: 24px;
-}
-
-.done-xp-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1.5px solid;
-  border-radius: 40px;
-  padding: 4px 20px;
-}
-
-.done-xp-icon {
-  font-size: 18px;
-}
-
-.done-xp-text {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-/* Stats */
-.done-stats {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  gap: 10px;
-  width: 100%;
-  margin-bottom: 10px;
-}
-
-.done-stat-card {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 16px 10px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.done-stat-center {
-  padding-bottom: 12px;
-}
-
-.done-stat-num {
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.done-stat-label {
-  font-size: 11px;
-  color: var(--dim);
-  font-weight: 500;
-}
-
-/* Accuracy bar inside center stat */
-.done-stat-bar-wrap {
-  width: 100%;
-  height: 4px;
-  background: var(--bdr);
-  border-radius: 4px;
-  margin-top: 8px;
-  overflow: hidden;
-}
-
-.done-stat-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* Insight dots */
-.done-insight {
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 16px;
-  width: 100%;
-  margin-bottom: 28px;
-}
-
-.done-insight-label {
-  font-size: 11px;
-  color: var(--dim);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 12px;
-}
-
-.done-insight-bar-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.done-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 6px;
-  opacity: 0;
-  animation: done-dot-in 0.3s ease forwards;
-}
-
-@keyframes done-dot-in {
-  to {
-    opacity: 1;
-  }
-}
-
-.done-dot-ok {
-  background: var(--green);
-}
-
-.done-dot-err {
-  background: var(--red);
-}
-
-/* Action buttons */
-.done-actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-
-.done-btn-main {
-  width: fit-content;
-  min-width: 160px; /* Agar tidak terlalu kekecilan jika teks pendek */
-  padding: 12px 32px; /* Sesuaikan padding untuk mengatur besar tombol */
-  border-radius: 40px;
-  border: none;
-  background: var(--gold);
-  color: #0e0e14;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform 0.15s;
-}
-
-.done-btn-main:active {
-  transform: scale(0.97);
-}
-
-.done-btn-sec {
-  width: fit-content;
-  min-width: 160px; /* Agar tidak terlalu kekecilan jika teks pendek */
-  padding: 12px 50px; /* Sesuaikan padding untuk mengatur besar tombol */
-  border-radius: 40px;
-  border: 1px solid var(--bdr);
-  background: transparent;
-  color: var(--dim);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-/* --- Tambahkan kode ini --- */
-.done-btn-sec:hover {
-  border-color: var(--gold); /* Mengubah warna border saat di-hover */
-  color: var(--gold); /* Opsional: Ubah juga warna teksnya agar senada */
-
-  /* Opsional: Tambahkan sedikit transisi agar halus */
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
-}
 
 /* ============================================================
    PROGRESS TOP REDESIGN — Duolingo style dengan counter
@@ -1217,15 +1018,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-/* ── Done Screen XP Combo Bonus Label ── */
-.done-xp-bonus {
-  font-size: 12px;
-  font-weight: 700;
-  margin-top: 6px;
-  letter-spacing: 0.02em;
-  animation: pulse 1.2s ease infinite alternate;
 }
 
 @keyframes pulse {

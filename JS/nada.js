@@ -381,7 +381,7 @@ function _nadaShowHeader(visible) {
 
 /* ── Entry Point ── */
 async function startNadaLatihan(cards, title) {
-_nadaShowHeader(true);
+  _nadaShowHeader(true);
 
   _nadaTitle = title || "Latihan Nada";
   _nadaSourceCards = cards; // simpan untuk restart adaptif
@@ -578,7 +578,8 @@ function _nadaShowDone() {
   if (!doneEl) {
     doneEl = document.createElement("div");
     doneEl.id = "nada-done-wrap";
-    doneEl.style.cssText = "flex:1; overflow-y:auto;";
+    doneEl.style.cssText =
+      "flex:1; overflow-y:auto; padding:0; margin:0; background:transparent;";
     document.getElementById("nada-screen").appendChild(doneEl);
   }
   doneEl.style.display = "block";

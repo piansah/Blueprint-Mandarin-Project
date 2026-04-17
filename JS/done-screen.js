@@ -115,9 +115,6 @@ function showDoneScreen(containerId, config) {
         <div class="ds-stat-card ds-stat-card--center">
           <div class="ds-stat-num" id="dsAcc-${containerId}">0%</div>
           <div class="ds-stat-label">Akurasi</div>
-          <div class="ds-stat-bar-wrap">
-            <div class="ds-stat-bar-fill" id="dsAccBar-${containerId}" style="background:${gradeColor}; width:0%"></div>
-          </div>
         </div>
         <div class="ds-stat-card">
           <div class="ds-stat-num" style="color:var(--red)" id="dsWrong-${containerId}">0</div>

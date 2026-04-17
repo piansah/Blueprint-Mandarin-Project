@@ -810,6 +810,22 @@ async function renderPetualanganPath() {
   // Reset scroll hanya saat pertama render, bukan saat refresh dari lesson
   if (!isRefresh) {
     if (screenEl) screenEl.scrollTop = 0;
+    // Auto-scroll ke node available pertama setelah render
+    requestAnimationFrame(() => {
+      const firstAvail = container.querySelector(
+        ".node-circle.available, .node-review-shape.available",
+      );
+      if (firstAvail) {
+        const node = firstAvail.closest(".snake-node");
+        if (node) {
+          const nodeTop = node.offsetTop;
+          const screenH = screenEl?.clientHeight || 600;
+          const targetScroll = Math.max(0, nodeTop - screenH * 0.4);
+          if (screenEl)
+            screenEl.scrollTo({ top: targetScroll, behavior: "smooth" });
+        }
+      }
+    });
   }
 
   // Hapus flag di frame berikutnya

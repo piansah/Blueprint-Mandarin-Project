@@ -322,7 +322,7 @@ async function startFCDue() {
    START FLASHCARD
 ══════════════════════════════════════════════════════════════ */
 async function startFC(key, setId, _meta) {
-  fcShowHeader(true);
+  _fcShowHeader(true);
   currentFCKey = key;
   currentFCSetId = setId ?? (parseInt(key.replace(/^fc/, ""), 10) || null);
 
