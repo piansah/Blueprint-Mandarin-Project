@@ -44,77 +44,99 @@ let _globalSearchCache = null;
 let _globalSearchTimer = null;
 
 /* FIX: Pisah query jadi dua — default sets + own sets — hindari .or()
-   FIX: Fetch flashcard_cards pakai pagination (1000/page) agar semua HSK termuat */
+   FIX: Fetch flashcard_cards pakai pagination (1000/page) agar semua HSK termuat
+   FIX: Expose _initGlobalSearchCachePromise agar tidak ada parallel double-fetch */
+let _initGlobalSearchCachePromise = null;
+
 async function initGlobalSearchCache() {
   if (_globalSearchCache) return;
+  // Deduplicate: kalau sedang di-fetch, tunggu promise yang sama
+  if (_initGlobalSearchCachePromise) return _initGlobalSearchCachePromise;
 
-  const userId = currentUser?.id;
-  let sets = [];
+  _initGlobalSearchCachePromise = (async () => {
+    const userId = currentUser?.id;
+    let sets = [];
 
-  /* Query 1: default sets */
-  const { data: defaultSets, error: e1 } = await supa
-    .from("flashcard_sets")
-    .select("id, badge, title, hsk_level")
-    .eq("is_default", true)
-    .order("id", { ascending: true });
-
-  if (!e1 && defaultSets) sets = [...defaultSets];
-
-  /* Query 2: sets milik user (jika login) */
-  if (userId) {
-    const { data: ownSets, error: e2 } = await supa
+    /* Query 1: default sets */
+    const { data: defaultSets, error: e1 } = await supa
       .from("flashcard_sets")
       .select("id, badge, title, hsk_level")
-      .eq("created_by", userId)
+      .eq("is_default", true)
       .order("id", { ascending: true });
 
-    if (!e2 && ownSets) {
-      const existingIds = new Set(sets.map((s) => s.id));
-      ownSets.forEach((s) => {
-        if (!existingIds.has(s.id)) sets.push(s);
-      });
+    if (!e1 && defaultSets) sets = [...defaultSets];
+
+    /* Query 2: sets milik user (jika login) */
+    if (userId) {
+      const { data: ownSets, error: e2 } = await supa
+        .from("flashcard_sets")
+        .select("id, badge, title, hsk_level")
+        .eq("created_by", userId)
+        .order("id", { ascending: true });
+
+      if (!e2 && ownSets) {
+        const existingIds = new Set(sets.map((s) => s.id));
+        ownSets.forEach((s) => {
+          if (!existingIds.has(s.id)) sets.push(s);
+        });
+      }
     }
-  }
 
-  if (!sets.length) return;
+    if (!sets.length) return;
 
-  /* Buat map setId -> hsk_level untuk inject ke tiap kartu */
-  const setHskMap = {};
-  sets.forEach((s) => {
-    setHskMap[s.id] = s.hsk_level || 1;
+    /* Buat map setId -> hsk_level untuk inject ke tiap kartu */
+    const setHskMap = {};
+    sets.forEach((s) => {
+      setHskMap[s.id] = s.hsk_level || 1;
+    });
+
+    const setIds = sets.map((s) => s.id);
+
+    /* FIX UTAMA: Pagination — fetch 1000 kartu per halaman
+       Supabase default limit 1000, tanpa ini HSK 4-6 terpotong */
+    const PAGE = 1000;
+    let from = 0;
+    let allCards = [];
+
+    while (true) {
+      const { data, error } = await supa
+        .from("flashcard_cards")
+        .select("*")
+        .in("set_id", setIds)
+        .order("set_id", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1);
+
+      if (error || !data || data.length === 0) break;
+
+      allCards = allCards.concat(data);
+      if (data.length < PAGE) break; // halaman terakhir
+      from += PAGE;
+    }
+
+    if (allCards.length) {
+      /* Inject hsk_level ke tiap kartu agar bisa dipakai filter nanti */
+      _globalSearchCache = allCards.map((c) => ({
+        ...c,
+        hsk_level: setHskMap[c.set_id] || 1,
+      }));
+    }
+  })();
+
+  return _initGlobalSearchCachePromise;
+}
+
+/* ── Warm-up: init cache di background setelah user login / app start ──
+   Dipanggil dari auth.js setelah login sukses, dan dari initApp setelah
+   initKeys() selesai — sehingga saat user pertama kali mengetik di search,
+   data sudah siap di memori tanpa delay. */
+function warmUpGlobalSearchCache() {
+  if (_globalSearchCache || _initGlobalSearchCachePromise) return;
+  // Fire-and-forget — tidak blokir apapun
+  initGlobalSearchCache().catch(() => {
+    // Reset promise supaya bisa dicoba lagi nanti
+    _initGlobalSearchCachePromise = null;
   });
-
-  const setIds = sets.map((s) => s.id);
-
-  /* FIX UTAMA: Pagination — fetch 1000 kartu per halaman
-     Supabase default limit 1000, tanpa ini HSK 4-6 terpotong */
-  const PAGE = 1000;
-  let from = 0;
-  let allCards = [];
-
-  while (true) {
-    const { data, error } = await supa
-      .from("flashcard_cards")
-      .select("*")
-      .in("set_id", setIds)
-      .order("set_id", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, from + PAGE - 1);
-
-    if (error || !data || data.length === 0) break;
-
-    allCards = allCards.concat(data);
-    if (data.length < PAGE) break; // halaman terakhir
-    from += PAGE;
-  }
-
-  if (allCards.length) {
-    /* Inject hsk_level ke tiap kartu agar bisa dipakai filter nanti */
-    _globalSearchCache = allCards.map((c) => ({
-      ...c,
-      hsk_level: setHskMap[c.set_id] || 1,
-    }));
-  }
 }
 
 /* Deteksi apakah query adalah bahasa Indonesia (bukan hanzi/pinyin) */
@@ -154,10 +176,10 @@ async function _runKosGlobalSearch() {
   if (deckSection) deckSection.style.display = "none";
   if (hskFilter) hskFilter.style.display = "none";
   resultsEl.style.display = "";
-  resultsEl.innerHTML =
-    '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Mencari...</div>';
 
   if (!_globalSearchCache) {
+    // Cache belum siap (warm-up belum selesai atau user belum login saat init)
+    // Tampilkan loading hanya saat ini, fetch sekarang
     resultsEl.innerHTML =
       '<div style="text-align:center;padding:32px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat kosakata...</div>';
     await initGlobalSearchCache();
@@ -232,32 +254,35 @@ async function _runKosGlobalSearch() {
 
   const listEl = document.getElementById("kos-global-list");
   window._globalResults = results;
-  listEl.innerHTML = results
-    .map((c, idx) => {
-      const deckLabel = deckMap[c.set_id]
-        ? `<span style="font-size:9px;background:rgba(232,201,109,0.12);color:var(--gold);border:1px solid rgba(232,201,109,0.25);border-radius:5px;padding:1px 6px;">${deckMap[c.set_id]}</span>`
-        : "";
-      return `<div class="kos-item" data-gidx="${idx}" style="cursor:pointer;">
+
+  /* ── DocumentFragment untuk search results ── */
+  const frag = document.createDocumentFragment();
+
+  results.forEach((c, idx) => {
+    const deckLabel = deckMap[c.set_id]
+      ? `<span style="font-size:9px;background:rgba(232,201,109,0.12);color:var(--gold);border:1px solid rgba(232,201,109,0.25);border-radius:5px;padding:1px 6px;">${deckMap[c.set_id]}</span>`
+      : "";
+
+    const item = document.createElement("div");
+    item.className = "kos-item";
+    item.dataset.gidx = idx;
+    item.style.cursor = "pointer";
+    item.innerHTML = `
       <div class="kos-hz">${c.hanzi || ""}</div>
       <div class="kos-info">
         <div class="kos-py">${colorPy(c.pinyin || "")}</div>
         <div class="kos-arti">${c.arti || ""}</div>
       </div>
-      <div class="kos-meta">${deckLabel}</div>
-    </div>`;
-    })
-    .join("");
+      <div class="kos-meta">${deckLabel}</div>`;
 
-  listEl.querySelectorAll(".kos-item[data-gidx]").forEach((el) => {
-    const idx = parseInt(el.dataset.gidx);
-    const hanzi = results[idx]?.hanzi || "";
+    const hanzi = c.hanzi || "";
     let pressTimer = null;
     let didLongPress = false;
     let startX = 0,
       startY = 0,
       didMove = false;
 
-    el.addEventListener(
+    item.addEventListener(
       "touchstart",
       (e) => {
         didLongPress = false;
@@ -268,16 +293,16 @@ async function _runKosGlobalSearch() {
           if (didMove) return;
           didLongPress = true;
           if (hanzi) speakMandarin(hanzi, 0.7);
-          el.style.opacity = "0.6";
+          item.style.opacity = "0.6";
           setTimeout(() => {
-            el.style.opacity = "";
+            item.style.opacity = "";
           }, 300);
         }, 500);
       },
       { passive: true },
     );
 
-    el.addEventListener(
+    item.addEventListener(
       "touchmove",
       (e) => {
         const dx = Math.abs(e.touches[0].clientX - startX);
@@ -290,29 +315,32 @@ async function _runKosGlobalSearch() {
       { passive: true },
     );
 
-    el.addEventListener("touchend", () => {
+    item.addEventListener("touchend", () => {
       clearTimeout(pressTimer);
       if (!didLongPress && !didMove) openKosWordFromGlobal(idx);
     });
-
-    el.addEventListener("mousedown", () => {
+    item.addEventListener("mousedown", () => {
       didLongPress = false;
       pressTimer = setTimeout(() => {
         didLongPress = true;
         if (hanzi) speakMandarin(hanzi, 0.7);
-        el.style.opacity = "0.6";
+        item.style.opacity = "0.6";
         setTimeout(() => {
-          el.style.opacity = "";
+          item.style.opacity = "";
         }, 300);
       }, 500);
     });
-    el.addEventListener("mouseup", () => {
+    item.addEventListener("mouseup", () => {
       clearTimeout(pressTimer);
       if (!didLongPress) openKosWordFromGlobal(idx);
     });
-    el.addEventListener("mouseleave", () => clearTimeout(pressTimer));
-    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    item.addEventListener("mouseleave", () => clearTimeout(pressTimer));
+    item.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    frag.appendChild(item);
   });
+
+  listEl.appendChild(frag);
 }
 
 function openKosWordFromGlobal(idx) {
@@ -576,26 +604,46 @@ async function renderKosDeckGrid() {
 function buildKosDeckGrid(sets, lockMap) {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
-  grid.innerHTML = sets
-    .map((s) => {
-      const desc = s.description || "";
-      const title = s.title.replace("Flashcard", "Daftar Kata");
-      const hskNum = s.hsk_level || 1;
-      const hskLevel = `hsk${hskNum}`;
-      const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
-      const badge = s.badge || `HSK ${hskNum}`;
 
-      const isDone = _kosDoneSet.has(s.id);
-      const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
-      const statusCls = isDone ? "done" : "new";
+  /* ── DocumentFragment: render semua card, lalu satu kali insert ke DOM ── */
+  const frag = document.createDocumentFragment();
 
-      return `<div class="item-card" data-hsk="${hskLevel}" onclick="openKosDeck(${s.id},'${title}','${desc}')">
+  sets.forEach((s) => {
+    const desc = s.description || "";
+    const title = s.title.replace("Flashcard", "Daftar Kata");
+    const hskNum = s.hsk_level || 1;
+    const hskLevel = `hsk${hskNum}`;
+    const wordCount = s.flashcard_cards?.[0]?.count ?? 20;
+    const badge = s.badge || `HSK ${hskNum}`;
+    const isDone = _kosDoneSet.has(s.id);
+    const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
+    const statusCls = isDone ? "done" : "new";
+
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.dataset.hsk = hskLevel;
+    card.innerHTML = `
       <div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div>
-      <div class="item-title">${title}</div><div class="item-desc">${desc}</div>
-      <div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open" onclick="event.stopPropagation();openKosDeck(${s.id},'${title}','${desc}')">Buka</button></div>
-    </div>`;
-    })
-    .join("");
+      <div class="item-title">${title}</div>
+      <div class="item-desc">${desc}</div>
+      <div class="item-meta">
+        <span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span>
+        <button class="btn-open">Buka</button>
+      </div>`;
+
+    const openFn = () => openKosDeck(s.id, title, desc);
+    card.addEventListener("click", openFn);
+    card.querySelector(".btn-open").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openFn();
+    });
+
+    frag.appendChild(card);
+  });
+
+  /* Satu operasi DOM */
+  grid.innerHTML = "";
+  grid.appendChild(frag);
   _applyKosDeckFilter();
 }
 
@@ -769,31 +817,42 @@ function renderKosItems() {
   }
   window._kosFilteredData = kosFiltered;
 
-  listEl.innerHTML = kosFiltered
-    .map((c, idx) => {
-      const hasContoh = c.contoh_hanzi || c.contoh_pinyin;
-      const contohDot = hasContoh
-        ? `<span class="kos-contoh-dot" title="Ada contoh kalimat">💬</span>`
-        : "";
-      return `<div class="kos-item" data-idx="${idx}" style="cursor:pointer;">
-      <div class="kos-hz">${c.hanzi || ""}</div>
-      <div class="kos-info"><div class="kos-py">${colorPy(c.pinyin || "")}</div><div class="kos-arti">${c.arti || ""}</div></div>
-      <div class="kos-meta"><span class="kos-no">#${idx + 1}</span>${contohDot}</div>
-    </div>`;
-    })
-    .join("");
+  /* ── DocumentFragment: satu kali DOM insert, tidak ada layout thrashing ── */
+  const frag = document.createDocumentFragment();
 
-  /* ── Long press → TTS, tap biasa → openKosWord ── */
-  listEl.querySelectorAll(".kos-item[data-idx]").forEach((el) => {
-    const idx = parseInt(el.dataset.idx);
-    const hanzi = kosFiltered[idx]?.hanzi || "";
+  kosFiltered.forEach((c, idx) => {
+    const hasContoh = c.contoh_hanzi || c.contoh_pinyin;
+
+    const item = document.createElement("div");
+    item.className = "kos-item";
+    item.dataset.idx = idx;
+    item.style.cursor = "pointer";
+
+    const hzEl = document.createElement("div");
+    hzEl.className = "kos-hz";
+    hzEl.textContent = c.hanzi || "";
+
+    const infoEl = document.createElement("div");
+    infoEl.className = "kos-info";
+    infoEl.innerHTML = `<div class="kos-py">${colorPy(c.pinyin || "")}</div><div class="kos-arti">${c.arti || ""}</div>`;
+
+    const metaEl = document.createElement("div");
+    metaEl.className = "kos-meta";
+    metaEl.innerHTML = `<span class="kos-no">#${idx + 1}</span>${hasContoh ? '<span class="kos-contoh-dot" title="Ada contoh kalimat">💬</span>' : ""}`;
+
+    item.appendChild(hzEl);
+    item.appendChild(infoEl);
+    item.appendChild(metaEl);
+
+    /* ── Event listeners langsung ke elemen, bukan via innerHTML+querySelector ── */
+    const hanzi = c.hanzi || "";
     let pressTimer = null;
     let didLongPress = false;
-    let startX = 0;
-    let startY = 0;
-    let didMove = false;
+    let startX = 0,
+      startY = 0,
+      didMove = false;
 
-    el.addEventListener(
+    item.addEventListener(
       "touchstart",
       (e) => {
         didLongPress = false;
@@ -801,19 +860,19 @@ function renderKosItems() {
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         pressTimer = setTimeout(() => {
-          if (didMove) return; // user sedang scroll, batalkan
+          if (didMove) return;
           didLongPress = true;
           if (hanzi) speakMandarin(hanzi, 0.7);
-          el.style.opacity = "0.6";
+          item.style.opacity = "0.6";
           setTimeout(() => {
-            el.style.opacity = "";
+            item.style.opacity = "";
           }, 300);
         }, 500);
       },
       { passive: true },
     );
 
-    el.addEventListener(
+    item.addEventListener(
       "touchmove",
       (e) => {
         const dx = Math.abs(e.touches[0].clientX - startX);
@@ -826,32 +885,35 @@ function renderKosItems() {
       { passive: true },
     );
 
-    el.addEventListener("touchend", () => {
+    item.addEventListener("touchend", () => {
       clearTimeout(pressTimer);
       if (!didLongPress && !didMove) openKosWord(_kosFilteredData[idx]);
     });
 
-    /* Desktop: mousedown/mouseup */
-    el.addEventListener("mousedown", () => {
+    item.addEventListener("mousedown", () => {
       didLongPress = false;
       pressTimer = setTimeout(() => {
         didLongPress = true;
         if (hanzi) speakMandarin(hanzi, 0.7);
-        el.style.opacity = "0.6";
+        item.style.opacity = "0.6";
         setTimeout(() => {
-          el.style.opacity = "";
+          item.style.opacity = "";
         }, 300);
       }, 500);
     });
-    el.addEventListener("mouseup", () => {
+    item.addEventListener("mouseup", () => {
       clearTimeout(pressTimer);
       if (!didLongPress) openKosWord(_kosFilteredData[idx]);
     });
-    el.addEventListener("mouseleave", () => clearTimeout(pressTimer));
+    item.addEventListener("mouseleave", () => clearTimeout(pressTimer));
+    item.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    /* Cegah context menu browser saat long press di mobile */
-    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    frag.appendChild(item);
   });
+
+  /* Satu operasi DOM — tidak ada reflow berulang */
+  listEl.innerHTML = "";
+  listEl.appendChild(frag);
 }
 
 /* ── Open Flashcard from Kos ── */

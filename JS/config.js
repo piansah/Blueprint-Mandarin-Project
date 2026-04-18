@@ -164,4 +164,9 @@ async function initApp() {
   await initKeys();
   await initAuth();
   if (typeof initNavbar === "function") initNavbar();
+  // Warm-up search cache di background setelah app siap
+  // Sehingga saat user pertama kali search, data sudah ada di memori
+  if (typeof warmUpGlobalSearchCache === "function") {
+    warmUpGlobalSearchCache();
+  }
 }

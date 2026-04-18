@@ -128,6 +128,22 @@
     border-color 0.3s;
 }
 
+.lb-hd-title {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.lb-hd-title::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
 .liga-banner:empty {
   display: none;
 }

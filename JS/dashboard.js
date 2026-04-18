@@ -329,7 +329,8 @@ function _renderStreak() {
 function _calcBestStreak(dates) {
   if (!dates.size) return 0;
   const sorted = [...dates].sort();
-  let best = 1, cur = 1;
+  let best = 1,
+    cur = 1;
   for (let i = 1; i < sorted.length; i++) {
     const prev = new Date(sorted[i - 1]);
     const curr = new Date(sorted[i]);
@@ -690,14 +691,29 @@ async function saveScore(key, score, meta = null) {
     showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
+  // Update in-memory langsung — tidak perlu re-fetch dari DB
   quizScores[key] = score;
   if (meta) quizMeta[key] = meta;
   lsSet("hsk_last_quiz_key", key);
   showXPToast(score >= 80 ? 36 : score >= 60 ? 18 : 9, "Quiz selesai");
-  await upsertScore("quiz", key, score, meta);
+
+  // Upsert ke DB (fire-and-forget untuk UI, tidak di-await)
+  upsertScore("quiz", key, score, meta).catch(console.error);
+
+  // Re-render dari data in-memory — tanpa fetch DB
   renderStats();
-  await renderActList();
   updateDailyProgress();
+
+  // Re-render act list dari cache — hanya jika cache sudah ada (tidak fetch ulang)
+  if (
+    _quizSetsCache &&
+    _kalSetsCache &&
+    _gramSetsCache &&
+    _hanziSetsCache &&
+    _ceritaSetsCache
+  ) {
+    _renderActListFromCache();
+  }
 }
 
 async function saveKalScore(key, score, meta = null) {
@@ -705,12 +721,27 @@ async function saveKalScore(key, score, meta = null) {
     showToast("Login dulu untuk menyimpan skor 🔒", "warn");
     return;
   }
+  // Update in-memory langsung — tidak perlu re-fetch dari DB
   kalScores[key] = score;
   if (meta) kalMeta[key] = meta;
   showXPToast(score >= 80 ? 36 : score >= 60 ? 18 : 9, "Kalimat selesai");
-  await upsertScore("kal", key, score, meta);
-  await renderActList();
+
+  // Upsert ke DB (fire-and-forget untuk UI)
+  upsertScore("kal", key, score, meta).catch(console.error);
+
+  // Re-render dari data in-memory — tanpa fetch DB
   updateDailyProgress();
+
+  // Re-render act list dari cache — hanya jika cache sudah ada
+  if (
+    _quizSetsCache &&
+    _kalSetsCache &&
+    _gramSetsCache &&
+    _hanziSetsCache &&
+    _ceritaSetsCache
+  ) {
+    _renderActListFromCache();
+  }
 }
 
 /* ── Render Stats Cards ── */
@@ -935,6 +966,121 @@ async function renderActList() {
   if (tabS) tabS.textContent = `Selesai (${selesai.length})`;
 
   // Re-apply active filters after re-render
+  _applyProgFilters();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER ACT LIST FROM CACHE — tanpa fetch DB sama sekali.
+   Dipanggil setelah saveScore / saveKalScore untuk update UI
+   instan tanpa menunggu round-trip ke Supabase.
+   Prasyarat: semua *SetsCache sudah terisi (dijamin oleh guard di saveScore).
+══════════════════════════════════════════════════════════════ */
+function _renderActListFromCache() {
+  const belumEl = document.getElementById("act-list-belum");
+  const selesaiEl = document.getElementById("act-list-selesai");
+  if (!belumEl || !selesaiEl) return;
+
+  const quizSetsMeta = (_quizSetsCache || []).map((s) => ({
+    key: s.key,
+    label: s.title,
+    type: "quiz",
+    hsk: `hsk${s.hsk_level || 1}`,
+  }));
+  const kalSetsMeta = (_kalSetsCache || []).map((s) => ({
+    key: s.key,
+    label: s.title,
+    type: "kal",
+    hsk: `hsk${s.hsk_level || 1}`,
+  }));
+  const gramMeta = (_gramSetsCache || []).map((s) => ({
+    key: s.slug,
+    label: s.title,
+    type: "grammar",
+    hsk: `hsk${s.hsk_level || 1}`,
+  }));
+  const hanziMeta = (_hanziSetsCache || []).map((s) => ({
+    key: s.key,
+    label: s.title,
+    type: "hanzi",
+    hsk: `hsk${s.hsk_level || 1}`,
+  }));
+  const ceritaMeta = (_ceritaSetsCache || []).map((s) => ({
+    key: s.key,
+    label: s.title,
+    type: "cerita",
+    hsk: `hsk${s.hsk_level || 1}`,
+  }));
+
+  const TYPE_LABEL = {
+    quiz: { text: "Quiz", cls: "act-tag-quiz" },
+    kal: { text: "Kalimat", cls: "act-tag-kal" },
+    grammar: { text: "Pola", cls: "act-tag-grammar" },
+    hanzi: { text: "Hanzi", cls: "act-tag-hanzi" },
+    cerita: { text: "Cerita", cls: "act-tag-cerita" },
+  };
+
+  const allMeta = [
+    ...quizSetsMeta,
+    ...kalSetsMeta,
+    ...gramMeta,
+    ...hanziMeta,
+    ...ceritaMeta,
+  ];
+  const belum = [];
+  const selesai = [];
+
+  allMeta.forEach((m) => {
+    let s;
+    if (m.type === "quiz") s = quizScores[m.key];
+    else if (m.type === "kal") s = kalScores[m.key];
+    else if (m.type === "grammar") s = gramScores[m.key];
+    else if (m.type === "hanzi") {
+      if (currentUser) {
+        const sc = hanziScores[m.key];
+        s = sc !== undefined && sc >= 100 ? 100 : undefined;
+      } else {
+        const saved = lsGet(LS_HAN);
+        const st = saved[m.key];
+        s = st && st.filter((v) => v >= 2).length >= 100 ? 100 : undefined;
+      }
+    } else if (m.type === "cerita") {
+      const pct = ceritaScores[m.key];
+      s = pct !== undefined && pct >= 95 ? 100 : undefined;
+    }
+
+    const tl = TYPE_LABEL[m.type];
+    const typeTag = `<span class="act-tag ${tl.cls}">${tl.text}</span>`;
+    const scoreColor =
+      s !== undefined
+        ? s >= 80
+          ? "#4ade80"
+          : s >= 60
+            ? "var(--gold)"
+            : "#f87171"
+        : "";
+    const unit = m.type === "grammar" || m.type === "cerita" ? "%" : "/100";
+    const badge =
+      s !== undefined
+        ? `<span style="font-size:11px;font-weight:600;color:${scoreColor}">${s}${unit}</span>`
+        : "";
+
+    const item = `<div class="act-item" data-type="${m.type}" data-hsk="${m.hsk}"><div class="act-dot"></div><div class="act-name">${typeTag}${m.label}</div>${badge}</div>`;
+    if (s !== undefined) selesai.push(item);
+    else belum.push(item);
+  });
+
+  belumEl.innerHTML = belum.length
+    ? belum.join("")
+    : '<div class="prog-section-empty">🎉 Semua sudah selesai!</div>';
+  selesaiEl.innerHTML = selesai.length
+    ? selesai.join("")
+    : '<div class="prog-section-empty">Belum ada yang selesai</div>';
+
+  const tabB = document.getElementById("prog-tab-belum");
+  const tabS = document.getElementById("prog-tab-selesai");
+  if (tabB) tabB.textContent = `Belum (${belum.length})`;
+  if (tabS) tabS.textContent = `Selesai (${selesai.length})`;
+
   _applyProgFilters();
 }
 

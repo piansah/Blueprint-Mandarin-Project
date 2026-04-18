@@ -479,11 +479,11 @@
 
 .tf-opt.selected {
   border-color: var(--dim);
-  background: rgba(232, 201, 109, 0.1);
+  background: rgba(102, 102, 128, 0.1);
 }
 .tf-opt.correct {
   border-color: var(--gold);
-  background: rgba(74, 222, 128, 0.1);
+  background: rgba(232, 201, 109, 0.15);
   color: var(--gold);
 }
 .tf-opt.wrong {
@@ -873,7 +873,7 @@
   padding: 12px 20px;
   height: auto !important;
   background: var(--bg);
-  
+
   position: fixed;
   top: 0;
   left: 0;

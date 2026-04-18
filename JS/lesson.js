@@ -446,7 +446,7 @@ function _renderVocabCard(inDirection) {
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
     btn.style.display = "block";
-    btn.textContent = isLast ? "✓ Mulai Soal" : "Paham, lanjut →";
+    btn.textContent = isLast ? "✓ Mulai Soal" : "Paham, lanjut";
     btn.className = "lesson-btn-cek ready";
     btn.onclick = () => _vocabNext();
   }
