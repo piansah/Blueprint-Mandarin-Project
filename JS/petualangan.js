@@ -40,8 +40,6 @@ async function _unlockTier(tier) {
     .eq("user_id", currentUser.id);
 }
 
-_pendingSkipTier = null;
-
 /* ══════════════════════════════════════════
    FETCH DATA
 ══════════════════════════════════════════ */
@@ -258,9 +256,12 @@ function _applyTierSwitch(tier) {
 }
 
 async function refreshPetualangan() {
-  // Clear data SETELAH render dimulai, bukan sebelum — hindari flicker kosong
-  // _rendering guard di renderPetualanganPath akan handle concurrent call
+  // Reset semua state cache + guard
   _allSectionsData = [];
+  _rendering = false;
+  // Clear unit cache agar tooltip tidak baca data lama
+  Object.keys(_allUnits).forEach((k) => delete _allUnits[k]);
+  Object.keys(_allSections).forEach((k) => delete _allSections[k]);
   await renderPetualanganPath();
 }
 window.refreshPetualangan = refreshPetualangan;
@@ -305,21 +306,30 @@ function _renderSegmentArcs(status, totalLessons, completedLessons) {
   const cy = 46;
 
   const total = totalLessons > 0 ? totalLessons : 4;
-  const gapDeg = total <= 4 ? 12 : total <= 6 ? 9 : 6;
-  const arcDeg = 360 / total - gapDeg;
+  // gapDeg = jarak antar segmen dalam derajat
+  // Dengan round linecap, ujung arc "meluber" ~stroke/2 ke luar
+  // Kompensasi: kurangi arc sedikit di kedua ujung (insetDeg)
+  const gapDeg = total <= 4 ? 10 : total <= 6 ? 7 : 5;
+  const sliceDeg = 360 / total; // total derajat per slot
+  const arcDeg = sliceDeg - gapDeg; // panjang arc bersih
 
-  const COLOR_DONE = "#4ade80";
-  const COLOR_ACTIVE = "#e8c96d";
+  const COLOR_DONE = "#e8c96d";
+  const COLOR_ACTIVE = "rgba(232,201,109,0.45)";
   const COLOR_LOCKED = "#2a2a2a";
 
   let paths = "";
   for (let i = 0; i < total; i++) {
-    const startDeg = -90 + i * (360 / total) + gapDeg / 2;
+    // Mulai dari jam 12 (-90°), tiap slot = sliceDeg, arc mulai setelah gap/2
+    const startDeg = -90 + i * sliceDeg + gapDeg / 2;
     const endDeg = startDeg + arcDeg;
+
     const x1 = cx + r * Math.cos((startDeg * Math.PI) / 180);
     const y1 = cy + r * Math.sin((startDeg * Math.PI) / 180);
     const x2 = cx + r * Math.cos((endDeg * Math.PI) / 180);
     const y2 = cy + r * Math.sin((endDeg * Math.PI) / 180);
+
+    // large-arc-flag = 1 jika arcDeg > 180
+    const largeArc = arcDeg > 180 ? 1 : 0;
 
     let color;
     if (status === "locked") {
@@ -332,7 +342,7 @@ function _renderSegmentArcs(status, totalLessons, completedLessons) {
       color = COLOR_LOCKED;
     }
 
-    paths += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
+    paths += `<path d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
   }
 
   if (status === "locked") return "";
@@ -355,10 +365,14 @@ function _renderReviewNode(unit, pos, canvasW, delay) {
     ? `<span class="node-review-icon">✅</span>`
     : isAvailable
       ? `<span class="node-review-icon">⭐</span>`
-      : `<span class="node-review-icon" style="opacity:0.25">⭐</span>`;
+      : `<span class="node-review-icon" style="opacity:0.25; animation:none;">⭐</span>`;
 
   const pulseEl = isAvailable ? `<div class="node-review-pulse"></div>` : "";
-  const tagClass = isCompleted ? "completed" : isAvailable ? "" : "locked";
+  const tagClass = isCompleted
+    ? "completed"
+    : isAvailable
+      ? "available"
+      : "locked";
 
   return `
     <div class="snake-node"
@@ -553,19 +567,9 @@ function _petOutsideClick(e) {
 /* ══════════════════════════════════════════
    SCROLL → HIDE TOOLTIP
 ══════════════════════════════════════════ */
-let _scrollTimer = null;
-
 function _onPetualanganScroll() {
   if (!_activeTooltipId || !_tooltipEl) return;
-
-  _tooltipEl.classList.add("scroll-hidden");
-  _tooltipEl.classList.remove("visible");
-
-  clearTimeout(_scrollTimer);
-  _scrollTimer = setTimeout(() => {
-    _activeTooltipId = null;
-    if (_tooltipEl) _tooltipEl.classList.remove("scroll-hidden");
-  }, 150);
+  _hideTooltip();
 }
 
 /* ══════════════════════════════════════════
@@ -714,7 +718,7 @@ async function renderPetualanganPath() {
     const canvasW = 300;
     const nodeSpacing = 130;
     const startY = 60;
-    const canvasH = startY + (total - 1) * nodeSpacing + 100;
+    const canvasH = startY + (Math.max(total, 1) - 1) * nodeSpacing + 100;
 
     const nodePoints = section.units.map((_, idx) =>
       _nodePos(idx, canvasW, nodeSpacing, startY),
@@ -727,7 +731,7 @@ async function renderPetualanganPath() {
     for (let i = 0; i < section.units.length - 1; i++) {
       const curr = section.units[i];
       const next = section.units[i + 1];
-      if (curr.status === "completed" && next.status === "completed") {
+      if (curr.status === "completed") {
         const p0 = nodePoints[Math.max(0, i - 1)];
         const p1 = nodePoints[i];
         const p2 = nodePoints[i + 1];
@@ -737,7 +741,7 @@ async function renderPetualanganPath() {
         const cp1y = p1.y + (p2.y - p0.y) * t;
         const cp2x = p2.x - (p3.x - p1.x) * t;
         const cp2y = p2.y - (p3.y - p1.y) * t;
-        greenSegments += `<path d="M ${p1.x} ${p1.y} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x} ${p2.y}" fill="none" stroke="#4ade80" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`;
+        greenSegments += `<path d="M ${p1.x} ${p1.y} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x} ${p2.y}" fill="none" stroke="rgba(232,201,109,0.5)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>`;
       }
     }
 
@@ -825,7 +829,12 @@ async function renderPetualanganPath() {
             screenEl.scrollTo({ top: targetScroll, behavior: "smooth" });
         }
       }
+      // Inject bg cards setelah auto-scroll selesai di-compute
+      requestAnimationFrame(() => _injectBgCards(container));
     });
+  } else {
+    // Saat refresh: langsung inject di frame berikutnya
+    requestAnimationFrame(() => _injectBgCards(container));
   }
 
   // Hapus flag di frame berikutnya
@@ -841,4 +850,155 @@ async function renderPetualanganPath() {
   }, 100);
 
   _rendering = false;
+}
+
+// ── Background decorative hanzi cards ──
+function _injectBgCards(container) {
+  const HANZI = [
+    "你",
+    "好",
+    "我",
+    "的",
+    "是",
+    "不",
+    "他",
+    "她",
+    "们",
+    "学",
+    "习",
+    "语",
+    "汉",
+    "字",
+    "说",
+    "听",
+    "读",
+    "写",
+    "人",
+    "大",
+    "小",
+    "中",
+    "国",
+    "来",
+    "去",
+    "在",
+    "有",
+    "没",
+    "什",
+    "么",
+    "哪",
+    "这",
+    "那",
+    "里",
+    "家",
+    "做",
+    "吃",
+    "喝",
+    "看",
+    "想",
+    "爱",
+    "朋",
+    "友",
+    "老",
+    "师",
+    "生",
+    "新",
+    "年",
+    "月",
+    "日",
+  ];
+
+  const SIZES = [
+    [30, 36, 14],
+    [36, 44, 17],
+    [44, 52, 20],
+    [32, 40, 15],
+  ];
+
+  const NODE_RADIUS = 46;
+  const GAP = 10;
+  const screenW = window.innerWidth || 390;
+  const margin = 4;
+
+  let seed = 137;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+    return (seed >>> 0) / 0xffffffff;
+  };
+
+  const nodeList = [];
+  const canvasWraps = container.querySelectorAll(".snake-canvas-wrap");
+  canvasWraps.forEach((wrap) => {
+    const wrapTop = wrap.offsetTop;
+    const wrapLeft = wrap.offsetLeft;
+    wrap.querySelectorAll(".snake-node").forEach((node) => {
+      const styleTop = parseInt(node.style.top) || 0;
+      const styleLeft = parseInt(node.style.left) || 0;
+      nodeList.push({
+        cx: wrapLeft + styleLeft + NODE_RADIUS,
+        cy: wrapTop + styleTop + NODE_RADIUS,
+      });
+    });
+  });
+
+  if (!nodeList.length) return;
+
+  const frag = document.createDocumentFragment();
+
+  nodeList.forEach(({ cx, cy }, idx) => {
+    if (idx === 0) return;
+    if (rand() > 0.65) return;
+
+    const clusterCount = rand() > 0.6 ? 3 : 2;
+    // Sisi luar dari node: node kiri → kartu ke kiri, node kanan → kartu ke kanan
+    const nodeIsRight = cx > screenW / 2;
+
+    for (let c = 0; c < clusterCount; c++) {
+      const sizeIdx = Math.floor(rand() * SIZES.length);
+      const [w, h, fs] = SIZES[sizeIdx];
+
+      const spreadY = (rand() - 0.5) * 100;
+      const y = cy + spreadY - h / 2;
+
+      let x;
+      if (nodeIsRight) {
+        // Kartu di kanan node — dari tepi kanan node sampai batas layar
+        const xStart = cx + NODE_RADIUS + GAP;
+        const xMax = screenW - w - margin;
+        if (xMax < xStart) {
+          // Tidak cukup ruang di kanan — taruh di kiri sebagai fallback
+          const xEnd = cx - NODE_RADIUS - GAP - w;
+          x = Math.max(margin, xEnd - rand() * 40);
+        } else {
+          x = xStart + rand() * (xMax - xStart);
+        }
+      } else {
+        // Kartu di kiri node — dari tepi kiri node ke kiri layar
+        const xEnd = cx - NODE_RADIUS - GAP - w;
+        const xMin = margin;
+        if (xEnd < xMin) {
+          // Tidak cukup ruang di kiri — taruh di kanan sebagai fallback
+          const xStart = cx + NODE_RADIUS + GAP;
+          const xMax = screenW - w - margin;
+          x = xStart + rand() * Math.max(0, xMax - xStart);
+        } else {
+          x = xMin + rand() * (xEnd - xMin);
+        }
+      }
+
+      // Clamp final
+      x = Math.max(margin, Math.min(screenW - w - margin, x));
+
+      const rot = (rand() - 0.5) * 48;
+      const dur = 3.5 + rand() * 2.5;
+      const del = rand() * 5;
+
+      const el = document.createElement("div");
+      el.className = "pet-bg-card";
+      el.textContent = HANZI[Math.floor(rand() * HANZI.length)];
+      el.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w}px;height:${h}px;font-size:${fs}px;transform:rotate(${rot.toFixed(1)}deg);animation-duration:${dur.toFixed(2)}s;animation-delay:-${del.toFixed(2)}s;`;
+      frag.appendChild(el);
+    }
+  });
+
+  container.appendChild(frag);
 }

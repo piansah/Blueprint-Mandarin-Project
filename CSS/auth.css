@@ -348,9 +348,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid var(--bdr);
   flex-shrink: 0;
-  background: var(--sur);
+  
 }
 .kos-search {
   flex: 1;

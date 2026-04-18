@@ -25,11 +25,11 @@ function showDoneScreen(containerId, config) {
     wrong = 0,
     total = 0,
     xp = 0,
-    xpBonus = '',
-    btnMainLabel = 'Ulangi',
-    btnMainFn = '',
-    btnSecLabel = 'Kembali',
-    btnSecFn = '',
+    xpBonus = "",
+    btnMainLabel = "Ulangi",
+    btnMainFn = "",
+    btnSecLabel = "Kembali",
+    btnSecFn = "",
     showDots = true,
     showBurst = true,
     animateCounters = true,
@@ -37,38 +37,45 @@ function showDoneScreen(containerId, config) {
 
   const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
 
-  // Tentukan grade
+  // Tentukan 
   let gradeIcon, gradeMsg, gradeColor;
   if (acc >= 90) {
-    gradeIcon = '🏆'; gradeMsg = 'Luar Biasa!';
-    gradeColor = 'var(--gold)';
+    gradeIcon = "🏆";
+    gradeMsg = "Luar Biasa!";
+    gradeColor = "var(--gold)";
   } else if (acc >= 70) {
-    gradeIcon = '🎉'; gradeMsg = 'Bagus!';
-    gradeColor = 'var(--green)';
+    gradeIcon = "🎉";
+    gradeMsg = "Bagus!";
+    gradeColor = "var(--blue)";
   } else if (acc >= 50) {
-    gradeIcon = '💪'; gradeMsg = 'Lumayan!';
-    gradeColor = '#60a5fa';
+    gradeIcon = "💪";
+    gradeMsg = "Lumayan!";
+    gradeColor = "var(--dim)";
   } else {
-    gradeIcon = '📖'; gradeMsg = 'Terus Berlatih!';
-    gradeColor = 'var(--red)';
+    gradeIcon = "📖";
+    gradeMsg = "Terus Berlatih!";
+    gradeColor = "var(--red)";
   }
 
   // XP pill HTML
-  const xpHtml = xp > 0 ? `
+  const xpHtml =
+    xp > 0
+      ? `
     <div class="ds-xp-row" style="--delay:350ms">
       <div class="ds-xp-pill" style="border-color:${gradeColor}; background:${gradeColor}20">
         <span class="ds-xp-icon">⚡</span>
         <span class="ds-xp-text" style="color:${gradeColor}">+${xp} XP</span>
       </div>
-      ${xpBonus ? `<div class="ds-xp-bonus" style="color:${gradeColor}">🔥 ${xpBonus}</div>` : ''}
-    </div>` : '';
+      ${xpBonus ? `<div class="ds-xp-bonus" style="color:${gradeColor}">🔥 ${xpBonus}</div>` : ""}
+    </div>`
+      : "";
 
   // Performa dots HTML
-  let dotsHtml = '';
+  let dotsHtml = "";
   if (showDots && total > 0) {
-    let dots = '';
+    let dots = "";
     for (let i = 0; i < total; i++) {
-      dots += `<div class="ds-dot ${i < correct ? 'ds-dot--ok' : 'ds-dot--err'}" style="animation-delay:${600 + i * 60}ms"></div>`;
+      dots += `<div class="ds-dot ${i < correct ? "ds-dot--ok" : "ds-dot--err"}" style="animation-delay:${600 + i * 60}ms"></div>`;
     }
     dotsHtml = `
       <div class="ds-insight">
@@ -78,15 +85,17 @@ function showDoneScreen(containerId, config) {
   }
 
   // Burst HTML
-  const burstHtml = showBurst ? `<div class="ds-burst" id="dsBurst-${containerId}"></div>` : '';
+  const burstHtml = showBurst
+    ? `<div class="ds-burst" id="dsBurst-${containerId}"></div>`
+    : "";
 
   // Tombol HTML
   const mainBtn = btnMainFn
     ? `<button class="ds-btn-main" onclick="${btnMainFn}()">${btnMainLabel}</button>`
-    : '';
+    : "";
   const secBtn = btnSecFn
     ? `<button class="ds-btn-sec" onclick="${btnSecFn}()">${btnSecLabel}</button>`
-    : '';
+    : "";
 
   // Render HTML
   const container = document.getElementById(containerId);
@@ -109,7 +118,7 @@ function showDoneScreen(containerId, config) {
 
       <div class="ds-stats">
         <div class="ds-stat-card">
-          <div class="ds-stat-num" style="color:var(--green)" id="dsCorrect-${containerId}">0</div>
+          <div class="ds-stat-num" style="color:var(--gold)" id="dsCorrect-${containerId}">0</div>
           <div class="ds-stat-label">✓ Benar</div>
         </div>
         <div class="ds-stat-card ds-stat-card--center">
@@ -135,7 +144,12 @@ function showDoneScreen(containerId, config) {
   if (animateCounters) {
     _dsAnimateCounter(`dsCorrect-${containerId}`, 0, correct, 800);
     _dsAnimateCounter(`dsWrong-${containerId}`, 0, wrong, 800);
-    _dsAnimateAccuracy(`dsAcc-${containerId}`, acc, `dsAccBar-${containerId}`, 900);
+    _dsAnimateAccuracy(
+      `dsAcc-${containerId}`,
+      acc,
+      `dsAccBar-${containerId}`,
+      900,
+    );
   } else {
     const cEl = document.getElementById(`dsCorrect-${containerId}`);
     const wEl = document.getElementById(`dsWrong-${containerId}`);
@@ -143,13 +157,16 @@ function showDoneScreen(containerId, config) {
     const bEl = document.getElementById(`dsAccBar-${containerId}`);
     if (cEl) cEl.textContent = correct;
     if (wEl) wEl.textContent = wrong;
-    if (aEl) aEl.textContent = acc + '%';
-    if (bEl) bEl.style.width = acc + '%';
+    if (aEl) aEl.textContent = acc + "%";
+    if (bEl) bEl.style.width = acc + "%";
   }
 
   // Confetti burst
   if (showBurst) {
-    setTimeout(() => _dsTriggerBurst(`dsBurst-${containerId}`, acc, gradeColor), 400);
+    setTimeout(
+      () => _dsTriggerBurst(`dsBurst-${containerId}`, acc, gradeColor),
+      400,
+    );
   }
 }
 
@@ -176,8 +193,8 @@ function _dsAnimateAccuracy(elId, targetAcc, barId, duration) {
     const p = Math.min((now - start) / duration, 1);
     const ease = 1 - Math.pow(1 - p, 3);
     const val = Math.round(targetAcc * ease);
-    el.textContent = val + '%';
-    if (bar) bar.style.width = val + '%';
+    el.textContent = val + "%";
+    if (bar) bar.style.width = val + "%";
     if (p < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
@@ -188,10 +205,10 @@ function _dsTriggerBurst(burstId, acc, color) {
   const burst = document.getElementById(burstId);
   if (!burst) return;
   const count = acc >= 70 ? 24 : 10;
-  const colors = [color, 'var(--gold)', '#60a5fa', '#f472b6', '#34d399'];
+  const colors = [color, "var(--gold)", "#60a5fa", "#f472b6", "#34d399"];
   for (let i = 0; i < count; i++) {
-    const dot = document.createElement('div');
-    dot.className = 'ds-burst-dot';
+    const dot = document.createElement("div");
+    dot.className = "ds-burst-dot";
     const angle = (i / count) * 360;
     const dist = 80 + Math.random() * 80;
     const c = colors[i % colors.length];
@@ -202,7 +219,7 @@ function _dsTriggerBurst(burstId, acc, color) {
       animation-delay:${Math.random() * 300}ms;
       width:${6 + Math.random() * 6}px;
       height:${6 + Math.random() * 6}px;
-      border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+      border-radius:${Math.random() > 0.5 ? "50%" : "2px"};
     `;
     burst.appendChild(dot);
   }

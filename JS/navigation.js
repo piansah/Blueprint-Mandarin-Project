@@ -8,6 +8,7 @@ let _navStack = [];
 let _appHistory = [];
 let _appHistIdx = -1;
 let _isRestoringNav = false;
+const _screenScrollPos = {};
 
 /* ══════════════════════════════════════════
    BOTTOM NAVBAR CONTROLLER
@@ -182,15 +183,22 @@ function closeLayer(id, _suppressHistory = false) {
 }
 
 /* ── Screen Navigation ── */
+
+
 function showScreen(id) {
+  // Simpan scroll position screen yang sedang aktif
+  const currentScreen = document.querySelector('.screen.active');
+  if (currentScreen) _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
+
   _cleanupCurrentScreen();
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
-  document
-    .querySelectorAll(".layer")
-    .forEach((l) => l.classList.remove("active"));
+  document.querySelectorAll(".layer").forEach((l) => l.classList.remove("active"));
+
+  // Reset scroll ke 0 saat pindah screen
+  const newScreen = document.getElementById(id);
+  newScreen.scrollTop = 0;
+
   _navStack = [{ type: "screen", id }];
   _pushAppHistory();
   setFabVisible(id === "dash");
@@ -201,24 +209,26 @@ function showScreen(id) {
   if (id === "petualangan-screen" && typeof renderPetualanganPath === "function") {
     setTimeout(renderPetualanganPath, 50);
   }
-  
-  // ✅ TAMBAHKAN INI untuk search screen
+
   if (id === "search-screen") {
     setTimeout(() => {
       const searchInput = document.querySelector("#search-screen input, #search-screen .search-input");
-      if (searchInput) {
-        searchInput.focus();
-      }
-    }, 100); // delay 100ms biar DOM sudah siap
+      if (searchInput) searchInput.focus();
+    }, 100);
   }
 }
 
 function backToDash() {
+  // Simpan scroll position screen yang sedang aktif
+  const currentScreen = document.querySelector('.screen.active');
+  if (currentScreen) _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
+
   _cleanupCurrentScreen();
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  document.getElementById("dash").classList.add("active");
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  const dash = document.getElementById("dash");
+  dash.classList.add("active");
+  dash.scrollTop = 0;
+
   _navStack = [{ type: "dash" }];
   _pushAppHistory();
   setFabVisible(true);

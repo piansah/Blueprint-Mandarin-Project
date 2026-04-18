@@ -1,9 +1,12 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.CSS — v3
-   Animasi masuk/keluar layar: utils-screen-anim.css + .js
-   Tidak ada @keyframes fadeIn / slideUp di sini (sudah dipindah
-   ke utils-screen-anim.css agar tidak duplikat & tidak glitch).
+   LESSON.CSS — v4: bug fixes
+   - FIX 3: Feedback panel tidak tembus — z-index & isolation
+             diperbaiki. Action bar pakai isolation:isolate agar
+             stacking context tidak bocor ke feedback panel.
+   - FIX 5: padding-top lesson container dinaikkan ~10dvh
+             menggunakan clamp(80px, 10dvh, 120px)
+   - Review badge menyesuaikan posisi top baru
    ============================================================ */
 
 /* ── Layout utama ── */
@@ -32,10 +35,10 @@
 /* ── Question wrap ── */
 .lesson-question-wrap {
   flex: 1;
-  padding: 28px 24px 120px;
+  padding: 48px 24px 120px;
 }
 
-/* ── Type badge ── */
+/* ── Type badge (hidden) ── */
 .lesson-type {
   font-size: 10px;
   font-weight: 700;
@@ -44,6 +47,7 @@
   letter-spacing: 1.5px;
   margin-bottom: 28px;
   text-align: center;
+  display: none;
   opacity: 0.6;
 }
 
@@ -61,10 +65,31 @@
   opacity: 0.7;
 }
 
+.lesson-progress-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* FIX 5: posisi review badge menyesuaikan padding-top baru (~10dvh) */
+.lesson-review-badge {
+  position: fixed;
+  top: clamp(80px, 10dvh, 120px);
+  left: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+  padding: 4px 0;
+  white-space: nowrap;
+  z-index: 199;
+  pointer-events: none;
+}
+
 .hanzi-big {
   font-family: var(--font-hanzi);
   font-size: 38px;
-  font-weight: 700;
+  font-weight: 400;
   text-align: center;
   margin-bottom: 10px;
   line-height: 1.1;
@@ -156,13 +181,13 @@
 }
 
 .option.selected {
-  border-color: var(--gold);
-  background: rgba(232, 201, 109, 0.1);
+  border-color: var(--dim);
+  background: rgba(128, 109, 232, 0.1);
 }
 
 .option.correct {
-  border-color: var(--green);
-  background: rgba(74, 222, 128, 0.1);
+  border-color: var(--gold);
+  background: rgba(232, 201, 109, 0.15);
 }
 
 .option.wrong {
@@ -184,7 +209,7 @@
 }
 
 .option.correct .opt-letter {
-  background: var(--green);
+  background: var(--gold);
   color: #000;
 }
 .option.wrong .opt-letter {
@@ -192,7 +217,7 @@
   color: #fff;
 }
 .option.selected .opt-letter {
-  background: var(--gold);
+  background: var(--dim);
   color: #000;
 }
 
@@ -238,13 +263,13 @@
 }
 
 .tf-opt.selected {
-  border-color: var(--gold);
+  border-color: var(--dim);
   background: rgba(232, 201, 109, 0.1);
 }
 .tf-opt.correct {
-  border-color: var(--green);
+  border-color: var(--gold);
   background: rgba(74, 222, 128, 0.1);
-  color: var(--green);
+  color: var(--gold);
 }
 .tf-opt.wrong {
   border-color: var(--red);
@@ -356,8 +381,8 @@
 }
 
 .placed-word.correct {
-  background: rgba(74, 222, 128, 0.15);
-  border-color: var(--green);
+  background: rgba(232, 201, 109, 0.15);
+  border-color: var(--gold);
 }
 .placed-word.wrong {
   background: rgba(248, 113, 113, 0.15);
@@ -388,8 +413,8 @@
 }
 
 .placed-word--meaning.correct {
-  background: rgba(74, 222, 128, 0.15);
-  border-color: var(--green);
+  background: rgba(232, 201, 109, 0.15);
+  border-color: var(--gold);
 }
 .placed-word--meaning.wrong {
   background: rgba(248, 113, 113, 0.15);
@@ -404,9 +429,6 @@
 
 /* ══════════════════════════════════════════
    MATCH
-   hanzi-item selalu bisa di-tap untuk TTS
-   meaning-item pointer-events:none sebelum matched tidak dipakai
-   karena TTS arti memang tidak bunyi sebelum matched (dihandle JS)
 ══════════════════════════════════════════ */
 .match-grid {
   display: grid;
@@ -457,10 +479,9 @@
 }
 
 .match-item.matched {
-  border-color: var(--green);
-  background: rgba(74, 222, 128, 0.1);
-  color: var(--green);
-  /* pointer-events tetap aktif agar tap matched item bisa bunyi TTS */
+  border-color: var(--gold);
+  background: rgba(232, 201, 109, 0.15);
+  color: var(--gold);
   cursor: pointer;
 }
 
@@ -590,11 +611,11 @@
 }
 
 .lesson-spk-fb--ok {
-  color: var(--green);
+  color: var(--gold);
   font-weight: 700;
 }
 .lesson-spk-fb--warn {
-  color: var(--gold);
+  color: var(--dim);
   font-weight: 600;
 }
 .lesson-spk-fb--err {
@@ -607,8 +628,6 @@
 
 /* ══════════════════════════════════════════
    PROGRESS TOP (Duolingo style)
-   Guard !important: semua elemen lesson tersembunyi
-   secara default, hanya tampil saat #lesson-screen.active
 ══════════════════════════════════════════ */
 
 /* Default: sembunyi */
@@ -638,7 +657,7 @@
   visibility: hidden !important;
 }
 
-/* Progress bar — style saat lesson aktif */
+/* Progress bar saat lesson aktif */
 #lesson-screen.active .lesson-progress-top {
   display: flex !important;
   align-items: center;
@@ -651,7 +670,8 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 200;
+  /* FIX 3: z-index progress bar di atas action bar & feedback */
+  z-index: 300;
 }
 
 .lesson-progress-fill-top {
@@ -670,7 +690,7 @@
   bottom: 0;
   background: var(--gold);
   border-radius: 40px;
-  transition: width 0.3s ease;
+  transition: width 0.35s ease;
 }
 
 .lesson-progress-counter {
@@ -690,9 +710,9 @@
   line-height: 1;
 }
 
-/* Container padding untuk header fixed */
+/* FIX 5: padding top dinaikkan ~10dvh menggunakan clamp */
 .lesson-screen-container {
-  padding-top: 56px !important;
+  padding-top: clamp(80px, 10dvh, 120px) !important;
 }
 
 /* Hapus padding saat result aktif */
@@ -703,6 +723,10 @@
 
 /* ══════════════════════════════════════════
    ACTION BAR
+   FIX 3: isolation:isolate mencegah stacking context
+           action bar bocor ke atas feedback panel.
+           z-index action bar HARUS lebih rendah dari
+           feedback panel agar panel tidak tertutup.
 ══════════════════════════════════════════ */
 #lesson-screen.active .lesson-action-bar {
   position: fixed;
@@ -711,9 +735,12 @@
   transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
-  padding: 12px 20px 28px;
+  padding: 0 20px 28px;
   background: linear-gradient(to top, var(--bg) 80%, transparent);
-  z-index: 99;
+  /* FIX 3: z-index action bar di bawah feedback panel */
+  z-index: 90;
+  /* FIX 3: isolation mencegah stacking context bocor */
+  isolation: isolate;
 }
 
 .lesson-btn-cek {
@@ -737,7 +764,7 @@
   pointer-events: auto;
 }
 .lesson-btn-cek.correct-state {
-  background: var(--green);
+  background: var(--gold);
   color: #000;
   pointer-events: auto;
 }
@@ -752,23 +779,29 @@
 
 /* ══════════════════════════════════════════
    FEEDBACK PANEL
+   FIX 3: z-index feedback panel HARUS lebih tinggi
+           dari action bar agar tidak tertutup.
+           Panel ditarik ke atas button via margin-bottom.
 ══════════════════════════════════════════ */
 .lesson-feedback-panel {
   background: var(--sur);
   border-radius: 20px 20px 0 0;
-  margin-bottom: 12px;
+  margin-bottom: 0;
   overflow: hidden;
   max-height: 0;
   padding: 0 20px;
   transition: all 0.3s ease;
+  /* FIX 3: pastikan panel di atas action bar */
+  position: relative;
+  z-index: 95;
 }
 
 .lesson-feedback-panel.show {
-  max-height: 200px;
-  padding: 16px 20px;
+  max-height: 220px;
+  padding: 16px 20px 20px;
 }
 .lesson-feedback-panel.correct {
-  background: rgba(74, 222, 128, 0.1);
+  background: rgba(232, 201, 109, 0.15);
 }
 .lesson-feedback-panel.wrong {
   background: rgba(248, 113, 113, 0.1);
@@ -781,7 +814,7 @@
 }
 
 .lesson-feedback-panel.correct .lesson-feedback-status {
-  color: var(--green);
+  color: var(--gold);
 }
 .lesson-feedback-panel.wrong .lesson-feedback-status {
   color: var(--red);
@@ -789,7 +822,7 @@
 
 .lesson-feedback-answer {
   font-size: 13px;
-  color: var(--dim);
+  color: var(--txt);
 }
 
 .feedback-answer-box {
@@ -812,7 +845,7 @@
 
 .fb-meaning {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--txt);
 }
 
 /* ══════════════════════════════════════════
@@ -840,7 +873,7 @@
 }
 
 /* ══════════════════════════════════════════
-   RESULT WRAP (container dari showDoneScreen)
+   RESULT WRAP
 ══════════════════════════════════════════ */
 .lesson-result-wrap {
   padding: 40px 20px;
@@ -850,10 +883,6 @@
 
 /* ══════════════════════════════════════════
    EXIT MODAL
-   Animasi pakai class dari utils-screen-anim.css:
-     .lesson-exit-modal     → .screen-modal-enter (fade)
-     .modal-card            → .screen-modal-card-enter (pop)
-   Tidak ada @keyframes fadeIn / slideUp di sini.
 ══════════════════════════════════════════ */
 .lesson-exit-modal {
   position: fixed;
@@ -906,9 +935,7 @@
 }
 
 /* ══════════════════════════════════════════
-   KEYFRAMES — hanya yang unik untuk lesson
-   Semua fadeIn / slideUp / slideOut sudah
-   dipindah ke utils-screen-anim.css
+   KEYFRAMES
 ══════════════════════════════════════════ */
 
 /* shake — untuk match wrong */
@@ -925,7 +952,7 @@
   }
 }
 
-/* screen-out — fallback jika utils-screen-anim belum load */
+/* screen-out — fallback */
 @keyframes screen-out {
   from {
     opacity: 1;

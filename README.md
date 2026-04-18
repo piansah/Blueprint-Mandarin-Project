@@ -1,3 +1,0 @@
-list sosial terasa jadul
-
-

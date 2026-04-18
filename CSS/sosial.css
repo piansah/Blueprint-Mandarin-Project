@@ -1,6 +1,8 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   SOSIAL.CSS — Leaderboard & Friends Styles (REBUILD)
+   SOSIAL.CSS — Leaderboard & Friends Styles (REDESIGN v2)
+   Semua warna menggunakan CSS variables dari base.css.
+   Warna liga banner di-inject dinamis via JS (inline style).
    ============================================================ */
 
 /* ── Screen Utama ─────────────────────────────────────────── */
@@ -16,20 +18,20 @@
   overflow: hidden;
 }
 
-/* ── Header (FIXED) ───────────────────────────────────────── */
+/* ── Header (sticky, menyatu dengan bg) ───────────────────── */
 .sosial-hd {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--sur);
-  border-bottom: 1px solid var(--bdr);
-  padding: 14px 16px 12px;
+  background: var(--bg);
+  border-bottom: none;
+  padding: 18px 18px 0;
   flex-shrink: 0;
 }
 
 .sosial-hd-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
 }
 
@@ -44,20 +46,21 @@
   font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
-/* ── Period Tabs ─────────────────────────────────────────── */
+/* ── Period Tabs ──────────────────────────────────────────── */
 .period-tabs {
   display: flex;
   gap: 5px;
+  margin-top: 12px;
 }
 
 .period-tab {
   font-family: var(--font-ui);
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 10px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: 11px;
   font-weight: 500;
   border: 1px solid var(--bdr);
   background: var(--sur2);
@@ -68,16 +71,16 @@
 
 .period-tab.active {
   background: var(--gold);
-  color: #000;
+  color: #1a1200;
   border-color: var(--gold);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* ── Tab Row (FIXED) ─────────────────────────────────────── */
+/* ── Tab Row ──────────────────────────────────────────────── */
 .sosial-tab-row {
   display: flex;
-  border-bottom: 1px solid var(--bdr);
-  background: var(--sur);
+  margin-top: 12px;
+  background: transparent;
   flex-shrink: 0;
 }
 
@@ -86,7 +89,7 @@
   font-family: var(--font-ui);
   padding: 10px 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--dim2);
   border-bottom: 2px solid transparent;
@@ -97,110 +100,175 @@
 .sosial-tab-btn.active {
   color: var(--gold);
   border-bottom-color: var(--gold);
+  font-weight: 600;
 }
 
-/* ── Banner Container (IKUT SCROLL) ─────────────────────── */
-#sosial-banners {
-  background: var(--bg);
-}
-
-/* ── Scroll Container (SATU-SATUNYA YANG SCROLL) ──────────── */
+/* ── Scroll Container ─────────────────────────────────────── */
 .sosial-scroll {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
   padding-bottom: 24px;
-  /* FIX: pastikan children bisa gunakan position:relative untuk dropdown */
   position: relative;
 }
 
-/* ── Podium Top 3 ──────────────────────────────────────────  */
-.sosial-podium {
-  padding: 16px 12px 8px;
+/* ── Liga Banner ──────────────────────────────────────────── */
+/* Warna background/border/accent di-set via JS (inline style) */
+.liga-banner {
+  margin: 14px 12px 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  transition:
+    background 0.3s,
+    border-color 0.3s;
 }
 
-.podium-row {
+.liga-banner:empty {
+  display: none;
+}
+
+.liga-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  background: var(--sur3);
+  border: 1.5px solid var(--bdr);
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+
+.liga-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.liga-name {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
+  transition: color 0.3s;
+}
+
+.liga-sub {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.liga-btn {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 99px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  background: var(--sur3);
+  border: 1px solid var(--bdr);
+  color: var(--dim2);
+}
+
+.liga-btn:hover {
+  opacity: 0.8;
+}
+
+/* ── Podium Top 3 ─────────────────────────────────────────── */
+.sosial-podium {
+  margin: 10px 12px 0;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 18px;
+  padding: 14px 8px 0;
+  display: flex;
   align-items: flex-end;
   justify-content: center;
-  max-width: 220px;
-  margin: 0 auto;
+  gap: 6px;
 }
 
 .podium-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   flex: 1;
-  min-width: 0;
   cursor: pointer;
 }
 
 .podium-item.empty {
   cursor: default;
+  opacity: 0.4;
+}
+
+.podium-medal {
+  font-size: 15px;
+  margin-bottom: 5px;
+  line-height: 1;
+}
+
+.podium-ring {
+  border-radius: 50%;
+  padding: 2.5px;
+  margin-bottom: 5px;
+  flex-shrink: 0;
+}
+
+.podium-item.r1 .podium-ring {
+  background: #e8c96d;
+}
+.podium-item.r2 .podium-ring {
+  background: #b0bcc8;
+}
+.podium-item.r3 .podium-ring {
+  background: #c08060;
+}
+.podium-item.empty .podium-ring {
+  background: var(--bdr);
 }
 
 .podium-avatar {
   border-radius: 50%;
+  background: var(--sur3);
+  border: 2px solid var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-hanzi);
-  background: var(--sur2);
+  color: var(--dim2);
   overflow: hidden;
-  flex-shrink: 0;
 }
 
 .podium-item.r1 .podium-avatar {
-  width: 60px;
-  height: 60px;
-  font-size: 24px;
-  border: 2.5px solid var(--gold);
-  color: var(--gold);
-  background: rgba(232, 201, 109, 0.08);
-}
-
-.podium-item.r2 .podium-avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 20px;
-  border: 2px solid #c0c0c0;
-  color: #c0c0c0;
-  background: rgba(192, 192, 192, 0.08);
-}
-
-.podium-item.r3 .podium-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 18px;
-  border: 2px solid #cd7f32;
-  color: #cd7f32;
-  background: rgba(205, 127, 50, 0.08);
-}
-
-.podium-item.empty .podium-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 18px;
-  border: 1.5px dashed var(--bdr);
-  background: var(--sur3);
-  color: var(--dim);
-  opacity: 0.6;
-}
-
-.podium-item.empty.r1 .podium-avatar {
   width: 56px;
   height: 56px;
+  font-size: 28px;
 }
-.podium-item.empty.r2 .podium-avatar {
-  width: 48px;
-  height: 48px;
-}
-.podium-item.empty.r3 .podium-avatar {
+.podium-item.r2 .podium-avatar,
+.podium-item.r3 .podium-avatar {
   width: 44px;
   height: 44px;
+  font-size: 22px;
+}
+.podium-item.empty .podium-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
 }
 
 .podium-avatar img {
@@ -210,190 +278,89 @@
   border-radius: 50%;
 }
 
-.podium-medal {
-  font-size: 18px;
-  line-height: 1;
-}
-
 .podium-name {
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   color: var(--txt);
   text-align: center;
-  max-width: 80px;
+  max-width: 88px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.podium-item.empty .podium-name {
-  color: var(--dim);
-  opacity: 0.5;
-}
-
-.podium-gelar {
-  font-family: var(--font-ui); /* ← ganti dari font-hanzi */
-  font-size: 12px; /* ← dari 10px jadi 12px */
-  font-weight: 500; /* ← tambah bold */
-  color: var(--txt); /* ← dari dim2 jadi txt (warna sama dengan nama) */
-  text-align: center;
-}
-
-.podium-item.empty .podium-gelar {
-  color: var(--dim);
-  opacity: 0.5;
+  margin-top: 2px;
 }
 
 .podium-xp {
   font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+  margin-bottom: 8px;
 }
 
+.podium-item.r1 .podium-xp {
+  color: var(--gold);
+}
+.podium-item.r2 .podium-xp {
+  color: #b0bcc8;
+}
+.podium-item.r3 .podium-xp {
+  color: #c08060;
+}
 .podium-item.empty .podium-xp {
   color: var(--dim);
-  opacity: 0.5;
 }
 
 .podium-bar {
   width: 100%;
-  max-width: 70px;
-  border-radius: 4px 4px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 .podium-item.r1 .podium-bar {
-  background: rgba(232, 201, 109, 0.35);
   height: 48px;
+  background: rgba(232, 201, 109, 0.1);
+  border: 1px solid rgba(232, 201, 109, 0.18);
+  border-bottom: none;
 }
 .podium-item.r2 .podium-bar {
-  background: rgba(192, 192, 192, 0.25);
-  height: 36px;
+  height: 32px;
+  background: rgba(176, 188, 200, 0.07);
+  border: 1px solid rgba(176, 188, 200, 0.12);
+  border-bottom: none;
 }
 .podium-item.r3 .podium-bar {
-  background: rgba(205, 127, 50, 0.25);
-  height: 28px;
+  height: 20px;
+  background: rgba(192, 128, 96, 0.07);
+  border: 1px solid rgba(192, 128, 96, 0.12);
+  border-bottom: none;
 }
 .podium-item.empty .podium-bar {
-  background: rgba(255, 255, 255, 0.04);
-  height: 20px;
+  height: 16px;
+  background: var(--sur3);
+  border: 1px solid var(--bdr);
+  border-bottom: none;
 }
 
-/* ── My Rank Banner ──────────────────────────────────────── */
-.my-rank-banner {
-  margin: 0 12px 12px;
-  background: rgba(232, 201, 109, 0.07);
-  border: 1px solid rgba(232, 201, 109, 0.22);
-  border-radius: 12px;
-  padding: 11px 14px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 0; /* kolaps jika kosong */
-}
-
-.my-rank-banner:empty {
-  display: none;
-}
-
-.my-rank-left {
-  flex-shrink: 0;
-  min-width: 52px;
-}
-
-.my-rank-num {
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.my-rank-sub {
-  font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim2);
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-.my-rank-mid {
-  flex: 1;
-  min-width: 0;
-}
-
-.my-rank-gap-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 3px;
-}
-
-.my-rank-gap-label {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
-  white-space: nowrap;
-}
-
-.my-rank-bar-wrap {
-  width: 100%;
-  height: 4px;
-  background: var(--bdr);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.my-rank-bar-fill {
-  height: 100%;
-  background: var(--gold);
-  border-radius: 2px;
-  transition: width 0.4s ease;
-}
-
-.my-rank-gap-xp {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim2);
-}
-
-.my-rank-right {
-  flex-shrink: 0;
-  text-align: right;
-}
-
-.my-rank-xp-num {
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.my-rank-xp-lbl {
-  font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim);
-  margin-top: 2px;
-}
-
-/* ── Leaderboard Header dengan Tier Selector ─────────────── */
+/* ── Leaderboard Header ───────────────────────────────────── */
 .sosial-leaderboard-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 16px;
-  /* FIX: position relative agar dropdown teranker dengan benar */
+  padding: 14px 14px 8px;
   position: relative;
 }
 
-.sosial-leaderboard-header .sosial-divider {
-  flex: 1;
+.lb-hd-title {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
 }
 
-/* ── Tier Selector ─────────────────────────────────────────  */
-/* FIX: position:relative agar dropdown tidak meleset */
+/* ── Tier Selector ────────────────────────────────────────── */
 .sosial-tier-selector {
   position: relative;
   flex-shrink: 0;
@@ -402,14 +369,14 @@
 .tier-selector-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: var(--sur2);
   border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 4px 12px;
+  border-radius: 99px;
+  padding: 4px 10px;
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--gold);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -417,14 +384,22 @@
 }
 
 .tier-selector-btn:hover {
-  background: rgba(232, 201, 109, 0.1);
   border-color: var(--gold);
+  background: var(--sur3);
+}
+
+.tier-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--purple);
+  flex-shrink: 0;
 }
 
 .tier-selector-arrow {
   font-size: 9px;
   transition: transform 0.2s;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .tier-selector-btn.open .tier-selector-arrow {
@@ -434,21 +409,19 @@
 .tier-dropdown {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0; /* ← kunci: anchor ke kanan */
+  right: 0;
   left: auto;
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 12px;
-  min-width: 120px; /* ← perkecil dari 165px */
-  max-width: 130px;
-  z-index: 50;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
+  min-width: 130px;
   z-index: 1000;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
 }
 
 .tier-dropdown-item {
-  padding: 8px 12px; /* ← perkecil padding */
+  padding: 8px 12px;
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 500;
@@ -462,84 +435,48 @@
 .tier-dropdown-item:last-child {
   border-bottom: none;
 }
-
 .tier-dropdown-item:hover {
-  background: rgba(232, 201, 109, 0.1);
+  background: var(--sur2);
   color: var(--gold);
 }
-
 .tier-dropdown-item.active {
-  background: rgba(232, 201, 109, 0.15);
+  background: var(--sur3);
   color: var(--gold);
   font-weight: 600;
 }
 
-/* ── Divider ──────────────────────────────────────────────── */
-.sosial-divider {
-  padding: 8px 16px 6px;
-  font-family: var(--font-ui);
-  font-size: 10px;
-  color: var(--dim);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sosial-divider::after {
-  content: "";
-  flex: 1;
-  height: 0.5px;
-  background: var(--bdr);
-}
-
-/* ── Tier Divider (pemisah antar tier dalam list) ─────────── */
-.sosial-tier-divider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px 6px;
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.sosial-tier-divider::before,
-.sosial-tier-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--bdr);
-}
-
-/* ── List Item ────────────────────────────────────────────── */
+/* ── Leaderboard List Cards ───────────────────────────────── */
 .sosial-list-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 16px;
-  border-bottom: 0.5px solid var(--bdr);
+  padding: 10px 14px;
+  border-radius: 14px;
+  margin: 0 10px 7px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
   transition: background 0.15s ease;
   cursor: pointer;
 }
 
+.sosial-list-item:active {
+  background: var(--sur3);
+}
+
 .sosial-list-item.is-me {
-  background: rgba(232, 201, 109, 0.06);
-  border-left: 2.5px solid var(--gold);
-  padding-left: 13.5px;
+  background: var(--sur2);
+  border-color: rgba(232, 201, 109, 0.3);
+  border-left: 3px solid var(--gold);
+  padding-left: 11px;
   cursor: default;
 }
 
 .sosial-rank-num {
   font-family: var(--font-ui);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--dim2);
-  min-width: 22px;
+  width: 16px;
   text-align: center;
   flex-shrink: 0;
 }
@@ -548,25 +485,57 @@
   color: var(--gold);
 }
 
+.sosial-av-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .sosial-list-avatar {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
+  background: var(--sur3);
+  border: 1.5px solid var(--bdr);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-hanzi);
-  font-size: 13px;
+  font-size: 18px;
   color: var(--dim2);
-  flex-shrink: 0;
   overflow: hidden;
 }
 
+.sosial-list-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .sosial-list-item.is-me .sosial-list-avatar {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: rgba(232, 201, 109, 0.4);
+}
+
+.rank-delta {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font-size: 8px;
+  font-weight: 800;
+  border-radius: 99px;
+  padding: 1px 4px;
+  border: 1.5px solid var(--bg);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rank-delta.up {
+  background: var(--sur3);
+  color: var(--green);
+}
+.rank-delta.dn {
+  background: var(--sur3);
+  color: var(--red);
 }
 
 .sosial-list-info {
@@ -574,10 +543,17 @@
   min-width: 0;
 }
 
+.sosial-list-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .sosial-list-name {
   font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--txt);
   white-space: nowrap;
   overflow: hidden;
@@ -589,29 +565,54 @@
 }
 
 .sosial-list-gelar {
-  font-family: var(--font-ui); /* ← ganti dari font-hanzi */
-  font-size: 12px; /* ← dari 10px jadi 12px */
-  font-weight: 500; /* ← tambah bold */
-  color: var(--txt); /* ← dari dim2 jadi txt (warna sama dengan nama) */
-  margin-left: 8px; /* ← sedikit lebih longgar (opsional) */
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gold);
   flex-shrink: 0;
+  white-space: nowrap;
 }
+
 .sosial-list-sub {
   font-family: var(--font-ui);
   font-size: 10px;
   color: var(--dim2);
-  margin-top: 2px;
+  margin-top: 3px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  gap: 4px;
 }
 
-.sosial-list-name-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
+.sosial-list-sub.up-txt {
+  color: var(--green);
+}
+.sosial-list-sub.dn-txt {
+  color: var(--red);
+}
+
+.sosial-list-right {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.sosial-list-xp-num {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--txt);
+  line-height: 1;
+}
+
+.sosial-list-item.is-me .sosial-list-xp-num {
+  color: var(--gold);
+}
+
+.sosial-list-xp-lbl {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--dim);
+  letter-spacing: 0.04em;
 }
 
 /* ── Streak Pill ──────────────────────────────────────────── */
@@ -619,9 +620,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: rgba(74, 222, 128, 0.1);
-  border: 1px solid rgba(74, 222, 128, 0.25);
-  border-radius: 20px;
+  background: var(--sur3);
+  border: 1px solid rgba(101, 223, 77, 0.25);
+  border-radius: 99px;
   padding: 1px 6px;
   font-family: var(--font-ui);
   font-size: 9px;
@@ -635,11 +636,12 @@
   height: 4px;
   border-radius: 50%;
   background: var(--green);
+  flex-shrink: 0;
 }
 
 .streak-pill.cold {
-  background: rgba(102, 102, 170, 0.1);
-  border-color: rgba(102, 102, 170, 0.2);
+  background: var(--sur3);
+  border-color: var(--bdr);
   color: var(--dim2);
 }
 
@@ -647,90 +649,372 @@
   background: var(--dim);
 }
 
-/* ── List Right (XP) ─────────────────────────────────────── */
-.sosial-list-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  flex-shrink: 0;
+/* ── Friends Tab ──────────────────────────────────────────── */
+.sosial-friends-section {
+  padding: 8px 10px 0;
 }
 
-.sosial-list-xp-num {
+.sosial-f-divider {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 12px 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sosial-f-divider::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
+.sosial-f-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  margin-bottom: 7px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sosial-f-card:active {
+  background: var(--sur3);
+}
+
+.sosial-f-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sur3);
+  border: 1.5px solid var(--bdr);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  font-size: 20px;
+  color: var(--dim2);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.sosial-f-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.sosial-f-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sosial-f-name {
   font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
+  color: var(--txt);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sosial-f-sub {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  color: var(--dim2);
+  margin-top: 2px;
+}
+
+.sosial-f-rank {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim2);
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.sosial-f-xp {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.sosial-f-xp-n {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
   color: var(--gold);
   line-height: 1;
 }
 
-.sosial-list-xp-lbl {
+.sosial-f-xp-l {
   font-family: var(--font-ui);
   font-size: 9px;
   color: var(--dim);
+  font-weight: 600;
 }
 
-/* ── Tier Badges ─────────────────────────────────────────── */
-.sosial-tier-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 20px;
-  font-family: var(--font-ui);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
+.friend-req-actions {
+  display: flex;
+  gap: 5px;
   flex-shrink: 0;
 }
 
-.tier-master {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.15);
-  border: 0.5px solid rgba(251, 191, 36, 0.3);
-}
-.tier-diamond {
-  color: #4ade80;
-  background: rgba(74, 222, 128, 0.15);
-  border: 0.5px solid rgba(74, 222, 128, 0.3);
-}
-.tier-platinum {
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.15);
-  border: 0.5px solid rgba(96, 165, 250, 0.3);
-}
-.tier-gold {
-  color: #fcd34d;
-  background: rgba(252, 211, 77, 0.15);
-  border: 0.5px solid rgba(252, 211, 77, 0.3);
-}
-.tier-silver {
-  color: #9ca3af;
-  background: rgba(156, 163, 175, 0.15);
-  border: 0.5px solid rgba(156, 163, 175, 0.3);
-}
-.tier-bronze {
-  color: #cd7f32;
-  background: rgba(205, 127, 50, 0.15);
-  border: 0.5px solid rgba(205, 127, 50, 0.3);
+.friend-btn {
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
 }
 
-/* ── My Rank Tier Badge ──────────────────────────────────── */
-.my-rank-tier {
-  display: inline-flex;
+.friend-btn.accept {
+  background: var(--gold);
+  color: #1a1200;
+}
+
+.friend-btn.reject,
+.friend-btn.cancel {
+  background: var(--sur3);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+}
+
+.friend-btn:hover {
+  opacity: 0.75;
+}
+
+/* ── User Popup Bottom Sheet ──────────────────────────────── */
+#user-popup-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+#user-popup-sheet.visible {
+  pointer-events: all;
+}
+
+.user-popup-backdrop {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  transition: background 0.28s ease;
+}
+
+#user-popup-sheet.visible .user-popup-backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.user-popup-box {
+  position: relative;
+  background: var(--sur);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--bdr);
+  padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 20px;
+}
+
+#user-popup-sheet.visible .user-popup-box {
+  transform: translateY(0);
+}
+
+.user-popup-drag-bar {
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bdr);
+  margin: 10px auto 16px;
+  align-self: center;
+}
+
+.user-popup-avatar-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.user-popup-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--sur2);
+  border: 2.5px solid var(--gold);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-hanzi);
+  font-size: 36px;
+  color: var(--gold);
+}
+
+.user-popup-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.user-popup-rank {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  background: var(--gold);
+  color: #1a1200;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 2px solid var(--bg);
+  white-space: nowrap;
+}
+
+.user-popup-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--txt);
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.user-popup-gelar {
+  background: var(--sur2);
+  border: 0.5px solid var(--bdr);
+  border-radius: 99px;
+  padding: 3px 12px;
+  font-family: var(--font-hanzi);
+  font-size: 12px;
+  color: var(--gold);
+  margin-bottom: 14px;
+  display: inline-block;
+  text-align: center;
+}
+
+.user-popup-stats {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 220px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  padding: 10px 0;
+  margin-bottom: 14px;
+}
+
+.user-popup-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.user-popup-stat-n {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.user-popup-stat-l {
   font-family: var(--font-ui);
   font-size: 9px;
-  font-weight: 600;
-  margin-bottom: 4px;
-  width: fit-content;
+  color: var(--dim2);
+  margin-top: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-/* ── Loading & Empty States ─────────────────────────────── */
+.user-popup-stat-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--bdr);
+  flex-shrink: 0;
+}
+
+.user-popup-actions {
+  width: 100%;
+  max-width: 180px;
+}
+
+.friend-action-btn {
+  width: 100%;
+  padding: 10px 0;
+  border-radius: 99px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  text-align: center;
+}
+
+.friend-action-btn.add {
+  background: var(--gold);
+  color: #1a1200;
+}
+
+.friend-action-btn.remove,
+.friend-action-btn.pending {
+  background: var(--sur2);
+  color: var(--dim2);
+  border: 1px solid var(--bdr);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.friend-action-btn:hover {
+  opacity: 0.8;
+}
+
+.friend-action-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 180px;
+}
+.friend-action-row .friend-action-btn {
+  flex: 1;
+}
+
+.user-popup-loading {
+  padding: 32px 0 24px;
+  font-family: var(--font-ui);
+  color: var(--dim);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+}
+
+/* ── Loading & Empty States ───────────────────────────────── */
 .sosial-loading {
   text-align: center;
   padding: 60px 20px;
@@ -758,12 +1042,11 @@
   opacity: 0.5;
 }
 
-/* ── Guest Mode ──────────────────────────────────────────── */
+/* ── Guest Mode ───────────────────────────────────────────── */
 .sosial-guest-wrap {
   text-align: center;
   padding: 60px 24px;
 }
-
 .sosial-guest-icon {
   font-size: 48px;
   margin-bottom: 16px;
@@ -787,9 +1070,9 @@
 
 .sosial-guest-btn {
   background: var(--gold);
-  color: #000;
+  color: #1a1200;
   border: none;
-  border-radius: 24px;
+  border-radius: 99px;
   padding: 10px 24px;
   font-family: var(--font-ui);
   font-size: 13px;
@@ -802,246 +1085,35 @@
   opacity: 0.85;
 }
 
-/* ── Friend Inline Buttons ───────────────────────────────── */
-.friend-req-actions {
-  display: flex;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.friend-btn {
-  padding: 5px 10px;
-  border-radius: 20px;
+/* ── Divider (generic) ────────────────────────────────────── */
+.sosial-divider {
+  padding: 8px 16px 6px;
   font-family: var(--font-ui);
   font-size: 10px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-  white-space: nowrap;
-}
-
-.friend-btn.accept {
-  background: var(--gold);
-  color: #000;
-}
-
-.friend-btn.reject,
-.friend-btn.cancel {
-  background: var(--sur2);
-  color: var(--dim2);
-  border: 1px solid var(--bdr);
-}
-
-.friend-btn:hover {
-  opacity: 0.75;
-}
-
-/* ── User Popup Bottom Sheet ─────────────────────────────── */
-#user-popup-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-
-#user-popup-sheet.visible {
-  pointer-events: all;
-}
-
-.user-popup-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0);
-  transition: background 0.28s ease;
-}
-
-#user-popup-sheet.visible .user-popup-backdrop {
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.user-popup-box {
-  position: relative;
-  background: var(--sur);
-  border-radius: 20px 20px 0 0;
-  padding: 0 20px calc(28px + env(safe-area-inset-bottom, 0px));
-  transform: translateY(100%);
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-#user-popup-sheet.visible .user-popup-box {
-  transform: translateY(0);
-}
-
-.user-popup-drag-bar {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bdr);
-  margin: 10px auto 16px;
-  align-self: center;
-}
-
-.user-popup-avatar-wrap {
-  position: relative;
-  margin-bottom: 10px;
-}
-
-.user-popup-avatar {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  background: var(--sur2);
-  border: 2.5px solid var(--gold);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-hanzi);
-  font-size: 28px;
-  color: var(--gold);
-}
-
-.user-popup-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.user-popup-rank {
-  position: absolute;
-  bottom: -4px;
-  right: -4px;
-  background: var(--gold);
-  color: #2a1a00;
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 10px;
-  border: 2px solid var(--bg);
-  white-space: nowrap;
-}
-
-.user-popup-name {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--txt);
-  text-align: center;
-}
-
-.user-popup-gelar {
-  background: var(--sur2);
-  border: 0.5px solid var(--bdr);
-  border-radius: 20px;
-  padding: 4px 14px;
-  font-family: var(--font-hanzi);
-  font-size: 13px;
-  color: var(--gold);
-  margin-top: 8px;      /* ← tambah jarak dari nama */
-  margin-bottom: 12px;  /* ← tambah jarak ke stats */
-  display: inline-block; /* ← biar wrap sesuai konten */
-  text-align: center;
-}
-
-.user-popup-stats {
-  display: flex;
-  align-items: center;
-  background: var(--sur2);
-  border: 1px solid var(--bdr);
-  border-radius: 12px;
-  width: 100%;
-  max-width: 240px;
-  padding: 12px 0;
-  margin-bottom: 16px;
-}
-
-.user-popup-stat {
-  flex: 1;
-  text-align: center;
-}
-
-.user-popup-stat-n {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.user-popup-stat-l {
-  font-family: var(--font-ui);
-  font-size: 9px;
-  color: var(--dim2);
-  margin-top: 3px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-}
-
-.user-popup-stat-divider {
-  width: 1px;
-  height: 36px;
-  background: var(--bdr);
-  flex-shrink: 0;
-}
-
-.user-popup-actions {
-  width: 100%;
-  max-width: 200px; /* ← turunkan dari 280px */
-  margin: 0 auto;
-}
-
-.friend-action-btn {
-  width: 100%;
-  padding: 10px 0; /* ← turunkan dari 12px */
-  border-radius: 24px;
-  font-family: var(--font-ui);
-  font-size: 12px; /* ← turunkan dari 13px */
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.friend-action-btn.add {
-  background: var(--gold);
-  color: #000;
-}
-.friend-action-btn.remove,
-.friend-action-btn.pending {
-  background: var(--sur2);
-  color: var(--dim2);
-  border: 1px solid var(--bdr);
-}
-
-.friend-action-btn:hover {
-  opacity: 0.8;
-}
-
-.friend-action-row {
-  display: flex;
-  gap: 8px;
-}
-
-.friend-action-row .friend-action-btn {
-  flex: 1;
-}
-
-.user-popup-loading {
-  padding: 32px 0 24px;
-  font-family: var(--font-ui);
   color: var(--dim);
-  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
   display: flex;
   align-items: center;
   gap: 8px;
-  justify-content: center;
-  width: 100%;
+}
+
+.sosial-divider::after {
+  content: "";
+  flex: 1;
+  height: 0.5px;
+  background: var(--bdr);
+}
+
+/* ── Skeleton ─────────────────────────────────────────────── */
+.sosial-skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  margin: 0 10px 7px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  opacity: 0.5;
 }
