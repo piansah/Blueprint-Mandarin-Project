@@ -872,7 +872,7 @@
   padding: 12px 20px;
   height: auto !important;
   background: var(--bg);
-  border-bottom: 1px solid var(--sur2);
+  
   position: fixed;
   top: 0;
   left: 0;
