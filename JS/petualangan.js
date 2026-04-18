@@ -724,7 +724,7 @@ function _petShowLoadingOverlay(unit, onDone, mode) {
       overlay.remove();
       onDone();
     }, 180);
-  }, 2200);
+  }, 3600);
 }
 
 /* ══════════════════════════════════════════
