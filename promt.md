@@ -88,7 +88,7 @@ VALUES
 -- ── SOAL 3 ── MC: meaning → hanzi (叫)
 (1, 1, 3, 'mc', $j3${
   "mode": "meaning_to_hanzi",
-  "question": { "meaning": "Pilih hanzi yang berarti bernama / dipanggil:" },
+  "question": { "meaning": "bernama / dipanggil" },
   "options": [
     { "hanzi": "好", "pinyin": "hǎo" },
     { "hanzi": "叫", "pinyin": "jiào" },

@@ -351,15 +351,6 @@
   position: relative;
 }
 
-.lb-hd-title {
-  font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
 /* ── Tier Selector ────────────────────────────────────────── */
 .sosial-tier-selector {
   position: relative;

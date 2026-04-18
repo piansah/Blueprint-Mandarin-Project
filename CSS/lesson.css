@@ -452,6 +452,7 @@
 
 .opt-meaning {
   font-size: 13px;
+  font-family: var(--font-ui);
   color: var(--txt);
 }
 

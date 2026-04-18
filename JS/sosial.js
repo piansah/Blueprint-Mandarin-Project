@@ -264,7 +264,6 @@
       listWrap.id = "xp-list-wrap";
       listWrap.innerHTML = `
         <div class="sosial-leaderboard-header">
-          <div class="lb-hd-title">🏆 Leaderboard</div>
           <div class="sosial-tier-selector">
             <button class="tier-selector-btn" onclick="toggleTierDropdown()">
               <span class="tier-dot"></span>
