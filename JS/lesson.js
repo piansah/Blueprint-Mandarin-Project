@@ -12,6 +12,7 @@
 // STATE
 // ============================================================
 let lessonState = {
+  _pendingRender: null,
   unitId: null,
   unitData: null,
   questions: [],
@@ -147,8 +148,12 @@ function _lessonBackHandler(e) {
 function _lessonInstallBackHandler() {
   if (_lessonBackHandlerActive) return;
   _lessonBackHandlerActive = true;
-  _lessonPushHistoryState();
-  window.addEventListener("popstate", _lessonBackHandler);
+  // Delay agar semua pushState dari showScreen/_pushAppHistory selesai
+  // sebelum listener dipasang — mencegah spurious popstate
+  setTimeout(() => {
+    _lessonPushHistoryState();
+    window.addEventListener("popstate", _lessonBackHandler);
+  }, 100);
 }
 
 function _lessonRemoveBackHandler() {
@@ -160,7 +165,7 @@ function _lessonRemoveBackHandler() {
 // ============================================================
 // OPEN LESSON
 // ============================================================
-async function openLesson(unitId, unitData, sectionData) {
+async function openLesson(unitId, unitData, sectionData, onFetchDone) {
   console.log("openLesson", unitId, unitData);
 
   const lessonOrder = unitData.nextLessonOrder || 1;
@@ -189,19 +194,27 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState._originalWrong = 0;
   lessonState._vocabList = [];
   lessonState._vocabIdx = 0;
+  lessonState._pendingRender = null;
   matchTemp = { type: null, idx: null };
 
-  await fetchQuestions(unitId, lessonOrder);
-
-  showScreen("lesson-screen");
   const actionBar = document.querySelector(".lesson-action-bar");
   const progressTop = document.querySelector(".lesson-progress-top");
-  if (actionBar) actionBar.style.display = "";
-  if (progressTop) progressTop.style.display = "";
+  if (actionBar) actionBar.style.display = "none";
+  if (progressTop) progressTop.style.display = "none";
+
+  const vocabWrap = document.getElementById("lesson-vocab-wrap");
+  if (vocabWrap) {
+    vocabWrap.innerHTML = "";
+    vocabWrap.style.display = "none";
+  }
 
   _lessonInstallBackHandler();
 
-  // Cek vocab intro dari unitData.vocab_intro
+  await fetchQuestions(unitId, lessonOrder);
+
+  // Beritahu overlay bahwa fetch sudah selesai
+  if (typeof onFetchDone === "function") onFetchDone();
+
   const vocabRaw = unitData.vocab_intro;
   const vocabForLesson = vocabRaw?.[String(lessonOrder)] || null;
 
@@ -212,14 +225,128 @@ async function openLesson(unitId, unitData, sectionData) {
   ) {
     lessonState._vocabList = vocabForLesson;
     lessonState._vocabIdx = 0;
-    renderVocabIntro();
+    lessonState._pendingRender = () => renderVocabIntro();
   } else {
-    if (lessonState.questions.length > 0) {
-      renderQuestion();
-    } else {
-      renderEmpty();
-    }
+    lessonState._pendingRender = () => {
+      if (lessonState.questions.length > 0) renderQuestion();
+      else renderEmpty();
+    };
   }
+}
+
+function _lessonShowLoading(unitData) {
+  const wrap = document.getElementById("lesson-question-wrap");
+  if (!wrap) return;
+
+  document.getElementById("lesson-screen-intro")?.classList.remove("active");
+  document.getElementById("lesson-screen-vocab")?.classList.remove("active");
+  document.getElementById("lesson-screen-result")?.classList.remove("active");
+  document.getElementById("lesson-screen-question")?.classList.add("active");
+
+  const isUlangi = unitData._loadingMode === "ulangi";
+  const accentColor = isUlangi ? "#4c8fff" : "#e8c96d";
+  const subLabel = isUlangi
+    ? "Menyiapkan ulangan..."
+    : "Memulai petualangan baru...";
+  const mapColor = isUlangi ? "#4c8fff" : "#e8c96d";
+  const pinColor = isUlangi ? "#7b61ff" : "#f0a500";
+
+  const mapIcon = `
+    <svg width="52" height="52" viewBox="0 0 24 24" fill="none">
+      <style>
+        @keyframes _ll_unfold   { 0%{transform:scaleX(0.4) scaleY(0.6);opacity:0} 60%{transform:scaleX(1.08) scaleY(1.04);opacity:1} 80%{transform:scaleX(0.97) scaleY(0.98)} 100%{transform:scaleX(1) scaleY(1)} }
+        @keyframes _ll_pinBnc   { 0%{transform:translateY(-6px);opacity:0} 60%{transform:translateY(2px);opacity:1} 80%{transform:translateY(-1px)} 100%{transform:translateY(0)} }
+        @keyframes _ll_pathDraw { from{stroke-dashoffset:40;opacity:0} to{stroke-dashoffset:0;opacity:1} }
+        ._lm { animation:_ll_unfold 0.55s cubic-bezier(.34,1.4,.64,1) 0.15s both; transform-origin:12px 12px; }
+        ._lp { animation:_ll_pinBnc 0.45s cubic-bezier(.34,1.56,.64,1) 0.6s both; transform-origin:17px 9px; }
+        ._ll { stroke-dasharray:40; animation:_ll_pathDraw 0.6s ease 0.75s both; }
+      </style>
+      <g class="_lm">
+        <path d="M3 6.5L9 4L15 7L21 4.5V17.5L15 20L9 17L3 19.5V6.5Z"
+              fill="${mapColor}" fill-opacity="0.18" stroke="${mapColor}" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="9" y1="4" x2="9" y2="17" stroke="${mapColor}" stroke-width="1.1" stroke-dasharray="2 1.5" opacity="0.55"/>
+        <line x1="15" y1="7" x2="15" y2="20" stroke="${mapColor}" stroke-width="1.1" stroke-dasharray="2 1.5" opacity="0.55"/>
+      </g>
+      <g class="_ll">
+        <path d="M5 16 Q7 12 10 13 Q13 14 14 11 Q15 9 17 9"
+              stroke="${pinColor}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="_lp">
+        <circle cx="17" cy="8.5" r="2.2" fill="${pinColor}"/>
+        <line x1="17" y1="10.7" x2="17" y2="13" stroke="${pinColor}" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+
+  wrap.innerHTML = `
+    <style>
+      @keyframes _ll_bounceIn { 0%{transform:scale(0.4);opacity:0} 60%{transform:scale(1.15);opacity:1} 80%{transform:scale(0.95)} 100%{transform:scale(1)} }
+      @keyframes _ll_fadeUp   { from{transform:translateY(14px);opacity:0} to{transform:translateY(0);opacity:1} }
+      @keyframes _ll_pulse    { 0%,100%{transform:scale(0.85);opacity:0.18} 50%{transform:scale(1.2);opacity:0.06} }
+      @keyframes _ll_progFill { from{width:0%} to{width:100%} }
+      @keyframes _ll_dotPop   { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.4);opacity:1} 100%{transform:scale(1);opacity:1} }
+      @keyframes _ll_dotPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+
+      ._ll_wrap     { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60dvh; }
+      ._ll_iconWrap { position:relative; width:88px; height:88px; margin-bottom:22px; }
+      ._ll_pulse    { position:absolute; inset:-12px; border-radius:50%; background:${accentColor}; animation:_ll_pulse 1.8s ease-in-out infinite; }
+      ._ll_iconBg   { width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center; animation:_ll_bounceIn 0.5s cubic-bezier(.34,1.56,.64,1) 0.1s both; }
+      ._ll_title    { font-size:18px; font-weight:700; color:var(--txt,#f0f0f0); margin:0 0 6px; text-align:center; animation:_ll_fadeUp 0.45s ease 0.35s both; max-width:260px; }
+      ._ll_sub      { font-size:13px; color:var(--dim,#aaa); text-align:center; margin-bottom:26px; animation:_ll_fadeUp 0.45s ease 0.5s both; }
+      ._ll_progWrap { width:180px; height:8px; background:var(--sur2,#2a2a2a); border-radius:99px; overflow:hidden; margin-bottom:20px; animation:_ll_fadeUp 0.45s ease 0.6s both; }
+      ._ll_progFill { height:100%; width:0%; background:${accentColor}; border-radius:99px; animation:_ll_progFill 1.6s cubic-bezier(.4,0,.2,1) 0.65s forwards; }
+      ._ll_dots     { display:flex; gap:10px; align-items:center; }
+      ._ll_dot      { width:10px; height:10px; border-radius:50%; background:var(--sur2,#333); opacity:0; transform:scale(0); }
+      ._ll_dot._ll_dotActive { background:${accentColor}; }
+    </style>
+    <div class="_ll_wrap">
+      <div class="_ll_iconWrap">
+        <div class="_ll_pulse"></div>
+        <div class="_ll_iconBg">${mapIcon}</div>
+      </div>
+      <div class="_ll_title">${unitData.icon ? unitData.icon + " " : ""}${unitData.title}</div>
+      <div class="_ll_sub">${subLabel}</div>
+      <div class="_ll_progWrap"><div class="_ll_progFill"></div></div>
+      <div class="_ll_dots">
+        <div class="_ll_dot" id="_llDot0"></div>
+        <div class="_ll_dot" id="_llDot1"></div>
+        <div class="_ll_dot" id="_llDot2"></div>
+        <div class="_ll_dot" id="_llDot3"></div>
+      </div>
+    </div>
+  `;
+
+  const dotEls = [0, 1, 2, 3].map((i) => document.getElementById("_llDot" + i));
+
+  function _showDot(i, isActive) {
+    const d = dotEls[i];
+    if (!d) return;
+    d.style.animation = "none";
+    void d.offsetWidth;
+    d.classList.toggle("_ll_dotActive", isActive);
+    d.style.animation =
+      "_ll_dotPop 0.35s cubic-bezier(.34,1.56,.64,1) forwards" +
+      (isActive ? ", _ll_dotPulse 0.9s ease-in-out infinite 0.35s" : "");
+  }
+
+  setTimeout(() => _showDot(0, true), 300);
+  setTimeout(() => {
+    _showDot(0, false);
+    _showDot(1, true);
+  }, 700);
+  setTimeout(() => {
+    _showDot(1, false);
+    _showDot(2, true);
+  }, 1050);
+  setTimeout(() => {
+    _showDot(2, false);
+    _showDot(3, true);
+  }, 1350);
+}
+
+function _lessonHideLoading() {
+  // Kosongkan wrap — renderVocabIntro atau renderQuestion yang akan isi ulang
+  const wrap = document.getElementById("lesson-question-wrap");
+  if (wrap) wrap.innerHTML = "";
 }
 
 // ============================================================
@@ -595,38 +722,42 @@ function renderQuestion() {
 
     if (q.mode === "meaning_to_hanzi") {
       html += `
-      <div class="lesson-question-header">
-        <div class="fill-sentence" style="font-size:18px; line-height:1.6;">${q.question.meaning}</div>
-      </div>
-      <div class="options">`;
+    <div class="mc-quote-card">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-text">${q.question.meaning}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>
+    <div class="options">`;
       shuffled.forEach(({ opt, origIdx }, i) => {
         html += `
-        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-          <span class="opt-letter">${letters[i]}</span>
-          <div class="opt-content">
-            <div class="opt-hanzi">${opt.hanzi}</div>
-            <div class="opt-pinyin" style="font-size:11px;color:var(--txt2,#aaa);">${opt.pinyin || ""}</div>
-          </div>
-        </div>`;
+      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+        <span class="opt-letter">${letters[i]}</span>
+        <div class="opt-content">
+          <div class="opt-hanzi">${opt.hanzi}</div>
+          <div class="opt-pinyin">${opt.pinyin || ""}</div>
+        </div>
+      </div>`;
       });
       html += `</div>`;
     } else {
       const qHanzi = q.question.hanzi;
       html += `
-      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-        <div class="hanzi-big">${qHanzi}</div>
-        <div class="pinyin">${q.question.pinyin}</div>
-      </div>
-      <div class="options">`;
+    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-hanzi">${qHanzi}</div>
+      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>
+    <div class="options">`;
       shuffled.forEach(({ opt, origIdx }, i) => {
         const isString = typeof opt === "string";
         html += `
-        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-          <span class="opt-letter">${letters[i]}</span>
-          <div class="opt-content">
-            <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
-          </div>
-        </div>`;
+      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+        <span class="opt-letter">${letters[i]}</span>
+        <div class="opt-content">
+          <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
+        </div>
+      </div>`;
       });
       html += `</div>`;
     }
@@ -1530,7 +1661,7 @@ function _showReviewBanner(onDone) {
   setTimeout(() => {
     if (btn) btn.style.display = "block";
     onDone();
-  }, 3600);
+  }, 3200);
 }
 
 // ============================================================

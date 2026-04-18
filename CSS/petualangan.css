@@ -8,11 +8,11 @@
   background: var(--bg);
   min-height: 100dvh;
   position: relative;
+  z-index: 1;        /* ← tambah ini, di bawah lesson-screen */
   overflow-y: auto;
   overflow-x: hidden;
   padding-bottom: 90px;
 }
-
 /* ══════════════════════════════════════════
    TIER HEADER — sticky, clean centered
 ══════════════════════════════════════════ */

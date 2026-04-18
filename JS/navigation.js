@@ -184,16 +184,26 @@ function closeLayer(id, _suppressHistory = false) {
 
 /* ── Screen Navigation ── */
 
-
 function showScreen(id) {
+  console.log(
+    "%cshowScreen: " + id,
+    "color:lime;font-size:16px",
+    new Error().stack,
+  );
+
   // Simpan scroll position screen yang sedang aktif
-  const currentScreen = document.querySelector('.screen.active');
-  if (currentScreen) _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
+  const currentScreen = document.querySelector(".screen.active");
+  if (currentScreen)
+    _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
 
   _cleanupCurrentScreen();
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
-  document.querySelectorAll(".layer").forEach((l) => l.classList.remove("active"));
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
 
   // Reset scroll ke 0 saat pindah screen
   const newScreen = document.getElementById(id);
@@ -206,13 +216,18 @@ function showScreen(id) {
   if (id === "profile-screen") initProfileScreen();
   if (id === "sosial-screen" && typeof initSosialScreen === "function")
     initSosialScreen();
-  if (id === "petualangan-screen" && typeof renderPetualanganPath === "function") {
+  if (
+    id === "petualangan-screen" &&
+    typeof renderPetualanganPath === "function"
+  ) {
     setTimeout(renderPetualanganPath, 50);
   }
 
   if (id === "search-screen") {
     setTimeout(() => {
-      const searchInput = document.querySelector("#search-screen input, #search-screen .search-input");
+      const searchInput = document.querySelector(
+        "#search-screen input, #search-screen .search-input",
+      );
       if (searchInput) searchInput.focus();
     }, 100);
   }
@@ -220,11 +235,14 @@ function showScreen(id) {
 
 function backToDash() {
   // Simpan scroll position screen yang sedang aktif
-  const currentScreen = document.querySelector('.screen.active');
-  if (currentScreen) _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
+  const currentScreen = document.querySelector(".screen.active");
+  if (currentScreen)
+    _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
 
   _cleanupCurrentScreen();
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   const dash = document.getElementById("dash");
   dash.classList.add("active");
   dash.scrollTop = 0;

@@ -9,10 +9,18 @@
    ============================================================ */
 
 /* ── Layout utama ── */
+/* petualangan.css atau lesson.css */
 #lesson-screen {
   background: var(--bg);
-  min-height: 100dvh;
-  flex-direction: column;
+  position: fixed; /* ← tambah ini */
+  inset: 0; /* ← cover full viewport */
+  z-index: 50; /* ← di atas petualangan-screen */
+  overflow-y: auto;
+}
+
+/* Sembunyikan saat tidak active */
+#lesson-screen:not(.active) {
+  display: none !important;
 }
 
 .lesson-screen-container {
@@ -34,7 +42,7 @@
 /* ── Question wrap ── */
 .lesson-question-wrap {
   flex: 1;
-  padding: 48px 24px 120px;
+  padding: 8px 24px 120px;
 }
 
 /* ── Type badge ── */
@@ -152,6 +160,15 @@
   text-align: center;
   color: var(--dim);
   margin-bottom: 20px;
+}
+
+/* ══════════════════════════════════════════
+   SEMBUNYIKAN progress + action bar saat loading
+══════════════════════════════════════════ */
+#lesson-screen.active:has(._ll_wrap) .lesson-progress-top,
+#lesson-screen.active:has(._ll_wrap) .lesson-action-bar {
+  display: none !important;
+  visibility: hidden !important;
 }
 
 /* ══════════════════════════════════════════
@@ -372,6 +389,72 @@
 /* ══════════════════════════════════════════
    OPTIONS (MC & FILL)
 ══════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   MC QUOTE CARD
+══════════════════════════════════════════ */
+.mc-quote-card {
+  background: var(--sur2);
+  border-radius: 16px;
+  padding: 32px 20px 24px;
+  position: relative;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 110px;
+  cursor: pointer;
+}
+
+.mc-quote-mark {
+  position: absolute;
+  font-size: 64px;
+  line-height: 1;
+  color: var(--bdr);
+  font-family: Georgia, serif;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.6;
+}
+
+.mc-quote-mark--open {
+  top: 8px;
+  left: 14px;
+}
+
+.mc-quote-mark--close {
+  bottom: -4px;
+  right: 14px;
+}
+
+.mc-quote-text {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--txt);
+  text-align: center;
+  z-index: 1;
+  padding: 0 12px;
+  line-height: 1.4;
+}
+
+.mc-quote-hanzi {
+  font-family: var(--font-hanzi);
+  font-size: 52px;
+  font-weight: 400;
+  color: var(--txt);
+  text-align: center;
+  z-index: 1;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.mc-quote-pinyin {
+  font-size: 15px;
+  color: var(--gold);
+  font-style: italic;
+  z-index: 1;
+}
+
 .options {
   display: flex;
   flex-direction: column;
