@@ -1,11 +1,11 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v8: vocab intro screen
-   - NEW: Vocab intro screen sebelum soal dimulai
-   - Baca vocab_intro JSONB dari adv_units per lesson_order
-   - Progress bar top berubah jadi "Pengenalan X/N" saat intro
-   - Skip button langsung ke soal
-   - Semua fix v7 tetap berlaku
+   LESSON.JS — v9: swipe vocab, back nav fix, animasi leave
+   - NEW: Swipe kiri/kanan di vocab screen
+   - NEW: Back navigation mundur per card di vocab
+   - NEW: Animasi leave vocab → soal
+   - FIX: Deteksi vocab aktif via vocabWrap (bukan class active)
+   - Semua fix v8 tetap berlaku
    ============================================================ */
 
 // ============================================================
@@ -101,15 +101,30 @@ function _lessonPushHistoryState() {
   history.pushState({ lessonActive: true }, "", location.href);
 }
 
+function _lessonIsVocabActive() {
+  const vocabWrap = document.getElementById("lesson-vocab-wrap");
+  return (
+    vocabWrap &&
+    vocabWrap.style.display !== "none" &&
+    vocabWrap.innerHTML.trim() !== ""
+  );
+}
+
 function _lessonBackHandler(e) {
-  const vocabActive = document
-    .getElementById("lesson-screen-vocab")
-    ?.classList.contains("active");
-  if (vocabActive) {
-    _lessonRemoveBackHandler();
-    lessonClose();
+  // Cek vocab aktif via wrap (bukan class active — lesson-screen-vocab tidak ada di HTML)
+  if (_lessonIsVocabActive()) {
+    if (lessonState._vocabIdx === 0) {
+      // Card pertama → keluar langsung
+      _lessonRemoveBackHandler();
+      lessonClose();
+    } else {
+      // Card bukan pertama → mundur satu card
+      _lessonPushHistoryState();
+      _vocabPrev();
+    }
     return;
   }
+
   const resultActive = document
     .getElementById("lesson-screen-result")
     ?.classList.contains("active");
@@ -118,11 +133,13 @@ function _lessonBackHandler(e) {
     lessonClose();
     return;
   }
+
   if (lessonState.currentIdx === 0 && !lessonState.answered) {
     _lessonRemoveBackHandler();
     lessonClose();
     return;
   }
+
   _lessonPushHistoryState();
   lessonAskClose();
 }
@@ -197,7 +214,6 @@ async function openLesson(unitId, unitData, sectionData) {
     lessonState._vocabIdx = 0;
     renderVocabIntro();
   } else {
-    // Tidak ada vocab intro, langsung ke soal
     if (lessonState.questions.length > 0) {
       renderQuestion();
     } else {
@@ -235,6 +251,58 @@ async function fetchQuestions(unitId, lessonOrder) {
 }
 
 // ============================================================
+// SWIPE GESTURE untuk vocab screen
+// ============================================================
+let _vocabSwipeStartX = null;
+let _vocabSwipeStartY = null;
+
+function _vocabInstallSwipe() {
+  const wrap = document.getElementById("lesson-vocab-wrap");
+  if (!wrap) return;
+  wrap.addEventListener("touchstart", _vocabTouchStart, { passive: true });
+  wrap.addEventListener("touchend", _vocabTouchEnd, { passive: true });
+}
+
+function _vocabRemoveSwipe() {
+  const wrap = document.getElementById("lesson-vocab-wrap");
+  if (!wrap) return;
+  wrap.removeEventListener("touchstart", _vocabTouchStart);
+  wrap.removeEventListener("touchend", _vocabTouchEnd);
+}
+
+function _vocabTouchStart(e) {
+  _vocabSwipeStartX = e.changedTouches[0].clientX;
+  _vocabSwipeStartY = e.changedTouches[0].clientY;
+}
+
+function _vocabTouchEnd(e) {
+  if (_vocabSwipeStartX === null) return;
+  const dx = e.changedTouches[0].clientX - _vocabSwipeStartX;
+  const dy = e.changedTouches[0].clientY - _vocabSwipeStartY;
+
+  // Abaikan kalau lebih banyak vertikal (scroll)
+  if (Math.abs(dy) > Math.abs(dx)) {
+    _vocabSwipeStartX = null;
+    return;
+  }
+
+  if (Math.abs(dx) < 50) {
+    _vocabSwipeStartX = null;
+    return;
+  }
+
+  if (dx < 0) {
+    // Swipe kiri → maju
+    _vocabNext();
+  } else {
+    // Swipe kanan → mundur
+    _vocabPrev();
+  }
+
+  _vocabSwipeStartX = null;
+}
+
+// ============================================================
 // VOCAB INTRO — RENDER
 // ============================================================
 function renderVocabIntro() {
@@ -246,35 +314,56 @@ function renderVocabIntro() {
   document.getElementById("lesson-screen-result")?.classList.remove("active");
   document.getElementById("lesson-screen-vocab")?.classList.add("active");
 
-  _renderVocabCard();
+  _vocabInstallSwipe();
+  _renderVocabCard(null); // pertama kali tanpa animasi
 }
 
-function _renderVocabCard() {
+function _renderVocabCardAnimated(direction) {
+  // direction: "left" (maju) | "right" (mundur)
+  const wrap = document.getElementById("lesson-vocab-wrap");
+  if (!wrap) {
+    _renderVocabCard(null);
+    return;
+  }
+
+  // Animasi keluar konten lama (hanya vocab-card, bukan dots)
+  const card = wrap.querySelector(".vocab-card");
+  if (card) {
+    const outX = direction === "left" ? "-60px" : "60px";
+    card.style.transition = "transform 0.18s ease, opacity 0.18s ease";
+    card.style.transform = `translateX(${outX})`;
+    card.style.opacity = "0";
+  }
+
+  setTimeout(() => {
+    _renderVocabCard(direction);
+  }, 160);
+}
+
+function _renderVocabCard(inDirection) {
   const list = lessonState._vocabList;
   const idx = lessonState._vocabIdx;
   const w = list[idx];
   const total = list.length;
   const isLast = idx === total - 1;
 
-  // Update progress bar top
   _updateVocabProgressBar(idx, total);
 
   const wrap = document.getElementById("lesson-vocab-wrap");
   if (!wrap) return;
 
-  // Buat dots navigasi
+  // Dots navigasi
   let dotsHtml = '<div class="vocab-nav-dots">';
   for (let i = 0; i < total; i++) {
     dotsHtml += `<div class="vocab-dot${i === idx ? " active" : i < idx ? " done" : ""}"></div>`;
   }
   dotsHtml += "</div>";
 
-  // Buat contoh kalimat
+  // Contoh kalimat
   let examplesHtml = "";
   if (w.examples && w.examples.length > 0) {
     examplesHtml = '<div class="vocab-section-label">Contoh kalimat</div>';
     w.examples.forEach((ex) => {
-      // Highlight kata target di dalam kalimat hanzi
       const highlighted = ex.hanzi.replace(
         new RegExp(w.hanzi, "g"),
         `<mark class="vocab-highlight">${w.hanzi}</mark>`,
@@ -288,7 +377,7 @@ function _renderVocabCard() {
     });
   }
 
-  // Tips hafalan (opsional)
+  // Tips hafalan
   let tipHtml = "";
   if (w.tip) {
     tipHtml = `
@@ -299,7 +388,7 @@ function _renderVocabCard() {
       </div>`;
   }
 
-  // Detail chips (opsional)
+  // Detail chips
   let detailHtml = "";
   const chips = [];
   if (w.type) chips.push({ label: "Jenis kata", val: w.type });
@@ -317,10 +406,17 @@ function _renderVocabCard() {
     detailHtml += "</div>";
   }
 
+  // Posisi awal animasi masuk
+  const inX =
+    inDirection === "left" ? "60px" : inDirection === "right" ? "-60px" : "0px";
+  const inOpacity = inDirection ? "0" : "1";
+
   wrap.innerHTML = `
     ${dotsHtml}
 
-    <div class="vocab-card" onclick="_lessonSpeak('${w.hanzi.replace(/'/g, "\\'")}')">
+    <div class="vocab-card"
+      style="transform:translateX(${inX});opacity:${inOpacity};transition:none;"
+      onclick="_lessonSpeak('${w.hanzi.replace(/'/g, "\\'")}')">
       <div class="vocab-hanzi">${w.hanzi}</div>
       <div class="vocab-pinyin">${w.pinyin || ""}</div>
       <div class="vocab-meaning">${w.meaning || ""}</div>
@@ -331,7 +427,22 @@ function _renderVocabCard() {
     ${tipHtml}
   `;
 
-  // Set tombol cek jadi navigasi vocab
+  // Trigger animasi masuk
+  if (inDirection) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const card = wrap.querySelector(".vocab-card");
+        if (card) {
+          card.style.transition =
+            "transform 0.22s cubic-bezier(0.34,1.2,0.64,1), opacity 0.18s ease";
+          card.style.transform = "translateX(0)";
+          card.style.opacity = "1";
+        }
+      });
+    });
+  }
+
+  // Setup tombol cek
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
     btn.style.display = "block";
@@ -350,12 +461,8 @@ function _renderVocabCard() {
     actionBar.insertBefore(hint, btn);
   }
 
-  // Tampilkan/sembunyikan skip hint
   const skipHint = document.getElementById("lessonVocabSkipHint");
-  if (skipHint) {
-    // Selalu tampil di semua card vocab (bukan hanya idx 0)
-    skipHint.style.display = "block";
-  }
+  if (skipHint) skipHint.style.display = "block";
 
   // Auto-play TTS
   setTimeout(() => _lessonSpeak(w.hanzi), 300);
@@ -365,7 +472,6 @@ function _updateVocabProgressBar(idx, total) {
   const progTop = document.querySelector(".lesson-progress-top");
   if (!progTop) return;
 
-  // Rebuild progress top untuk mode vocab
   progTop.innerHTML = `
     <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
     <div class="lesson-progress-fill-top">
@@ -376,13 +482,20 @@ function _updateVocabProgressBar(idx, total) {
     </span>`;
 }
 
+function _vocabPrev() {
+  if (lessonState._vocabIdx > 0) {
+    lessonState._vocabIdx--;
+    _renderVocabCardAnimated("right");
+  }
+}
+
 function _vocabNext() {
   const list = lessonState._vocabList;
   const idx = lessonState._vocabIdx;
 
   if (idx < list.length - 1) {
     lessonState._vocabIdx++;
-    _renderVocabCard();
+    _renderVocabCardAnimated("left");
   } else {
     _vocabDone();
   }
@@ -393,14 +506,34 @@ function _vocabSkipAll() {
 }
 
 function _vocabDone() {
+  _vocabRemoveSwipe();
+
   document.getElementById("lesson-screen-vocab")?.classList.remove("active");
 
   const vocabWrap = document.getElementById("lesson-vocab-wrap");
-  if (vocabWrap) {
-    vocabWrap.innerHTML = "";
-    vocabWrap.style.display = "none";
+  if (!vocabWrap) {
+    _vocabDoneExecute();
+    return;
   }
 
+  // Animasi leave: slide kiri + fade out
+  vocabWrap.style.transition = "transform 0.22s ease, opacity 0.22s ease";
+  vocabWrap.style.transform = "translateX(-40px)";
+  vocabWrap.style.opacity = "0";
+  vocabWrap.style.pointerEvents = "none";
+
+  setTimeout(() => {
+    vocabWrap.innerHTML = "";
+    vocabWrap.style.display = "none";
+    vocabWrap.style.transition = "";
+    vocabWrap.style.transform = "";
+    vocabWrap.style.opacity = "";
+    vocabWrap.style.pointerEvents = "";
+    _vocabDoneExecute();
+  }, 220);
+}
+
+function _vocabDoneExecute() {
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
     btn.onclick = () => handleCek();
@@ -664,6 +797,7 @@ function renderQuestion() {
     btn.textContent = "✓ PERIKSA";
     btn.className = "lesson-btn-cek";
     btn.style.display = "block";
+    btn.onclick = () => handleCek();
   }
 
   if (q.type === "speaking") {
@@ -1593,7 +1727,11 @@ function lessonRetry() {
   if (progTop) progTop.innerHTML = "";
 
   const vocabWrap = document.getElementById("lesson-vocab-wrap");
-  if (vocabWrap) vocabWrap.style.display = "";
+  if (vocabWrap) {
+    vocabWrap.style.display = "";
+    vocabWrap.style.transform = "";
+    vocabWrap.style.opacity = "";
+  }
 
   _lessonInstallBackHandler();
 
@@ -1607,6 +1745,7 @@ function lessonRetry() {
 function lessonClose() {
   const doneScreen = document.getElementById("lesson-screen-result");
   _lessonRemoveBackHandler();
+  _vocabRemoveSwipe();
 
   const executeExit = () => {
     if (typeof cancelTTS === "function") cancelTTS();
@@ -1618,6 +1757,15 @@ function lessonClose() {
     if (progressTop) progressTop.style.display = "none";
 
     document.getElementById("lesson-screen-vocab")?.classList.remove("active");
+
+    // Bersihkan vocab wrap
+    const vocabWrap = document.getElementById("lesson-vocab-wrap");
+    if (vocabWrap) {
+      vocabWrap.innerHTML = "";
+      vocabWrap.style.display = "none";
+      vocabWrap.style.transform = "";
+      vocabWrap.style.opacity = "";
+    }
 
     const needsRefresh = lessonState._needsMapRefresh;
     if (needsRefresh) {
@@ -1648,9 +1796,8 @@ function lessonAskClose() {
   const resultActive = document
     .getElementById("lesson-screen-result")
     ?.classList.contains("active");
-  const vocabActive = document
-    .getElementById("lesson-screen-vocab")
-    ?.classList.contains("active");
+  const vocabActive = _lessonIsVocabActive();
+
   if (
     resultActive ||
     (lessonState.currentIdx === 0 && !lessonState.answered && !vocabActive)
@@ -1799,4 +1946,5 @@ window._lessonSpeak = _lessonSpeak;
 window._dictationPlay = _dictationPlay;
 window.selectHanziWithListen = selectHanziWithListen;
 window._vocabNext = _vocabNext;
+window._vocabPrev = _vocabPrev;
 window._vocabSkipAll = _vocabSkipAll;
