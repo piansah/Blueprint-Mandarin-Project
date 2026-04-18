@@ -2133,41 +2133,33 @@
 
     <!-- LESSON SCREEN -->
     <div id="lesson-screen" class="screen">
-      
-      <!-- Progress bar tipis di atas -->
+      <div class="lesson-vocab-wrap" id="lesson-vocab-wrap"></div>
+
       <div class="lesson-progress-top">
         <div class="lesson-progress-fill-top" id="lessonProgressFillTop"></div>
       </div>
 
-      <!-- Screen Container -->
       <div class="lesson-screen-container">
-        
-        <!-- INTRO SCREEN -->
         <div class="lesson-screen" id="lesson-screen-intro">
-          <div class="lesson-intro-content">
-            <!-- konten intro sama -->
-          </div>
+          <div class="lesson-intro-content"></div>
         </div>
 
-        <!-- QUESTION SCREEN -->
         <div class="lesson-screen" id="lesson-screen-question">
           <div class="lesson-question-wrap" id="lesson-question-wrap"></div>
-          
-          <div class="lesson-action-bar">
-            <div class="lesson-feedback-panel" id="lessonFeedbackPanel">
-              <div class="lesson-feedback-status" id="lessonFeedbackStatus"></div>
-              <div class="lesson-feedback-answer" id="lessonFeedbackAnswer"></div>
-            </div>
-            <button class="lesson-btn-cek" id="lessonBtnCek" onclick="handleCek()">✓ Cek Jawaban</button>
-          </div>
         </div>
 
-        <div id="lesson-screen-result" class="lesson-screen">
-  <!-- lesson-result-wrap akan di-inject otomatis oleh JS -->
-</div>
+        <div id="lesson-screen-result" class="lesson-screen"></div>
       </div>
 
-      <!-- Toast & Combo -->
+      <!-- ACTION BAR dipindah ke sini, di luar screen-container -->
+      <div class="lesson-action-bar">
+        <div class="lesson-feedback-panel" id="lessonFeedbackPanel">
+          <div class="lesson-feedback-status" id="lessonFeedbackStatus"></div>
+          <div class="lesson-feedback-answer" id="lessonFeedbackAnswer"></div>
+        </div>
+        <button class="lesson-btn-cek" id="lessonBtnCek" onclick="handleCek()">✓ Cek Jawaban</button>
+      </div>
+
       <div class="lesson-toast" id="lessonToast"></div>
       <div class="lesson-combo-banner" id="lessonComboBanner"></div>
     </div>

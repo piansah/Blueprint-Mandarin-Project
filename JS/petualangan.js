@@ -133,7 +133,7 @@ async function fetchPetualanganData() {
       const allDone =
         tierUnits.length > 0 &&
         tierUnits.every((u) => computedStatus[u.id] === "completed");
-      if (allDone) _unlockTier(nextTier); // <-- ganti dari langsung set
+      if (allDone) _unlockTier(nextTier);
     }
   });
 
@@ -163,11 +163,9 @@ async function fetchPetualanganData() {
    DROPDOWN HEADER
 ══════════════════════════════════════════ */
 function _syncDropdownState() {
-  // Update label teks di toggle button
   const labelEl = document.getElementById("pet-tier-toggle-label");
   if (labelEl) labelEl.textContent = TIER_LABEL[_currentTier];
 
-  // Update active state & lock icon di tiap opsi
   document.querySelectorAll(".pet-tier-opt").forEach((btn) => {
     const tier = btn.dataset.tier;
     const isActive = tier === _currentTier;
@@ -176,11 +174,9 @@ function _syncDropdownState() {
     btn.classList.toggle("active", isActive);
     btn.classList.toggle("unlocked", isUnlocked);
 
-    // check icon — tampil hanya saat active
     const check = btn.querySelector(".pet-tier-opt-check");
     if (check) check.style.opacity = isActive ? "1" : "0";
 
-    // lock icon — tampil jika belum unlocked dan bukan active
     const lockEl = btn.querySelector(".pet-tier-opt-lock");
     if (lockEl) lockEl.style.display = !isActive && !isUnlocked ? "" : "none";
   });
@@ -191,7 +187,6 @@ function _petToggleDropdown() {
   if (!header) return;
   const isOpen = header.classList.toggle("open");
 
-  // Tutup saat klik di luar
   if (isOpen) {
     setTimeout(() => {
       document.addEventListener("click", _petDropdownOutside, {
@@ -256,10 +251,8 @@ function _applyTierSwitch(tier) {
 }
 
 async function refreshPetualangan() {
-  // Reset semua state cache + guard
   _allSectionsData = [];
   _rendering = false;
-  // Clear unit cache agar tooltip tidak baca data lama
   Object.keys(_allUnits).forEach((k) => delete _allUnits[k]);
   Object.keys(_allSections).forEach((k) => delete _allSections[k]);
   await renderPetualanganPath();
@@ -306,12 +299,9 @@ function _renderSegmentArcs(status, totalLessons, completedLessons) {
   const cy = 46;
 
   const total = totalLessons > 0 ? totalLessons : 4;
-  // gapDeg = jarak antar segmen dalam derajat
-  // Dengan round linecap, ujung arc "meluber" ~stroke/2 ke luar
-  // Kompensasi: kurangi arc sedikit di kedua ujung (insetDeg)
   const gapDeg = total <= 4 ? 10 : total <= 6 ? 7 : 5;
-  const sliceDeg = 360 / total; // total derajat per slot
-  const arcDeg = sliceDeg - gapDeg; // panjang arc bersih
+  const sliceDeg = 360 / total;
+  const arcDeg = sliceDeg - gapDeg;
 
   const COLOR_DONE = "#e8c96d";
   const COLOR_ACTIVE = "rgba(232,201,109,0.45)";
@@ -319,7 +309,6 @@ function _renderSegmentArcs(status, totalLessons, completedLessons) {
 
   let paths = "";
   for (let i = 0; i < total; i++) {
-    // Mulai dari jam 12 (-90°), tiap slot = sliceDeg, arc mulai setelah gap/2
     const startDeg = -90 + i * sliceDeg + gapDeg / 2;
     const endDeg = startDeg + arcDeg;
 
@@ -328,7 +317,6 @@ function _renderSegmentArcs(status, totalLessons, completedLessons) {
     const x2 = cx + r * Math.cos((endDeg * Math.PI) / 180);
     const y2 = cy + r * Math.sin((endDeg * Math.PI) / 180);
 
-    // large-arc-flag = 1 jika arcDeg > 180
     const largeArc = arcDeg > 180 ? 1 : 0;
 
     let color;
@@ -393,18 +381,16 @@ function _renderReviewNode(unit, pos, canvasW, delay) {
 }
 
 /* ══════════════════════════════════════════
-   RENDER NODE STARS — melengkung jam 12:30–15
+   RENDER NODE STARS
 ══════════════════════════════════════════ */
 function _renderNodeStars(completedLessons, totalLessons) {
   const count = Math.min(completedLessons, totalLessons || completedLessons);
   if (count <= 0) return "";
 
-  // cx/cy = center dari node-seg-wrap (92x92), orbit sedikit di luar arc (r=42)
   const cx = 44;
   const cy = 44;
-  const orbitR = 40; // sedikit di luar lingkaran arc (r=42 + stroke ~5 + margin)
+  const orbitR = 40;
 
-  // Rentang sudut: 15° (jam 12:30) → 90° (jam 3)
   const startDeg = 15;
   const endDeg = 90;
 
@@ -573,7 +559,7 @@ function _onPetualanganScroll() {
 }
 
 /* ══════════════════════════════════════════
-   UNIT ACTION
+   UNIT ACTION — dengan animasi slideUp dari utils
 ══════════════════════════════════════════ */
 function _petUnitStart(unitId) {
   _hideTooltip();
@@ -584,11 +570,29 @@ function _petUnitStart(unitId) {
   console.log("=== _petUnitStart called ===");
   console.log("unitId:", unitId, "| nextLessonOrder:", unit?.nextLessonOrder);
 
-  if (unit && typeof window.openLesson === "function") {
-    window.openLesson(unitId, unit, section);
-  } else {
+  if (!unit || typeof window.openLesson !== "function") {
     console.warn("openLesson not available");
     alert("Lesson screen akan segera hadir. Unit: " + unit?.title);
+    return;
+  }
+
+  // Tampilkan lesson-screen terlebih dahulu agar screenEnter bisa bekerja
+  const lessonScreenEl = document.getElementById("lesson-screen");
+  if (lessonScreenEl && typeof window.screenEnter === "function") {
+    // Pastikan screen terlihat sebelum animasi
+    lessonScreenEl.style.display = "flex";
+    lessonScreenEl.classList.add("active");
+
+    // Jalankan animasi slideUp
+    window.screenEnter(lessonScreenEl, { preset: "slideUp" });
+
+    // Beri sedikit delay agar animasi mulai dulu, baru openLesson mengisi konten
+    setTimeout(() => {
+      window.openLesson(unitId, unit, section);
+    }, 80);
+  } else {
+    // Fallback jika screenEnter tidak tersedia
+    window.openLesson(unitId, unit, section);
   }
 }
 
@@ -652,13 +656,26 @@ function _closeLessonPicker() {
 
 function _pickLesson(unitId, lessonOrder) {
   _closeLessonPicker();
+
   const unit = _allUnits[unitId];
   const section = _allSections[unitId];
   if (!unit || typeof window.openLesson !== "function") return;
 
   const unitOverride = { ...unit, nextLessonOrder: lessonOrder };
+
+  // Tutup lesson picker dulu (300ms), lalu animasi slideUp masuk
   setTimeout(() => {
-    window.openLesson(unitId, unitOverride, section);
+    const lessonScreenEl = document.getElementById("lesson-screen");
+    if (lessonScreenEl && typeof window.screenEnter === "function") {
+      lessonScreenEl.style.display = "flex";
+      lessonScreenEl.classList.add("active");
+      window.screenEnter(lessonScreenEl, { preset: "slideUp" });
+      setTimeout(() => {
+        window.openLesson(unitId, unitOverride, section);
+      }, 80);
+    } else {
+      window.openLesson(unitId, unitOverride, section);
+    }
   }, 320);
 }
 
@@ -666,7 +683,6 @@ function _pickLesson(unitId, lessonOrder) {
    RENDER UTAMA
 ══════════════════════════════════════════ */
 async function renderPetualanganPath() {
-  // Guard: cegah concurrent render yang menyebabkan kedip ganda
   if (_rendering) return;
   _rendering = true;
 
@@ -676,19 +692,16 @@ async function renderPetualanganPath() {
     return;
   }
 
-  // Reset tooltip
   if (_tooltipEl) {
     _tooltipEl.remove();
     _tooltipEl = null;
   }
   _activeTooltipId = null;
 
-  // Hapus listeners lama
   const screenEl = document.getElementById("petualangan-screen");
   if (screenEl) screenEl.removeEventListener("scroll", _onPetualanganScroll);
   document.removeEventListener("click", _petOutsideClick);
 
-  // Fetch atau refilter
   let sections;
   try {
     if (_allSectionsData.length > 0) {
@@ -726,7 +739,6 @@ async function renderPetualanganPath() {
 
     const snakePath = _buildSnakePath(nodePoints);
 
-    // Green overlay path untuk segmen antar node yang keduanya completed
     let greenSegments = "";
     for (let i = 0; i < section.units.length - 1; i++) {
       const curr = section.units[i];
@@ -774,7 +786,6 @@ async function renderPetualanganPath() {
       _allSections[unit.id] = section;
 
       const pos = nodePoints[idx];
-      // Saat refresh: delay = 0 supaya tidak ada animasi stagger
       const delay = idx * 70 + "ms";
       const type = unit.type || "lesson";
 
@@ -805,16 +816,13 @@ async function renderPetualanganPath() {
     </div>
   `;
 
-  // ── Fix glitch: skip animasi nodePopIn saat refresh ──
   const isRefresh = container.children.length > 0;
   if (isRefresh) container.classList.add("no-pop-anim");
 
   container.innerHTML = html;
 
-  // Reset scroll hanya saat pertama render, bukan saat refresh dari lesson
   if (!isRefresh) {
     if (screenEl) screenEl.scrollTop = 0;
-    // Auto-scroll ke node available pertama setelah render
     requestAnimationFrame(() => {
       const firstAvail = container.querySelector(
         ".node-circle.available, .node-review-shape.available",
@@ -829,15 +837,12 @@ async function renderPetualanganPath() {
             screenEl.scrollTo({ top: targetScroll, behavior: "smooth" });
         }
       }
-      // Inject bg cards setelah auto-scroll selesai di-compute
       requestAnimationFrame(() => _injectBgCards(container));
     });
   } else {
-    // Saat refresh: langsung inject di frame berikutnya
     requestAnimationFrame(() => _injectBgCards(container));
   }
 
-  // Hapus flag di frame berikutnya
   if (isRefresh) {
     requestAnimationFrame(() => container.classList.remove("no-pop-anim"));
   }
@@ -949,7 +954,6 @@ function _injectBgCards(container) {
     if (rand() > 0.65) return;
 
     const clusterCount = rand() > 0.6 ? 3 : 2;
-    // Sisi luar dari node: node kiri → kartu ke kiri, node kanan → kartu ke kanan
     const nodeIsRight = cx > screenW / 2;
 
     for (let c = 0; c < clusterCount; c++) {
@@ -961,22 +965,18 @@ function _injectBgCards(container) {
 
       let x;
       if (nodeIsRight) {
-        // Kartu di kanan node — dari tepi kanan node sampai batas layar
         const xStart = cx + NODE_RADIUS + GAP;
         const xMax = screenW - w - margin;
         if (xMax < xStart) {
-          // Tidak cukup ruang di kanan — taruh di kiri sebagai fallback
           const xEnd = cx - NODE_RADIUS - GAP - w;
           x = Math.max(margin, xEnd - rand() * 40);
         } else {
           x = xStart + rand() * (xMax - xStart);
         }
       } else {
-        // Kartu di kiri node — dari tepi kiri node ke kiri layar
         const xEnd = cx - NODE_RADIUS - GAP - w;
         const xMin = margin;
         if (xEnd < xMin) {
-          // Tidak cukup ruang di kiri — taruh di kanan sebagai fallback
           const xStart = cx + NODE_RADIUS + GAP;
           const xMax = screenW - w - margin;
           x = xStart + rand() * Math.max(0, xMax - xStart);
@@ -985,7 +985,6 @@ function _injectBgCards(container) {
         }
       }
 
-      // Clamp final
       x = Math.max(margin, Math.min(screenW - w - margin, x));
 
       const rot = (rand() - 0.5) * 48;

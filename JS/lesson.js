@@ -1,13 +1,11 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v7: bug fixes
-   - FIX 1: Typo "Review Saol Salah" → "Review Soal Salah"
-   - FIX 2: Hardware back button (browser/mobile) memunculkan
-             konfirmasi keluar via popstate + history.pushState
-   - FIX 3: Feedback panel tidak tembus (z-index & stacking)
-   - FIX 4: Progress bar soal terakhir animasi ke 100% dulu,
-             baru pindah screen setelah delay 400ms
-   - FIX 5: padding-top lesson container dinaikkan ~10dvh
+   LESSON.JS — v8: vocab intro screen
+   - NEW: Vocab intro screen sebelum soal dimulai
+   - Baca vocab_intro JSONB dari adv_units per lesson_order
+   - Progress bar top berubah jadi "Pengenalan X/N" saat intro
+   - Skip button langsung ke soal
+   - Semua fix v7 tetap berlaku
    ============================================================ */
 
 // ============================================================
@@ -26,22 +24,21 @@ let lessonState = {
   matchSelected: null,
   matchDoneCount: 0,
   matchAllCorrect: false,
-  // Lesson tracking
   currentLessonOrder: 1,
   totalLessons: 0,
-  // Combo & XP tracking
   currentStreak: 0,
   combo5Bonus: 0,
   combo10Bonus: 0,
-  // Review soal salah
   _wrongQueue: [],
   _isReviewRound: false,
   _lastWasWrong: false,
   _needsMapRefresh: false,
-  // FIX performa: track total asli sebelum review round
   _originalTotal: 0,
   _originalCorrect: 0,
   _originalWrong: 0,
+  // Vocab intro
+  _vocabList: [],
+  _vocabIdx: 0,
 };
 
 let matchTemp = { type: null, idx: null };
@@ -96,9 +93,7 @@ function _lessonGetCurrentHanzi() {
 }
 
 // ============================================================
-// FIX 2: HARDWARE BACK BUTTON HANDLER
-// Saat lesson aktif, tombol back browser/HP memunculkan
-// konfirmasi keluar, bukan langsung keluar.
+// HARDWARE BACK BUTTON HANDLER
 // ============================================================
 let _lessonBackHandlerActive = false;
 
@@ -107,7 +102,14 @@ function _lessonPushHistoryState() {
 }
 
 function _lessonBackHandler(e) {
-  // Jika result screen aktif, boleh keluar langsung
+  const vocabActive = document
+    .getElementById("lesson-screen-vocab")
+    ?.classList.contains("active");
+  if (vocabActive) {
+    _lessonRemoveBackHandler();
+    lessonClose();
+    return;
+  }
   const resultActive = document
     .getElementById("lesson-screen-result")
     ?.classList.contains("active");
@@ -116,13 +118,11 @@ function _lessonBackHandler(e) {
     lessonClose();
     return;
   }
-  // Jika soal pertama belum dijawab, boleh keluar langsung
   if (lessonState.currentIdx === 0 && !lessonState.answered) {
     _lessonRemoveBackHandler();
     lessonClose();
     return;
   }
-  // Selain itu: push state lagi agar back tidak keluar, tampilkan modal
   _lessonPushHistoryState();
   lessonAskClose();
 }
@@ -170,15 +170,11 @@ async function openLesson(unitId, unitData, sectionData) {
   lessonState._originalTotal = 0;
   lessonState._originalCorrect = 0;
   lessonState._originalWrong = 0;
+  lessonState._vocabList = [];
+  lessonState._vocabIdx = 0;
   matchTemp = { type: null, idx: null };
 
   await fetchQuestions(unitId, lessonOrder);
-
-  if (lessonState.questions.length > 0) {
-    renderQuestion();
-  } else {
-    renderEmpty();
-  }
 
   showScreen("lesson-screen");
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -186,8 +182,28 @@ async function openLesson(unitId, unitData, sectionData) {
   if (actionBar) actionBar.style.display = "";
   if (progressTop) progressTop.style.display = "";
 
-  // FIX 2: pasang back handler saat lesson dibuka
   _lessonInstallBackHandler();
+
+  // Cek vocab intro dari unitData.vocab_intro
+  const vocabRaw = unitData.vocab_intro;
+  const vocabForLesson = vocabRaw?.[String(lessonOrder)] || null;
+
+  if (
+    vocabForLesson &&
+    Array.isArray(vocabForLesson) &&
+    vocabForLesson.length > 0
+  ) {
+    lessonState._vocabList = vocabForLesson;
+    lessonState._vocabIdx = 0;
+    renderVocabIntro();
+  } else {
+    // Tidak ada vocab intro, langsung ke soal
+    if (lessonState.questions.length > 0) {
+      renderQuestion();
+    } else {
+      renderEmpty();
+    }
+  }
 }
 
 // ============================================================
@@ -219,6 +235,190 @@ async function fetchQuestions(unitId, lessonOrder) {
 }
 
 // ============================================================
+// VOCAB INTRO — RENDER
+// ============================================================
+function renderVocabIntro() {
+  const vocabWrap = document.getElementById("lesson-vocab-wrap");
+  if (vocabWrap) vocabWrap.style.display = "";
+
+  document.getElementById("lesson-screen-intro")?.classList.remove("active");
+  document.getElementById("lesson-screen-question")?.classList.remove("active");
+  document.getElementById("lesson-screen-result")?.classList.remove("active");
+  document.getElementById("lesson-screen-vocab")?.classList.add("active");
+
+  _renderVocabCard();
+}
+
+function _renderVocabCard() {
+  const list = lessonState._vocabList;
+  const idx = lessonState._vocabIdx;
+  const w = list[idx];
+  const total = list.length;
+  const isLast = idx === total - 1;
+
+  // Update progress bar top
+  _updateVocabProgressBar(idx, total);
+
+  const wrap = document.getElementById("lesson-vocab-wrap");
+  if (!wrap) return;
+
+  // Buat dots navigasi
+  let dotsHtml = '<div class="vocab-nav-dots">';
+  for (let i = 0; i < total; i++) {
+    dotsHtml += `<div class="vocab-dot${i === idx ? " active" : i < idx ? " done" : ""}"></div>`;
+  }
+  dotsHtml += "</div>";
+
+  // Buat contoh kalimat
+  let examplesHtml = "";
+  if (w.examples && w.examples.length > 0) {
+    examplesHtml = '<div class="vocab-section-label">Contoh kalimat</div>';
+    w.examples.forEach((ex) => {
+      // Highlight kata target di dalam kalimat hanzi
+      const highlighted = ex.hanzi.replace(
+        new RegExp(w.hanzi, "g"),
+        `<mark class="vocab-highlight">${w.hanzi}</mark>`,
+      );
+      examplesHtml += `
+        <div class="vocab-example-box">
+          <div class="vocab-ex-hanzi">${highlighted}</div>
+          <div class="vocab-ex-pinyin">${ex.pinyin || ""}</div>
+          <div class="vocab-ex-meaning">${ex.meaning || ""}</div>
+        </div>`;
+    });
+  }
+
+  // Tips hafalan (opsional)
+  let tipHtml = "";
+  if (w.tip) {
+    tipHtml = `
+      <div class="vocab-section-label">Tips hafalan</div>
+      <div class="vocab-tip-box">
+        <div class="vocab-tip-icon">💡</div>
+        <div class="vocab-tip-text">${w.tip}</div>
+      </div>`;
+  }
+
+  // Detail chips (opsional)
+  let detailHtml = "";
+  const chips = [];
+  if (w.type) chips.push({ label: "Jenis kata", val: w.type });
+  if (w.tone) chips.push({ label: "Nada", val: w.tone });
+  if (w.rad) chips.push({ label: "Radikal", val: w.rad });
+  if (chips.length > 0) {
+    detailHtml = '<div class="vocab-chips">';
+    chips.forEach((c) => {
+      detailHtml += `
+        <div class="vocab-chip">
+          <span class="vocab-chip-label">${c.label}</span>
+          <strong class="vocab-chip-val">${c.val}</strong>
+        </div>`;
+    });
+    detailHtml += "</div>";
+  }
+
+  wrap.innerHTML = `
+    ${dotsHtml}
+
+    <div class="vocab-card" onclick="_lessonSpeak('${w.hanzi.replace(/'/g, "\\'")}')">
+      <div class="vocab-hanzi">${w.hanzi}</div>
+      <div class="vocab-pinyin">${w.pinyin || ""}</div>
+      <div class="vocab-meaning">${w.meaning || ""}</div>
+      ${detailHtml}
+    </div>
+
+    ${examplesHtml}
+    ${tipHtml}
+  `;
+
+  // Set tombol cek jadi navigasi vocab
+  const btn = document.getElementById("lessonBtnCek");
+  if (btn) {
+    btn.style.display = "block";
+    btn.textContent = isLast ? "✓ Mulai Soal" : "Paham, lanjut →";
+    btn.className = "lesson-btn-cek ready";
+    btn.onclick = () => _vocabNext();
+  }
+
+  // Inject skip hint ke action bar kalau belum ada
+  const actionBar = document.querySelector(".lesson-action-bar");
+  if (actionBar && !document.getElementById("lessonVocabSkipHint")) {
+    const hint = document.createElement("div");
+    hint.id = "lessonVocabSkipHint";
+    hint.onclick = () => _vocabSkipAll();
+    hint.textContent = "Lewati semua & langsung ke soal";
+    actionBar.insertBefore(hint, btn);
+  }
+
+  // Tampilkan/sembunyikan skip hint
+  const skipHint = document.getElementById("lessonVocabSkipHint");
+  if (skipHint) {
+    // Selalu tampil di semua card vocab (bukan hanya idx 0)
+    skipHint.style.display = "block";
+  }
+
+  // Auto-play TTS
+  setTimeout(() => _lessonSpeak(w.hanzi), 300);
+}
+
+function _updateVocabProgressBar(idx, total) {
+  const progTop = document.querySelector(".lesson-progress-top");
+  if (!progTop) return;
+
+  // Rebuild progress top untuk mode vocab
+  progTop.innerHTML = `
+    <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
+    <div class="lesson-progress-fill-top">
+      <div id="lessonProgressFillTop" style="width:${((idx + 1) / total) * 100}%"></div>
+    </div>
+    <span class="lesson-progress-counter" id="lessonProgressCounter">
+      Pengenalan ${idx + 1}/${total}
+    </span>`;
+}
+
+function _vocabNext() {
+  const list = lessonState._vocabList;
+  const idx = lessonState._vocabIdx;
+
+  if (idx < list.length - 1) {
+    lessonState._vocabIdx++;
+    _renderVocabCard();
+  } else {
+    _vocabDone();
+  }
+}
+
+function _vocabSkipAll() {
+  _vocabDone();
+}
+
+function _vocabDone() {
+  document.getElementById("lesson-screen-vocab")?.classList.remove("active");
+
+  const vocabWrap = document.getElementById("lesson-vocab-wrap");
+  if (vocabWrap) {
+    vocabWrap.innerHTML = "";
+    vocabWrap.style.display = "none";
+  }
+
+  const btn = document.getElementById("lessonBtnCek");
+  if (btn) {
+    btn.onclick = () => handleCek();
+    btn.textContent = "✓ PERIKSA";
+    btn.className = "lesson-btn-cek";
+  }
+
+  const skipHint = document.getElementById("lessonVocabSkipHint");
+  if (skipHint) skipHint.remove();
+
+  if (lessonState.questions.length > 0) {
+    renderQuestion();
+  } else {
+    renderEmpty();
+  }
+}
+
+// ============================================================
 // RENDER EMPTY
 // ============================================================
 function renderEmpty() {
@@ -228,8 +428,7 @@ function renderEmpty() {
       <div style="text-align:center; padding:60px 20px;">
         <div style="font-size:48px;">📭</div>
         <div style="font-size:18px; margin-top:16px;">Belum ada soal</div>
-      </div>
-    `;
+      </div>`;
   }
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
@@ -240,6 +439,7 @@ function renderEmpty() {
 // ============================================================
 function renderQuestion() {
   document.getElementById("lesson-screen-intro")?.classList.remove("active");
+  document.getElementById("lesson-screen-vocab")?.classList.remove("active");
   document.getElementById("lesson-screen-question")?.classList.add("active");
   document.getElementById("lesson-screen-result")?.classList.remove("active");
 
@@ -450,7 +650,6 @@ function renderQuestion() {
 
   wrap.innerHTML = html;
 
-  // Reset state per soal
   lessonState.answered = false;
   lessonState.selectedOption = null;
   lessonState.arrangeAnswer = [];
@@ -462,7 +661,7 @@ function renderQuestion() {
   setBtnReady(false);
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
-    btn.textContent = "✓ Cek Jawaban";
+    btn.textContent = "✓ PERIKSA";
     btn.className = "lesson-btn-cek";
     btn.style.display = "block";
   }
@@ -471,7 +670,6 @@ function renderQuestion() {
     if (btn) btn.style.display = "none";
   }
 
-  // Auto-play TTS
   const hanziToSpeak = _lessonGetCurrentHanzi();
   if (hanziToSpeak) {
     setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
@@ -565,26 +763,20 @@ function _startLessonMic() {
     if (btn) {
       btn.style.display = "block";
       const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
-      btn.textContent = isLast ? "Lihat Hasil" : "Lanjut →";
+      btn.textContent = isLast ? "Lihat Hasil" : "Berikutnya";
 
       if (bestScore >= 55) {
         lessonState.correctCount++;
         lessonState.currentStreak++;
         lessonState._lastWasWrong = false;
         btn.className = "lesson-btn-cek correct-state";
-
         if (
           lessonState.currentStreak > 0 &&
           lessonState.currentStreak % 5 === 0
-        ) {
+        )
           lessonState.combo5Bonus += 6;
-        }
-        if (
-          lessonState.correctCount > 0 &&
-          lessonState.correctCount % 10 === 0
-        ) {
+        if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
           lessonState.combo10Bonus += 10;
-        }
       } else {
         lessonState.wrongCount++;
         lessonState.currentStreak = 0;
@@ -759,10 +951,8 @@ function removeWord(chip, origEl) {
 // ============================================================
 function selectHanziWithListen(idx, hanzi) {
   _lessonSpeak(hanzi);
-
   const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
   const isMatched = el?.classList.contains("matched");
-
   if (isMatched || lessonState.answered) return;
 
   if (matchTemp.type === null) {
@@ -786,14 +976,12 @@ function selectHanziWithListen(idx, hanzi) {
 function selectMeaning(idx) {
   const el = document.querySelector(`.meaning-item[data-idx="${idx}"]`);
   const isMatched = el?.classList.contains("matched");
-
   if (isMatched) {
     const q = lessonState.questions[lessonState.currentIdx];
     const pair = q?.pairs?.[idx];
     if (pair?.hanzi) _lessonSpeak(pair.hanzi);
     return;
   }
-
   if (lessonState.answered) return;
 
   if (matchTemp.type === null) {
@@ -880,7 +1068,6 @@ function checkAnswer() {
   let isCorrect = false;
   let correctHtml = "";
 
-  // MC
   if (q.type === "mc") {
     const shuffled = lessonState._mcShuffled || [];
     const correctShuffledIdx = shuffled.findIndex(
@@ -917,10 +1104,7 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-  }
-
-  // TF
-  else if (q.type === "tf") {
+  } else if (q.type === "tf") {
     isCorrect = lessonState.selectedOption === q.answer;
     correctHtml = `
       <div class="feedback-answer-box">
@@ -936,10 +1120,7 @@ function checkAnswer() {
       if (lessonState.selectedOption) tfOpts[0]?.classList.add("wrong");
       else tfOpts[1]?.classList.add("wrong");
     }
-  }
-
-  // Arrange
-  else if (q.type === "arrange") {
+  } else if (q.type === "arrange") {
     if (q.mode === "arrange_meaning") {
       const userAnswer = lessonState.arrangeAnswer.map((a) => a.meaning);
       isCorrect = JSON.stringify(userAnswer) === JSON.stringify(q.answer);
@@ -967,16 +1148,10 @@ function checkAnswer() {
       });
       setTimeout(() => _lessonSpeak(q.question.target_hanzi), 400);
     }
-  }
-
-  // Match
-  else if (q.type === "match") {
+  } else if (q.type === "match") {
     isCorrect = lessonState.matchAllCorrect;
     correctHtml = `<div class="feedback-answer-box">Semua pasangan sudah benar!</div>`;
-  }
-
-  // Fill
-  else if (q.type === "fill") {
+  } else if (q.type === "fill") {
     isCorrect = lessonState.selectedOption === q.answer;
     const correct = q.options[q.answer];
     correctHtml = `
@@ -1001,13 +1176,9 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-    if (q.question?.full_hanzi) {
+    if (q.question?.full_hanzi)
       setTimeout(() => _lessonSpeak(q.question.full_hanzi), 400);
-    }
-  }
-
-  // Dictation
-  else if (q.type === "dictation") {
+  } else if (q.type === "dictation") {
     const shuffled = lessonState._mcShuffled || [];
     const correctShuffledIdx = shuffled.findIndex(
       ({ origIdx }) => origIdx === q.answer,
@@ -1029,10 +1200,7 @@ function checkAnswer() {
         else if (i === lessonState.selectedOption) el.classList.add("wrong");
       }
     });
-  }
-
-  // Speaking — counter sudah dihandle di _startLessonMic()
-  else if (q.type === "speaking") {
+  } else if (q.type === "speaking") {
     const score = lessonState.selectedOption ?? 0;
     isCorrect = score >= 55;
     correctHtml = `
@@ -1043,21 +1211,15 @@ function checkAnswer() {
       </div>`;
   }
 
-  // Naik counter untuk semua tipe KECUALI speaking
   if (q.type !== "speaking") {
     if (isCorrect) {
       lessonState.correctCount++;
       lessonState.currentStreak++;
       lessonState._lastWasWrong = false;
-      if (
-        lessonState.currentStreak > 0 &&
-        lessonState.currentStreak % 5 === 0
-      ) {
+      if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0)
         lessonState.combo5Bonus += 6;
-      }
-      if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0) {
+      if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
         lessonState.combo10Bonus += 10;
-      }
     } else {
       lessonState.wrongCount++;
       lessonState.currentStreak = 0;
@@ -1067,12 +1229,9 @@ function checkAnswer() {
 
   showFeedback(isCorrect, correctHtml);
 
-  // FIX 4: soal terakhir → animasi progress ke 100% dulu
   const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
   if (isLast) {
-    // Paksa progress bar ke 100%
     _animateProgressTo100();
-    // Ubah teks tombol setelah delay singkat agar tidak berubah sebelum animasi
     setTimeout(() => {
       const btn = document.getElementById("lessonBtnCek");
       if (btn) {
@@ -1084,14 +1243,13 @@ function checkAnswer() {
   } else {
     const btn = document.getElementById("lessonBtnCek");
     if (btn) {
-      btn.textContent = "Lanjut →";
+      btn.textContent = "Lanjut";
       btn.className =
         "lesson-btn-cek " + (isCorrect ? "correct-state" : "wrong-state");
     }
   }
 }
 
-// FIX 4: helper animasi progress ke 100%
 function _animateProgressTo100() {
   const fill = document.getElementById("lessonProgressFillTop");
   if (fill) {
@@ -1105,7 +1263,6 @@ function _animateProgressTo100() {
 
 // ============================================================
 // NEXT QUESTION
-// FIX 4: soal terakhir tunggu progress animasi selesai (400ms)
 // ============================================================
 function nextQuestion() {
   if (typeof cancelTTS === "function") cancelTTS();
@@ -1120,8 +1277,6 @@ function nextQuestion() {
   lessonState.currentIdx++;
 
   const isAtEnd = lessonState.currentIdx >= lessonState.questions.length;
-
-  // FIX 4: jika soal terakhir, tunggu animasi progress bar selesai
   const delay = isAtEnd ? 400 : 0;
 
   setTimeout(() => {
@@ -1130,7 +1285,6 @@ function nextQuestion() {
         lessonState._originalTotal = lessonState.questions.length;
         lessonState._originalCorrect = lessonState.correctCount;
         lessonState._originalWrong = lessonState.wrongCount;
-
         lessonState._isReviewRound = true;
         lessonState.questions = [...lessonState._wrongQueue];
         lessonState._wrongQueue = [];
@@ -1164,28 +1318,95 @@ function _showReviewBanner(onDone) {
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
 
+  resetFeedback();
+
+  const badge = document.getElementById("lessonReviewBadge");
+  if (badge) badge.style.display = "none";
+
   wrap.innerHTML = `
-    <div style="text-align:center; padding:80px 20px 60px;">
-      <div style="font-size:52px; margin-bottom:16px;">🔁</div>
-      <div style="font-size:20px; font-weight:700; color:var(--txt,#f0f0f0); margin-bottom:10px;">
-        Ulang Soal yang Salah
+    <style>
+      @keyframes _rb_spin { to { transform: rotate(360deg); } }
+      @keyframes _rb_bounceIn { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 80% { transform: scale(0.95); } 100% { transform: scale(1); } }
+      @keyframes _rb_fadeUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      @keyframes _rb_dotPop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+      @keyframes _rb_dotPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+      @keyframes _rb_pulse { 0% { transform: scale(0.85); opacity: 0.45; } 50% { transform: scale(1.2); opacity: 0.1; } 100% { transform: scale(0.85); opacity: 0.45; } }
+      @keyframes _rb_progFill { from { width: 0%; } to { width: 100%; } }
+      ._rb_wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60dvh; }
+      ._rb_iconWrap { position: relative; width: 88px; height: 88px; margin-bottom: 22px; }
+      ._rb_pulse { position: absolute; inset: -12px; border-radius: 50%; background: var(--gold); opacity: 0.2; animation: _rb_pulse 1.8s ease-in-out infinite; }
+      ._rb_iconBg { width: 88px; height: 88px; border-radius: 20px; background: linear-gradient(135deg, #4c8fff, #7b61ff); display: flex; align-items: center; justify-content: center; animation: _rb_bounceIn 0.5s cubic-bezier(.34,1.56,.64,1) 0.1s both; }
+      ._rb_spinner { animation: _rb_spin 1.1s linear infinite; transform-origin: center; }
+      ._rb_title { font-size: 20px; font-weight: 700; color: var(--txt, #f0f0f0); margin: 0 0 8px; text-align: center; animation: _rb_fadeUp 0.45s ease 0.35s both; }
+      ._rb_sub { font-size: 13px; color: var(--dim, #aaa); text-align: center; margin-bottom: 28px; animation: _rb_fadeUp 0.45s ease 0.5s both; }
+      ._rb_progWrap { width: 180px; height: 8px; background: var(--sur2, #2a2a2a); border-radius: 99px; overflow: hidden; margin-bottom: 20px; animation: _rb_fadeUp 0.45s ease 0.6s both; }
+      ._rb_progFill { height: 100%; width: 0%; background: var(--gold, #e8c96d); border-radius: 99px; animation: _rb_progFill 1.4s cubic-bezier(.4,0,.2,1) 0.65s forwards; }
+      ._rb_dots { display: flex; gap: 10px; align-items: center; }
+      ._rb_dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sur2, #333); opacity: 0; transform: scale(0); }
+      ._rb_dot._rb_dotActive { background: var(--gold, #e8c96d); }
+    </style>
+    <div class="_rb_wrap">
+      <div class="_rb_iconWrap">
+        <div class="_rb_pulse"></div>
+        <div class="_rb_iconBg">
+          <svg class="_rb_spinner" width="44" height="44" viewBox="0 0 24 24" fill="none">
+            <path d="M4 12C4 7.58 7.58 4 12 4C14.21 4 16.21 4.88 17.68 6.32" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M20 12C20 16.42 16.42 20 12 20C9.79 20 7.79 19.12 6.32 17.68" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <polyline points="17,3 18,7 14,6.5" stroke="white" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+            <polyline points="7,21 6,17 10,17.5" stroke="white" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+        </div>
       </div>
-      <div style="font-size:14px; color:var(--txt2,#aaa); line-height:1.6;">
-        Yuk coba lagi sebelum selesai!
+      <div class="_rb_title">Ulang Soal yang Salah</div>
+      <div class="_rb_sub">Yuk coba lagi sebelum selesai!</div>
+      <div class="_rb_progWrap"><div class="_rb_progFill"></div></div>
+      <div class="_rb_dots">
+        <div class="_rb_dot" id="_rbDot0"></div>
+        <div class="_rb_dot" id="_rbDot1"></div>
+        <div class="_rb_dot" id="_rbDot2"></div>
+        <div class="_rb_dot" id="_rbDot3"></div>
       </div>
     </div>`;
 
+  const dotEls = [0, 1, 2, 3].map((i) => document.getElementById("_rbDot" + i));
+  function _showDot(i, isActive) {
+    const d = dotEls[i];
+    if (!d) return;
+    d.style.animation = "none";
+    void d.offsetWidth;
+    d.classList.toggle("_rb_dotActive", isActive);
+    d.style.animation =
+      "_rb_dotPop 0.35s cubic-bezier(.34,1.56,.64,1) forwards" +
+      (isActive ? ", _rb_dotPulse 0.9s ease-in-out infinite 0.35s" : "");
+  }
+
+  setTimeout(() => _showDot(0, true), 300);
+  setTimeout(() => {
+    _showDot(0, false);
+    _showDot(1, true);
+  }, 700);
+  setTimeout(() => {
+    _showDot(1, false);
+    _showDot(2, true);
+  }, 1050);
+  setTimeout(() => {
+    _showDot(2, false);
+    _showDot(3, true);
+  }, 1350);
   setTimeout(() => {
     if (btn) btn.style.display = "block";
     onDone();
-  }, 1600);
+  }, 3600);
 }
 
 // ============================================================
 // SHOW RESULT
 // ============================================================
 function showResult() {
-  // FIX 2: lepas back handler saat result tampil
+  resetFeedback();
+  const reviewBadge = document.getElementById("lessonReviewBadge");
+  if (reviewBadge) reviewBadge.style.display = "none";
+
   _lessonRemoveBackHandler();
 
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1204,12 +1425,10 @@ function showResult() {
     lessonState._isReviewRound && lessonState._originalTotal > 0
       ? lessonState._originalTotal
       : lessonState.questions.length;
-
   const correct =
     lessonState._isReviewRound && lessonState._originalTotal > 0
       ? lessonState._originalCorrect
       : lessonState.correctCount;
-
   const wrong =
     lessonState._isReviewRound && lessonState._originalTotal > 0
       ? lessonState._originalWrong
@@ -1236,11 +1455,11 @@ function showResult() {
   resultWrap.style.display = "block";
 
   showDoneScreen("lesson-result-wrap", {
-    correct: correct,
-    wrong: wrong,
-    total: total,
-    xp: xp,
-    btnMainLabel: "🔀 Ulangi Pelajaran",
+    correct,
+    wrong,
+    total,
+    xp,
+    btnMainLabel: "Ulangi Pelajaran",
     btnMainFn: "lessonRetry",
     btnSecLabel: "Kembali",
     btnSecFn: "lessonClose",
@@ -1277,7 +1496,6 @@ function showResult() {
 
 // ============================================================
 // UI HELPERS
-// FIX 1: typo "Review Saol Salah" → "Review Soal Salah"
 // ============================================================
 function updateProgress() {
   const current = lessonState.currentIdx;
@@ -1300,13 +1518,12 @@ function updateProgress() {
   const counter = document.getElementById("lessonProgressCounter");
   if (counter) counter.textContent = `${current + 1}/${total}`;
 
-  // FIX 1: typo diperbaiki
   let reviewBadge = document.getElementById("lessonReviewBadge");
   if (!reviewBadge) {
     reviewBadge = document.createElement("div");
     reviewBadge.id = "lessonReviewBadge";
     reviewBadge.className = "lesson-review-badge";
-    reviewBadge.textContent = "🔁 Review Soal Salah";
+    reviewBadge.textContent = "";
     document.getElementById("lesson-screen")?.appendChild(reviewBadge);
   }
   reviewBadge.style.display = lessonState._isReviewRound ? "" : "none";
@@ -1314,7 +1531,11 @@ function updateProgress() {
 
 function resetFeedback() {
   const panel = document.getElementById("lessonFeedbackPanel");
-  if (panel) panel.className = "lesson-feedback-panel";
+  if (panel) {
+    panel.className = "lesson-feedback-panel";
+    panel.style.maxHeight = "";
+    panel.style.padding = "";
+  }
 }
 
 function setBtnReady(ready) {
@@ -1357,6 +1578,7 @@ function lessonRetry() {
   lessonState._originalTotal = 0;
   lessonState._originalCorrect = 0;
   lessonState._originalWrong = 0;
+  lessonState._vocabIdx = 0;
   matchTemp = { type: null, idx: null };
 
   const actionBar = document.querySelector(".lesson-action-bar");
@@ -1370,16 +1592,20 @@ function lessonRetry() {
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop) progTop.innerHTML = "";
 
-  // FIX 2: pasang kembali back handler saat retry
+  const vocabWrap = document.getElementById("lesson-vocab-wrap");
+  if (vocabWrap) vocabWrap.style.display = "";
+
   _lessonInstallBackHandler();
 
-  renderQuestion();
+  if (lessonState._vocabList.length > 0) {
+    renderVocabIntro();
+  } else {
+    renderQuestion();
+  }
 }
 
 function lessonClose() {
   const doneScreen = document.getElementById("lesson-screen-result");
-
-  // FIX 2: lepas back handler
   _lessonRemoveBackHandler();
 
   const executeExit = () => {
@@ -1391,12 +1617,13 @@ function lessonClose() {
     if (actionBar) actionBar.style.display = "none";
     if (progressTop) progressTop.style.display = "none";
 
+    document.getElementById("lesson-screen-vocab")?.classList.remove("active");
+
     const needsRefresh = lessonState._needsMapRefresh;
     if (needsRefresh) {
       lessonState._needsMapRefresh = false;
-      if (typeof window.refreshPetualangan === "function") {
+      if (typeof window.refreshPetualangan === "function")
         window.refreshPetualangan();
-      }
     }
 
     showScreen("petualangan-screen");
@@ -1421,7 +1648,13 @@ function lessonAskClose() {
   const resultActive = document
     .getElementById("lesson-screen-result")
     ?.classList.contains("active");
-  if (resultActive || (lessonState.currentIdx === 0 && !lessonState.answered)) {
+  const vocabActive = document
+    .getElementById("lesson-screen-vocab")
+    ?.classList.contains("active");
+  if (
+    resultActive ||
+    (lessonState.currentIdx === 0 && !lessonState.answered && !vocabActive)
+  ) {
     lessonClose();
     return;
   }
@@ -1434,19 +1667,11 @@ function lessonAskClose() {
   modal.innerHTML = `
     <div class="modal-card">
       <div style="font-size:40px;margin-bottom:12px;">🚪</div>
-      <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">
-        Keluar dari Lesson?
-      </div>
-      <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">
-        Progresmu di lesson ini akan hilang. Yakin ingin keluar?
-      </div>
+      <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">Keluar dari Lesson?</div>
+      <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">Progresmu di lesson ini akan hilang. Yakin ingin keluar?</div>
       <div style="display:flex;gap:10px;">
-        <button class="modal-continue-btn" onclick="document.getElementById('lesson-exit-modal').remove()">
-          Lanjutkan
-        </button>
-        <button class="modal-exit-btn" onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();">
-          Keluar
-        </button>
+        <button class="modal-continue-btn" onclick="document.getElementById('lesson-exit-modal').remove()">Lanjutkan</button>
+        <button class="modal-exit-btn" onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();">Keluar</button>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -1501,7 +1726,7 @@ async function saveLessonScore() {
   const payload = {
     user_id: currentUser.id,
     type: "lesson",
-    key: key,
+    key,
     score: totalXP,
     meta: {
       unit_id: lessonState.unitId,
@@ -1573,3 +1798,5 @@ window.toggleLessonMic = toggleLessonMic;
 window._lessonSpeak = _lessonSpeak;
 window._dictationPlay = _dictationPlay;
 window.selectHanziWithListen = selectHanziWithListen;
+window._vocabNext = _vocabNext;
+window._vocabSkipAll = _vocabSkipAll;

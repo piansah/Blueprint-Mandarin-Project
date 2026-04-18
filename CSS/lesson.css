@@ -1,12 +1,11 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.CSS — v4: bug fixes
-   - FIX 3: Feedback panel tidak tembus — z-index & isolation
-             diperbaiki. Action bar pakai isolation:isolate agar
-             stacking context tidak bocor ke feedback panel.
-   - FIX 5: padding-top lesson container dinaikkan ~10dvh
-             menggunakan clamp(80px, 10dvh, 120px)
-   - Review badge menyesuaikan posisi top baru
+   LESSON.CSS — v6: vocab intro fixes
+   - FIX: padding-top vocab screen agar tidak terpotong progress bar
+   - FIX: action bar hidden saat vocab via CSS :has()
+   - FIX: hapus vocab-actions (pakai lessonBtnCek)
+   - FIX: hapus vocab-speaker-btn
+   - NEW: lessonVocabSkipHint di atas tombol
    ============================================================ */
 
 /* ── Layout utama ── */
@@ -38,7 +37,7 @@
   padding: 48px 24px 120px;
 }
 
-/* ── Type badge (hidden) ── */
+/* ── Type badge ── */
 .lesson-type {
   font-size: 10px;
   font-weight: 700;
@@ -51,7 +50,7 @@
   opacity: 0.6;
 }
 
-/* ── Question header (hanzi + pinyin, tappable untuk TTS) ── */
+/* ── Question header ── */
 .lesson-question-header {
   display: flex;
   flex-direction: column;
@@ -72,7 +71,7 @@
   flex-shrink: 0;
 }
 
-/* FIX 5: posisi review badge menyesuaikan padding-top baru (~10dvh) */
+/* ── Review badge ── */
 .lesson-review-badge {
   position: fixed;
   top: clamp(80px, 10dvh, 120px);
@@ -132,7 +131,7 @@
   background: rgba(232, 201, 109, 0.22);
 }
 
-/* ── Instruction (arrange) ── */
+/* ── Instruction ── */
 .instr {
   background: var(--sur2);
   border-radius: 12px;
@@ -144,7 +143,7 @@
   border-left: 3px solid var(--gold);
 }
 
-/* ── TF statement box ── */
+/* ── TF box ── */
 .tf-box {
   background: var(--sur2);
   border-radius: 12px;
@@ -153,6 +152,221 @@
   text-align: center;
   color: var(--dim);
   margin-bottom: 20px;
+}
+
+/* ══════════════════════════════════════════
+   VOCAB INTRO SCREEN
+══════════════════════════════════════════ */
+
+#lesson-screen-vocab {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lesson-vocab-wrap {
+  flex: 1;
+  /* FIX: compensate fixed progress bar + breathing room */
+  padding: clamp(80px, 10dvh, 120px) 20px 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Skip hint — di atas tombol cek, hanya vocab idx 0 */
+#lessonVocabSkipHint {
+  display: none;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+  padding-bottom: 8px;
+  cursor: pointer;
+}
+#lessonVocabSkipHint:active {
+  opacity: 0.6;
+}
+
+/* Nav dots */
+.vocab-nav-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.vocab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sur2);
+  transition: all 0.25s;
+}
+
+.vocab-dot.active {
+  width: 20px;
+  border-radius: 3px;
+  background: var(--gold);
+}
+
+.vocab-dot.done {
+  background: rgba(232, 201, 109, 0.35);
+}
+
+/* Kartu utama vocab — tap seluruh kartu untuk TTS */
+.vocab-card {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 20px;
+  padding: 28px 20px 20px;
+  text-align: center;
+  position: relative;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: opacity 0.15s;
+  /* Subtle hint bahwa kartu bisa di-tap */
+  user-select: none;
+}
+
+.vocab-card:active {
+  opacity: 0.8;
+  transform: scale(0.99);
+}
+
+/* Tap hint icon di pojok kanan atas */
+.vocab-card::after {
+  content: "🔊";
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 16px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.vocab-hanzi {
+  font-family: var(--font-hanzi);
+  font-size: 56px;
+  font-weight: 400;
+  color: var(--txt);
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
+.vocab-pinyin {
+  font-size: 16px;
+  color: var(--gold);
+  font-style: italic;
+  margin-bottom: 6px;
+}
+
+.vocab-meaning {
+  font-size: 14px;
+  color: var(--dim);
+  margin-bottom: 16px;
+}
+
+/* Detail chips */
+.vocab-chips {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.vocab-chip {
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 10px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.vocab-chip-label {
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.vocab-chip-val {
+  font-size: 12px;
+  color: var(--txt);
+  font-weight: 600;
+}
+
+/* Section label */
+.vocab-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dim);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  margin-top: 4px;
+}
+
+/* Contoh kalimat */
+.vocab-example-box {
+  background: var(--sur2);
+  border-left: 3px solid rgba(232, 201, 109, 0.5);
+  border-radius: 0 12px 12px 0;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+
+.vocab-ex-hanzi {
+  font-family: var(--font-hanzi);
+  font-size: 16px;
+  color: var(--txt);
+  margin-bottom: 3px;
+  line-height: 1.4;
+}
+
+.vocab-highlight {
+  background: none;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.vocab-ex-pinyin {
+  font-size: 11px;
+  color: var(--gold);
+  font-style: italic;
+  margin-bottom: 2px;
+}
+
+.vocab-ex-meaning {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* Tips hafalan */
+.vocab-tip-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--sur2);
+  border: 1px solid var(--bdr);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 4px;
+}
+
+.vocab-tip-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.vocab-tip-text {
+  font-size: 12px;
+  color: var(--dim);
+  line-height: 1.6;
+}
+
+.vocab-tip-text strong {
+  color: var(--txt);
+  font-weight: 600;
 }
 
 /* ══════════════════════════════════════════
@@ -341,7 +555,6 @@
   color: var(--gold);
 }
 
-/* Meaning mode */
 .word--meaning {
   background: var(--sur2);
   border: 1px solid var(--bdr);
@@ -367,7 +580,6 @@
   font-weight: 600;
 }
 
-/* Placed word chips */
 .placed-word {
   background: rgba(232, 201, 109, 0.15);
   border: 1px solid var(--gold);
@@ -401,7 +613,6 @@
   color: var(--gold);
 }
 
-/* Meaning placed chips */
 .placed-word--meaning {
   background: rgba(232, 201, 109, 0.15);
   border: 1px solid var(--gold);
@@ -627,10 +838,9 @@
 }
 
 /* ══════════════════════════════════════════
-   PROGRESS TOP (Duolingo style)
+   PROGRESS TOP
 ══════════════════════════════════════════ */
 
-/* Default: sembunyi */
 .lesson-progress-top,
 .lesson-action-bar,
 .lesson-screen-container,
@@ -640,7 +850,6 @@
   visibility: hidden !important;
 }
 
-/* Tampil saat lesson aktif */
 #lesson-screen.active .lesson-progress-top,
 #lesson-screen.active .lesson-action-bar,
 #lesson-screen.active .lesson-screen-container,
@@ -650,14 +859,12 @@
   visibility: visible !important;
 }
 
-/* Sembunyikan progress + action saat result aktif */
 #lesson-screen.active:has(#lesson-screen-result.active) .lesson-progress-top,
 #lesson-screen.active:has(#lesson-screen-result.active) .lesson-action-bar {
   display: none !important;
   visibility: hidden !important;
 }
 
-/* Progress bar saat lesson aktif */
 #lesson-screen.active .lesson-progress-top {
   display: flex !important;
   align-items: center;
@@ -670,7 +877,6 @@
   top: 0;
   left: 0;
   right: 0;
-  /* FIX 3: z-index progress bar di atas action bar & feedback */
   z-index: 300;
 }
 
@@ -710,12 +916,10 @@
   line-height: 1;
 }
 
-/* FIX 5: padding top dinaikkan ~10dvh menggunakan clamp */
 .lesson-screen-container {
   padding-top: clamp(80px, 10dvh, 120px) !important;
 }
 
-/* Hapus padding saat result aktif */
 #lesson-screen.active:has(#lesson-screen-result.active)
   .lesson-screen-container {
   padding-top: 0 !important;
@@ -723,10 +927,8 @@
 
 /* ══════════════════════════════════════════
    ACTION BAR
-   FIX 3: isolation:isolate mencegah stacking context
-           action bar bocor ke atas feedback panel.
-           z-index action bar HARUS lebih rendah dari
-           feedback panel agar panel tidak tertutup.
+   - Selalu tampil saat lesson aktif (termasuk vocab)
+   - Tersembunyi saat result
 ══════════════════════════════════════════ */
 #lesson-screen.active .lesson-action-bar {
   position: fixed;
@@ -737,10 +939,24 @@
   max-width: 480px;
   padding: 0 20px 28px;
   background: linear-gradient(to top, var(--bg) 80%, transparent);
-  /* FIX 3: z-index action bar di bawah feedback panel */
   z-index: 90;
-  /* FIX 3: isolation mencegah stacking context bocor */
   isolation: isolate;
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Skip hint di atas tombol dalam action bar */
+#lessonVocabSkipHint {
+  display: none;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 0 0 8px;
+  cursor: pointer;
+}
+#lessonVocabSkipHint:active {
+  opacity: 0.6;
 }
 
 .lesson-btn-cek {
@@ -779,9 +995,6 @@
 
 /* ══════════════════════════════════════════
    FEEDBACK PANEL
-   FIX 3: z-index feedback panel HARUS lebih tinggi
-           dari action bar agar tidak tertutup.
-           Panel ditarik ke atas button via margin-bottom.
 ══════════════════════════════════════════ */
 .lesson-feedback-panel {
   background: var(--sur);
@@ -791,14 +1004,17 @@
   max-height: 0;
   padding: 0 20px;
   transition: all 0.3s ease;
-  /* FIX 3: pastikan panel di atas action bar */
   position: relative;
   z-index: 95;
+  pointer-events: none;
+  visibility: hidden;
 }
 
 .lesson-feedback-panel.show {
   max-height: 220px;
   padding: 16px 20px 20px;
+  pointer-events: auto;
+  visibility: visible;
 }
 .lesson-feedback-panel.correct {
   background: rgba(232, 201, 109, 0.15);
@@ -937,8 +1153,6 @@
 /* ══════════════════════════════════════════
    KEYFRAMES
 ══════════════════════════════════════════ */
-
-/* shake — untuk match wrong */
 @keyframes shake {
   0%,
   100% {
@@ -952,7 +1166,6 @@
   }
 }
 
-/* screen-out — fallback */
 @keyframes screen-out {
   from {
     opacity: 1;
