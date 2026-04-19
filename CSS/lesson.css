@@ -831,13 +831,6 @@
 /* ══════════════════════════════════════════
    DICTATION
 ══════════════════════════════════════════ */
-.dictation-hint {
-  font-size: 13px;
-  color: var(--gold);
-  text-align: center;
-  font-weight: 600;
-}
-
 .dictation-wave {
   display: flex;
   align-items: flex-end;

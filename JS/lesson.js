@@ -901,7 +901,6 @@ function renderQuestion() {
 
     html += `
     <div class="mc-quote-card dictation-card" id="dictationCard" onclick="_dictationPlay()" style="cursor:pointer; min-height:130px;">
-      <div class="dictation-hint">Ketuk untuk mendengarkan</div>
       <div class="dictation-wave" id="dictationWave">
         <span style="height:8px"></span><span style="height:20px"></span>
         <span style="height:30px"></span><span style="height:16px"></span>
@@ -931,16 +930,18 @@ function renderQuestion() {
   else if (q.type === "speaking") {
     const qHanzi = q.question.hanzi;
     html += `
-      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-        <div class="hanzi-big">${qHanzi}</div>
-        <div class="pinyin">${q.question.pinyin}</div>
-      </div>
-      <div class="speaking-meaning">${q.question.meaning}</div>
-      <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
-        ${SVG_MIC}
-        <span id="lessonMicLabel">Coba Ucapkan</span>
-      </button>
-      <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
+    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-hanzi">${qHanzi}</div>
+      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>
+    <div class="speaking-meaning">${q.question.meaning}</div>
+    <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
+      ${SVG_MIC}
+      <span id="lessonMicLabel">Coba Ucapkan</span>
+    </button>
+    <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
   }
 
   wrap.innerHTML = html;
