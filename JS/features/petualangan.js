@@ -562,7 +562,22 @@ function _petTooltipToggle(unitId) {
     }
   }
 
-  tt.style.left = rect.left + rect.width / 2 + "px";
+  // Clamp posisi horizontal agar tooltip tidak terpotong layar
+  const tooltipW = 200;
+  const margin = 10;
+  const centerX = rect.left + rect.width / 2;
+  const minCenter = tooltipW / 2 + margin;
+  const maxCenter = window.innerWidth - tooltipW / 2 - margin;
+  const clampedCenter = Math.max(minCenter, Math.min(centerX, maxCenter));
+
+  tt.style.left = clampedCenter + "px";
+
+  // Geser arrow supaya tetap menunjuk ke node
+  if (arrow) {
+    const arrowOffset = centerX - clampedCenter;
+    arrow.style.left = `calc(50% + ${arrowOffset}px)`;
+  }
+
   tt.classList.add("visible");
   _activeTooltipId = unitId;
 }
