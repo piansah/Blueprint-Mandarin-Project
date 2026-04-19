@@ -82,7 +82,10 @@ function _lessonSFX(type) {
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0, ctx.currentTime);
       masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.015);
-      masterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.75);
+      masterGain.gain.exponentialRampToValueAtTime(
+        0.001,
+        ctx.currentTime + 0.75,
+      );
       masterGain.connect(ctx.destination);
 
       const freqs = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
@@ -103,31 +106,40 @@ function _lessonSFX(type) {
       const shimGain = ctx.createGain();
       shimmer.type = "sine";
       shimmer.frequency.setValueAtTime(2093, ctx.currentTime);
-      shimmer.frequency.exponentialRampToValueAtTime(3000, ctx.currentTime + 0.18);
+      shimmer.frequency.exponentialRampToValueAtTime(
+        3000,
+        ctx.currentTime + 0.18,
+      );
       shimGain.gain.setValueAtTime(0.18, ctx.currentTime);
       shimGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
       shimmer.connect(shimGain);
       shimGain.connect(ctx.destination);
       shimmer.start(ctx.currentTime);
       shimmer.stop(ctx.currentTime + 0.22);
-
     } else {
       // Wrong: impact thud + descending tone
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.38, ctx.currentTime);
-      masterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+      masterGain.gain.exponentialRampToValueAtTime(
+        0.001,
+        ctx.currentTime + 0.38,
+      );
       masterGain.connect(ctx.destination);
 
       // Thud (noise burst)
       const bufLen = ctx.sampleRate * 0.08;
       const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      for (let i = 0; i < bufLen; i++)
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
       const noise = ctx.createBufferSource();
       noise.buffer = buf;
       const noiseGain = ctx.createGain();
       noiseGain.gain.setValueAtTime(0.45, ctx.currentTime);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+      noiseGain.gain.exponentialRampToValueAtTime(
+        0.001,
+        ctx.currentTime + 0.08,
+      );
       noise.connect(noiseGain);
       noiseGain.connect(ctx.destination);
       noise.start(ctx.currentTime);
@@ -209,93 +221,114 @@ function _updateStreakBar() {
 
   fill.classList.remove("streak-3", "streak-5");
 
-  // Hapus petir lama
-  const old = fill.parentElement?.querySelectorAll("._streak-bolt");
-  old?.forEach((el) => el.remove());
-
   if (streak >= 5) {
     fill.classList.add("streak-5");
-    _spawnLightningBolts(fill.parentElement, 3, "#fff700");
+    _spawnLightningBolts(fill, 3, "#fff700");
   } else if (streak >= 3) {
     fill.classList.add("streak-3");
-    _spawnLightningBolts(fill.parentElement, 1, "#ffe066");
+    _spawnLightningBolts(fill, 1, "#ffe066");
   }
 }
 
-function _spawnLightningBolts(container, count, color) {
-  if (!container) return;
+function _spawnLightningBolts(fillEl, count, color) {
+  if (!fillEl) return;
 
-  // Inject keyframes sekali
+  // Inject keyframes + style sekali
   if (!document.getElementById("_streak-bolt-style")) {
     const style = document.createElement("style");
     style.id = "_streak-bolt-style";
     style.textContent = `
       @keyframes _boltFlash {
-        0%   { opacity:0; transform:scaleY(0.6) translateX(-2px); }
-        15%  { opacity:1; transform:scaleY(1.1) translateX(1px); }
-        30%  { opacity:0.6; transform:scaleY(0.9) translateX(-1px); }
-        50%  { opacity:1; transform:scaleY(1) translateX(0); }
-        75%  { opacity:0.4; }
-        100% { opacity:0; transform:scaleY(0.8) translateX(2px); }
-      }
-      @keyframes _boltGlow {
-        0%,100% { filter: drop-shadow(0 0 2px ${color}); }
-        50%      { filter: drop-shadow(0 0 6px ${color}) drop-shadow(0 0 10px ${color}); }
+        0%   { opacity:0; transform:translate(-50%,-50%) scaleY(0.5) rotate(-5deg); }
+        12%  { opacity:1; transform:translate(-50%,-50%) scaleY(1.15) rotate(3deg); }
+        28%  { opacity:0.7; transform:translate(-50%,-50%) scaleY(0.95) rotate(-2deg); }
+        55%  { opacity:1; transform:translate(-50%,-50%) scaleY(1.05) rotate(1deg); }
+        80%  { opacity:0.5; transform:translate(-50%,-50%) scaleY(1) rotate(0deg); }
+        100% { opacity:0; transform:translate(-50%,-50%) scaleY(0.7) rotate(4deg); }
       }
       ._streak-bolt {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
+        position: fixed;
         pointer-events: none;
-        z-index: 10;
-        animation: _boltFlash 0.55s ease-out forwards, _boltGlow 0.55s ease-out forwards;
+        z-index: 9999;
+        animation: _boltFlash 0.6s cubic-bezier(.22,1,.36,1) forwards;
       }
     `;
     document.head.appendChild(style);
   }
 
+  // Hitung posisi ujung kanan fill bar di layar
+  const fillRect = fillEl.getBoundingClientRect();
+  const fillRightX = fillRect.right;
+  const fillCenterY = fillRect.top + fillRect.height / 2;
+
   for (let b = 0; b < count; b++) {
     setTimeout(() => {
-      const bolt = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      bolt.setAttribute("viewBox", "0 0 12 22");
-      bolt.setAttribute("width", "12");
-      bolt.setAttribute("height", "22");
+      const bolt = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg",
+      );
+      bolt.setAttribute("viewBox", "0 0 14 28");
+      bolt.setAttribute("width", "14");
+      bolt.setAttribute("height", "28");
       bolt.setAttribute("fill", "none");
       bolt.classList.add("_streak-bolt");
 
-      // Posisi acak di sepanjang bar
-      const pct = 30 + Math.random() * 50;
-      bolt.style.left = pct + "%";
-      bolt.style.animationDelay = (b * 0.08) + "s";
+      // Posisi: di ujung fill bar, jitter sedikit per bolt
+      const jitterX = (b - (count - 1) / 2) * 14;
+      const jitterY = (Math.random() - 0.5) * 8;
+      bolt.style.left = fillRightX + jitterX + "px";
+      bolt.style.top = fillCenterY + jitterY + "px";
+      bolt.style.transform = "translate(-50%, -50%)";
+      bolt.style.animationDelay = b * 0.07 + "s";
 
-      // Bentuk petir zig-zag
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", "M7 1L2 12h4.5L5 21l6-11H6.5L8 1z");
+      // Badan petir utama
+      const path = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path",
+      );
+      path.setAttribute("d", "M9 1L3 14h5L6 27l8-15H9L11 1z");
       path.setAttribute("fill", color);
       path.setAttribute("stroke", color);
-      path.setAttribute("stroke-width", "0.5");
+      path.setAttribute("stroke-width", "0.8");
       path.setAttribute("stroke-linejoin", "round");
       bolt.appendChild(path);
 
-      // Shard kecil kiri
-      const shard1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      shard1.setAttribute("d", "M2 8L0 6l1.5 4z");
-      shard1.setAttribute("fill", color);
-      shard1.setAttribute("opacity", "0.65");
-      bolt.appendChild(shard1);
+      // Shard kiri atas
+      const sh1 = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path",
+      );
+      sh1.setAttribute("d", "M3 9L0 6l2 6z");
+      sh1.setAttribute("fill", color);
+      sh1.setAttribute("opacity", "0.7");
+      bolt.appendChild(sh1);
 
-      // Shard kecil kanan
-      const shard2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      shard2.setAttribute("d", "M10 14l2 2-1.5-4z");
-      shard2.setAttribute("fill", color);
-      shard2.setAttribute("opacity", "0.65");
-      bolt.appendChild(shard2);
+      // Shard kanan bawah
+      const sh2 = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path",
+      );
+      sh2.setAttribute("d", "M11 18l3 3-2-6z");
+      sh2.setAttribute("fill", color);
+      sh2.setAttribute("opacity", "0.7");
+      bolt.appendChild(sh2);
 
-      container.appendChild(bolt);
+      // Glow circle di tengah petir
+      const glow = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "circle",
+      );
+      glow.setAttribute("cx", "7");
+      glow.setAttribute("cy", "14");
+      glow.setAttribute("r", "3");
+      glow.setAttribute("fill", color);
+      glow.setAttribute("opacity", "0.35");
+      bolt.appendChild(glow);
 
-      // Hapus setelah animasi selesai
-      setTimeout(() => bolt.remove(), 700 + b * 80);
-    }, b * 90);
+      document.body.appendChild(bolt);
+
+      setTimeout(() => bolt.remove(), 750 + b * 70);
+    }, b * 80);
   }
 }
 
@@ -554,9 +587,18 @@ function _lessonShowLoading(unitData) {
   }
 
   setTimeout(() => _showDot(0, true), 300);
-  setTimeout(() => { _showDot(0, false); _showDot(1, true); }, 700);
-  setTimeout(() => { _showDot(1, false); _showDot(2, true); }, 1050);
-  setTimeout(() => { _showDot(2, false); _showDot(3, true); }, 1350);
+  setTimeout(() => {
+    _showDot(0, false);
+    _showDot(1, true);
+  }, 700);
+  setTimeout(() => {
+    _showDot(1, false);
+    _showDot(2, true);
+  }, 1050);
+  setTimeout(() => {
+    _showDot(2, false);
+    _showDot(3, true);
+  }, 1350);
 }
 
 function _lessonHideLoading() {
@@ -1174,10 +1216,10 @@ function renderQuestion() {
     if (btn) btn.style.display = "none";
   }
 
-  // Auto TTS: dictation langsung play, tipe lain pakai hanzi
+  // Auto TTS: dictation langsung play, speaking tidak auto (user yang memulai mic)
   if (q.type === "dictation") {
     setTimeout(() => _dictationPlay(), 400);
-  } else {
+  } else if (q.type !== "speaking") {
     const hanziToSpeak = _lessonGetCurrentHanzi();
     if (hanziToSpeak) {
       setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
@@ -1369,7 +1411,10 @@ function _startLessonMic() {
         lessonState.currentStreak++;
         lessonState._lastWasWrong = false;
         btn.className = "lesson-btn-cek correct-state";
-        if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0)
+        if (
+          lessonState.currentStreak > 0 &&
+          lessonState.currentStreak % 5 === 0
+        )
           lessonState.combo5Bonus += 6;
         if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
           lessonState.combo10Bonus += 10;
@@ -1405,12 +1450,16 @@ function _stopLessonMic() {
     _lessonWaveRAF = null;
   }
   if (_lessonAudioCtx) {
-    try { _lessonAudioCtx.close(); } catch (_) {}
+    try {
+      _lessonAudioCtx.close();
+    } catch (_) {}
     _lessonAudioCtx = null;
   }
   _lessonAnalyser = null;
   if (_lessonMicRecog) {
-    try { _lessonMicRecog.stop(); } catch (_) {}
+    try {
+      _lessonMicRecog.stop();
+    } catch (_) {}
     _lessonMicRecog = null;
   }
   _updateMicBtn(false);
@@ -1512,9 +1561,17 @@ function removeWord(chip, origEl) {
 // MATCH HANDLERS
 // ============================================================
 function selectHanziWithListen(idx, hanzi) {
-  _lessonSpeak(hanzi);
+  // Setelah semua match, tap masih bisa untuk TTS saja
   const el = document.querySelector(`.hanzi-item[data-idx="${idx}"]`);
   const isMatched = el?.classList.contains("matched");
+
+  if (lessonState.matchAllCorrect) {
+    // Semua sudah selesai — hanya TTS, tidak ada selection
+    _lessonSpeak(hanzi);
+    return;
+  }
+
+  _lessonSpeak(hanzi);
   if (isMatched || lessonState.answered) return;
 
   if (matchTemp.type === null) {
@@ -1538,6 +1595,15 @@ function selectHanziWithListen(idx, hanzi) {
 function selectMeaning(idx) {
   const el = document.querySelector(`.meaning-item[data-idx="${idx}"]`);
   const isMatched = el?.classList.contains("matched");
+
+  if (lessonState.matchAllCorrect) {
+    // Semua sudah selesai — hanya TTS dari pasangan yang sesuai
+    const q = lessonState.questions[lessonState.currentIdx];
+    const pair = q?.pairs?.[idx];
+    if (pair?.hanzi) _lessonSpeak(pair.hanzi);
+    return;
+  }
+
   if (isMatched) {
     const q = lessonState.questions[lessonState.currentIdx];
     const pair = q?.pairs?.[idx];
@@ -1999,9 +2065,18 @@ function _showReviewBanner(onDone) {
   }
 
   setTimeout(() => _showDot(0, true), 300);
-  setTimeout(() => { _showDot(0, false); _showDot(1, true); }, 700);
-  setTimeout(() => { _showDot(1, false); _showDot(2, true); }, 1050);
-  setTimeout(() => { _showDot(2, false); _showDot(3, true); }, 1350);
+  setTimeout(() => {
+    _showDot(0, false);
+    _showDot(1, true);
+  }, 700);
+  setTimeout(() => {
+    _showDot(1, false);
+    _showDot(2, true);
+  }, 1050);
+  setTimeout(() => {
+    _showDot(2, false);
+    _showDot(3, true);
+  }, 1350);
   setTimeout(() => {
     if (btn) btn.style.display = "block";
     onDone();
