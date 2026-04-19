@@ -71,35 +71,17 @@ function _gramSaveSession() {
     gramWrong,
     finished: gramIdx >= gramQuestions.length,
   };
-  try {
-    localStorage.setItem(
-      _gramSessionKey(currentGramPattern.slug),
-      JSON.stringify(state),
-    );
-  } catch (e) {
-    console.warn("[gram] _gramSaveSession localStorage error:", e);
-  }
+  lsSet(_gramSessionKey(currentGramPattern.slug), state);
 }
 
 /* ── Load sesi dari localStorage ── */
 function _gramLoadSession(slug) {
-  try {
-    const raw = localStorage.getItem(_gramSessionKey(slug));
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (e) {
-    console.warn("[gram] _gramLoadSession parse error:", e);
-    return null;
-  }
+  return lsGet(_gramSessionKey(slug), null);
 }
 
 /* ── Hapus sesi dari localStorage ── */
 function _gramDeleteSession(slug) {
-  try {
-    localStorage.removeItem(_gramSessionKey(slug));
-  } catch (e) {
-    console.warn("[gram] _gramDeleteSession error:", e);
-  }
+  lsRemove(_gramSessionKey(slug));
 }
 
 /* ── Helper: show/hide elemen grammar screen ── */

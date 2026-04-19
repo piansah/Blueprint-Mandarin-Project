@@ -4,6 +4,7 @@
    Dipanggil dari navigation.js saat showScreen('profile-screen')
    XP & Level SELALU diambil dari _calcUserXP() / _currentStreak
    di dashboard.js — tidak ada perhitungan ulang di sini.
+   SVG icons → semua dari assets/icons.js
    ============================================================ */
 
 /* ── State ── */
@@ -41,7 +42,7 @@ async function _loadProfileData() {
       .select("display_name, selected_avatar")
       .eq("user_id", currentUser.id)
       .maybeSingle();
-    _profData = (!error && data) ? data : {};
+    _profData = !error && data ? data : {};
   } catch (e) {
     console.error("_loadProfileData:", e);
     _profData = {};
@@ -52,15 +53,10 @@ async function _loadProfileData() {
 async function _loadProfileStats() {
   if (!currentUser) return;
   try {
-    // ── XP & level: gunakan nilai yang sudah dihitung dashboard.js ──
-    // _calcUserXP() sudah fix (cap XP per sesi, bobot benar).
     const xp = typeof _calcUserXP === "function" ? _calcUserXP() : 0;
     const level = typeof calcLevel === "function" ? calcLevel(xp) : 1;
-
-    // ── Streak: gunakan cache dashboard ──
     const streak = typeof _currentStreak !== "undefined" ? _currentStreak : 0;
 
-    // ── Kosakata: jumlah kartu yang pernah direview ──
     const { data: progress, error: progErr } = await supa
       .from("user_card_progress")
       .select("card_id")
@@ -68,20 +64,21 @@ async function _loadProfileStats() {
     if (progErr) console.error("user_card_progress:", progErr);
     const kosakataCount = progress ? progress.length : 0;
 
-    // ── Sesi belajar & akurasi: ambil dari Supabase ──
     const { data: scores } = await supa
       .from("user_scores")
       .select("key, score, type")
       .eq("user_id", currentUser.id);
     const allScores = scores || [];
     const sesiCount = allScores.length;
-    const quizRows = allScores.filter((r) => r.type === "quiz" && r.score != null);
+    const quizRows = allScores.filter(
+      (r) => r.type === "quiz" && r.score != null,
+    );
     const akurasi = quizRows.length
-      ? Math.round(quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length)
+      ? Math.round(
+          quizRows.reduce((s, r) => s + (r.score || 0), 0) / quizRows.length,
+        )
       : 0;
 
-    // ── Peringkat: hitung dari leaderboard global (semua periode) ──
-    // XP user lain dihitung dengan _xpFromScoresRows() agar konsisten.
     let rank = "--";
     try {
       const { data: allUsers } = await supa
@@ -99,26 +96,48 @@ async function _loadProfileStats() {
           xpTotals.set(uid, _xpFromScoresRows(rows));
         }
         const myXP = xpTotals.get(currentUser.id) || 0;
-        const higher = Array.from(xpTotals.values()).filter((v) => v > myXP).length;
+        const higher = Array.from(xpTotals.values()).filter(
+          (v) => v > myXP,
+        ).length;
         rank = `#${higher + 1}`;
       }
     } catch (e) {
       rank = "--";
     }
 
-    _profStats = { xp, level, kosakataCount, sesiCount, akurasi, rank, streak, allScores };
+    _profStats = {
+      xp,
+      level,
+      kosakataCount,
+      sesiCount,
+      akurasi,
+      rank,
+      streak,
+      allScores,
+    };
   } catch (e) {
     console.error("_loadProfileStats:", e);
-    _profStats = { xp: 0, level: 1, kosakataCount: 0, sesiCount: 0, akurasi: 0, rank: "--", streak: 0, allScores: [] };
+    _profStats = {
+      xp: 0,
+      level: 1,
+      kosakataCount: 0,
+      sesiCount: 0,
+      akurasi: 0,
+      rank: "--",
+      streak: 0,
+      allScores: [],
+    };
   }
 }
 
-/* ── Helper: hitung XP dari array rows {type, score} ──
-   Logika IDENTIK dengan _calcUserXP() di dashboard.js.
-   Digunakan untuk menghitung XP user lain (leaderboard). */
 function _xpFromScoresRows(rows) {
-  const XP_HIGH = 36, XP_MID = 18, XP_LOW = 9, XP_FLAT = 36, XP_CAP = 36;
-  const xpFromScore = (score) => score >= 80 ? XP_HIGH : score >= 60 ? XP_MID : XP_LOW;
+  const XP_HIGH = 36,
+    XP_MID = 18,
+    XP_LOW = 9,
+    XP_FLAT = 36,
+    XP_CAP = 36;
+  const xpFromScore = (score) =>
+    score >= 80 ? XP_HIGH : score >= 60 ? XP_MID : XP_LOW;
   let xp = 0;
   rows.forEach(({ type, score }) => {
     if (type === "quiz" || type === "kal" || type === "grammar") {
@@ -127,8 +146,12 @@ function _xpFromScoresRows(rows) {
       if (score >= 100) xp += XP_FLAT;
     } else if (type === "cerita") {
       if (score >= 95) xp += XP_FLAT;
-    } else if (type === "fc_session" || type === "nada_session" || type === "speaking_session") {
-      xp += Math.min(score || 0, XP_CAP); // cap agar tidak ngaco
+    } else if (
+      type === "fc_session" ||
+      type === "nada_session" ||
+      type === "speaking_session"
+    ) {
+      xp += Math.min(score || 0, XP_CAP);
     } else if (type === "cerita_quiz") {
       xp += score >= 80 ? 20 : score >= 60 ? 12 : 6;
     }
@@ -173,14 +196,16 @@ function _renderProfileFull() {
   const scroll = document.getElementById("prof-scroll");
   if (!scroll) return;
 
-  const { xp, level, kosakataCount, sesiCount, akurasi, rank, streak } = _profStats;
+  const { xp, level, kosakataCount, sesiCount, akurasi, rank, streak } =
+    _profStats;
   const displayName =
     _profData?.display_name ||
     _profileCache?.display_name ||
     currentUser?.email?.split("@")[0] ||
     "Pelajar";
   const email = currentUser?.email || "";
-  const avatarUrl = typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
+  const avatarUrl =
+    typeof getActiveAvatarUrl === "function" ? getActiveAvatarUrl() : "";
 
   const titleId = _profileCache?.title_id || null;
   const gelar =
@@ -189,7 +214,8 @@ function _renderProfileFull() {
       : TITLES?.[0] || { hanzi: "初学者", pinyin: "Chūxuézhě" };
 
   const { xpForNext, xpPrev } = _xpProgressInfo(level, xp);
-  const xpPct = xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
+  const xpPct =
+    xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
   const xpLeft = xpForNext > 0 ? xpPrev + xpForNext - xp : 0;
 
   scroll.innerHTML = `
@@ -204,10 +230,7 @@ function _renderProfileFull() {
                 : `<span>${gelar?.hanzi?.[0] || "初"}</span>`
             }
             <div class="prof-avatar-overlay">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/>
-                <circle cx="12" cy="13" r="4"/>
-              </svg>
+              ${SVG_CAMERA}
             </div>
           </div>
         </div>
@@ -240,78 +263,32 @@ function _renderProfileFull() {
     <!-- STATS GRID -->
     <div class="prof-stats-grid">
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C9 7 6 9 6 13a6 6 0 0012 0c0-4-3-6-6-11z" fill="#e8c96d" opacity="0.9"/>
-                <path d="M12 10c-1 2.5-2 3.5-2 5a2 2 0 004 0c0-1.5-1-2.5-2-5z" fill="#fff" opacity="0.4"/>
-              </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_STREAK}</div>
         <div class="prof-stat-num">${streak}</div>
         <div class="prof-stat-lbl">Hari Streak</div>
       </div>
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1L8.5 27L10 18.5L4 12.7L12.4 11.5L16 4Z" fill="#fef08a"/>
-            <path d="M16 4L19.6 11.5L28 12.7L22 18.5L23.5 27L16 23.1V4Z" fill="#eab308"/>
-            <path d="M16 8L18.5 13.2L24 14L20 17.8L21 23L16 20.3L11 23L12 17.8L8 14L13.5 13.2L16 8Z" fill="#fde047"/>
-          </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_STAR_XP}</div>
         <div class="prof-stat-num gold">${xp.toLocaleString()}</div>
         <div class="prof-stat-lbl">Total XP</div>
       </div>
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M6 8C6 8 10 7 16 9V26C10 24 6 25 6 25V8Z" fill="#bfdbfe"/>
-            <path d="M26 8C26 8 22 7 16 9V26C22 24 26 25 26 25V8Z" fill="#60a5fa"/>
-            <path d="M16 9V26" stroke="#3b82f6" stroke-width="1.2"/>
-            <path d="M9 12C10.5 11.5 12 11.3 14 11.5" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/>
-            <path d="M9 15C10.5 14.5 12 14.3 14 14.5" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/>
-            <path d="M18 12C19.5 11.5 21.5 11.5 23 12" stroke="#1d4ed8" stroke-width="1.2" stroke-linecap="round"/>
-            <path d="M18 15C19.5 14.5 21.5 14.5 23 15" stroke="#1d4ed8" stroke-width="1.2" stroke-linecap="round"/>
-          </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_BOOK}</div>
         <div class="prof-stat-num blue">${kosakataCount}</div>
         <div class="prof-stat-lbl">Kosakata</div>
       </div>
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="9" y="6" width="14" height="3" rx="1.5" fill="#99f6e4"/>
-            <rect x="9" y="23" width="14" height="3" rx="1.5" fill="#2dd4bf"/>
-            <path d="M11 9C11 9 12 15 16 17C20 15 21 9 21 9H11Z" fill="#99f6e4"/>
-            <path d="M11 23C11 23 12 17 16 17C20 17 21 23 21 23H11Z" fill="#2dd4bf"/>
-            <path d="M13.5 20C14.5 18.5 16 18 16 18C16 18 17.5 18.5 18.5 20" stroke="#0f766e" stroke-width="1" stroke-linecap="round"/>
-          </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_TROPHY}</div>
         <div class="prof-stat-num">${sesiCount}</div>
         <div class="prof-stat-lbl">Sesi Belajar</div>
       </div>
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="16" cy="16" r="11" fill="#ede9fe"/>
-            <circle cx="16" cy="16" r="7" fill="#c4b5fd"/>
-            <circle cx="16" cy="16" r="3.5" fill="#a78bfa"/>
-            <circle cx="16" cy="16" r="1.2" fill="#fff"/>
-            <path d="M16 5V8M16 24V27M5 16H8M24 16H27" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_TARGET}</div>
         <div class="prof-stat-num">${akurasi > 0 ? akurasi + "%" : "--"}</div>
         <div class="prof-stat-lbl">Akurasi Quiz</div>
       </div>
       <div class="prof-stat-cell">
-        <div class="prof-stat-icon">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M10 7H22V17C22 20.3 19.3 23 16 23C12.7 23 10 20.3 10 17V7Z" fill="#fbcfe8"/>
-            <path d="M16 7H22V17C22 20.3 19.3 23 16 23V7Z" fill="#f472b6"/>
-            <path d="M7 9H10V15C10 15 8 14 7 12V9Z" fill="#fbcfe8"/>
-            <path d="M25 9H22V15C22 15 24 14 25 12V9Z" fill="#f9a8d4"/>
-            <rect x="13" y="23" width="6" height="3" fill="#f472b6"/>
-            <rect x="11" y="26" width="10" height="2" rx="1" fill="#ec4899"/>
-          </svg>
-        </div>
+        <div class="prof-stat-icon">${SVG_RANK}</div>
         <div class="prof-stat-num">${rank}</div>
         <div class="prof-stat-lbl">Peringkat</div>
       </div>
@@ -331,7 +308,6 @@ function _renderProfileFull() {
     <div style="height:16px;"></div>
   `;
 
-  // Animasi XP bar
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       const fill = document.getElementById("prof-xp-fill");
@@ -340,19 +316,16 @@ function _renderProfileFull() {
   );
 }
 
-/* ── XP progress info (butuh xpPerLevel dari level.js kalau ada) ── */
 function _xpProgressInfo(level, xp) {
   if (typeof XP_PER_LEVEL !== "undefined") {
     const xpPrev = XP_PER_LEVEL[level - 1] || 0;
     const xpNext = XP_PER_LEVEL[level] || 0;
     return { xpForNext: xpNext - xpPrev, xpPrev };
   }
-  // Fallback linear 500 XP per level
   const xpPrev = (level - 1) * 500;
   return { xpForNext: 500, xpPrev };
 }
 
-/* ── Hitung badge count untuk label pill ── */
 function _buildBadgeCountHTML() {
   if (typeof BADGES === "undefined" || !Array.isArray(BADGES)) return "";
   const unlockedIds = new Set(
@@ -363,7 +336,6 @@ function _buildBadgeCountHTML() {
   return `<span class="prof-badge-count">${earned} / ${BADGES.length}</span>`;
 }
 
-/* ── Bangun HTML lencana dari BADGES (level.js) + _profileCache ── */
 function _buildBadgesHTML() {
   if (typeof BADGES === "undefined" || !Array.isArray(BADGES)) {
     return '<div class="prof-empty">Data lencana tidak tersedia.</div>';
@@ -421,7 +393,6 @@ function _buildBadgesHTML() {
   return html;
 }
 
-/* ── Escape HTML ── */
 function _escHtml(s) {
   return String(s || "")
     .replace(/&/g, "&amp;")
@@ -473,7 +444,8 @@ async function _profSaveName() {
     if (typeof showToast === "function") showToast("Nama disimpan!", "ok");
   } catch (e) {
     console.error("_profSaveName:", e);
-    if (typeof showToast === "function") showToast("Gagal menyimpan nama.", "err");
+    if (typeof showToast === "function")
+      showToast("Gagal menyimpan nama.", "err");
   }
 }
 
@@ -494,13 +466,7 @@ function _profShowLogoutConfirm() {
   modal.innerHTML = `
     <div class="prof-modal-backdrop" onclick="_profHideLogoutConfirm()"></div>
     <div class="prof-modal-box">
-      <div class="prof-modal-icon">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-      </div>
+      <div class="prof-modal-icon">${SVG_LOGOUT}</div>
       <div class="prof-modal-title">Keluar?</div>
       <div class="prof-modal-sub">Kamu yakin ingin logout dari akun ini?</div>
       <div class="prof-modal-actions">
@@ -531,12 +497,7 @@ function _profSetHeaderLogoutBtn() {
   if (!btn) return;
   btn.title = "Logout";
   btn.setAttribute("onclick", "_profDoLogout()");
-  btn.innerHTML = `
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
-      <polyline points="16 17 21 12 16 7"/>
-      <line x1="21" y1="12" x2="9" y2="12"/>
-    </svg>`;
+  btn.innerHTML = SVG_LOGOUT;
 }
 
 /* ══════════════════════════════════════════

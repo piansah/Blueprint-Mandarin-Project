@@ -1,5 +1,5 @@
 /* © 2026 Piansah — Mandarin Journey Service Worker v5 */
-const CACHE_NAME = "mandarin-journey-v7";
+const CACHE_NAME = "mandarin-journey-v8";
 
 const STATIC_ASSETS = [
   "/",
@@ -7,6 +7,9 @@ const STATIC_ASSETS = [
   "/manifest.json",
   "/assets/icons/icon-192.png",
   "/assets/icons/icon-512.png",
+  "/assets/icons/icon.js",
+
+  /* ── CSS ── */
   "/CSS/base.css",
   "/CSS/dashboard.css",
   "/CSS/layers.css",
@@ -32,30 +35,50 @@ const STATIC_ASSETS = [
   "/CSS/navbar.css",
   "/CSS/sosial.css",
   "/CSS/profile.css",
-  "/JS/profile.js",
-  "/JS/sosial.js",
-  "/JS/config.js",
-  "/JS/nada.js",
-  "/JS/utils.js",
-  "/JS/navigation.js",
-  "/JS/dashboard.js",
-  "/JS/quiz.js",
-  "/JS/kalimat.js",
-  "/JS/hanzi.js",
-  "/JS/flashcard.js",
-  "/JS/speaking.js",
-  "/JS/kosakata.js",
-  "/JS/grammar.js",
-  "/JS/cerita.js",
-  "/JS/petualangan.js",
-  "/JS/auth.js",
-  "/JS/lesson.js",
-  "/JS/level.js",
-  "/JS/avatar.js",
-  "/JS/done-screen.js",
-  "/JS/tour.js",
-  "/JS/onboarding.js",
-  "/JS/app-init.js",
+  "/CSS/app-init.css",
+
+  /* ── JS: core ── */
+  "/JS/core/config.js",
+  "/JS/core/auth.js",
+  "/JS/core/navigation.js",
+  "/JS/core/level.js",
+  "/JS/core/done-screen.js",
+
+  /* ── JS: utilities ── */
+  "/JS/utilities/helpers.js",
+  "/JS/utilities/pinyin.js",
+  "/JS/utilities/tts.js",
+  "/JS/utilities/sfx.js",
+  "/JS/utilities/screen-anim.js",
+
+  /* ── JS: features ── */
+  "/JS/features/avatar.js",
+  "/JS/features/dashboard.js",
+  "/JS/features/quiz.js",
+  "/JS/features/kalimat.js",
+  "/JS/features/hanzi.js",
+  "/JS/features/flashcard.js",
+  "/JS/features/kosakata.js",
+  "/JS/features/grammar.js",
+  "/JS/features/cerita.js",
+  "/JS/features/nada.js",
+  "/JS/features/speaking.js",
+  "/JS/features/petualangan.js",
+  "/JS/features/profile.js",
+  "/JS/features/sosial.js",
+
+  /* ── JS: lesson (split module) ── */
+  "/JS/lesson/index.js",
+  "/JS/lesson/nav.js",
+  "/JS/lesson/render.js",
+  "/JS/lesson/check.js",
+  "/JS/lesson/mic.js",
+  "/JS/lesson/save.js",
+
+  /* ── JS: app ── */
+  "/JS/app/onboarding.js",
+  "/JS/app/tour.js",
+  "/JS/app/app-init.js",
 ];
 
 /* Halaman statis yang harus di-fetch langsung dari network */
@@ -92,7 +115,6 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
 
   // Navigasi (refresh/buka app) — network-first, fallback ke cache
-  // PENTING: cache-first menyebabkan blank kalau cache stale/tidak konsisten
   if (request.mode === "navigate") {
     if (STATIC_PAGES.includes(url.pathname)) {
       e.respondWith(fetch(request));
@@ -112,7 +134,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // JS & CSS — network-first agar tidak serve file lama yang menyebabkan blank
+  // JS & CSS — network-first agar tidak serve file lama
   const isJsOrCss =
     url.pathname.endsWith(".js") || url.pathname.endsWith(".css");
 
@@ -128,12 +150,12 @@ self.addEventListener("fetch", (e) => {
             return res;
           })
           .catch(() => null);
-        // Serve cache langsung, update di background
         return cached || fetchPromise;
       }),
     );
     return;
   }
+
   // Asset lain (icons, dll) — cache-first, update di background
   e.respondWith(
     caches.match(request).then((cached) => {

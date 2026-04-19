@@ -64,6 +64,7 @@
     <link rel="stylesheet" href="CSS/sosial.css">
     <link rel="stylesheet" href="CSS/utils.css">
     <link rel="stylesheet" href="CSS/app-init.css" />
+    <script src="assets/icons/icon.js" defer></script> 
   </head>
   <body>
     <!-- ══════════════════════════════════════════════════════════
@@ -2453,50 +2454,64 @@
     </div>
 
     <!-- JS -->
+<!-- JS -->
     <!-- 1. Library Eksternal -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 
     <!-- 2. Core / Config (paling awal, tidak depend ke yang lain) -->
-    <script src="JS/config.js" defer></script>
-    <script src="JS/utils.js" defer></script>
+    <script src="JS/core/config.js" defer></script>
 
-    <!-- 6. Navigation (butuh auth) -->
-    <script src="JS/navigation.js" defer></script>
+    <!-- 3. Utilities (independen, dipakai semua modul) -->
+    <script src="JS/utilities/helpers.js" defer></script>
+    <script src="JS/utilities/pinyin.js" defer></script>
+    <script src="JS/utilities/tts.js" defer></script>
+    <script src="JS/utilities/sfx.js" defer></script>
+    <script src="JS/utilities/screen-anim.js" defer></script>
 
-    <!-- 3. Level System (independen) -->
-    <script src="JS/level.js" defer></script>
+    <!-- 4. Navigation (butuh auth) -->
+    <script src="JS/core/navigation.js" defer></script>
 
-    <!-- 4. Auth (butuh config, utils, level) -->
-    <script src="JS/auth.js" defer></script>
+    <!-- 5. Level System (independen) -->
+    <script src="JS/core/level.js" defer></script>
 
-    <!-- 5. Avatar (butuh auth, level) -->
-    <script src="JS/avatar.js" defer></script>
+    <!-- 6. Auth (butuh config, utils, level) -->
+    <script src="JS/core/auth.js" defer></script>
 
+    <!-- 7. Avatar (butuh auth, level) -->
+    <script src="JS/features/avatar.js" defer></script>
 
-    <!-- 7. Core Features (butuh config, auth, navigation) -->
-    <script src="JS/dashboard.js" defer></script>
-    <script src="JS/quiz.js" defer></script>
-    <script src="JS/kalimat.js" defer></script>
-    <script src="JS/hanzi.js" defer></script>
-    <script src="JS/flashcard.js" defer></script>
-    <script src="JS/kosakata.js" defer></script>
-    <script src="JS/grammar.js" defer></script>
-    <script src="JS/cerita.js" defer></script>
-    <script src="JS/nada.js" defer></script>
-    <script src="JS/speaking.js" defer></script>
-    <script src="JS/petualangan.js" defer></script>
-    <script src="JS/lesson.js" defer></script>
+    <!-- 8. Core Features (butuh config, auth, navigation) -->
+    <script src="JS/features/dashboard.js" defer></script>
+    <script src="JS/features/quiz.js" defer></script>
+    <script src="JS/features/kalimat.js" defer></script>
+    <script src="JS/features/hanzi.js" defer></script>
+    <script src="JS/features/flashcard.js" defer></script>
+    <script src="JS/features/kosakata.js" defer></script>
+    <script src="JS/features/grammar.js" defer></script>
+    <script src="JS/features/cerita.js" defer></script>
+    <script src="JS/features/nada.js" defer></script>
+    <script src="JS/features/speaking.js" defer></script>
+    <script src="JS/features/petualangan.js" defer></script>
 
-    <!-- 8. UI / Screen (butuh auth, navigation, core features) -->
-    <script src="JS/onboarding.js" defer></script>
-    <script src="JS/tour.js" defer></script>
-    <script src="JS/profile.js" defer></script>
-    <script src="JS/sosial.js" defer></script>
-    <script src="JS/done-screen.js" defer></script>
+    <!-- 9. Lesson (split module — urutan penting) -->
+    <script src="JS/lesson/index.js" defer></script>
+    <script src="JS/lesson/nav.js" defer></script>
+    <script src="JS/lesson/render.js" defer></script>
+    <script src="JS/lesson/check.js" defer></script>
+    <script src="JS/lesson/mic.js" defer></script>
+    <script src="JS/lesson/save.js" defer></script>
 
+    <!-- 10. Done Screen (butuh core features) -->
+    <script src="JS/core/done-screen.js" defer></script>
 
-    <!-- 9. App Init (paling akhir) -->
-    <script src="JS/app-init.js" defer></script>
+    <!-- 11. UI / Screen (butuh auth, navigation, core features) -->
+    <script src="JS/app/onboarding.js" defer></script>
+    <script src="JS/app/tour.js" defer></script>
+    <script src="JS/features/profile.js" defer></script>
+    <script src="JS/features/sosial.js" defer></script>
+
+    <!-- 12. App Init (paling akhir) -->
+    <script src="JS/app/app-init.js" defer></script>
 
     <!-- ═══════════════════════════════════════════
          AUTH TEMPLATES — tidak dirender langsung,

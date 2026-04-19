@@ -676,12 +676,12 @@ async function _grantSessionXP(reviewEntries) {
   let xpNow = 0;
   for (const [cardId, quality] of reviewEntries) {
     if (quality !== 5) continue;
-    xpNow += 2;
+    xpNow += XP_FC_PER_CARD;
 
     /* Bonus mature card */
     const card = fcCards.find((c) => c._id === cardId);
     if (card?._srs && card._srs.interval_days >= 21) {
-      xpNow += 5;
+      xpNow += XP_FC_MATURE_BONUS;
     }
   }
 
@@ -797,7 +797,7 @@ function _renderDoneStats() {
   const lupa = _fcLupa;
   const total = hafal + lupa;
   const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
-  const xpNow = Math.round(10 + hafal * 2);
+  const xpNow = Math.round(XP_FC_BASE + hafal * XP_FC_PER_HAFAL);
 
   showDoneScreen("fc-done-wrap", {
     correct: hafal,

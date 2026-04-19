@@ -22,31 +22,20 @@ let _hanziReadDone = new Set();
 
 /* ── LocalStorage helpers untuk read progress (tidak masuk dashboard) ── */
 function _getHanziReadProgress(key) {
-  try {
-    const raw = localStorage.getItem("hanzi_read_progress");
-    const data = raw ? JSON.parse(raw) : {};
-    return new Set(data[key] || []);
-  } catch {
-    return new Set();
-  }
+  const data = lsGet("hanzi_read_progress", {});
+  return new Set(data[key] || []);
 }
 
 function _setHanziReadProgress(key, indexSet) {
-  try {
-    const raw = localStorage.getItem("hanzi_read_progress");
-    const data = raw ? JSON.parse(raw) : {};
-    data[key] = [...indexSet];
-    localStorage.setItem("hanzi_read_progress", JSON.stringify(data));
-  } catch {}
+  const data = lsGet("hanzi_read_progress", {});
+  data[key] = [...indexSet];
+  lsSet("hanzi_read_progress", data);
 }
 
 function _clearHanziReadProgress(key) {
-  try {
-    const raw = localStorage.getItem("hanzi_read_progress");
-    const data = raw ? JSON.parse(raw) : {};
-    delete data[key];
-    localStorage.setItem("hanzi_read_progress", JSON.stringify(data));
-  } catch {}
+  const data = lsGet("hanzi_read_progress", {});
+  delete data[key];
+  lsSet("hanzi_read_progress", data);
 }
 
 function _hanziUpdateTapCounter() {
@@ -774,7 +763,7 @@ function closeSpeakingScreen(fromPopState = false) {
 
   if (isFinished) {
     hanziDoneSessions.add(currentHanziKey);
-    showXPToast(20, "Speaking selesai");
+    showXPToast(XP_SPEAKING, "Speaking selesai");
     _showHanziDoneScreen();
     _saveSpeakingXP().catch(console.error);
     return;

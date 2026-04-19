@@ -3,6 +3,18 @@
    DASHBOARD.JS — Scores, Stats, Progress, Activity List
    ============================================================ */
 
+/* ── localStorage Helpers ── */
+function lsGet(key, fallback = null) {
+  try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; }
+  catch { return fallback; }
+}
+function lsSet(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.warn("[ls] set error:", key, e); }
+}
+function lsRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) { console.warn("[ls] remove error:", key, e); }
+}
+
 /* ── Score Objects ── */
 const quizScores = {};
 const quizMeta = {}; // { [key]: { allQ, answered } } — dari Supabase
@@ -263,26 +275,16 @@ async function loadStreak() {
 /* ── Intensity tracker via localStorage ── */
 function _incrementDayIntensity(date) {
   const key = "hm_intensity";
-  let map = {};
-  try {
-    map = JSON.parse(localStorage.getItem(key) || "{}");
-  } catch {}
+  const map = lsGet(key, {});
   map[date] = (map[date] || 0) + 1;
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 200);
   const cutoffStr = cutoff.toISOString().slice(0, 10);
-  Object.keys(map).forEach((d) => {
-    if (d < cutoffStr) delete map[d];
-  });
-  localStorage.setItem(key, JSON.stringify(map));
+  Object.keys(map).forEach((d) => { if (d < cutoffStr) delete map[d]; });
+  lsSet(key, map);
 }
 function _getDayIntensity(date) {
-  try {
-    const map = JSON.parse(localStorage.getItem("hm_intensity") || "{}");
-    return map[date] || 0;
-  } catch {
-    return 0;
-  }
+  return lsGet("hm_intensity", {})[date] || 0;
 }
 
 /* ── Catat aktivitas hari ini ke daily_streaks ──
@@ -937,10 +939,10 @@ async function renderActList() {
     const scoreColor =
       s !== undefined
         ? s >= 80
-          ? "#4ade80"
+          ? "var(--green)"
           : s >= 60
             ? "var(--gold)"
-            : "#f87171"
+            : "var(--red)"
         : "";
     const unit = m.type === "grammar" || m.type === "cerita" ? "%" : "/100";
     const badge =
@@ -1053,10 +1055,10 @@ function _renderActListFromCache() {
     const scoreColor =
       s !== undefined
         ? s >= 80
-          ? "#4ade80"
+          ? "var(--green)"
           : s >= 60
             ? "var(--gold)"
-            : "#f87171"
+            : "var(--red)"
         : "";
     const unit = m.type === "grammar" || m.type === "cerita" ? "%" : "/100";
     const badge =

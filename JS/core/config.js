@@ -24,12 +24,26 @@ let FC_KEYS = [];
 let TOTAL_DAYS = 0;
 
 /* ── LocalStorage Constants ── */
-const LS_HAN = "hsk_han";
-const LS_QUIZ_STATE = "hsk_quiz_state";
-const LS_KAL_STATE = "hsk_kal_state";
-const LS_GRAM_STATE = "hsk_gram_state";
+const LS_HAN       = "hsk_han";
+const LS_QUIZ_STATE  = "hsk_quiz_state";
+const LS_KAL_STATE   = "hsk_kal_state";
+const LS_GRAM_STATE  = "hsk_gram_state";
 const LS_ACTIVE_QUIZ = "hsk_active_quiz";
-const LS_ACTIVE_KAL = "hsk_active_kal";
+const LS_ACTIVE_KAL  = "hsk_active_kal";
+
+/* ── XP Constants ── */
+// Flashcard
+const XP_FC_PER_CARD     = 2;   // XP per kartu yang benar (quality 5)
+const XP_FC_MATURE_BONUS = 5;   // bonus untuk mature card (interval ≥ 21 hari)
+const XP_FC_BASE         = 10;  // XP base untuk done screen
+const XP_FC_PER_HAFAL    = 2;   // XP per kartu hafal di done screen
+// Cerita
+const XP_CERITA_SELESAI   = 36; // XP saat cerita selesai dibaca
+const XP_CERITA_QUIZ_HIGH = 20; // XP quiz pemahaman: skor ≥ 80%
+const XP_CERITA_QUIZ_MID  = 12; // XP quiz pemahaman: skor ≥ 60%
+const XP_CERITA_QUIZ_LOW  = 6;  // XP quiz pemahaman: skor < 60%
+// Speaking
+const XP_SPEAKING         = 20; // XP saat sesi speaking selesai
 
 /* ============================================================
    THROTTLE — cegah spam query ke Supabase
@@ -70,8 +84,6 @@ async function checkRLS() {
   console.group("🔒 RLS Check — Mandarin Journey");
 
   for (const tbl of tables) {
-    // Coba INSERT row kosong — kalau RLS aktif & policy benar ❯❯ error 42501 (permission denied)
-    // Kalau RLS off ❯❯ error lain (misal: not-null constraint) tapi bukan 42501
     const { error } = await supa.from(tbl).insert({}).select().limit(1);
 
     if (!error) {
@@ -81,12 +93,10 @@ async function checkRLS() {
     } else if (error.code === "42501") {
       console.log(`✅ ${tbl}: RLS aktif (INSERT ditolak dengan benar)`);
     } else if (error.code === "23502") {
-      // not-null violation — artinya query sampai ke DB, RLS tidak blokir
       console.warn(
         `⚠️  ${tbl}: RLS mungkin OFF — query lolos ke DB (not-null error: ${error.message})`,
       );
     } else {
-      // Error lain — bisa jadi RLS aktif tapi ada policy berbeda
       console.info(`ℹ️  ${tbl}: error ${error.code} — ${error.message}`);
     }
   }
@@ -101,7 +111,6 @@ async function checkRLS() {
 let _initKeysPromise = null;
 
 async function initKeys() {
-  // Reuse promise hanya kalau sebelumnya BERHASIL (QUIZ_KEYS sudah terisi).
   if (_initKeysPromise && QUIZ_KEYS.length > 0) return _initKeysPromise;
   _initKeysPromise = null;
 
@@ -127,14 +136,14 @@ async function initKeys() {
 
     if (quizRes.error) console.error("initKeys: quiz_sets", quizRes.error);
     if (hanziRes.error) console.error("initKeys: hanzi_sets", hanziRes.error);
-    if (kalRes.error) console.error("initKeys: kalimat_sets", kalRes.error);
-    if (fcRes.error) console.error("initKeys: flashcard_sets", fcRes.error);
+    if (kalRes.error)   console.error("initKeys: kalimat_sets", kalRes.error);
+    if (fcRes.error)    console.error("initKeys: flashcard_sets", fcRes.error);
 
-    QUIZ_KEYS = (quizRes.data || []).map((r) => r.key);
-    HANZI_KEYS = (hanziRes.data || []).map((r) => r.key);
-    KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
-    FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
-    TOTAL_DAYS = QUIZ_KEYS.length;
+    QUIZ_KEYS    = (quizRes.data  || []).map((r) => r.key);
+    HANZI_KEYS   = (hanziRes.data || []).map((r) => r.key);
+    KALIMAT_KEYS = (kalRes.data   || []).map((r) => r.key);
+    FC_KEYS      = (fcRes.data    || []).map((r) => `fc${r.id}`);
+    TOTAL_DAYS   = QUIZ_KEYS.length;
 
     if (!QUIZ_KEYS.length && !HANZI_KEYS.length) {
       _initKeysPromise = null;
@@ -164,8 +173,6 @@ async function initApp() {
   await initKeys();
   await initAuth();
   if (typeof initNavbar === "function") initNavbar();
-  // Warm-up search cache di background setelah app siap
-  // Sehingga saat user pertama kali search, data sudah ada di memori
   if (typeof warmUpGlobalSearchCache === "function") {
     warmUpGlobalSearchCache();
   }

@@ -383,7 +383,7 @@ function updateCeritaProgress() {
     // Hanya simpan & tampilkan toast sekali waktu pertama kali selesai
     if (_ceritaLastSavedPct < 95 && !_ceritaResetting) {
       _ceritaLastSavedPct = 100;
-      showXPToast(36, "Cerita selesai"); // ❮❮ toast hanya muncul di sini
+      showXPToast(XP_CERITA_SELESAI, "Cerita selesai"); // ❮❮ toast hanya muncul di sini
       _saveCeritaScore(100).catch(console.error);
     }
   } else {
@@ -726,7 +726,7 @@ function _cqShowDone() {
       </div>
     </div>`;
 
-  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  const xp = pct >= 80 ? XP_CERITA_QUIZ_HIGH : pct >= 60 ? XP_CERITA_QUIZ_MID : XP_CERITA_QUIZ_LOW;
   if (typeof showXPToast === "function") showXPToast(xp, "Uji Pemahaman");
 
   /* Simpan skor final — satu request saja setelah semua soal selesai */

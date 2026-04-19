@@ -131,6 +131,8 @@
       return { name: "yuhuang", icon: "🐲", label: "玉皇 Yùhuáng" };
     }
 
+    // ========== LIGA TIER ==========
+
     /* ── Warna liga dinamis dari emoji tier ──────────────────
        Mengembalikan { r, g, b } berdasarkan warna dominan emoji.
        Banner: rgba(r,g,b,0.08)  Border: rgba(r,g,b,0.22)
@@ -181,6 +183,8 @@
         btnEl.style.color = accent;
       }
     }
+
+    // ========== STREAK ==========
 
     // Hitung streak dari array tanggal (WIB)
     function _calcStreak(dateStrings) {
