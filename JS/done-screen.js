@@ -21,8 +21,8 @@
  */
 function showDoneScreen(containerId, config) {
   const {
-    correct = 0,
-    wrong = 0,
+    correct: rawCorrect = 0,
+    wrong: rawWrong = 0,
     total = 0,
     xp = 0,
     xpBonus = "",
@@ -35,9 +35,13 @@ function showDoneScreen(containerId, config) {
     animateCounters = true,
   } = config;
 
+  // Clamp: correct tidak boleh melebihi total, wrong tidak boleh negatif
+  const correct = Math.min(rawCorrect, total);
+  const wrong = Math.max(0, Math.min(rawWrong, total - correct));
+
   const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
 
-  // Tentukan 
+  // Tentukan grade
   let gradeIcon, gradeMsg, gradeColor;
   if (acc >= 90) {
     gradeIcon = "🏆";
