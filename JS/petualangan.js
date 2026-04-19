@@ -869,7 +869,7 @@ async function renderPetualanganPath() {
         if (node) {
           const nodeTop = node.offsetTop;
           const screenH = screenEl?.clientHeight || 600;
-          const targetScroll = Math.max(0, nodeTop - screenH * 0.4);
+          const targetScroll = Math.max(0, nodeTop - screenH * 0.65);
           if (screenEl)
             screenEl.scrollTo({ top: targetScroll, behavior: "smooth" });
         }
