@@ -331,19 +331,6 @@
   overflow: hidden;
 }
 
-.path-section-banner.section-1 {
-  background: linear-gradient(135deg, #e8c96d22, #f4a26122);
-  border: 1.5px solid #e8c96d44;
-}
-.path-section-banner.section-2 {
-  background: linear-gradient(135deg, #4ade8022, #22d3ee22);
-  border: 1.5px solid #4ade8044;
-}
-.path-section-banner.section-3 {
-  background: linear-gradient(135deg, #a78bfa22, #f472b622);
-  border: 1.5px solid #a78bfa44;
-}
-
 .psb-icon {
   font-size: 28px;
   flex-shrink: 0;

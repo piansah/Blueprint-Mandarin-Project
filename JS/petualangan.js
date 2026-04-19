@@ -104,10 +104,17 @@ async function fetchPetualanganData() {
           _tierUnlocked[t] = true;
         });
       }
+      _tierUnlocked["dasar"] = true;
     }
   }
 
-  const sortedUnits = [...units].sort((a, b) => a.order - b.order);
+  const sortedUnits = [...units].sort((a, b) => {
+    const secA = sections.find((s) => s.id === a.section_id);
+    const secB = sections.find((s) => s.id === b.section_id);
+    if (secA?.order !== secB?.order)
+      return (secA?.order ?? 0) - (secB?.order ?? 0);
+    return a.order - b.order;
+  });
 
   const unitsByTier = { dasar: [], lanjut: [], master: [] };
   sortedUnits.forEach((u) => {
@@ -262,6 +269,7 @@ function _applyTierSwitch(tier) {
 async function refreshPetualangan() {
   _allSectionsData = [];
   _rendering = false;
+  _tierUnlocked = { dasar: true, lanjut: false, master: false };
   Object.keys(_allUnits).forEach((k) => delete _allUnits[k]);
   Object.keys(_allSections).forEach((k) => delete _allSections[k]);
   await renderPetualanganPath();
@@ -717,6 +725,15 @@ function _closeLessonPicker() {
   setTimeout(() => sheet.remove(), 300);
 }
 
+function _getSectionBannerStyle(icon) {
+  const code = (icon || "").codePointAt(0) || 0;
+  const hue1 = code % 360;
+  const hue2 = (hue1 + 40) % 360;
+  const c1 = `hsl(${hue1},70%,60%)`;
+  const c2 = `hsl(${hue2},70%,60%)`;
+  return `background:linear-gradient(135deg,hsl(${hue1},70%,60%,0.13),hsl(${hue2},70%,60%,0.13));border:1.5px solid hsl(${hue1},70%,60%,0.27);`;
+}
+
 /* ══════════════════════════════════════════
    RENDER UTAMA
 ══════════════════════════════════════════ */
@@ -795,7 +812,7 @@ async function renderPetualanganPath() {
     }
 
     html += `
-      <div class="path-section-banner ${section.colorClass}">
+      <div class="path-section-banner" style="${_getSectionBannerStyle(section.icon)}">
         <div class="psb-icon">${section.icon}</div>
         <div class="psb-text">
           <div class="psb-title">${section.title}</div>
