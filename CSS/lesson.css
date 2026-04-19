@@ -1031,12 +1031,27 @@
   transition: width 0.35s ease;
 }
 
-.lesson-progress-counter {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--dim);
-  white-space: nowrap;
+/* ── Streak glow ── */
+#lessonProgressFillTop.streak-3 {
+  background: linear-gradient(90deg, var(--gold), #f97316);
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.55);
 }
+
+#lessonProgressFillTop.streak-5 {
+  background: linear-gradient(90deg, #f97316, #ef4444);
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.7);
+  animation: streak-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes streak-pulse {
+  from {
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
+  }
+  to {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.85);
+  }
+}
+
 
 .lesson-progress-close {
   background: none;

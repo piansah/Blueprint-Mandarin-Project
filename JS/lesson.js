@@ -69,6 +69,104 @@ const SVG_MIC_REC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 </svg>`;
 
 // ============================================================
+// SFX + HAPTIC + CONFETTI
+// ============================================================
+function _lessonSFX(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+
+    if (type === "correct") {
+      const notes = [523, 659, 784];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
+        osc.connect(gain);
+        osc.start(ctx.currentTime + i * 0.1);
+        osc.stop(ctx.currentTime + i * 0.1 + 0.12);
+      });
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    } else {
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(300, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(180, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    }
+  } catch (_) {}
+}
+
+function _lessonHaptic(type) {
+  if (!navigator.vibrate) return;
+  if (type === "correct") navigator.vibrate(40);
+  else navigator.vibrate([40, 60, 40]);
+}
+
+function _lessonBurst() {
+  const colors = [
+    "#e8c96d",
+    "#f97316",
+    "#4c8fff",
+    "#a78bfa",
+    "#34d399",
+    "#f472b6",
+  ];
+  for (let i = 0; i < 42; i++) {
+    const dot = document.createElement("div");
+    const size = Math.random() * 9 + 5;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const angle = Math.random() * 360;
+    const dist = Math.random() * 200 + 80;
+    const dur = Math.random() * 700 + 650;
+    const isCircle = Math.random() > 0.4;
+
+    dot.style.cssText = `
+      position:fixed; left:50%; top:42%;
+      width:${size}px; height:${size}px;
+      border-radius:${isCircle ? "50%" : "3px"};
+      background:${color};
+      pointer-events:none; z-index:9999;
+      transform:translate(-50%,-50%);
+    `;
+    document.body.appendChild(dot);
+
+    const rad = (angle * Math.PI) / 180;
+    const tx = Math.cos(rad) * dist;
+    const ty = Math.sin(rad) * dist - 60;
+
+    dot.animate(
+      [
+        { transform: `translate(-50%,-50%) scale(1) rotate(0deg)`, opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0) rotate(${Math.random() * 360}deg)`,
+          opacity: 0,
+        },
+      ],
+      {
+        duration: dur,
+        easing: "cubic-bezier(0, 0.9, 0.57, 1)",
+        fill: "forwards",
+      },
+    ).onfinish = () => dot.remove();
+  }
+}
+
+function _updateStreakBar() {
+  const fill = document.getElementById("lessonProgressFillTop");
+  if (!fill) return;
+  const streak = lessonState.currentStreak;
+  fill.classList.remove("streak-3", "streak-5");
+  if (streak >= 5) fill.classList.add("streak-5");
+  else if (streak >= 3) fill.classList.add("streak-3");
+}
+
+// ============================================================
 // TTS HELPER
 // ============================================================
 function _lessonSpeak(text) {
@@ -598,15 +696,11 @@ function _renderVocabCard(inDirection) {
 function _updateVocabProgressBar(idx, total) {
   const progTop = document.querySelector(".lesson-progress-top");
   if (!progTop) return;
-
   progTop.innerHTML = `
     <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
     <div class="lesson-progress-fill-top">
       <div id="lessonProgressFillTop" style="width:${((idx + 1) / total) * 100}%"></div>
-    </div>
-    <span class="lesson-progress-counter" id="lessonProgressCounter">
-      Pengenalan ${idx + 1}/${total}
-    </span>`;
+    </div>`;
 }
 
 function _vocabPrev() {
@@ -1008,6 +1102,9 @@ function _dictationPlay() {
 // ============================================================
 let _lessonMicActive = false;
 let _lessonMicRecog = null;
+let _lessonAudioCtx = null;
+let _lessonAnalyser = null;
+let _lessonWaveRAF = null;
 
 function toggleLessonMic() {
   _lessonMicActive ? _stopLessonMic() : _startLessonMic();
@@ -1025,6 +1122,43 @@ function _startLessonMic() {
   _setLessonSpkFb("", "");
 
   const q = lessonState.questions[lessonState.currentIdx];
+
+  // ── Waveform real-time via Web Audio API ──
+  navigator.mediaDevices
+    ?.getUserMedia({ audio: true })
+    .then((stream) => {
+      _lessonAudioCtx = new (
+        window.AudioContext || window.webkitAudioContext
+      )();
+      _lessonAnalyser = _lessonAudioCtx.createAnalyser();
+      _lessonAnalyser.fftSize = 64;
+      const src = _lessonAudioCtx.createMediaStreamSource(stream);
+      src.connect(_lessonAnalyser);
+
+      const dataArr = new Uint8Array(_lessonAnalyser.frequencyBinCount);
+
+      function _drawWave() {
+        if (!_lessonMicActive) return;
+        _lessonWaveRAF = requestAnimationFrame(_drawWave);
+        _lessonAnalyser.getByteFrequencyData(dataArr);
+
+        const wave =
+          document.getElementById("dictationWave") ||
+          document.getElementById("lessonMicWave");
+        if (!wave) return;
+
+        const bars = wave.querySelectorAll("span");
+        bars.forEach((bar, i) => {
+          const val = dataArr[i % dataArr.length] || 0;
+          const h = Math.max(4, Math.round((val / 255) * 40));
+          bar.style.height = h + "px";
+          bar.style.opacity = val > 10 ? "0.9" : "0.25";
+        });
+      }
+      _drawWave();
+    })
+    .catch(() => {});
+  // ── End waveform ──
 
   _lessonMicRecog = new SR();
   _lessonMicRecog.lang = "zh-CN";
@@ -1053,15 +1187,22 @@ function _startLessonMic() {
       if (sc > bestScore) bestScore = sc;
     });
 
+    if (bestScore >= 80)
+      _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
+    else if (bestScore >= 55)
+      _setLessonSpkFb("warn", `${bestScore}% — Hampir! "${first}"`);
+    else _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
+
     lessonState.selectedOption = bestScore;
     lessonState.answered = true;
 
+    const q2 = lessonState.questions[lessonState.currentIdx];
     const isCorrect2 = bestScore >= 55;
     const correctHtml2 = `
       <div class="feedback-answer-box">
-        <div class="fb-hanzi">${q.question.hanzi}</div>
-        <div class="fb-pinyin">${q.question.pinyin}</div>
-        <div class="fb-meaning">${q.question.meaning}</div>
+        <div class="fb-hanzi">${q2.question.hanzi}</div>
+        <div class="fb-pinyin">${q2.question.pinyin}</div>
+        <div class="fb-meaning">${q2.question.meaning}</div>
         <div style="font-size:12px;margin-top:6px;color:var(--dim);">${bestScore}% — "${first}"</div>
       </div>`;
     showFeedback(isCorrect2, correctHtml2);
@@ -1090,6 +1231,7 @@ function _startLessonMic() {
         lessonState._lastWasWrong = true;
         btn.className = "lesson-btn-cek wrong-state";
       }
+      _updateStreakBar();
     }
   };
 
@@ -1110,6 +1252,17 @@ function _startLessonMic() {
 
 function _stopLessonMic() {
   _lessonMicActive = false;
+  if (_lessonWaveRAF) {
+    cancelAnimationFrame(_lessonWaveRAF);
+    _lessonWaveRAF = null;
+  }
+  if (_lessonAudioCtx) {
+    try {
+      _lessonAudioCtx.close();
+    } catch (_) {}
+    _lessonAudioCtx = null;
+  }
+  _lessonAnalyser = null;
   if (_lessonMicRecog) {
     try {
       _lessonMicRecog.stop();
@@ -1493,21 +1646,79 @@ function selectHanzi(idx) {
 function _checkMatch(hanziIdx, meaningIdx) {
   const hEl = document.querySelector(`.hanzi-item[data-idx="${hanziIdx}"]`);
   const mEl = document.querySelector(`.meaning-item[data-idx="${meaningIdx}"]`);
+
   if (hanziIdx === meaningIdx) {
+    // Animasi matched: flash hijau → fade out + scale down
     hEl?.classList.add("matched");
     mEl?.classList.add("matched");
+
+    setTimeout(() => {
+      [hEl, mEl].forEach((el) => {
+        if (!el) return;
+        el.style.transition = "opacity 0.35s ease, transform 0.35s ease";
+        el.style.opacity = "0";
+        el.style.transform = "scale(0.8)";
+        el.style.pointerEvents = "none";
+      });
+    }, 400);
+
     lessonState.matchDoneCount++;
     const q = lessonState.questions[lessonState.currentIdx];
     if (lessonState.matchDoneCount === q.pairs.length) {
       lessonState.matchAllCorrect = true;
-      setBtnReady(true);
+      setTimeout(() => setBtnReady(true), 800);
     }
   } else {
     hEl?.classList.add("wrong");
     mEl?.classList.add("wrong");
+
     setTimeout(() => {
       hEl?.classList.remove("wrong", "selected");
       mEl?.classList.remove("wrong", "selected");
+
+      // Reshuffle hanya kolom kanan (meaning-item) yang belum matched
+      const grid = document.querySelector(".match-grid");
+      if (!grid) return;
+
+      const meaningEls = Array.from(
+        grid.querySelectorAll(
+          ".meaning-item:not([style*='opacity: 0']):not([style*='opacity:0'])",
+        ),
+      ).filter(
+        (el) => !el.classList.contains("matched") && el.style.opacity !== "0",
+      );
+
+      if (meaningEls.length < 2) return;
+
+      // Ambil konten
+      const contents = meaningEls.map((el) => el.innerHTML);
+      const dataIdxs = meaningEls.map((el) => el.getAttribute("data-idx"));
+      const onclicks = meaningEls.map((el) => el.getAttribute("onclick"));
+
+      // Fisher-Yates shuffle
+      for (let i = contents.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [contents[i], contents[j]] = [contents[j], contents[i]];
+        [dataIdxs[i], dataIdxs[j]] = [dataIdxs[j], dataIdxs[i]];
+        [onclicks[i], onclicks[j]] = [onclicks[j], onclicks[i]];
+      }
+
+      // Animasi keluar → update → animasi masuk
+      meaningEls.forEach((el) => {
+        el.style.transition = "opacity 0.15s ease, transform 0.15s ease";
+        el.style.opacity = "0";
+        el.style.transform = "scale(0.9)";
+      });
+
+      setTimeout(() => {
+        meaningEls.forEach((el, i) => {
+          el.innerHTML = contents[i];
+          el.setAttribute("data-idx", dataIdxs[i]);
+          el.setAttribute("onclick", onclicks[i]);
+          el.style.opacity = "1";
+          el.style.transform = "scale(1)";
+        });
+      }, 160);
     }, 400);
   }
 }
@@ -1665,14 +1876,25 @@ function checkAnswer() {
       }
     });
   } else if (q.type === "speaking") {
-    const score = lessonState.selectedOption ?? 0;
-    isCorrect = score >= 55;
-    correctHtml = `
-      <div class="feedback-answer-box">
-        <div class="fb-hanzi">${q.question.hanzi}</div>
-        <div class="fb-pinyin">${q.question.pinyin}</div>
-        <div class="fb-meaning">${q.question.meaning}</div>
-      </div>`;
+    const qHanzi = q.question.hanzi;
+    html += `
+    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-hanzi">${qHanzi}</div>
+      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+      <div class="speaking-meaning">${q.question.meaning}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>
+    <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
+      ${SVG_MIC}
+      <span id="lessonMicLabel">Coba Ucapkan</span>
+    </button>
+    <div class="dictation-wave" id="lessonMicWave" style="justify-content:center;margin-top:12px;">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span>
+    </div>
+    <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
   }
 
   if (q.type !== "speaking") {
@@ -1691,6 +1913,7 @@ function checkAnswer() {
     }
   }
 
+  _updateStreakBar(); // ← tambah ini
   showFeedback(isCorrect, correctHtml);
 
   const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
@@ -1720,9 +1943,6 @@ function _animateProgressTo100() {
     fill.style.transition = "width 0.35s ease";
     fill.style.width = "100%";
   }
-  const counter = document.getElementById("lessonProgressCounter");
-  const total = lessonState.questions.length;
-  if (counter) counter.textContent = `${total}/${total}`;
 }
 
 // ============================================================
@@ -1967,20 +2187,16 @@ function updateProgress() {
   const pct = total > 0 ? (current / total) * 100 : 0;
 
   const progTop = document.querySelector(".lesson-progress-top");
-  if (progTop && !progTop.querySelector(".lesson-progress-counter")) {
+  if (progTop && !progTop.querySelector(".lesson-progress-fill-top")) {
     progTop.innerHTML = `
       <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
       <div class="lesson-progress-fill-top">
         <div id="lessonProgressFillTop" style="width:0%"></div>
-      </div>
-      <span class="lesson-progress-counter" id="lessonProgressCounter">${current + 1}/${total}</span>`;
+      </div>`;
   }
 
   const fill = document.getElementById("lessonProgressFillTop");
   if (fill) fill.style.width = pct + "%";
-
-  const counter = document.getElementById("lessonProgressCounter");
-  if (counter) counter.textContent = `${current + 1}/${total}`;
 
   let reviewBadge = document.getElementById("lessonReviewBadge");
   if (!reviewBadge) {
@@ -2019,6 +2235,32 @@ function showFeedback(isCorrect, answerHtml) {
   answer.innerHTML = isCorrect
     ? answerHtml || "<div>Bagus! Pertahankan.</div>"
     : `<div style="margin-bottom:8px;">Jawaban benar:</div>${answerHtml}`;
+
+  // SFX + Haptic
+  _lessonSFX(isCorrect ? "correct" : "wrong");
+  _lessonHaptic(isCorrect ? "correct" : "wrong");
+
+  // Confetti — hanya saat benar pertama kali di round pertama
+  if (
+    isCorrect &&
+    !lessonState._isReviewRound &&
+    lessonState.correctCount === 1
+  ) {
+    _lessonBurst();
+  }
+
+  // Auto-advance hanya saat benar, bukan soal terakhir, bukan match/speaking
+  const q = lessonState.questions[lessonState.currentIdx];
+  const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
+  const isMatch = q?.type === "match";
+  const isSpeaking = q?.type === "speaking";
+
+  if (isCorrect && !isLast && !isMatch && !isSpeaking) {
+    setTimeout(() => {
+      // Cek apakah user sudah klik sendiri (answered masih true = belum lanjut)
+      if (lessonState.answered) nextQuestion();
+    }, 1200);
+  }
 }
 
 // ============================================================
@@ -2161,16 +2403,44 @@ function lessonAskClose() {
   modal.id = "lesson-exit-modal";
   modal.className = "lesson-exit-modal";
   modal.innerHTML = `
-    <div class="modal-card">
+    <div class="modal-card" id="lesson-exit-card">
       <div style="font-size:40px;margin-bottom:12px;">🚪</div>
       <div style="font-size:18px;font-weight:700;color:var(--txt,#f0f0f0);margin-bottom:8px;">Keluar dari Lesson?</div>
       <div style="font-size:13px;color:var(--txt2,#aaa);margin-bottom:24px;line-height:1.5;">Progresmu di lesson ini akan hilang. Yakin ingin keluar?</div>
       <div style="display:flex;gap:10px;">
-        <button class="modal-continue-btn" onclick="document.getElementById('lesson-exit-modal').remove()">Lanjutkan</button>
-        <button class="modal-exit-btn" onclick="document.getElementById('lesson-exit-modal').remove(); lessonClose();">Keluar</button>
+        <button class="modal-continue-btn" onclick="_lessonModalClose()">Lanjutkan</button>
+        <button class="modal-exit-btn" onclick="_lessonModalExit()">Keluar</button>
       </div>
     </div>`;
   document.body.appendChild(modal);
+
+  // Animasi masuk modal card
+  const card = document.getElementById("lesson-exit-card");
+  if (card) screenEnter(card, { preset: "pop" });
+}
+
+function _lessonModalClose() {
+  const card = document.getElementById("lesson-exit-card");
+  const modal = document.getElementById("lesson-exit-modal");
+  if (card && typeof screenLeave === "function") {
+    screenLeave(card, () => modal?.remove());
+  } else {
+    modal?.remove();
+  }
+}
+
+function _lessonModalExit() {
+  const card = document.getElementById("lesson-exit-card");
+  const modal = document.getElementById("lesson-exit-modal");
+  if (card && typeof screenLeave === "function") {
+    screenLeave(card, () => {
+      modal?.remove();
+      lessonClose();
+    });
+  } else {
+    modal?.remove();
+    lessonClose();
+  }
 }
 
 // ============================================================
@@ -2297,3 +2567,5 @@ window.selectHanziWithListen = selectHanziWithListen;
 window._vocabNext = _vocabNext;
 window._vocabPrev = _vocabPrev;
 window._vocabSkipAll = _vocabSkipAll;
+window._lessonModalClose = _lessonModalClose;
+window._lessonModalExit = _lessonModalExit;
