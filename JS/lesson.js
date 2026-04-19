@@ -55,14 +55,14 @@ const SVG_LISTEN = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" 
   <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
 </svg>`;
 
-const SVG_MIC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+const SVG_MIC = `<span style="font-size:20px;line-height:1;">🎙️</span>
   <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
   <path d="M5 11C5 14.87 8.13 18 12 18C15.87 18 19 14.87 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
   <line x1="12" y1="18" x2="12" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
   <line x1="8" y1="22" x2="16" y2="22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
-const SVG_MIC_REC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+const SVG_MIC_REC = `<span style="font-size:20px;line-height:1;filter:drop-shadow(0 0 4px #f87171);">🎙️</span>
   <rect x="9" y="2" width="6" height="11" rx="3" fill="#f87171"/>
   <path d="M5 11C5 14.87 8.13 18 12 18C15.87 18 19 14.87 19 11" stroke="#f87171" stroke-width="2" stroke-linecap="round"/>
   <line x1="12" y1="18" x2="12" y2="22" stroke="#f87171" stroke-width="2" stroke-linecap="round"/>
@@ -76,18 +76,13 @@ const SVG_MIC_REC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 function _lessonSFX(type) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-
     if (type === "correct") {
       // Chord mayor C-E-G dengan attack cepat dan reverb via delay
       const masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0, ctx.currentTime);
       masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.015);
-      masterGain.gain.exponentialRampToValueAtTime(
-        0.001,
-        ctx.currentTime + 0.75,
-      );
+      masterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.75);
       masterGain.connect(ctx.destination);
-
       const freqs = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
       freqs.forEach((freq, i) => {
         const osc = ctx.createOscillator();
@@ -100,16 +95,12 @@ function _lessonSFX(type) {
         osc.start(ctx.currentTime + i * 0.03);
         osc.stop(ctx.currentTime + 0.75);
       });
-
       // Shimmer: high sine pulse
       const shimmer = ctx.createOscillator();
       const shimGain = ctx.createGain();
       shimmer.type = "sine";
       shimmer.frequency.setValueAtTime(2093, ctx.currentTime);
-      shimmer.frequency.exponentialRampToValueAtTime(
-        3000,
-        ctx.currentTime + 0.18,
-      );
+      shimmer.frequency.exponentialRampToValueAtTime(3000, ctx.currentTime + 0.18);
       shimGain.gain.setValueAtTime(0.18, ctx.currentTime);
       shimGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
       shimmer.connect(shimGain);
@@ -117,41 +108,43 @@ function _lessonSFX(type) {
       shimmer.start(ctx.currentTime);
       shimmer.stop(ctx.currentTime + 0.22);
     } else {
-      // Wrong: impact thud + descending tone
-      const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(0.38, ctx.currentTime);
-      masterGain.gain.exponentialRampToValueAtTime(
-        0.001,
-        ctx.currentTime + 0.38,
-      );
-      masterGain.connect(ctx.destination);
+      // Wrong: sad trombone mini — 3 nada turun berurutan + vibrato di akhir
+      const notes = [
+        { freq: 400, endFreq: 350, start: 0.0,  dur: 0.22 },
+        { freq: 340, endFreq: 295, start: 0.20, dur: 0.22 },
+        { freq: 280, endFreq: 220, start: 0.40, dur: 0.38 }, // nada terakhir lebih panjang + vibrato
+      ];
 
-      // Thud (noise burst)
-      const bufLen = ctx.sampleRate * 0.08;
-      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufLen; i++)
-        data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
-      const noise = ctx.createBufferSource();
-      noise.buffer = buf;
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.45, ctx.currentTime);
-      noiseGain.gain.exponentialRampToValueAtTime(
-        0.001,
-        ctx.currentTime + 0.08,
-      );
-      noise.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
-      noise.start(ctx.currentTime);
+      notes.forEach(({ freq, endFreq, start, dur }, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
 
-      // Descending tone
-      const osc = ctx.createOscillator();
-      osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(320, ctx.currentTime + 0.04);
-      osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.35);
-      osc.connect(masterGain);
-      osc.start(ctx.currentTime + 0.04);
-      osc.stop(ctx.currentTime + 0.38);
+        osc.type = "sawtooth"; // sawtooth biar ada karakter trombon
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + start + dur);
+
+        // Vibrato di nada terakhir
+        if (i === 2) {
+          const vibrato = ctx.createOscillator();
+          const vibratoGain = ctx.createGain();
+          vibrato.type = "sine";
+          vibrato.frequency.setValueAtTime(5.5, ctx.currentTime + start);
+          vibratoGain.gain.setValueAtTime(6, ctx.currentTime + start);
+          vibrato.connect(vibratoGain);
+          vibratoGain.connect(osc.frequency);
+          vibrato.start(ctx.currentTime + start + 0.12);
+          vibrato.stop(ctx.currentTime + start + dur);
+        }
+
+        gain.gain.setValueAtTime(0, ctx.currentTime + start);
+        gain.gain.linearRampToValueAtTime(0.38, ctx.currentTime + start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur + 0.01);
+      });
     }
   } catch (_) {}
 }
