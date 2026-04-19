@@ -1037,11 +1037,15 @@ function renderQuestion() {
       <div class="speaking-meaning">${q.question.meaning}</div>
       <span class="mc-quote-mark mc-quote-mark--close">"</span>
     </div>
-    
     <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
       ${SVG_MIC}
       <span id="lessonMicLabel">Coba Ucapkan</span>
     </button>
+    <div class="dictation-wave" id="lessonMicWave" style="justify-content:center;margin-top:12px;">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span>
+    </div>
     <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
   }
 
@@ -1108,6 +1112,48 @@ let _lessonWaveRAF = null;
 
 function toggleLessonMic() {
   _lessonMicActive ? _stopLessonMic() : _startLessonMic();
+}
+
+function _lessonFallbackSimilarity(a, b) {
+  if (!a || !b) return 0;
+  a = a.replace(/\s/g, "");
+  b = b.replace(/\s/g, "");
+  if (a === b) return 100;
+  const maxLen = Math.max(a.length, b.length);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const curr = new Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      curr[j] =
+        a[i - 1] === b[j - 1]
+          ? prev[j - 1]
+          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
+    }
+    prev = [...curr];
+  }
+  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
+}
+
+function _updateMicBtn(active) {
+  const btn = document.getElementById("lessonMicBtn");
+  if (!btn) return;
+  if (active) {
+    btn.classList.add("speak-btn--recording");
+    btn.innerHTML =
+      SVG_MIC_REC + '<span id="lessonMicLabel">Mendengarkan...</span>';
+  } else {
+    btn.classList.remove("speak-btn--recording");
+    btn.innerHTML = SVG_MIC + '<span id="lessonMicLabel">Coba Ucapkan</span>';
+  }
+}
+
+function _setLessonSpkFb(type, msg) {
+  const el = document.getElementById("lessonSpkFb");
+  if (!el) return;
+  el.className =
+    "lesson-spk-feedback" + (type ? " lesson-spk-fb--" + type : "");
+  el.textContent = msg;
 }
 
 function _startLessonMic() {
@@ -1263,163 +1309,6 @@ function _stopLessonMic() {
     _lessonAudioCtx = null;
   }
   _lessonAnalyser = null;
-  if (_lessonMicRecog) {
-    try {
-      _lessonMicRecog.stop();
-    } catch (_) {}
-    _lessonMicRecog = null;
-  }
-  _updateMicBtn(false);
-}
-
-function _lessonFallbackSimilarity(a, b) {
-  if (!a || !b) return 0;
-  a = a.replace(/\s/g, "");
-  b = b.replace(/\s/g, "");
-  if (a === b) return 100;
-  const maxLen = Math.max(a.length, b.length);
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  const curr = new Array(b.length + 1);
-  for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] =
-        a[i - 1] === b[j - 1]
-          ? prev[j - 1]
-          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
-    }
-    prev = [...curr];
-  }
-  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
-}
-
-function _updateMicBtn(active) {
-  const btn = document.getElementById("lessonMicBtn");
-  if (!btn) return;
-  if (active) {
-    btn.classList.add("speak-btn--recording");
-    btn.innerHTML =
-      SVG_MIC_REC + '<span id="lessonMicLabel">Mendengarkan...</span>';
-  } else {
-    btn.classList.remove("speak-btn--recording");
-    btn.innerHTML = SVG_MIC + '<span id="lessonMicLabel">Coba Ucapkan</span>';
-  }
-}
-
-function _setLessonSpkFb(type, msg) {
-  const el = document.getElementById("lessonSpkFb");
-  if (!el) return;
-  el.className =
-    "lesson-spk-feedback" + (type ? " lesson-spk-fb--" + type : "");
-  el.textContent = msg;
-}
-
-function _startLessonMic() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    _setLessonSpkFb("err", "Browser tidak mendukung. Gunakan Chrome/Edge.");
-    return;
-  }
-
-  _lessonMicActive = true;
-  _updateMicBtn(true);
-  _setLessonSpkFb("", "");
-
-  const q = lessonState.questions[lessonState.currentIdx];
-
-  _lessonMicRecog = new SR();
-  _lessonMicRecog.lang = "zh-CN";
-  _lessonMicRecog.interimResults = true;
-  _lessonMicRecog.maxAlternatives = 3;
-
-  _lessonMicRecog.onresult = (e) => {
-    const result = e.results[0];
-    if (!result.isFinal) {
-      _setLessonSpkFb("interim", `"${result[0].transcript}" ...`);
-      return;
-    }
-
-    const alternatives = Array.from({ length: result.length }, (_, i) =>
-      result[i].transcript.trim(),
-    );
-    const first = alternatives[0];
-    const hz = q.question?.hanzi || "";
-
-    let bestScore = 0;
-    alternatives.forEach((t) => {
-      const sc =
-        typeof _spkSimilarity === "function"
-          ? _spkSimilarity(t, hz)
-          : _lessonFallbackSimilarity(t, hz);
-      if (sc > bestScore) bestScore = sc;
-    });
-
-    if (bestScore >= 80) {
-      _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
-    } else if (bestScore >= 55) {
-      _setLessonSpkFb("warn", `${bestScore}% — Hampir! "${first}"`);
-    } else {
-      _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
-    }
-
-    lessonState.selectedOption = bestScore;
-    lessonState.answered = true;
-
-    // setelah lessonState.answered = true
-    const q2 = lessonState.questions[lessonState.currentIdx];
-    const isCorrect2 = bestScore >= 55;
-    const correctHtml2 = `
-        <div class="feedback-answer-box">
-            <div class="fb-hanzi">${q2.question.hanzi}</div>
-            <div class="fb-pinyin">${q2.question.pinyin}</div>
-            <div class="fb-meaning">${q2.question.meaning}</div>
-        </div>`;
-    showFeedback(isCorrect2, correctHtml2);
-
-    const btn = document.getElementById("lessonBtnCek");
-    if (btn) {
-      btn.style.display = "block";
-      const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
-      btn.textContent = isLast ? "Lihat Hasil" : "Berikutnya";
-
-      if (bestScore >= 55) {
-        lessonState.correctCount++;
-        lessonState.currentStreak++;
-        lessonState._lastWasWrong = false;
-        btn.className = "lesson-btn-cek correct-state";
-        if (
-          lessonState.currentStreak > 0 &&
-          lessonState.currentStreak % 5 === 0
-        )
-          lessonState.combo5Bonus += 6;
-        if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
-          lessonState.combo10Bonus += 10;
-      } else {
-        lessonState.wrongCount++;
-        lessonState.currentStreak = 0;
-        lessonState._lastWasWrong = true;
-        btn.className = "lesson-btn-cek wrong-state";
-      }
-    }
-  };
-
-  _lessonMicRecog.onerror = (e) => {
-    const msg =
-      e.error === "not-allowed"
-        ? "Izinkan akses mikrofon."
-        : e.error === "no-speech"
-          ? "Tidak ada suara, coba lagi."
-          : "Error: " + e.error;
-    _setLessonSpkFb("err", msg);
-    _stopLessonMic();
-  };
-
-  _lessonMicRecog.onend = () => _stopLessonMic();
-  _lessonMicRecog.start();
-}
-
-function _stopLessonMic() {
-  _lessonMicActive = false;
   if (_lessonMicRecog) {
     try {
       _lessonMicRecog.stop();
@@ -1876,25 +1765,14 @@ function checkAnswer() {
       }
     });
   } else if (q.type === "speaking") {
-    const qHanzi = q.question.hanzi;
-    html += `
-    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-      <span class="mc-quote-mark mc-quote-mark--open">"</span>
-      <div class="mc-quote-hanzi">${qHanzi}</div>
-      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
-      <div class="speaking-meaning">${q.question.meaning}</div>
-      <span class="mc-quote-mark mc-quote-mark--close">"</span>
-    </div>
-    <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
-      ${SVG_MIC}
-      <span id="lessonMicLabel">Coba Ucapkan</span>
-    </button>
-    <div class="dictation-wave" id="lessonMicWave" style="justify-content:center;margin-top:12px;">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span>
-    </div>
-    <div class="lesson-spk-feedback" id="lessonSpkFb"></div>`;
+    const score = lessonState.selectedOption ?? 0;
+    isCorrect = score >= 55;
+    correctHtml = `
+    <div class="feedback-answer-box">
+      <div class="fb-hanzi">${q.question.hanzi}</div>
+      <div class="fb-pinyin">${q.question.pinyin}</div>
+      <div class="fb-meaning">${q.question.meaning}</div>
+    </div>`;
   }
 
   if (q.type !== "speaking") {
