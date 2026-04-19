@@ -1312,161 +1312,119 @@ function _startLessonMic() {
     return;
   }
 
-  // Cancel TTS dulu agar tidak konflik dengan mic (penyebab utama mic tidak deteksi suara)
+  // Cancel TTS dulu agar tidak konflik dengan mic
   if (typeof cancelTTS === "function") cancelTTS();
   else speechSynthesis.cancel();
 
   const q = lessonState.questions[lessonState.currentIdx];
 
-  // Jeda 150ms setelah TTS cancel agar audio subsystem bebas
-  setTimeout(() => {
-    _lessonMicActive = true;
-    _updateMicBtn(true);
-    _setLessonSpkFb("", "");
+  _lessonMicActive = true;
+  _updateMicBtn(true);
+  _setLessonSpkFb("", "");
 
-    // Visualisasi gelombang suara via Web Audio API
-    navigator.mediaDevices
-      ?.getUserMedia({ audio: true })
-      .then((stream) => {
-        _lessonAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        _lessonAnalyser = _lessonAudioCtx.createAnalyser();
-        _lessonAnalyser.fftSize = 64;
-        const src = _lessonAudioCtx.createMediaStreamSource(stream);
-        src.connect(_lessonAnalyser);
-        const dataArr = new Uint8Array(_lessonAnalyser.frequencyBinCount);
+  // Reset gelombang ke animasi CSS statis — HAPUS getUserMedia (penyebab konflik)
+  const wave = document.getElementById("lessonMicWave");
+  if (wave) wave.classList.add("dictation-wave--playing");
 
-        function _drawWave() {
-          if (!_lessonMicActive) return;
-          _lessonWaveRAF = requestAnimationFrame(_drawWave);
-          _lessonAnalyser.getByteFrequencyData(dataArr);
-          const wave =
-            document.getElementById("dictationWave") ||
-            document.getElementById("lessonMicWave");
-          if (!wave) return;
-          const bars = wave.querySelectorAll("span");
-          bars.forEach((bar, i) => {
-            const val = dataArr[i % dataArr.length] || 0;
-            const h = Math.max(4, Math.round((val / 255) * 40));
-            bar.style.height = h + "px";
-            bar.style.opacity = val > 10 ? "0.9" : "0.25";
-          });
-        }
-        _drawWave();
-      })
-      .catch(() => {
-        // Gagal getUserMedia — tetap lanjut tanpa visualisasi
-      });
+  _lessonMicRecog = new SR();
+  _lessonMicRecog.lang = "zh-CN";
+  _lessonMicRecog.continuous = false;
+  _lessonMicRecog.interimResults = true;
+  _lessonMicRecog.maxAlternatives = 3;
 
-    _lessonMicRecog = new SR();
-    _lessonMicRecog.lang = "zh-CN";
-    _lessonMicRecog.continuous = false;      // Fix: explicit false agar auto-stop bekerja
-    _lessonMicRecog.interimResults = true;
-    _lessonMicRecog.maxAlternatives = 3;
+  // Guard double-fire — persis seperti pola hanzi.js
+  let _ended = false;
+  const _done = () => {
+    if (_ended) return;
+    _ended = true;
+    _stopLessonMic();
+    const wave = document.getElementById("lessonMicWave");
+    if (wave) wave.classList.remove("dictation-wave--playing");
+  };
 
-    _lessonMicRecog.onresult = (e) => {
-      const result = e.results[0];
+  _lessonMicRecog.onresult = (e) => {
+    const result = e.results[0];
 
-      // Interim: tampilkan teks sementara
-      if (!result.isFinal) {
-        _setLessonSpkFb("interim", `"${result[0].transcript}" ...`);
-        return;
-      }
+    if (!result.isFinal) {
+      _setLessonSpkFb("interim", `"${result[0].transcript}" ...`);
+      return;
+    }
 
-      // Final: kumpulkan semua alternatif
-      const alternatives = Array.from(
-        { length: result.length },
-        (_, i) => result[i].transcript.trim()
-      );
-      const first = alternatives[0];
-      const hz = q.question?.hanzi || "";
+    const alternatives = Array.from({ length: result.length }, (_, i) =>
+      result[i].transcript.trim(),
+    );
+    const first = alternatives[0];
+    const hz = q.question?.hanzi || "";
 
-      // Hitung skor terbaik dari semua alternatif
-      let bestScore = 0;
-      alternatives.forEach((t) => {
-        const sc =
-          typeof _spkSimilarity === "function"
-            ? _spkSimilarity(t, hz)
-            : _lessonFallbackSimilarity(t, hz);
-        if (sc > bestScore) bestScore = sc;
-      });
+    let bestScore = 0;
+    alternatives.forEach((t) => {
+      const sc =
+        typeof _spkSimilarity === "function"
+          ? _spkSimilarity(t, hz)
+          : _lessonFallbackSimilarity(t, hz);
+      if (sc > bestScore) bestScore = sc;
+    });
 
-      // Tampilkan feedback skor
-      if (bestScore >= 80) {
-        _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
-      } else if (bestScore >= 55) {
-        _setLessonSpkFb("warn", `${bestScore}% — Hampir! "${first}"`);
-      } else {
-        _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
-      }
+    if (bestScore >= 80)
+      _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
+    else if (bestScore >= 55)
+      _setLessonSpkFb("warn", `${bestScore}% — Hampir! "${first}"`);
+    else _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
 
-      // Tandai sudah dijawab
-      lessonState.selectedOption = bestScore;
-      lessonState.answered = true;
+    lessonState.selectedOption = bestScore;
+    lessonState.answered = true;
 
-      // Hitung skor dan tampilkan feedback panel
-      const isCorrect = bestScore >= 55;
-      const correctHtml = `
-        <div class="feedback-answer-box">
-          <div class="fb-hanzi">${q.question.hanzi}</div>
-          <div class="fb-pinyin">${q.question.pinyin}</div>
-          <div class="fb-meaning">${q.question.meaning}</div>
-          <div style="font-size:12px;margin-top:6px;color:var(--dim);">${bestScore}% — "${first}"</div>
-        </div>`;
-      showFeedback(isCorrect, correctHtml);
+    const isCorrect = bestScore >= 55;
+    const correctHtml = `
+      <div class="feedback-answer-box">
+        <div class="fb-hanzi">${q.question.hanzi}</div>
+        <div class="fb-pinyin">${q.question.pinyin}</div>
+        <div class="fb-meaning">${q.question.meaning}</div>
+        <div style="font-size:12px;margin-top:6px;color:var(--dim);">${bestScore}% — "${first}"</div>
+      </div>`;
+    showFeedback(isCorrect, correctHtml);
 
-      // Update streak & counter
-      if (isCorrect) {
-        lessonState.correctCount++;
-        lessonState.currentStreak++;
-        lessonState._lastWasWrong = false;
-        if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0)
-          lessonState.combo5Bonus += 6;
-        if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
-          lessonState.combo10Bonus += 10;
-      } else {
-        lessonState.wrongCount++;
-        lessonState.currentStreak = 0;
-        lessonState._lastWasWrong = true;
-      }
-      _updateStreakBar();
+    if (isCorrect) {
+      lessonState.correctCount++;
+      lessonState.currentStreak++;
+      lessonState._lastWasWrong = false;
+      if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0)
+        lessonState.combo5Bonus += 6;
+      if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
+        lessonState.combo10Bonus += 10;
+    } else {
+      lessonState.wrongCount++;
+      lessonState.currentStreak = 0;
+      lessonState._lastWasWrong = true;
+    }
+    _updateStreakBar();
 
-      // Tampilkan tombol lanjut
-      const btn = document.getElementById("lessonBtnCek");
-      if (btn) {
-        btn.style.display = "block";
-        const isLast =
-          lessonState.currentIdx >= lessonState.questions.length - 1;
-        btn.textContent = isLast ? "Lihat Hasil" : "Berikutnya";
-        btn.className =
-          "lesson-btn-cek " + (isCorrect ? "correct-state" : "wrong-state");
-      }
+    const btn = document.getElementById("lessonBtnCek");
+    if (btn) {
+      btn.style.display = "block";
+      const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
+      btn.textContent = isLast ? "Lihat Hasil" : "Berikutnya";
+      btn.className =
+        "lesson-btn-cek " + (isCorrect ? "correct-state" : "wrong-state");
+    }
 
-      // Stop mic setelah hasil final didapat
-      _stopLessonMic();
-    };
+    _done();
+  };
 
-    _lessonMicRecog.onerror = (e) => {
-      const msg =
-        e.error === "not-allowed"
-          ? "Izinkan akses mikrofon."
-          : e.error === "no-speech"
+  _lessonMicRecog.onerror = (e) => {
+    const msg =
+      e.error === "not-allowed"
+        ? "Izinkan akses mikrofon."
+        : e.error === "no-speech"
           ? "Tidak ada suara, coba lagi."
           : "Error: " + e.error;
-      _setLessonSpkFb("err", msg);
-      _stopLessonMic();
-    };
+    _setLessonSpkFb("err", msg);
+    _done();
+  };
 
-    // Fix: onend tanpa hasil = tidak ada suara terdeteksi
-    _lessonMicRecog.onend = () => {
-      if (_lessonMicActive) {
-        // onend terpanggil tapi belum ada hasil final = timeout / no-speech
-        _setLessonSpkFb("err", "Tidak ada suara terdeteksi, coba lagi.");
-        _stopLessonMic();
-      }
-    };
+  _lessonMicRecog.onend = () => _done();
 
-    _lessonMicRecog.start();
-  }, 150);
+  _lessonMicRecog.start();
 }
 
 function _stopLessonMic() {
