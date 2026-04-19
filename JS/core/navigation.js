@@ -191,7 +191,6 @@ function showScreen(id) {
     new Error().stack,
   );
 
-  // Simpan scroll position screen yang sedang aktif
   const currentScreen = document.querySelector(".screen.active");
   if (currentScreen)
     _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
@@ -205,9 +204,9 @@ function showScreen(id) {
     .querySelectorAll(".layer")
     .forEach((l) => l.classList.remove("active"));
 
-  // Reset scroll ke 0 saat pindah screen
   const newScreen = document.getElementById(id);
-  newScreen.scrollTop = 0;
+  // Restore scroll position screen ini, default 0
+  newScreen.scrollTop = _screenScrollPos[id] ?? 0;
 
   _navStack = [{ type: "screen", id }];
   _pushAppHistory();
@@ -234,7 +233,6 @@ function showScreen(id) {
 }
 
 function backToDash() {
-  // Simpan scroll position screen yang sedang aktif
   const currentScreen = document.querySelector(".screen.active");
   if (currentScreen)
     _screenScrollPos[currentScreen.id] = currentScreen.scrollTop;
@@ -245,7 +243,8 @@ function backToDash() {
     .forEach((s) => s.classList.remove("active"));
   const dash = document.getElementById("dash");
   dash.classList.add("active");
-  dash.scrollTop = 0;
+  // Restore scroll dashboard, default 0
+  dash.scrollTop = _screenScrollPos["dash"] ?? 0;
 
   _navStack = [{ type: "dash" }];
   _pushAppHistory();

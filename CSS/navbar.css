@@ -82,9 +82,7 @@
 }
 
 /* ── Padding konten agar tidak tertutup navbar ── */
-#dash {
-  padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
-}
+
 #profile-screen .prof-scroll,
 #sosial-screen .sosial-scroll {
   padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px) + 8px);
