@@ -461,7 +461,7 @@ function _getTooltipEl() {
     _tooltipEl = document.createElement("div");
     _tooltipEl.className = "node-tooltip";
     _tooltipEl.id = "shared-pet-tooltip";
-    document.getElementById("petualangan-screen").appendChild(_tooltipEl);
+    document.body.appendChild(_tooltipEl); // ← ganti ini
   }
   return _tooltipEl;
 }
@@ -603,8 +603,8 @@ function _pickLesson(unitId, lessonOrder) {
   setTimeout(() => {
     _petShowLoadingOverlay(
       unitOverride,
-      () => {
-        window.openLesson(unitId, unitOverride, section);
+      (resolve) => {
+        window.openLesson(unitId, unitOverride, section, resolve);
       },
       "ulangi",
     );
@@ -703,7 +703,7 @@ function _showLessonPicker(unitId) {
     </div>
   `;
 
-  document.getElementById("petualangan-screen").appendChild(sheet);
+  document.body.appendChild(sheet);
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => sheet.classList.add("lp-visible"));
