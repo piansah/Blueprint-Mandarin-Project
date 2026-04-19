@@ -404,6 +404,12 @@
   justify-content: center;
   min-height: 110px;
   cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.mc-quote-card:active {
+  border: 1.5px solid var(--gold);
 }
 
 .mc-quote-mark {
