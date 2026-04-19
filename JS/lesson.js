@@ -788,7 +788,7 @@ function renderQuestion() {
       </div>
     </div>`;
   }
-  
+
   // ========== ARRANGE ==========
   else if (q.type === "arrange") {
     if (q.mode === "arrange_meaning") {
@@ -846,10 +846,6 @@ function renderQuestion() {
     html += `
     <div style="font-size:13px;color:var(--dim);margin-bottom:10px;">
         <strong style="color:var(--txt);font-weight:600;">Cocokkan</strong> hanzi dengan artinya
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px;">
-        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.8px;">Hanzi</div>
-        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.8px;">Arti</div>
     </div>
     <div class="match-grid">`;
 
@@ -929,7 +925,6 @@ function renderQuestion() {
         <span class="opt-letter">${letters[i]}</span>
         <div class="opt-content">
           <div class="opt-hanzi">${opt.hanzi}</div>
-          <div class="opt-pinyin">${opt.pinyin || ""}</div>
         </div>
       </div>`;
     });
