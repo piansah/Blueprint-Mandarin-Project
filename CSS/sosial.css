@@ -131,10 +131,14 @@
 .lb-hd-title {
   font-family: var(--font-ui);
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--dim);
+  padding: 12px 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .lb-hd-title::after {

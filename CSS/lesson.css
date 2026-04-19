@@ -1,24 +1,20 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.CSS — v6: vocab intro fixes
-   - FIX: padding-top vocab screen agar tidak terpotong progress bar
-   - FIX: action bar hidden saat vocab via CSS :has()
-   - FIX: hapus vocab-actions (pakai lessonBtnCek)
-   - FIX: hapus vocab-speaker-btn
-   - NEW: lessonVocabSkipHint di atas tombol
+   LESSON.CSS — v7: quote card semua tipe soal
+   - NEW: .mc-quote-meaning untuk speaking
+   - NEW: quote card dipakai di fill, tf, speaking, match, mc
+   - Semua fix v6 tetap berlaku
    ============================================================ */
 
 /* ── Layout utama ── */
-/* petualangan.css atau lesson.css */
 #lesson-screen {
   background: var(--bg);
-  position: fixed; /* ← tambah ini */
-  inset: 0; /* ← cover full viewport */
-  z-index: 50; /* ← di atas petualangan-screen */
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   overflow-y: auto;
 }
 
-/* Sembunyikan saat tidak active */
 #lesson-screen:not(.active) {
   display: none !important;
 }
@@ -42,7 +38,7 @@
 /* ── Question wrap ── */
 .lesson-question-wrap {
   flex: 1;
-  padding: 8px 24px 120px;
+  padding: 0px 24px 120px;
 }
 
 /* ── Type badge ── */
@@ -58,7 +54,7 @@
   opacity: 0.6;
 }
 
-/* ── Question header ── */
+/* ── Question header (legacy, masih dipakai arrange default) ── */
 .lesson-question-header {
   display: flex;
   flex-direction: column;
@@ -174,7 +170,6 @@
 /* ══════════════════════════════════════════
    VOCAB INTRO SCREEN
 ══════════════════════════════════════════ */
-
 #lesson-screen-vocab {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -182,14 +177,12 @@
 
 .lesson-vocab-wrap {
   flex: 1;
-  /* FIX: compensate fixed progress bar + breathing room */
   padding: clamp(80px, 10dvh, 120px) 20px 100px;
   display: flex;
   flex-direction: column;
   gap: 0;
 }
 
-/* Skip hint — di atas tombol cek, hanya vocab idx 0 */
 #lessonVocabSkipHint {
   display: none;
   text-align: center;
@@ -202,7 +195,6 @@
   opacity: 0.6;
 }
 
-/* Nav dots */
 .vocab-nav-dots {
   display: flex;
   gap: 6px;
@@ -228,7 +220,6 @@
   background: rgba(232, 201, 109, 0.35);
 }
 
-/* Kartu utama vocab — tap seluruh kartu untuk TTS */
 .vocab-card {
   background: var(--sur);
   border: 1px solid var(--bdr);
@@ -239,7 +230,6 @@
   cursor: pointer;
   margin-bottom: 16px;
   transition: opacity 0.15s;
-  /* Subtle hint bahwa kartu bisa di-tap */
   user-select: none;
 }
 
@@ -248,7 +238,6 @@
   transform: scale(0.99);
 }
 
-/* Tap hint icon di pojok kanan atas */
 .vocab-card::after {
   content: "🔊";
   position: absolute;
@@ -281,7 +270,6 @@
   margin-bottom: 16px;
 }
 
-/* Detail chips */
 .vocab-chips {
   display: flex;
   gap: 8px;
@@ -311,7 +299,6 @@
   font-weight: 600;
 }
 
-/* Section label */
 .vocab-section-label {
   font-size: 10px;
   font-weight: 700;
@@ -322,7 +309,6 @@
   margin-top: 4px;
 }
 
-/* Contoh kalimat */
 .vocab-example-box {
   background: var(--sur2);
   border-left: 3px solid rgba(232, 201, 109, 0.5);
@@ -357,7 +343,6 @@
   color: var(--dim);
 }
 
-/* Tips hafalan */
 .vocab-tip-box {
   display: flex;
   align-items: flex-start;
@@ -387,10 +372,7 @@
 }
 
 /* ══════════════════════════════════════════
-   OPTIONS (MC & FILL)
-══════════════════════════════════════════ */
-/* ══════════════════════════════════════════
-   MC QUOTE CARD
+   MC QUOTE CARD — dipakai oleh MC, TF, Fill, Speaking, Match
 ══════════════════════════════════════════ */
 .mc-quote-card {
   background: var(--sur2);
@@ -409,7 +391,7 @@
 }
 
 .mc-quote-card:active {
-  border: 1.5px solid var(--gold);
+  border-color: var(--gold);
 }
 
 .mc-quote-mark {
@@ -461,6 +443,18 @@
   z-index: 1;
 }
 
+/* Arti di bawah pinyin — khusus speaking */
+.mc-quote-meaning {
+  font-size: 13px;
+  color: var(--dim);
+  text-align: center;
+  z-index: 1;
+  margin-top: 6px;
+}
+
+/* ══════════════════════════════════════════
+   OPTIONS (MC & FILL)
+══════════════════════════════════════════ */
 .options {
   display: flex;
   flex-direction: column;
@@ -802,6 +796,7 @@
   text-align: center;
   margin-bottom: 20px;
   line-height: 1.6;
+  z-index: 1;
 }
 
 .blank {
@@ -819,6 +814,7 @@
   text-align: center;
   margin-bottom: 8px;
   font-style: italic;
+  z-index: 1;
 }
 
 .hint-meaning {
@@ -930,7 +926,6 @@
 /* ══════════════════════════════════════════
    PROGRESS TOP
 ══════════════════════════════════════════ */
-
 .lesson-progress-top,
 .lesson-action-bar,
 .lesson-screen-container,
@@ -962,7 +957,6 @@
   padding: 12px 20px;
   height: auto !important;
   background: var(--bg);
-
   position: fixed;
   top: 0;
   left: 0;
@@ -1017,8 +1011,6 @@
 
 /* ══════════════════════════════════════════
    ACTION BAR
-   - Selalu tampil saat lesson aktif (termasuk vocab)
-   - Tersembunyi saat result
 ══════════════════════════════════════════ */
 #lesson-screen.active .lesson-action-bar {
   position: fixed;
@@ -1036,7 +1028,6 @@
   gap: 0;
 }
 
-/* Skip hint di atas tombol dalam action bar */
 #lessonVocabSkipHint {
   display: none;
   text-align: center;
