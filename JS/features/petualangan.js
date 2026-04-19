@@ -391,7 +391,7 @@ function _renderReviewNode(unit, pos, canvasW, delay) {
           ${iconContent}
         </div>
       </div>
-      <div class="node-review-tag ${tagClass}">ULASAN</div>
+      <div class="node-review-tag ${tagClass}"></div>
       <div class="node-label" style="top: 30px;"></div>
     </div>
   `;
@@ -514,7 +514,8 @@ function _petTooltipToggle(unitId) {
 
   let subLabel;
   if (isReview) {
-    subLabel = "Ulasan Section";
+    const sec = _allSections[unitId];
+    subLabel = sec?.title ? `${sec.title}` : "Ulasan Section";
   } else if (unit.totalLessons > 0) {
     const lessonNum = Math.min(unit.completedLessons + 1, unit.totalLessons);
     subLabel = isCompleted
