@@ -1,11 +1,13 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v9: swipe vocab, back nav fix, animasi leave
-   - NEW: Swipe kiri/kanan di vocab screen
-   - NEW: Back navigation mundur per card di vocab
-   - NEW: Animasi leave vocab → soal
-   - FIX: Deteksi vocab aktif via vocabWrap (bukan class active)
-   - Semua fix v8 tetap berlaku
+   LESSON.JS — v10: fixes & improvements
+   - FIX: Hapus duplikat fungsi (_lessonFallbackSimilarity, _updateMicBtn, _setLessonSpkFb)
+   - FIX: Dictation TTS auto-play saat soal muncul
+   - FIX: Hapus auto-advance (tidak ada lagi setTimeout nextQuestion di showFeedback)
+   - FIX: Match card tidak menghilang — tetap terlihat dgn state "matched"
+   - FIX: TTS diputar saat tap match card yang sudah matched
+   - NEW: Animasi petir ciamik di streak bar (≥3 dan ≥5)
+   - NEW: SFX modern, lebih kaya, volume lebih keras
    ============================================================ */
 
 // ============================================================
@@ -74,30 +76,70 @@ const SVG_MIC_REC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 function _lessonSFX(type) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const gain = ctx.createGain();
-    gain.connect(ctx.destination);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
 
     if (type === "correct") {
-      const notes = [523, 659, 784];
-      notes.forEach((freq, i) => {
+      // Chord mayor C-E-G dengan attack cepat dan reverb via delay
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0, ctx.currentTime);
+      masterGain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 0.015);
+      masterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.75);
+      masterGain.connect(ctx.destination);
+
+      const freqs = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+      freqs.forEach((freq, i) => {
         const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
-        osc.connect(gain);
-        osc.start(ctx.currentTime + i * 0.1);
-        osc.stop(ctx.currentTime + i * 0.1 + 0.12);
+        const oscGain = ctx.createGain();
+        osc.type = i === 3 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        oscGain.gain.setValueAtTime(i === 3 ? 0.5 : 1.0, ctx.currentTime);
+        osc.connect(oscGain);
+        oscGain.connect(masterGain);
+        osc.start(ctx.currentTime + i * 0.03);
+        osc.stop(ctx.currentTime + 0.75);
       });
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+
+      // Shimmer: high sine pulse
+      const shimmer = ctx.createOscillator();
+      const shimGain = ctx.createGain();
+      shimmer.type = "sine";
+      shimmer.frequency.setValueAtTime(2093, ctx.currentTime);
+      shimmer.frequency.exponentialRampToValueAtTime(3000, ctx.currentTime + 0.18);
+      shimGain.gain.setValueAtTime(0.18, ctx.currentTime);
+      shimGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      shimmer.connect(shimGain);
+      shimGain.connect(ctx.destination);
+      shimmer.start(ctx.currentTime);
+      shimmer.stop(ctx.currentTime + 0.22);
+
     } else {
+      // Wrong: impact thud + descending tone
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.38, ctx.currentTime);
+      masterGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+      masterGain.connect(ctx.destination);
+
+      // Thud (noise burst)
+      const bufLen = ctx.sampleRate * 0.08;
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, ctx.currentTime);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+      noise.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(ctx.currentTime);
+
+      // Descending tone
       const osc = ctx.createOscillator();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(300, ctx.currentTime);
-      osc.frequency.linearRampToValueAtTime(180, ctx.currentTime + 0.25);
-      osc.connect(gain);
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.28);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.frequency.setValueAtTime(320, ctx.currentTime + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.35);
+      osc.connect(masterGain);
+      osc.start(ctx.currentTime + 0.04);
+      osc.stop(ctx.currentTime + 0.38);
     }
   } catch (_) {}
 }
@@ -157,13 +199,104 @@ function _lessonBurst() {
   }
 }
 
+// ============================================================
+// STREAK BAR + LIGHTNING ANIMATION
+// ============================================================
 function _updateStreakBar() {
   const fill = document.getElementById("lessonProgressFillTop");
   if (!fill) return;
   const streak = lessonState.currentStreak;
+
   fill.classList.remove("streak-3", "streak-5");
-  if (streak >= 5) fill.classList.add("streak-5");
-  else if (streak >= 3) fill.classList.add("streak-3");
+
+  // Hapus petir lama
+  const old = fill.parentElement?.querySelectorAll("._streak-bolt");
+  old?.forEach((el) => el.remove());
+
+  if (streak >= 5) {
+    fill.classList.add("streak-5");
+    _spawnLightningBolts(fill.parentElement, 3, "#fff700");
+  } else if (streak >= 3) {
+    fill.classList.add("streak-3");
+    _spawnLightningBolts(fill.parentElement, 1, "#ffe066");
+  }
+}
+
+function _spawnLightningBolts(container, count, color) {
+  if (!container) return;
+
+  // Inject keyframes sekali
+  if (!document.getElementById("_streak-bolt-style")) {
+    const style = document.createElement("style");
+    style.id = "_streak-bolt-style";
+    style.textContent = `
+      @keyframes _boltFlash {
+        0%   { opacity:0; transform:scaleY(0.6) translateX(-2px); }
+        15%  { opacity:1; transform:scaleY(1.1) translateX(1px); }
+        30%  { opacity:0.6; transform:scaleY(0.9) translateX(-1px); }
+        50%  { opacity:1; transform:scaleY(1) translateX(0); }
+        75%  { opacity:0.4; }
+        100% { opacity:0; transform:scaleY(0.8) translateX(2px); }
+      }
+      @keyframes _boltGlow {
+        0%,100% { filter: drop-shadow(0 0 2px ${color}); }
+        50%      { filter: drop-shadow(0 0 6px ${color}) drop-shadow(0 0 10px ${color}); }
+      }
+      ._streak-bolt {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        z-index: 10;
+        animation: _boltFlash 0.55s ease-out forwards, _boltGlow 0.55s ease-out forwards;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  for (let b = 0; b < count; b++) {
+    setTimeout(() => {
+      const bolt = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      bolt.setAttribute("viewBox", "0 0 12 22");
+      bolt.setAttribute("width", "12");
+      bolt.setAttribute("height", "22");
+      bolt.setAttribute("fill", "none");
+      bolt.classList.add("_streak-bolt");
+
+      // Posisi acak di sepanjang bar
+      const pct = 30 + Math.random() * 50;
+      bolt.style.left = pct + "%";
+      bolt.style.animationDelay = (b * 0.08) + "s";
+
+      // Bentuk petir zig-zag
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M7 1L2 12h4.5L5 21l6-11H6.5L8 1z");
+      path.setAttribute("fill", color);
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", "0.5");
+      path.setAttribute("stroke-linejoin", "round");
+      bolt.appendChild(path);
+
+      // Shard kecil kiri
+      const shard1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shard1.setAttribute("d", "M2 8L0 6l1.5 4z");
+      shard1.setAttribute("fill", color);
+      shard1.setAttribute("opacity", "0.65");
+      bolt.appendChild(shard1);
+
+      // Shard kecil kanan
+      const shard2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shard2.setAttribute("d", "M10 14l2 2-1.5-4z");
+      shard2.setAttribute("fill", color);
+      shard2.setAttribute("opacity", "0.65");
+      bolt.appendChild(shard2);
+
+      container.appendChild(bolt);
+
+      // Hapus setelah animasi selesai
+      setTimeout(() => bolt.remove(), 700 + b * 80);
+    }, b * 90);
+  }
 }
 
 // ============================================================
@@ -210,14 +343,11 @@ function _lessonIsVocabActive() {
 }
 
 function _lessonBackHandler(e) {
-  // Cek vocab aktif via wrap (bukan class active — lesson-screen-vocab tidak ada di HTML)
   if (_lessonIsVocabActive()) {
     if (lessonState._vocabIdx === 0) {
-      // Card pertama → keluar langsung
       _lessonRemoveBackHandler();
       lessonClose();
     } else {
-      // Card bukan pertama → mundur satu card
       _lessonPushHistoryState();
       _vocabPrev();
     }
@@ -246,8 +376,6 @@ function _lessonBackHandler(e) {
 function _lessonInstallBackHandler() {
   if (_lessonBackHandlerActive) return;
   _lessonBackHandlerActive = true;
-  // Delay agar semua pushState dari showScreen/_pushAppHistory selesai
-  // sebelum listener dipasang — mencegah spurious popstate
   setTimeout(() => {
     _lessonPushHistoryState();
     window.addEventListener("popstate", _lessonBackHandler);
@@ -310,7 +438,6 @@ async function openLesson(unitId, unitData, sectionData, onFetchDone) {
 
   await fetchQuestions(unitId, lessonOrder);
 
-  // Beritahu overlay bahwa fetch sudah selesai
   if (typeof onFetchDone === "function") onFetchDone();
 
   const vocabRaw = unitData.vocab_intro;
@@ -427,22 +554,12 @@ function _lessonShowLoading(unitData) {
   }
 
   setTimeout(() => _showDot(0, true), 300);
-  setTimeout(() => {
-    _showDot(0, false);
-    _showDot(1, true);
-  }, 700);
-  setTimeout(() => {
-    _showDot(1, false);
-    _showDot(2, true);
-  }, 1050);
-  setTimeout(() => {
-    _showDot(2, false);
-    _showDot(3, true);
-  }, 1350);
+  setTimeout(() => { _showDot(0, false); _showDot(1, true); }, 700);
+  setTimeout(() => { _showDot(1, false); _showDot(2, true); }, 1050);
+  setTimeout(() => { _showDot(2, false); _showDot(3, true); }, 1350);
 }
 
 function _lessonHideLoading() {
-  // Kosongkan wrap — renderVocabIntro atau renderQuestion yang akan isi ulang
   const wrap = document.getElementById("lesson-question-wrap");
   if (wrap) wrap.innerHTML = "";
 }
@@ -505,7 +622,6 @@ function _vocabTouchEnd(e) {
   const dx = e.changedTouches[0].clientX - _vocabSwipeStartX;
   const dy = e.changedTouches[0].clientY - _vocabSwipeStartY;
 
-  // Abaikan kalau lebih banyak vertikal (scroll)
   if (Math.abs(dy) > Math.abs(dx)) {
     _vocabSwipeStartX = null;
     return;
@@ -517,10 +633,8 @@ function _vocabTouchEnd(e) {
   }
 
   if (dx < 0) {
-    // Swipe kiri → maju
     _vocabNext();
   } else {
-    // Swipe kanan → mundur
     _vocabPrev();
   }
 
@@ -540,18 +654,16 @@ function renderVocabIntro() {
   document.getElementById("lesson-screen-vocab")?.classList.add("active");
 
   _vocabInstallSwipe();
-  _renderVocabCard(null); // pertama kali tanpa animasi
+  _renderVocabCard(null);
 }
 
 function _renderVocabCardAnimated(direction) {
-  // direction: "left" (maju) | "right" (mundur)
   const wrap = document.getElementById("lesson-vocab-wrap");
   if (!wrap) {
     _renderVocabCard(null);
     return;
   }
 
-  // Animasi keluar konten lama (hanya vocab-card, bukan dots)
   const card = wrap.querySelector(".vocab-card");
   if (card) {
     const outX = direction === "left" ? "-60px" : "60px";
@@ -577,14 +689,12 @@ function _renderVocabCard(inDirection) {
   const wrap = document.getElementById("lesson-vocab-wrap");
   if (!wrap) return;
 
-  // Dots navigasi
   let dotsHtml = '<div class="vocab-nav-dots">';
   for (let i = 0; i < total; i++) {
     dotsHtml += `<div class="vocab-dot${i === idx ? " active" : i < idx ? " done" : ""}"></div>`;
   }
   dotsHtml += "</div>";
 
-  // Contoh kalimat
   let examplesHtml = "";
   if (w.examples && w.examples.length > 0) {
     examplesHtml = '<div class="vocab-section-label">Contoh kalimat</div>';
@@ -602,7 +712,6 @@ function _renderVocabCard(inDirection) {
     });
   }
 
-  // Tips hafalan
   let tipHtml = "";
   if (w.tip) {
     tipHtml = `
@@ -613,7 +722,6 @@ function _renderVocabCard(inDirection) {
       </div>`;
   }
 
-  // Detail chips
   let detailHtml = "";
   const chips = [];
   if (w.type) chips.push({ label: "Jenis kata", val: w.type });
@@ -631,7 +739,6 @@ function _renderVocabCard(inDirection) {
     detailHtml += "</div>";
   }
 
-  // Posisi awal animasi masuk
   const inX =
     inDirection === "left" ? "60px" : inDirection === "right" ? "-60px" : "0px";
   const inOpacity = inDirection ? "0" : "1";
@@ -652,7 +759,6 @@ function _renderVocabCard(inDirection) {
     ${tipHtml}
   `;
 
-  // Trigger animasi masuk
   if (inDirection) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -667,7 +773,6 @@ function _renderVocabCard(inDirection) {
     });
   }
 
-  // Setup tombol cek
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
     btn.style.display = "block";
@@ -676,7 +781,6 @@ function _renderVocabCard(inDirection) {
     btn.onclick = () => _vocabNext();
   }
 
-  // Inject skip hint ke action bar kalau belum ada
   const actionBar = document.querySelector(".lesson-action-bar");
   if (actionBar && !document.getElementById("lessonVocabSkipHint")) {
     const hint = document.createElement("div");
@@ -689,7 +793,6 @@ function _renderVocabCard(inDirection) {
   const skipHint = document.getElementById("lessonVocabSkipHint");
   if (skipHint) skipHint.style.display = "block";
 
-  // Auto-play TTS
   setTimeout(() => _lessonSpeak(w.hanzi), 300);
 }
 
@@ -737,7 +840,6 @@ function _vocabDone() {
     return;
   }
 
-  // Animasi leave: slide kiri + fade out
   vocabWrap.style.transition = "transform 0.22s ease, opacity 0.22s ease";
   vocabWrap.style.transform = "translateX(-40px)";
   vocabWrap.style.opacity = "0";
@@ -1072,9 +1174,14 @@ function renderQuestion() {
     if (btn) btn.style.display = "none";
   }
 
-  const hanziToSpeak = _lessonGetCurrentHanzi();
-  if (hanziToSpeak) {
-    setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
+  // Auto TTS: dictation langsung play, tipe lain pakai hanzi
+  if (q.type === "dictation") {
+    setTimeout(() => _dictationPlay(), 400);
+  } else {
+    const hanziToSpeak = _lessonGetCurrentHanzi();
+    if (hanziToSpeak) {
+      setTimeout(() => _lessonSpeak(hanziToSpeak), 300);
+    }
   }
 }
 
@@ -1169,7 +1276,6 @@ function _startLessonMic() {
 
   const q = lessonState.questions[lessonState.currentIdx];
 
-  // ── Waveform real-time via Web Audio API ──
   navigator.mediaDevices
     ?.getUserMedia({ audio: true })
     .then((stream) => {
@@ -1204,7 +1310,6 @@ function _startLessonMic() {
       _drawWave();
     })
     .catch(() => {});
-  // ── End waveform ──
 
   _lessonMicRecog = new SR();
   _lessonMicRecog.lang = "zh-CN";
@@ -1264,10 +1369,7 @@ function _startLessonMic() {
         lessonState.currentStreak++;
         lessonState._lastWasWrong = false;
         btn.className = "lesson-btn-cek correct-state";
-        if (
-          lessonState.currentStreak > 0 &&
-          lessonState.currentStreak % 5 === 0
-        )
+        if (lessonState.currentStreak > 0 && lessonState.currentStreak % 5 === 0)
           lessonState.combo5Bonus += 6;
         if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
           lessonState.combo10Bonus += 10;
@@ -1303,61 +1405,15 @@ function _stopLessonMic() {
     _lessonWaveRAF = null;
   }
   if (_lessonAudioCtx) {
-    try {
-      _lessonAudioCtx.close();
-    } catch (_) {}
+    try { _lessonAudioCtx.close(); } catch (_) {}
     _lessonAudioCtx = null;
   }
   _lessonAnalyser = null;
   if (_lessonMicRecog) {
-    try {
-      _lessonMicRecog.stop();
-    } catch (_) {}
+    try { _lessonMicRecog.stop(); } catch (_) {}
     _lessonMicRecog = null;
   }
   _updateMicBtn(false);
-}
-
-function _lessonFallbackSimilarity(a, b) {
-  if (!a || !b) return 0;
-  a = a.replace(/\s/g, "");
-  b = b.replace(/\s/g, "");
-  if (a === b) return 100;
-  const maxLen = Math.max(a.length, b.length);
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  const curr = new Array(b.length + 1);
-  for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] =
-        a[i - 1] === b[j - 1]
-          ? prev[j - 1]
-          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
-    }
-    prev = [...curr];
-  }
-  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
-}
-
-function _updateMicBtn(active) {
-  const btn = document.getElementById("lessonMicBtn");
-  if (!btn) return;
-  if (active) {
-    btn.classList.add("speak-btn--recording");
-    btn.innerHTML =
-      SVG_MIC_REC + '<span id="lessonMicLabel">Mendengarkan...</span>';
-  } else {
-    btn.classList.remove("speak-btn--recording");
-    btn.innerHTML = SVG_MIC + '<span id="lessonMicLabel">Coba Ucapkan</span>';
-  }
-}
-
-function _setLessonSpkFb(type, msg) {
-  const el = document.getElementById("lessonSpkFb");
-  if (!el) return;
-  el.className =
-    "lesson-spk-feedback" + (type ? " lesson-spk-fb--" + type : "");
-  el.textContent = msg;
 }
 
 // ============================================================
@@ -1537,27 +1593,34 @@ function _checkMatch(hanziIdx, meaningIdx) {
   const mEl = document.querySelector(`.meaning-item[data-idx="${meaningIdx}"]`);
 
   if (hanziIdx === meaningIdx) {
-    // Animasi matched: flash hijau → fade out + scale down
+    // ── BENAR: card tetap tampil, hanya ubah state visual ──
+    hEl?.classList.remove("selected");
+    mEl?.classList.remove("selected");
     hEl?.classList.add("matched");
     mEl?.classList.add("matched");
 
-    setTimeout(() => {
-      [hEl, mEl].forEach((el) => {
-        if (!el) return;
-        el.style.transition = "opacity 0.35s ease, transform 0.35s ease";
-        el.style.opacity = "0";
-        el.style.transform = "scale(0.8)";
-        el.style.pointerEvents = "none";
-      });
-    }, 400);
+    // Pointer events nonaktif agar tidak bisa diklik ulang
+    if (hEl) hEl.style.pointerEvents = "none";
+    if (mEl) mEl.style.pointerEvents = "none";
+
+    // TTS untuk pair yang baru saja match
+    const q = lessonState.questions[lessonState.currentIdx];
+    const pair = q?.pairs?.[hanziIdx];
+    if (pair?.hanzi) {
+      setTimeout(() => _lessonSpeak(pair.hanzi), 200);
+    }
 
     lessonState.matchDoneCount++;
-    const q = lessonState.questions[lessonState.currentIdx];
     if (lessonState.matchDoneCount === q.pairs.length) {
       lessonState.matchAllCorrect = true;
-      setTimeout(() => setBtnReady(true), 800);
+      // Semua sudah match — TTS semua pasangan secara berurutan
+      q.pairs.forEach((p, i) => {
+        setTimeout(() => _lessonSpeak(p.hanzi), 500 + i * 700);
+      });
+      setTimeout(() => setBtnReady(true), 600);
     }
   } else {
+    // ── SALAH: flash merah, reshuffle kolom kanan ──
     hEl?.classList.add("wrong");
     mEl?.classList.add("wrong");
 
@@ -1565,26 +1628,20 @@ function _checkMatch(hanziIdx, meaningIdx) {
       hEl?.classList.remove("wrong", "selected");
       mEl?.classList.remove("wrong", "selected");
 
-      // Reshuffle hanya kolom kanan (meaning-item) yang belum matched
+      // Reshuffle hanya kolom kanan yang belum matched
       const grid = document.querySelector(".match-grid");
       if (!grid) return;
 
       const meaningEls = Array.from(
-        grid.querySelectorAll(
-          ".meaning-item:not([style*='opacity: 0']):not([style*='opacity:0'])",
-        ),
-      ).filter(
-        (el) => !el.classList.contains("matched") && el.style.opacity !== "0",
-      );
+        grid.querySelectorAll(".meaning-item"),
+      ).filter((el) => !el.classList.contains("matched"));
 
       if (meaningEls.length < 2) return;
 
-      // Ambil konten
       const contents = meaningEls.map((el) => el.innerHTML);
       const dataIdxs = meaningEls.map((el) => el.getAttribute("data-idx"));
       const onclicks = meaningEls.map((el) => el.getAttribute("onclick"));
 
-      // Fisher-Yates shuffle
       for (let i = contents.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [contents[i], contents[j]] = [contents[j], contents[i]];
@@ -1592,7 +1649,6 @@ function _checkMatch(hanziIdx, meaningIdx) {
         [onclicks[i], onclicks[j]] = [onclicks[j], onclicks[i]];
       }
 
-      // Animasi keluar → update → animasi masuk
       meaningEls.forEach((el) => {
         el.style.transition = "opacity 0.15s ease, transform 0.15s ease";
         el.style.opacity = "0";
@@ -1791,7 +1847,7 @@ function checkAnswer() {
     }
   }
 
-  _updateStreakBar(); // ← tambah ini
+  _updateStreakBar();
   showFeedback(isCorrect, correctHtml);
 
   const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
@@ -1943,18 +1999,9 @@ function _showReviewBanner(onDone) {
   }
 
   setTimeout(() => _showDot(0, true), 300);
-  setTimeout(() => {
-    _showDot(0, false);
-    _showDot(1, true);
-  }, 700);
-  setTimeout(() => {
-    _showDot(1, false);
-    _showDot(2, true);
-  }, 1050);
-  setTimeout(() => {
-    _showDot(2, false);
-    _showDot(3, true);
-  }, 1350);
+  setTimeout(() => { _showDot(0, false); _showDot(1, true); }, 700);
+  setTimeout(() => { _showDot(1, false); _showDot(2, true); }, 1050);
+  setTimeout(() => { _showDot(2, false); _showDot(3, true); }, 1350);
   setTimeout(() => {
     if (btn) btn.style.display = "block";
     onDone();
@@ -2114,11 +2161,9 @@ function showFeedback(isCorrect, answerHtml) {
     ? answerHtml || "<div>Bagus! Pertahankan.</div>"
     : `<div style="margin-bottom:8px;">Jawaban benar:</div>${answerHtml}`;
 
-  // SFX + Haptic
   _lessonSFX(isCorrect ? "correct" : "wrong");
   _lessonHaptic(isCorrect ? "correct" : "wrong");
 
-  // Confetti — hanya saat benar pertama kali di round pertama
   if (
     isCorrect &&
     !lessonState._isReviewRound &&
@@ -2127,18 +2172,7 @@ function showFeedback(isCorrect, answerHtml) {
     _lessonBurst();
   }
 
-  // Auto-advance hanya saat benar, bukan soal terakhir, bukan match/speaking
-  const q = lessonState.questions[lessonState.currentIdx];
-  const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
-  const isMatch = q?.type === "match";
-  const isSpeaking = q?.type === "speaking";
-
-  if (isCorrect && !isLast && !isMatch && !isSpeaking) {
-    setTimeout(() => {
-      // Cek apakah user sudah klik sendiri (answered masih true = belum lanjut)
-      if (lessonState.answered) nextQuestion();
-    }, 1200);
-  }
+  // Auto-advance DIHAPUS — user harus tap tombol sendiri
 }
 
 // ============================================================
@@ -2170,14 +2204,12 @@ function lessonRetry() {
   if (actionBar) actionBar.style.removeProperty("display");
   if (progressTop) progressTop.style.removeProperty("display");
 
-  // ✅ FIX: hapus inline padding-top + force reflow
   const container = document.querySelector(".lesson-screen-container");
   if (container) {
     container.style.removeProperty("padding-top");
     void container.offsetHeight;
   }
 
-  // ✅ FIX: matikan result screen dulu agar :has() selector CSS reset
   document.getElementById("lesson-screen-result")?.classList.remove("active");
 
   const progTop = document.querySelector(".lesson-progress-top");
@@ -2219,15 +2251,12 @@ function lessonClose() {
       .getElementById("lesson-screen-question")
       ?.classList.remove("active");
 
-    // ✅ FIX: restore padding-top dulu SEBELUM screen ditutup
     const container = document.querySelector(".lesson-screen-container");
     if (container) {
       container.style.removeProperty("padding-top");
-      // Force reflow agar CSS rule dari stylesheet aktif kembali
       void container.offsetHeight;
     }
 
-    // Bersihkan vocab wrap
     const vocabWrap = document.getElementById("lesson-vocab-wrap");
     if (vocabWrap) {
       vocabWrap.innerHTML = "";
@@ -2292,7 +2321,6 @@ function lessonAskClose() {
     </div>`;
   document.body.appendChild(modal);
 
-  // Animasi masuk modal card
   const card = document.getElementById("lesson-exit-card");
   if (card) screenEnter(card, { preset: "pop" });
 }
