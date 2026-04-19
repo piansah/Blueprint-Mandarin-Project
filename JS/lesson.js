@@ -783,38 +783,47 @@ function renderQuestion() {
     if (q.mode === "arrange_meaning") {
       const qHanzi = q.question.hanzi;
       html += `
-        <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-          <div class="hanzi-big">${qHanzi}</div>
-          <div class="pinyin">${q.question.pinyin}</div>
+        <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+        <span class="mc-quote-mark mc-quote-mark--open">"</span>
+        <div class="mc-quote-hanzi">${qHanzi}</div>
+        <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+        <div class="mc-quote-text" style="font-size:12px;color:var(--dim);margin-top:4px;font-weight:400;">Susun artinya dalam bahasa Indonesia</div>
+        <span class="mc-quote-mark mc-quote-mark--close">"</span>
         </div>
         <div class="arrange-drop arrange-drop--meaning" id="arrangeDrop">
-          <span class="placeholder">Ketuk kata untuk menyusun...</span>
+        <span class="placeholder">Ketuk kata untuk menyusun...</span>
         </div>
         <div class="word-bank" id="wordBank">`;
+
       const shuffled = [...q.words].sort(() => Math.random() - 0.5);
       shuffled.forEach((w) => {
         html += `
-          <div class="word word--meaning" onclick="addWord(this)"
+        <div class="word word--meaning" onclick="addWord(this)"
             data-hanzi="${w.hanzi}" data-pinyin="${w.pinyin}" data-meaning="${w.meaning}">
             <span class="word-meaning-label">${w.meaning}</span>
-          </div>`;
+        </div>`;
       });
       html += `</div>`;
     } else {
       html += `
-        <div class="instr">${q.question.target_meaning}</div>
+        <div class="mc-quote-card">
+        <span class="mc-quote-mark mc-quote-mark--open">"</span>
+        <div class="mc-quote-text">${q.question.target_meaning}</div>
+        <span class="mc-quote-mark mc-quote-mark--close">"</span>
+        </div>
         <div class="arrange-drop" id="arrangeDrop">
-          <span class="placeholder">Ketuk kata untuk menyusun...</span>
+        <span class="placeholder">Ketuk kata untuk menyusun...</span>
         </div>
         <div class="word-bank" id="wordBank">`;
+
       const shuffled = [...q.words].sort(() => Math.random() - 0.5);
       shuffled.forEach((w) => {
         html += `
-          <div class="word" onclick="addWord(this)"
+        <div class="word" onclick="addWord(this)"
             data-hanzi="${w.hanzi}" data-pinyin="${w.pinyin}" data-meaning="${w.meaning}">
             <span class="word-hz">${w.hanzi}</span>
             <span class="word-py">${w.pinyin}</span>
-          </div>`;
+        </div>`;
       });
       html += `</div>`;
     }
@@ -823,21 +832,31 @@ function renderQuestion() {
   // ========== MATCH ==========
   else if (q.type === "match") {
     const shuffledRight = [...q.pairs].sort(() => Math.random() - 0.5);
-    html += `<div class="match-grid">`;
+    html += `
+    <div style="font-size:13px;color:var(--dim);margin-bottom:10px;">
+        <strong style="color:var(--txt);font-weight:600;">Cocokkan</strong> hanzi dengan artinya
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px;">
+        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.8px;">Hanzi</div>
+        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.8px;">Arti</div>
+    </div>
+    <div class="match-grid">`;
+
     q.pairs.forEach((p, i) => {
       const rightPair = shuffledRight[i];
       const rightOrigIdx = q.pairs.findIndex(
         (x) => x.meaning === rightPair.meaning,
       );
       html += `
-      <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}' )" data-idx="${i}">
+        <div class="match-item hanzi-item" onclick="selectHanziWithListen(${i}, '${p.hanzi.replace(/'/g, "\\'")}' )" data-idx="${i}">
         <div>${p.hanzi}</div>
         <span class="match-pinyin">${p.pinyin}</span>
-      </div>
-      <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
+        </div>
+        <div class="match-item meaning-item" onclick="selectMeaning(${rightOrigIdx})" data-idx="${rightOrigIdx}">
         <div class="match-meaning-text">${rightPair.meaning}</div>
-      </div>`;
+        </div>`;
     });
+
     html += `</div>`;
   }
 
@@ -848,22 +867,28 @@ function renderQuestion() {
     hintPinyin = hintPinyin.replace(blankWord, "_____");
 
     html += `
-    <div class="fill-sentence">
+  <div class="mc-quote-card">
+    <span class="mc-quote-mark mc-quote-mark--open">"</span>
+    <div class="mc-quote-hanzi" style="font-size:28px;line-height:1.6;margin-bottom:4px;">
       ${q.before}<span class="blank" id="blankSpan">___</span>${q.after}
     </div>
-    <div class="pinyin hint-pinyin">${hintPinyin}</div>
-    <div class="meaning hint-meaning">${q.question.full_meaning}</div>
-    <div class="options">`;
+    <div class="mc-quote-pinyin">${hintPinyin}</div>
+    <div class="mc-quote-text" style="font-size:12px;color:var(--dim);margin-top:4px;font-weight:400;">${q.question.full_meaning}</div>
+    <span class="mc-quote-mark mc-quote-mark--close">"</span>
+  </div>
+  <div class="options">`;
+
     const letters = ["A", "B", "C", "D"];
     q.options.forEach((opt, i) => {
       html += `
-      <div class="option" onclick="selectFill(${i})" data-idx="${i}">
-        <span class="opt-letter">${letters[i]}</span>
-        <div class="opt-content">
-          <div class="opt-hanzi">${opt.hanzi}</div>
-        </div>
-      </div>`;
+    <div class="option" onclick="selectFill(${i})" data-idx="${i}">
+      <span class="opt-letter">${letters[i]}</span>
+      <div class="opt-content">
+        <div class="opt-hanzi">${opt.hanzi}</div>
+      </div>
+    </div>`;
     });
+
     html += `</div>`;
   }
 
@@ -875,24 +900,30 @@ function renderQuestion() {
     lessonState._mcShuffled = shuffled;
 
     html += `
-      <div class="dictation-prompt">
-        <div class="dictation-hint">Dengarkan dan pilih hanzi yang benar</div>
-        <button class="dictation-play-btn" id="dictationPlayBtn" onclick="_dictationPlay()">
-          ${SVG_LISTEN}
-          <span id="dictationPlayLabel">Putar Audio</span>
-        </button>
+    <div class="mc-quote-card dictation-card" id="dictationCard" onclick="_dictationPlay()" style="cursor:pointer; min-height:130px;">
+      <div class="dictation-hint">Ketuk untuk mendengarkan</div>
+      <div class="dictation-wave" id="dictationWave">
+        <span style="height:8px"></span><span style="height:20px"></span>
+        <span style="height:30px"></span><span style="height:16px"></span>
+        <span style="height:36px"></span><span style="height:24px"></span>
+        <span style="height:14px"></span><span style="height:28px"></span>
+        <span style="height:10px"></span><span style="height:22px"></span>
+        <span style="height:32px"></span><span style="height:12px"></span>
       </div>
-      <div class="options">`;
+    </div>
+    <div class="options">`;
+
     shuffled.forEach(({ opt, origIdx }, i) => {
       html += `
-        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-          <span class="opt-letter">${letters[i]}</span>
-          <div class="opt-content">
-            <div class="opt-hanzi">${opt.hanzi}</div>
-            <div class="opt-pinyin" style="font-size:11px;color:var(--txt2,#aaa);">${opt.pinyin || ""}</div>
-          </div>
-        </div>`;
+      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+        <span class="opt-letter">${letters[i]}</span>
+        <div class="opt-content">
+          <div class="opt-hanzi">${opt.hanzi}</div>
+          <div class="opt-pinyin">${opt.pinyin || ""}</div>
+        </div>
+      </div>`;
     });
+
     html += `</div>`;
   }
 
@@ -950,17 +981,18 @@ function _dictationPlay() {
   const hanzi = q.question?.hanzi;
   if (!hanzi) return;
 
-  const btn = document.getElementById("dictationPlayBtn");
-  const label = document.getElementById("dictationPlayLabel");
-  if (btn) btn.classList.add("dictation-play-btn--playing");
-  if (label) label.textContent = "Memutar...";
+  const card = document.getElementById("dictationCard");
+  const wave = document.getElementById("dictationWave");
+
+  if (card) card.style.borderColor = "var(--gold)";
+  if (wave) wave.classList.add("dictation-wave--playing");
 
   _lessonSpeak(hanzi);
 
   setTimeout(() => {
-    if (btn) btn.classList.remove("dictation-play-btn--playing");
-    if (label) label.textContent = "Putar Lagi";
-  }, 1800);
+    if (card) card.style.borderColor = "";
+    if (wave) wave.classList.remove("dictation-wave--playing");
+  }, 2000);
 }
 
 // ============================================================
