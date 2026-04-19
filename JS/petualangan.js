@@ -472,6 +472,12 @@ function _hideTooltip() {
   _activeTooltipId = null;
 }
 
+function _petUlangi(unitId) {
+  _hideTooltip();
+  setTimeout(() => _showLessonPicker(unitId), 160);
+}
+window._petUlangi = _petUlangi;
+
 function _petTooltipToggle(unitId) {
   const tt = _getTooltipEl();
 
@@ -491,7 +497,7 @@ function _petTooltipToggle(unitId) {
 
   let btnHtml = "";
   if (isCompleted) {
-    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="_hideTooltip(); _showLessonPicker(${unit.id})">ULANGI</button>`;
+    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="_petUlangi(${unit.id})">ULANGI</button>`;
   } else if (isAvailable) {
     btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="_petUnitStart(${unit.id})">MULAI</button>`;
   } else {

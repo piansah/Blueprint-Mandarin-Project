@@ -1,11 +1,10 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   LESSON.JS — v9: swipe vocab, back nav fix, animasi leave
-   - NEW: Swipe kiri/kanan di vocab screen
-   - NEW: Back navigation mundur per card di vocab
-   - NEW: Animasi leave vocab → soal
-   - FIX: Deteksi vocab aktif via vocabWrap (bukan class active)
-   - Semua fix v8 tetap berlaku
+   LESSON.JS — v10: quote card untuk semua tipe soal
+   - NEW: mc-quote-card untuk fill, speaking, tf, match header
+   - FIX: duplikat _startLessonMic dihapus
+   - FIX: speaking feedback via panel bukan inline
+   - Semua fix v9 tetap berlaku
    ============================================================ */
 
 // ============================================================
@@ -37,7 +36,6 @@ let lessonState = {
   _originalTotal: 0,
   _originalCorrect: 0,
   _originalWrong: 0,
-  // Vocab intro
   _vocabList: [],
   _vocabIdx: 0,
 };
@@ -112,14 +110,11 @@ function _lessonIsVocabActive() {
 }
 
 function _lessonBackHandler(e) {
-  // Cek vocab aktif via wrap (bukan class active — lesson-screen-vocab tidak ada di HTML)
   if (_lessonIsVocabActive()) {
     if (lessonState._vocabIdx === 0) {
-      // Card pertama → keluar langsung
       _lessonRemoveBackHandler();
       lessonClose();
     } else {
-      // Card bukan pertama → mundur satu card
       _lessonPushHistoryState();
       _vocabPrev();
     }
@@ -148,8 +143,6 @@ function _lessonBackHandler(e) {
 function _lessonInstallBackHandler() {
   if (_lessonBackHandlerActive) return;
   _lessonBackHandlerActive = true;
-  // Delay agar semua pushState dari showScreen/_pushAppHistory selesai
-  // sebelum listener dipasang — mencegah spurious popstate
   setTimeout(() => {
     _lessonPushHistoryState();
     window.addEventListener("popstate", _lessonBackHandler);
@@ -212,7 +205,6 @@ async function openLesson(unitId, unitData, sectionData, onFetchDone) {
 
   await fetchQuestions(unitId, lessonOrder);
 
-  // Beritahu overlay bahwa fetch sudah selesai
   if (typeof onFetchDone === "function") onFetchDone();
 
   const vocabRaw = unitData.vocab_intro;
@@ -285,7 +277,6 @@ function _lessonShowLoading(unitData) {
       @keyframes _ll_progFill { from{width:0%} to{width:100%} }
       @keyframes _ll_dotPop   { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.4);opacity:1} 100%{transform:scale(1);opacity:1} }
       @keyframes _ll_dotPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
-
       ._ll_wrap     { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60dvh; }
       ._ll_iconWrap { position:relative; width:88px; height:88px; margin-bottom:22px; }
       ._ll_pulse    { position:absolute; inset:-12px; border-radius:50%; background:${accentColor}; animation:_ll_pulse 1.8s ease-in-out infinite; }
@@ -316,7 +307,6 @@ function _lessonShowLoading(unitData) {
   `;
 
   const dotEls = [0, 1, 2, 3].map((i) => document.getElementById("_llDot" + i));
-
   function _showDot(i, isActive) {
     const d = dotEls[i];
     if (!d) return;
@@ -344,7 +334,6 @@ function _lessonShowLoading(unitData) {
 }
 
 function _lessonHideLoading() {
-  // Kosongkan wrap — renderVocabIntro atau renderQuestion yang akan isi ulang
   const wrap = document.getElementById("lesson-question-wrap");
   if (wrap) wrap.innerHTML = "";
 }
@@ -406,26 +395,16 @@ function _vocabTouchEnd(e) {
   if (_vocabSwipeStartX === null) return;
   const dx = e.changedTouches[0].clientX - _vocabSwipeStartX;
   const dy = e.changedTouches[0].clientY - _vocabSwipeStartY;
-
-  // Abaikan kalau lebih banyak vertikal (scroll)
   if (Math.abs(dy) > Math.abs(dx)) {
     _vocabSwipeStartX = null;
     return;
   }
-
   if (Math.abs(dx) < 50) {
     _vocabSwipeStartX = null;
     return;
   }
-
-  if (dx < 0) {
-    // Swipe kiri → maju
-    _vocabNext();
-  } else {
-    // Swipe kanan → mundur
-    _vocabPrev();
-  }
-
+  if (dx < 0) _vocabNext();
+  else _vocabPrev();
   _vocabSwipeStartX = null;
 }
 
@@ -442,18 +421,16 @@ function renderVocabIntro() {
   document.getElementById("lesson-screen-vocab")?.classList.add("active");
 
   _vocabInstallSwipe();
-  _renderVocabCard(null); // pertama kali tanpa animasi
+  _renderVocabCard(null);
 }
 
 function _renderVocabCardAnimated(direction) {
-  // direction: "left" (maju) | "right" (mundur)
   const wrap = document.getElementById("lesson-vocab-wrap");
   if (!wrap) {
     _renderVocabCard(null);
     return;
   }
 
-  // Animasi keluar konten lama (hanya vocab-card, bukan dots)
   const card = wrap.querySelector(".vocab-card");
   if (card) {
     const outX = direction === "left" ? "-60px" : "60px";
@@ -479,14 +456,12 @@ function _renderVocabCard(inDirection) {
   const wrap = document.getElementById("lesson-vocab-wrap");
   if (!wrap) return;
 
-  // Dots navigasi
   let dotsHtml = '<div class="vocab-nav-dots">';
   for (let i = 0; i < total; i++) {
     dotsHtml += `<div class="vocab-dot${i === idx ? " active" : i < idx ? " done" : ""}"></div>`;
   }
   dotsHtml += "</div>";
 
-  // Contoh kalimat
   let examplesHtml = "";
   if (w.examples && w.examples.length > 0) {
     examplesHtml = '<div class="vocab-section-label">Contoh kalimat</div>';
@@ -504,7 +479,6 @@ function _renderVocabCard(inDirection) {
     });
   }
 
-  // Tips hafalan
   let tipHtml = "";
   if (w.tip) {
     tipHtml = `
@@ -515,7 +489,6 @@ function _renderVocabCard(inDirection) {
       </div>`;
   }
 
-  // Detail chips
   let detailHtml = "";
   const chips = [];
   if (w.type) chips.push({ label: "Jenis kata", val: w.type });
@@ -533,14 +506,12 @@ function _renderVocabCard(inDirection) {
     detailHtml += "</div>";
   }
 
-  // Posisi awal animasi masuk
   const inX =
     inDirection === "left" ? "60px" : inDirection === "right" ? "-60px" : "0px";
   const inOpacity = inDirection ? "0" : "1";
 
   wrap.innerHTML = `
     ${dotsHtml}
-
     <div class="vocab-card"
       style="transform:translateX(${inX});opacity:${inOpacity};transition:none;"
       onclick="_lessonSpeak('${w.hanzi.replace(/'/g, "\\'")}')">
@@ -549,12 +520,10 @@ function _renderVocabCard(inDirection) {
       <div class="vocab-meaning">${w.meaning || ""}</div>
       ${detailHtml}
     </div>
-
     ${examplesHtml}
     ${tipHtml}
   `;
 
-  // Trigger animasi masuk
   if (inDirection) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -569,7 +538,6 @@ function _renderVocabCard(inDirection) {
     });
   }
 
-  // Setup tombol cek
   const btn = document.getElementById("lessonBtnCek");
   if (btn) {
     btn.style.display = "block";
@@ -578,7 +546,6 @@ function _renderVocabCard(inDirection) {
     btn.onclick = () => _vocabNext();
   }
 
-  // Inject skip hint ke action bar kalau belum ada
   const actionBar = document.querySelector(".lesson-action-bar");
   if (actionBar && !document.getElementById("lessonVocabSkipHint")) {
     const hint = document.createElement("div");
@@ -591,14 +558,12 @@ function _renderVocabCard(inDirection) {
   const skipHint = document.getElementById("lessonVocabSkipHint");
   if (skipHint) skipHint.style.display = "block";
 
-  // Auto-play TTS
   setTimeout(() => _lessonSpeak(w.hanzi), 300);
 }
 
 function _updateVocabProgressBar(idx, total) {
   const progTop = document.querySelector(".lesson-progress-top");
   if (!progTop) return;
-
   progTop.innerHTML = `
     <button class="lesson-progress-close" onclick="lessonAskClose()">✕</button>
     <div class="lesson-progress-fill-top">
@@ -619,7 +584,6 @@ function _vocabPrev() {
 function _vocabNext() {
   const list = lessonState._vocabList;
   const idx = lessonState._vocabIdx;
-
   if (idx < list.length - 1) {
     lessonState._vocabIdx++;
     _renderVocabCardAnimated("left");
@@ -634,7 +598,6 @@ function _vocabSkipAll() {
 
 function _vocabDone() {
   _vocabRemoveSwipe();
-
   document.getElementById("lesson-screen-vocab")?.classList.remove("active");
 
   const vocabWrap = document.getElementById("lesson-vocab-wrap");
@@ -643,7 +606,6 @@ function _vocabDone() {
     return;
   }
 
-  // Animasi leave: slide kiri + fade out
   vocabWrap.style.transition = "transform 0.22s ease, opacity 0.22s ease";
   vocabWrap.style.transform = "translateX(-40px)";
   vocabWrap.style.opacity = "0";
@@ -667,15 +629,10 @@ function _vocabDoneExecute() {
     btn.textContent = "✓ PERIKSA";
     btn.className = "lesson-btn-cek";
   }
-
   const skipHint = document.getElementById("lessonVocabSkipHint");
   if (skipHint) skipHint.remove();
-
-  if (lessonState.questions.length > 0) {
-    renderQuestion();
-  } else {
-    renderEmpty();
-  }
+  if (lessonState.questions.length > 0) renderQuestion();
+  else renderEmpty();
 }
 
 // ============================================================
@@ -692,6 +649,30 @@ function renderEmpty() {
   }
   const btn = document.getElementById("lessonBtnCek");
   if (btn) btn.style.display = "none";
+}
+
+// ============================================================
+// QUOTE CARD HELPER
+// ============================================================
+function _makeQuoteCard({ hanzi, pinyin, onclick, extraHtml = "" }) {
+  const safeOnclick = onclick || "";
+  return `
+    <div class="mc-quote-card"${safeOnclick ? ` onclick="${safeOnclick}"` : ""}>
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-hanzi">${hanzi}</div>
+      ${pinyin ? `<div class="mc-quote-pinyin">${pinyin}</div>` : ""}
+      ${extraHtml}
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>`;
+}
+
+function _makeQuoteCardText({ text }) {
+  return `
+    <div class="mc-quote-card">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-text">${text}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>`;
 }
 
 // ============================================================
@@ -721,43 +702,36 @@ function renderQuestion() {
     lessonState._mcShuffled = shuffled;
 
     if (q.mode === "meaning_to_hanzi") {
-      html += `
-    <div class="mc-quote-card">
-      <span class="mc-quote-mark mc-quote-mark--open">"</span>
-      <div class="mc-quote-text">${q.question.meaning}</div>
-      <span class="mc-quote-mark mc-quote-mark--close">"</span>
-    </div>
-    <div class="options">`;
+      html += _makeQuoteCardText({ text: q.question.meaning });
+      html += `<div class="options">`;
       shuffled.forEach(({ opt, origIdx }, i) => {
         html += `
-      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-        <span class="opt-letter">${letters[i]}</span>
-        <div class="opt-content">
-          <div class="opt-hanzi">${opt.hanzi}</div>
-          <div class="opt-pinyin">${opt.pinyin || ""}</div>
-        </div>
-      </div>`;
+        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+          <span class="opt-letter">${letters[i]}</span>
+          <div class="opt-content">
+            <div class="opt-hanzi">${opt.hanzi}</div>
+            <div class="opt-pinyin">${opt.pinyin || ""}</div>
+          </div>
+        </div>`;
       });
       html += `</div>`;
     } else {
       const qHanzi = q.question.hanzi;
-      html += `
-    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-      <span class="mc-quote-mark mc-quote-mark--open">"</span>
-      <div class="mc-quote-hanzi">${qHanzi}</div>
-      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
-      <span class="mc-quote-mark mc-quote-mark--close">"</span>
-    </div>
-    <div class="options">`;
+      html += _makeQuoteCard({
+        hanzi: qHanzi,
+        pinyin: q.question.pinyin,
+        onclick: `_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')`,
+      });
+      html += `<div class="options">`;
       shuffled.forEach(({ opt, origIdx }, i) => {
         const isString = typeof opt === "string";
         html += `
-      <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
-        <span class="opt-letter">${letters[i]}</span>
-        <div class="opt-content">
-          <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
-        </div>
-      </div>`;
+        <div class="option" onclick="selectOption(${i})" data-idx="${i}" data-orig="${origIdx}">
+          <span class="opt-letter">${letters[i]}</span>
+          <div class="opt-content">
+            <div class="opt-meaning">${isString ? opt : opt.meaning}</div>
+          </div>
+        </div>`;
       });
       html += `</div>`;
     }
@@ -766,11 +740,12 @@ function renderQuestion() {
   // ========== TF ==========
   else if (q.type === "tf") {
     const qHanzi = q.question.hanzi;
+    html += _makeQuoteCard({
+      hanzi: qHanzi,
+      pinyin: q.question.pinyin,
+      onclick: `_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')`,
+    });
     html += `
-      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-        <div class="hanzi-big">${qHanzi}</div>
-        <div class="pinyin">${q.question.pinyin}</div>
-      </div>
       <div class="tf-box">Terjemahan: "${q.statement}"</div>
       <div class="tf-options">
         <div class="tf-opt" onclick="selectTF(true)">✅ Benar</div>
@@ -782,11 +757,12 @@ function renderQuestion() {
   else if (q.type === "arrange") {
     if (q.mode === "arrange_meaning") {
       const qHanzi = q.question.hanzi;
+      html += _makeQuoteCard({
+        hanzi: qHanzi,
+        pinyin: q.question.pinyin,
+        onclick: `_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')`,
+      });
       html += `
-        <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-          <div class="hanzi-big">${qHanzi}</div>
-          <div class="pinyin">${q.question.pinyin}</div>
-        </div>
         <div class="arrange-drop arrange-drop--meaning" id="arrangeDrop">
           <span class="placeholder">Ketuk kata untuk menyusun...</span>
         </div>
@@ -822,6 +798,7 @@ function renderQuestion() {
 
   // ========== MATCH ==========
   else if (q.type === "match") {
+    html += _makeQuoteCardText({ text: "Pasangkan hanzi dengan artinya" });
     const shuffledRight = [...q.pairs].sort(() => Math.random() - 0.5);
     html += `<div class="match-grid">`;
     q.pairs.forEach((p, i) => {
@@ -847,13 +824,20 @@ function renderQuestion() {
     const blankWord = q.options[q.answer].hanzi;
     hintPinyin = hintPinyin.replace(blankWord, "_____");
 
-    html += `
-    <div class="fill-sentence">
-      ${q.before}<span class="blank" id="blankSpan">___</span>${q.after}
-    </div>
-    <div class="pinyin hint-pinyin">${hintPinyin}</div>
-    <div class="meaning hint-meaning">${q.question.full_meaning}</div>
-    <div class="options">`;
+    // Quote card berisi kalimat fill dengan blank di dalamnya
+    const fillCardContent = `
+      <div class="mc-quote-card" style="cursor:default;">
+        <span class="mc-quote-mark mc-quote-mark--open">"</span>
+        <div class="fill-sentence" style="margin-bottom:8px;">
+          ${q.before}<span class="blank" id="blankSpan">___</span>${q.after}
+        </div>
+        <div class="pinyin hint-pinyin" style="margin-bottom:0;">${hintPinyin}</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:4px;">${q.question.full_meaning}</div>
+        <span class="mc-quote-mark mc-quote-mark--close">"</span>
+      </div>`;
+
+    html += fillCardContent;
+    html += `<div class="options">`;
     const letters = ["A", "B", "C", "D"];
     q.options.forEach((opt, i) => {
       html += `
@@ -899,12 +883,13 @@ function renderQuestion() {
   // ========== SPEAKING ==========
   else if (q.type === "speaking") {
     const qHanzi = q.question.hanzi;
+    html += _makeQuoteCard({
+      hanzi: qHanzi,
+      pinyin: q.question.pinyin,
+      onclick: `_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')`,
+      extraHtml: `<div class="mc-quote-meaning">${q.question.meaning}</div>`,
+    });
     html += `
-      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-        <div class="hanzi-big">${qHanzi}</div>
-        <div class="pinyin">${q.question.pinyin}</div>
-      </div>
-      <div class="speaking-meaning">${q.question.meaning}</div>
       <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
         ${SVG_MIC}
         <span id="lessonMicLabel">Coba Ucapkan</span>
@@ -1024,163 +1009,6 @@ function _startLessonMic() {
         <div class="fb-meaning">${q.question.meaning}</div>
         <div style="font-size:12px;margin-top:6px;color:var(--dim);">${bestScore}% — "${first}"</div>
       </div>`;
-    showFeedback(isCorrect2, correctHtml2);
-
-    const btn = document.getElementById("lessonBtnCek");
-    if (btn) {
-      btn.style.display = "block";
-      const isLast = lessonState.currentIdx >= lessonState.questions.length - 1;
-      btn.textContent = isLast ? "Lihat Hasil" : "Berikutnya";
-
-      if (bestScore >= 55) {
-        lessonState.correctCount++;
-        lessonState.currentStreak++;
-        lessonState._lastWasWrong = false;
-        btn.className = "lesson-btn-cek correct-state";
-        if (
-          lessonState.currentStreak > 0 &&
-          lessonState.currentStreak % 5 === 0
-        )
-          lessonState.combo5Bonus += 6;
-        if (lessonState.correctCount > 0 && lessonState.correctCount % 10 === 0)
-          lessonState.combo10Bonus += 10;
-      } else {
-        lessonState.wrongCount++;
-        lessonState.currentStreak = 0;
-        lessonState._lastWasWrong = true;
-        btn.className = "lesson-btn-cek wrong-state";
-      }
-    }
-  };
-
-  _lessonMicRecog.onerror = (e) => {
-    const msg =
-      e.error === "not-allowed"
-        ? "Izinkan akses mikrofon."
-        : e.error === "no-speech"
-          ? "Tidak ada suara, coba lagi."
-          : "Error: " + e.error;
-    _setLessonSpkFb("err", msg);
-    _stopLessonMic();
-  };
-
-  _lessonMicRecog.onend = () => _stopLessonMic();
-  _lessonMicRecog.start();
-}
-
-function _stopLessonMic() {
-  _lessonMicActive = false;
-  if (_lessonMicRecog) {
-    try {
-      _lessonMicRecog.stop();
-    } catch (_) {}
-    _lessonMicRecog = null;
-  }
-  _updateMicBtn(false);
-}
-
-function _lessonFallbackSimilarity(a, b) {
-  if (!a || !b) return 0;
-  a = a.replace(/\s/g, "");
-  b = b.replace(/\s/g, "");
-  if (a === b) return 100;
-  const maxLen = Math.max(a.length, b.length);
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  const curr = new Array(b.length + 1);
-  for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] =
-        a[i - 1] === b[j - 1]
-          ? prev[j - 1]
-          : 1 + Math.min(prev[j], curr[j - 1], prev[j - 1]);
-    }
-    prev = [...curr];
-  }
-  return Math.max(0, Math.round((1 - prev[b.length] / maxLen) * 100));
-}
-
-function _updateMicBtn(active) {
-  const btn = document.getElementById("lessonMicBtn");
-  if (!btn) return;
-  if (active) {
-    btn.classList.add("speak-btn--recording");
-    btn.innerHTML =
-      SVG_MIC_REC + '<span id="lessonMicLabel">Mendengarkan...</span>';
-  } else {
-    btn.classList.remove("speak-btn--recording");
-    btn.innerHTML = SVG_MIC + '<span id="lessonMicLabel">Coba Ucapkan</span>';
-  }
-}
-
-function _setLessonSpkFb(type, msg) {
-  const el = document.getElementById("lessonSpkFb");
-  if (!el) return;
-  el.className =
-    "lesson-spk-feedback" + (type ? " lesson-spk-fb--" + type : "");
-  el.textContent = msg;
-}
-
-function _startLessonMic() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    _setLessonSpkFb("err", "Browser tidak mendukung. Gunakan Chrome/Edge.");
-    return;
-  }
-
-  _lessonMicActive = true;
-  _updateMicBtn(true);
-  _setLessonSpkFb("", "");
-
-  const q = lessonState.questions[lessonState.currentIdx];
-
-  _lessonMicRecog = new SR();
-  _lessonMicRecog.lang = "zh-CN";
-  _lessonMicRecog.interimResults = true;
-  _lessonMicRecog.maxAlternatives = 3;
-
-  _lessonMicRecog.onresult = (e) => {
-    const result = e.results[0];
-    if (!result.isFinal) {
-      _setLessonSpkFb("interim", `"${result[0].transcript}" ...`);
-      return;
-    }
-
-    const alternatives = Array.from({ length: result.length }, (_, i) =>
-      result[i].transcript.trim(),
-    );
-    const first = alternatives[0];
-    const hz = q.question?.hanzi || "";
-
-    let bestScore = 0;
-    alternatives.forEach((t) => {
-      const sc =
-        typeof _spkSimilarity === "function"
-          ? _spkSimilarity(t, hz)
-          : _lessonFallbackSimilarity(t, hz);
-      if (sc > bestScore) bestScore = sc;
-    });
-
-    if (bestScore >= 80) {
-      _setLessonSpkFb("ok", `✓ Bagus! ${bestScore}% — "${first}"`);
-    } else if (bestScore >= 55) {
-      _setLessonSpkFb("warn", `${bestScore}% — Hampir! "${first}"`);
-    } else {
-      _setLessonSpkFb("err", `${bestScore}% — Coba lagi? "${first}"`);
-    }
-
-    lessonState.selectedOption = bestScore;
-    lessonState.answered = true;
-
-    // setelah lessonState.answered = true
-    const q2 = lessonState.questions[lessonState.currentIdx];
-    const isCorrect2 = bestScore >= 55;
-    const correctHtml2 = `
-        <div class="feedback-answer-box">
-            <div class="fb-hanzi">${q2.question.hanzi}</div>
-            <div class="fb-pinyin">${q2.question.pinyin}</div>
-            <div class="fb-meaning">${q2.question.meaning}</div>
-        </div>`;
     showFeedback(isCorrect2, correctHtml2);
 
     const btn = document.getElementById("lessonBtnCek");
@@ -2025,11 +1853,8 @@ function lessonRetry() {
 
   _lessonInstallBackHandler();
 
-  if (lessonState._vocabList.length > 0) {
-    renderVocabIntro();
-  } else {
-    renderQuestion();
-  }
+  if (lessonState._vocabList.length > 0) renderVocabIntro();
+  else renderQuestion();
 }
 
 function lessonClose() {
@@ -2048,7 +1873,6 @@ function lessonClose() {
 
     document.getElementById("lesson-screen-vocab")?.classList.remove("active");
 
-    // Bersihkan vocab wrap
     const vocabWrap = document.getElementById("lesson-vocab-wrap");
     if (vocabWrap) {
       vocabWrap.innerHTML = "";
