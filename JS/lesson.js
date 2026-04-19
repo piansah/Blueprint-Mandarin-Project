@@ -2043,8 +2043,15 @@ function lessonRetry() {
   if (actionBar) actionBar.style.removeProperty("display");
   if (progressTop) progressTop.style.removeProperty("display");
 
+  // ✅ FIX: hapus inline padding-top + force reflow
   const container = document.querySelector(".lesson-screen-container");
-  if (container) container.style.removeProperty("padding-top");
+  if (container) {
+    container.style.removeProperty("padding-top");
+    void container.offsetHeight;
+  }
+
+  // ✅ FIX: matikan result screen dulu agar :has() selector CSS reset
+  document.getElementById("lesson-screen-result")?.classList.remove("active");
 
   const progTop = document.querySelector(".lesson-progress-top");
   if (progTop) progTop.innerHTML = "";
@@ -2080,6 +2087,18 @@ function lessonClose() {
     if (progressTop) progressTop.style.display = "none";
 
     document.getElementById("lesson-screen-vocab")?.classList.remove("active");
+    document.getElementById("lesson-screen-result")?.classList.remove("active");
+    document
+      .getElementById("lesson-screen-question")
+      ?.classList.remove("active");
+
+    // ✅ FIX: restore padding-top dulu SEBELUM screen ditutup
+    const container = document.querySelector(".lesson-screen-container");
+    if (container) {
+      container.style.removeProperty("padding-top");
+      // Force reflow agar CSS rule dari stylesheet aktif kembali
+      void container.offsetHeight;
+    }
 
     // Bersihkan vocab wrap
     const vocabWrap = document.getElementById("lesson-vocab-wrap");
