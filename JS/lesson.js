@@ -767,17 +767,28 @@ function renderQuestion() {
   else if (q.type === "tf") {
     const qHanzi = q.question.hanzi;
     html += `
-      <div class="lesson-question-header" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
-        <div class="hanzi-big">${qHanzi}</div>
-        <div class="pinyin">${q.question.pinyin}</div>
+    <div class="mc-quote-card" onclick="_lessonSpeak('${qHanzi.replace(/'/g, "\\'")}')">
+      <span class="mc-quote-mark mc-quote-mark--open">"</span>
+      <div class="mc-quote-hanzi">${qHanzi}</div>
+      <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+      <span class="mc-quote-mark mc-quote-mark--close">"</span>
+    </div>
+    <div class="tf-statement-box">
+      <span class="tf-statement-label">Terjemahan</span>
+      <div class="tf-statement-text">"${q.statement}"</div>
+    </div>
+    <div class="tf-options">
+      <div class="tf-opt tf-opt--true" onclick="selectTF(true)">
+        <span class="tf-opt-icon">✓</span>
+        <span class="tf-opt-label">Benar</span>
       </div>
-      <div class="tf-box">Terjemahan: "${q.statement}"</div>
-      <div class="tf-options">
-        <div class="tf-opt" onclick="selectTF(true)">✅ Benar</div>
-        <div class="tf-opt" onclick="selectTF(false)">❌ Salah</div>
-      </div>`;
+      <div class="tf-opt tf-opt--false" onclick="selectTF(false)">
+        <span class="tf-opt-icon">✗</span>
+        <span class="tf-opt-label">Salah</span>
+      </div>
+    </div>`;
   }
-
+  
   // ========== ARRANGE ==========
   else if (q.type === "arrange") {
     if (q.mode === "arrange_meaning") {
@@ -934,9 +945,10 @@ function renderQuestion() {
       <span class="mc-quote-mark mc-quote-mark--open">"</span>
       <div class="mc-quote-hanzi">${qHanzi}</div>
       <div class="mc-quote-pinyin">${q.question.pinyin}</div>
+      <div class="speaking-meaning">${q.question.meaning}</div>
       <span class="mc-quote-mark mc-quote-mark--close">"</span>
     </div>
-    <div class="speaking-meaning">${q.question.meaning}</div>
+    
     <button class="speak-btn" id="lessonMicBtn" onclick="toggleLessonMic()">
       ${SVG_MIC}
       <span id="lessonMicLabel">Coba Ucapkan</span>
