@@ -462,6 +462,8 @@ export function submitQuiz(silent = false) {
     }
     const xp = calcXPFromPct(pct);
     showXPToast(xp, "Quiz selesai");
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
   }
 
   if (currentQuizKey) window.localStorage.removeItem("hsk_active_quiz");

@@ -258,7 +258,7 @@ async function _nadaLoadHistory() {
       .from("user_scores")
       .select("key, meta")
       .eq("user_id", currentUser.id)
-      .eq("type", "nada");
+      .eq("type", "nada_word");   // FIX: sinkron dengan _nadaFlushWordHistory
     if (error || !data) return;
     for (const row of data) {
       if (row.meta && typeof row.meta.correct === "number") {
@@ -279,55 +279,41 @@ function _nadaSaveWordResult(hz, isCorrect) {
   else _nadaWordHistory[hz].wrong++;
 }
 
-async function _nadaFlushWordHistory() {
-  const currentUser = getCurrentUser();
-  if (!currentUser) return;
-  const rows = Object.entries(_nadaWordHistory).map(([hz, h]) => {
-    const total = h.correct + h.wrong;
-    const score = total > 0 ? Math.round((h.correct / total) * 100) : 0;
-    return {
-      user_id: currentUser.id,
-      type: "nada_session",
-      key: `word_${hz}`,
-      score,
-      meta: { correct: h.correct, wrong: h.wrong },
-      updated_at: new Date().toISOString(),
-    };
-  });
-  if (!rows.length) return;
-  try {
-    await supa
-      .from("user_scores")
-      .upsert(rows, { onConflict: "user_id,type,key" });
-  } catch (e) {
-    console.warn("_nadaFlushWordHistory:", e);
-  }
-}
 
 async function _nadaSaveSession(pct) {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
-  const xp = pct >= 80 ? 20 : pct >= 60 ? 12 : 6;
+  // FIX: pakai calcXPNada(_nadaCorrect) bukan hardcode, cap ke SESSION_CAP (36)
+  const xp = Math.min(calcXPNada(_nadaCorrect), 36);
   const key = _nadaTitle.replace(/\s+/g, "_").slice(0, 60) || "latihan_nada";
 
   try {
+    const prevScore =
+      typeof window.nadaScores !== "undefined"
+        ? (window.nadaScores[key] ?? 0)
+        : 0;
+    const finalScore = Math.max(prevScore, xp);
+
     await supa.from("user_scores").upsert(
       {
         user_id: currentUser.id,
         type: "nada_session",
         key,
-        score: xp,
+        score: finalScore,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,type,key" },
     );
 
     if (typeof window.nadaScores !== "undefined") {
-      const prevScore = window.nadaScores[key] ?? 0;
-      window.nadaScores[key] = Math.max(prevScore, xp);
+      window.nadaScores[key] = finalScore;
     }
 
+    showXPToast(xp, "Latihan Nada selesai");               // FIX: notifikasi XP (sebelumnya tidak ada)
+
+    if (typeof window.invalidateStatsCache === "function")  // FIX: invalidate cache profile
+      window.invalidateStatsCache();
     if (typeof window._renderLevel === "function") window._renderLevel();
     if (typeof window.renderStats === "function") window.renderStats();
     if (typeof window.updateDailyProgress === "function")
@@ -408,7 +394,6 @@ function _nadaRenderScreen() {
     </div>
 
     <div class="nada-body">
-      <div class="nada-instr">Dengarkan, lalu pilih nada yang benar</div>
 
       <div class="nada-card" id="nada-card" onclick="_nadaPlay()" role="button" tabindex="0">
         <div class="nada-tts-icon">🔊</div>
@@ -536,7 +521,6 @@ async function _nadaShowDone() {
     _nadaTotal > 0 ? Math.round((_nadaCorrect / _nadaTotal) * 100) : 0;
   const xp = calcXPNada(_nadaCorrect);
 
-  await _nadaFlushWordHistory();
   _nadaShowHeader(false);
 
   const body = document.querySelector(".nada-body");

@@ -71,6 +71,9 @@ async function _ceritaUpsertScore(key, pct) {
     },
     { onConflict: "user_id,type,key" },
   );
+  // FIX: invalidate hanya saat selesai (pct >= 95) — progress scroll biasa tidak perlu invalidate tiap 5%
+  if (pct >= 95 && typeof window.invalidateStatsCache === "function")
+    window.invalidateStatsCache();
 }
 
 async function _ceritaDeleteScore(key) {
@@ -584,6 +587,8 @@ async function _cqSaveResult() {
       },
       { onConflict: "user_id,type,key" },
     );
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
   } catch (e) {
     console.warn("_cqSaveResult:", e);
   }

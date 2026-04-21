@@ -250,7 +250,7 @@ function _getCurveCP(canvasW, startY, endY) {
   const midX = canvasW * 0.5;
   const spanY = endY - startY;
   return {
-    x: [midX, midX + canvasW * 0.60, midX - canvasW * 0.60, midX],
+    x: [midX, midX + canvasW * 0.55, midX - canvasW * 0.55, midX],
     y: [startY, startY + spanY * 0.35, startY + spanY * 0.65, endY],
   };
 }

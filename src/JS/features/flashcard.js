@@ -663,6 +663,8 @@ async function _grantSessionXP(reviewEntries) {
 
   if (xpNow === 0) return;
 
+  _fcPrevSessionXP = xpNow;                                // FIX: simpan agar done screen bisa baca XP yang sama dengan DB
+
   const hafal = Math.min(_fcHafal, total);
   const pct = Math.round((hafal / total) * 100);
   showXPToast(xpNow, `Sesi selesai ${pct}% hafal`);
@@ -693,6 +695,8 @@ async function _grantSessionXP(reviewEntries) {
 
   if (typeof window.fcScores !== "undefined")
     window.fcScores[fcKey] = finalScore;
+  if (typeof window.invalidateStatsCache === "function")   // FIX: invalidate cache profile
+    window.invalidateStatsCache();
   if (typeof window._renderLevel === "function") window._renderLevel();
   if (typeof window.updateDailyProgress === "function")
     window.updateDailyProgress();
@@ -764,8 +768,8 @@ function _renderDoneStats() {
   const hafal = _fcHafal;
   const lupa = _fcLupa;
   const total = hafal + lupa;
-  const pct = total > 0 ? Math.round((hafal / total) * 100) : 0;
-  const xpNow = calcXPFCDone(hafal);
+  // FIX: pakai _fcPrevSessionXP (XP yang sudah disimpan ke DB), fallback calcXPFCDone jika sesi tanpa review
+  const xpNow = _fcPrevSessionXP > 0 ? _fcPrevSessionXP : calcXPFCDone(hafal);
 
   showDoneScreen("fc-done-wrap", {
     correct: hafal,

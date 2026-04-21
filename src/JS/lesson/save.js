@@ -79,6 +79,8 @@ export async function saveLessonScore() {
     console.error("Gagal menyimpan skor:", error);
   } else {
     console.log(`Skor diperbarui: ${oldScore} → ${totalXP} (${key})`);
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
   }
 
   await updateLessonProgress();

@@ -28,3 +28,6 @@ export function invalidateStatsCache() {
   _statsCache = null;
   _statsCacheTime = 0;
 }
+
+// FIX: expose ke window agar modul lain (nada, fc, hanzi, cerita, lesson) bisa invalidate tanpa circular import
+window.invalidateStatsCache = invalidateStatsCache;

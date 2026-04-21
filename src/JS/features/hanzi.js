@@ -406,6 +406,9 @@ async function _saveHanziProgress() {
       },
       { onConflict: "user_id,type,key" },
     );
+    showXPToast(XP.HANZI_SELESAI, "Hanzi selesai");            // FIX: notifikasi XP ke user
+    if (typeof window.invalidateStatsCache === "function")      // FIX: invalidate cache profile
+      window.invalidateStatsCache();
     if (typeof window.renderActList === "function")
       window.renderActList().catch(console.error);
     if (typeof window._renderLevel === "function") window._renderLevel();
@@ -436,6 +439,8 @@ async function _saveSpeakingXP() {
       window.speakingScores[key] = Math.max(prevScore, 20);
     }
 
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
     if (typeof window._renderLevel === "function") window._renderLevel();
     if (typeof window.renderStats === "function") window.renderStats();
     if (typeof window.updateDailyProgress === "function")

@@ -368,6 +368,8 @@ export function submitKalimat(silent = false) {
     }
     const xp = calcXPFromPct(pct);
     showXPToast(xp, "Kalimat selesai");
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
   }
 
   const kb = document.getElementById("ks-" + currentKalKey);

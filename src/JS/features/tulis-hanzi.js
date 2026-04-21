@@ -279,6 +279,13 @@ export function toggleTulisHint() {
           hintBtn.textContent = "👀 Tampilkan Panduan";
           hintBtn.classList.remove("active");
         }
+
+        // ✅ FIX: animateCharacter menginterupsi quiz yang berjalan.
+        // Setelah animasi selesai, restart quiz jika karakter belum selesai ditulis.
+        const nextBtn = document.getElementById("tulis-btn-next");
+        if (nextBtn && nextBtn.disabled) {
+          _startQuiz();
+        }
       },
     });
     if (hintBtn) {
@@ -375,12 +382,20 @@ async function _saveScore() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
+  // FIX: key unik per deck agar upsert bisa bekerja
+  const key = _deckTitle.replace(/\s+/g, "_").slice(0, 60) || "tulis_hanzi";
+
   try {
-    const { error } = await supa.from("user_scores").insert({
-      user_id: currentUser.id,
-      type: "tulis_session",
-      score: 100,
-    });
+    const { error } = await supa.from("user_scores").upsert(  // FIX: insert → upsert, cegah row dobel
+      {
+        user_id: currentUser.id,
+        type: "tulis_session",
+        key,
+        score: 100,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,type,key" },
+    );
 
     if (error) {
       console.warn("[TulisHanzi] Gagal simpan score:", error.message);
@@ -388,6 +403,8 @@ async function _saveScore() {
     }
 
     showXPToast(XP.TULIS_SELESAI);
+    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+      window.invalidateStatsCache();
   } catch (err) {
     console.warn("[TulisHanzi] Error save score:", err);
   }
