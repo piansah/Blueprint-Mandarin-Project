@@ -1,13 +1,15 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   CORE/LEVEL.JS — Level System, Titles (Gelar), Badges (Lencana)
+   LEVEL.JS — Level System, Titles (Gelar), Badges (Lencana)
    ============================================================ */
 
-import { supa } from "./config.js";
+import { supa } from "../core/config.js";
+import { getCurrentUser } from "../core/auth.js";
 
 /* ══════════════════════════════════════════════
-   1. LEVEL
+   1. LEVEL THRESHOLDS
 ══════════════════════════════════════════════ */
+
 export function calcLevel(userXP, maxXP = 10000) {
   if (!userXP || userXP <= 0) return 1;
   if (maxXP <= 0) return 1;
@@ -15,8 +17,9 @@ export function calcLevel(userXP, maxXP = 10000) {
 }
 
 /* ══════════════════════════════════════════════
-   2. TIER SYSTEM
+   2. TIER SYSTEM — warna level di stat card
 ══════════════════════════════════════════════ */
+
 export const TIERS = [
   { minLevel: 1, label: "Pemula", color: "#9999bb" },
   { minLevel: 21, label: "Pelajar", color: "#60a5fa" },
@@ -34,9 +37,10 @@ export function calcTier(level) {
 }
 
 /* ══════════════════════════════════════════════
-   3. GELAR
+   3. GELAR — 10 gelar, unlock tiap 10 level
 ══════════════════════════════════════════════ */
-const TITLES = [
+
+export const TITLES = [
   {
     level: 10,
     id: "t1",
@@ -120,9 +124,10 @@ const TITLES = [
 ];
 
 /* ══════════════════════════════════════════════
-   4. BADGES
+   4. BADGE / LENCANA — 19 badge berbasis aktivitas
 ══════════════════════════════════════════════ */
-const BADGES = [
+
+export const BADGES = [
   {
     id: "s1",
     hanzi: "火",
@@ -278,51 +283,44 @@ const BADGES = [
 ];
 
 /* ══════════════════════════════════════════════
-   5. USER PROFILE CACHE
+   5. CEK & SIMPAN UNLOCK KE user_profile
 ══════════════════════════════════════════════ */
+
 let _profileCache = null;
 let _profileFetchDone = false;
 
 async function _loadUserProfile() {
-  if (!window.currentUser) return null;
+  const currentUser = getCurrentUser();
+  if (!currentUser) return null;
   if (_profileCache) return _profileCache;
   const { data, error } = await supa
     .from("user_profile")
     .select("badges, title_id, selected_avatar")
-    .eq("user_id", window.currentUser.id)
+    .eq("user_id", currentUser.id)
     .maybeSingle();
   if (error) {
     console.error("_loadUserProfile:", error);
     return null;
   }
   _profileCache = data || { badges: [], title_id: null, selected_avatar: null };
-  if (
-    _profileCache.selected_avatar &&
-    typeof window._activeAvatarId !== "undefined"
-  ) {
-    window._activeAvatarId = _profileCache.selected_avatar;
-  }
+  // HAPUS akses ke window._activeAvatarId — biarkan avatar.js yang mengelola sendiri
   return _profileCache;
 }
 
 async function _saveUserProfile(patch) {
-  if (!window.currentUser) return;
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
   _profileCache = { ..._profileCache, ...patch };
-  await supa
-    .from("user_profile")
-    .upsert(
-      {
-        user_id: window.currentUser.id,
-        ...patch,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
+  await supa.from("user_profile").upsert(
+    {
+      user_id: currentUser.id,
+      ...patch,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
 }
 
-/* ══════════════════════════════════════════════
-   6. UNLOCK TOAST
-══════════════════════════════════════════════ */
 function _showUnlockToast(type, item) {
   const existing = document.getElementById("unlock-toast");
   if (existing) existing.remove();
@@ -360,13 +358,11 @@ function _showUnlockToast(type, item) {
   }, 3500);
 }
 
-/* ══════════════════════════════════════════════
-   7. CHECK BADGE UNLOCK
-══════════════════════════════════════════════ */
 let _badgeCheckTs = 0;
 
 export async function checkBadgeUnlock(userXP, extraStats) {
-  if (!window.currentUser) return;
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
 
   const now = Date.now();
   if (now - _badgeCheckTs < 10_000) return;
@@ -426,9 +422,6 @@ export async function checkBadgeUnlock(userXP, extraStats) {
   _renderTitleBadgeUI(level, [...unlockedBadges], currentTitleId);
 }
 
-/* ══════════════════════════════════════════════
-   8. RENDER UI
-══════════════════════════════════════════════ */
 function _renderTitleBadgeUI(level, unlockedBadgeIds, currentTitleId) {
   _renderActiveTitle(currentTitleId);
   _renderBadgeRow(unlockedBadgeIds, level);
@@ -483,10 +476,13 @@ function _renderBadgeRow(unlockedBadgeIds, level) {
     window._renderProfileBadges(unlockedBadges);
 }
 
-/* ══════════════════════════════════════════════
-   9. RESET CACHE
-══════════════════════════════════════════════ */
 export function resetLevelCache() {
   _profileCache = null;
   _profileFetchDone = false;
 }
+
+/* ── Expose ke window untuk dipanggil dari HTML ── */
+window.calcLevel = calcLevel;
+window.calcTier = calcTier;
+window.checkBadgeUnlock = checkBadgeUnlock;
+window.resetLevelCache = resetLevelCache;

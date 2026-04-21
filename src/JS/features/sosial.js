@@ -3,10 +3,10 @@
    SOSIAL.JS — Leaderboard & Social Features (REDESIGN v2)
    ============================================================ */
 
-import { supa } from '../core/config.js';
-import { getCurrentUser } from '../core/auth.js';
-import { showToast } from '../utilities/helpers.js';
-import { calcLevel } from './level.js';
+import { supa } from "../core/config.js";
+import { getCurrentUser } from "../core/auth.js";
+import { showToast } from "../utilities/helpers.js";
+import { calcLevel } from "../core/level.js";
 
 /* ══════════════════════════════════════════════════════════════
    STATE
@@ -25,8 +25,12 @@ let _selectedTier = "all";
    XP HELPER — identik dengan _calcUserXP di dashboard.js
 ══════════════════════════════════════════════════════════════ */
 function _calcXPFromRows(rows) {
-  const XP_HIGH = 36, XP_MID = 18, XP_LOW = 9, XP_FLAT = 36, XP_CAP = 36;
-  const xpFromScore = (s) => s >= 80 ? XP_HIGH : s >= 60 ? XP_MID : XP_LOW;
+  const XP_HIGH = 36,
+    XP_MID = 18,
+    XP_LOW = 9,
+    XP_FLAT = 36,
+    XP_CAP = 36;
+  const xpFromScore = (s) => (s >= 80 ? XP_HIGH : s >= 60 ? XP_MID : XP_LOW);
   let xp = 0;
   (rows || []).forEach(({ type, score }) => {
     if (type === "quiz" || type === "kal" || type === "grammar") {
@@ -35,7 +39,11 @@ function _calcXPFromRows(rows) {
       if (score >= 100) xp += XP_FLAT;
     } else if (type === "cerita") {
       if (score >= 95) xp += XP_FLAT;
-    } else if (type === "fc_session" || type === "nada_session" || type === "speaking_session") {
+    } else if (
+      type === "fc_session" ||
+      type === "nada_session" ||
+      type === "speaking_session"
+    ) {
       xp += Math.min(score || 0, XP_CAP);
     } else if (type === "cerita_quiz") {
       xp += score >= 80 ? 20 : score >= 60 ? 12 : 6;
@@ -49,15 +57,26 @@ function _calcXPFromRows(rows) {
 ══════════════════════════════════════════════════════════════ */
 function _escapeHtml(str) {
   if (!str) return "";
-  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function _getAvatarChar(selectedAvatarId, displayName, customAvatarUrl) {
   if (customAvatarUrl) {
     return `<img src="${_escapeHtml(customAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
   }
-  if (selectedAvatarId && typeof window.AVATAR_COLLECTION !== "undefined" && window.AVATAR_COLLECTION) {
-    const avatar = window.AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
+  if (
+    selectedAvatarId &&
+    typeof window.AVATAR_COLLECTION !== "undefined" &&
+    window.AVATAR_COLLECTION
+  ) {
+    const avatar = window.AVATAR_COLLECTION.find(
+      (a) => a.id === selectedAvatarId,
+    );
     if (avatar && avatar.imageUrl) {
       return `<img src="${avatar.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
     }
@@ -69,7 +88,11 @@ function _getAvatarChar(selectedAvatarId, displayName, customAvatarUrl) {
 }
 
 function _getGelarByXP(xp) {
-  if (typeof calcLevel === "function" && typeof window.TITLES !== "undefined" && window.TITLES) {
+  if (
+    typeof calcLevel === "function" &&
+    typeof window.TITLES !== "undefined" &&
+    window.TITLES
+  ) {
     const level = calcLevel(xp);
     let gelar = window.TITLES[0];
     for (const t of window.TITLES) {
@@ -95,10 +118,14 @@ function _getTierByRank(rank) {
    LIGA TIER COLOR
 ══════════════════════════════════════════════════════════════ */
 const _tierColorMap = {
-  "🌱": { r: 101, g: 223, b: 77 }, "✍️": { r: 96, g: 165, b: 250 },
-  "🦁": { r: 251, g: 191, b: 36 }, "🎋": { r: 74, g: 222, b: 128 },
-  "🌸": { r: 244, g: 114, b: 182 }, "📜": { r: 167, g: 139, b: 250 },
-  "🐉": { r: 249, g: 115, b: 22 }, "🐲": { r: 232, g: 201, b: 109 },
+  "🌱": { r: 101, g: 223, b: 77 },
+  "✍️": { r: 96, g: 165, b: 250 },
+  "🦁": { r: 251, g: 191, b: 36 },
+  "🎋": { r: 74, g: 222, b: 128 },
+  "🌸": { r: 244, g: 114, b: 182 },
+  "📜": { r: 167, g: 139, b: 250 },
+  "🐉": { r: 249, g: 115, b: 22 },
+  "🐲": { r: 232, g: 201, b: 109 },
 };
 
 function _getLigaColor(icon) {
@@ -137,7 +164,9 @@ function _applyLigaColor(bannerEl, icon) {
 ══════════════════════════════════════════════════════════════ */
 function _calcStreak(dateStrings) {
   if (!dateStrings || dateStrings.length === 0) return 0;
-  const todayWIB = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+  const todayWIB = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }),
+  );
   todayWIB.setHours(0, 0, 0, 0);
   const sorted = [...new Set(dateStrings)].sort((a, b) => b.localeCompare(a));
   let streak = 0;
@@ -263,7 +292,8 @@ export function sosialSwitchTab(tab) {
 
   if (tab === "xp") {
     _ensureXPDOM();
-    const needReload = !_leaderboardCache || _lastLoadedPeriod !== _activePeriod;
+    const needReload =
+      !_leaderboardCache || _lastLoadedPeriod !== _activePeriod;
     if (needReload) {
       _renderSkeleton();
       _loadXPLeaderboard(_activePeriod);
@@ -273,7 +303,9 @@ export function sosialSwitchTab(tab) {
   } else if (tab === "friends") {
     _ensureFriendsDOM();
     const container = document.getElementById("sosial-friends-content");
-    if (container) container.innerHTML = '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
+    if (container)
+      container.innerHTML =
+        '<div class="sosial-loading"><span class="spinner"></span> Memuat teman...</div>';
     if (!_friendsCache) {
       _loadFriendsList().then(() => _renderFriendsList());
     } else {
@@ -306,7 +338,7 @@ export function toggleTierDropdown() {
   btn.classList.toggle("open", !isOpen);
 }
 
-document.addEventListener("click", function(e) {
+document.addEventListener("click", function (e) {
   const selector = document.querySelector(".sosial-tier-selector");
   if (!selector || selector.contains(e.target)) return;
   const dropdown = document.getElementById("tier-dropdown");
@@ -316,14 +348,20 @@ document.addEventListener("click", function(e) {
 });
 
 const _tierLabelMap = {
-  yuhuang: "🐲 玉皇 Yùhuáng", long: "🐉 龙 Lóng", shi: "🦁 狮 Shī",
-  zhu: "🎋 竹 Zhú", hua: "🌸 花 Huā", shu: "📜 书 Shū",
-  mo: "✍️ 墨 Mò", miao: "🌱 苗 Miáo",
+  yuhuang: "🐲 玉皇 Yùhuáng",
+  long: "🐉 龙 Lóng",
+  shi: "🦁 狮 Shī",
+  zhu: "🎋 竹 Zhú",
+  hua: "🌸 花 Huā",
+  shu: "📜 书 Shū",
+  mo: "✍️ 墨 Mò",
+  miao: "🌱 苗 Miáo",
 };
 
 function _updateTierSelectorUI(tierObj) {
   const nameSpan = document.getElementById("selected-tier-name");
-  if (nameSpan) nameSpan.textContent = _tierLabelMap[tierObj.name] || "🌱 苗 Miáo";
+  if (nameSpan)
+    nameSpan.textContent = _tierLabelMap[tierObj.name] || "🌱 苗 Miáo";
   document.querySelectorAll(".tier-dropdown-item").forEach((item) => {
     item.classList.toggle("active", item.dataset.tier === tierObj.name);
   });
@@ -342,7 +380,9 @@ export function selectTier(tier) {
 
 function _getUsersInTier(tier) {
   if (!_leaderboardCache) return [];
-  return _leaderboardCache.filter((item) => _getTierByRank(item.rank).name === tier);
+  return _leaderboardCache.filter(
+    (item) => _getTierByRank(item.rank).name === tier,
+  );
 }
 
 function _getTop3ForTier(tier) {
@@ -368,7 +408,9 @@ async function _loadXPLeaderboard(period) {
       startDate.setDate(now.getDate() - 30);
     }
 
-    let query = supa.from("user_scores").select("user_id, score, updated_at, type");
+    let query = supa
+      .from("user_scores")
+      .select("user_id, score, updated_at, type");
     if (startDate) query = query.gte("updated_at", startDate.toISOString());
 
     const { data: scores, error } = await query;
@@ -405,8 +447,15 @@ async function _loadXPLeaderboard(period) {
     }
 
     const [{ data: profiles }, streakData] = await Promise.all([
-      supa.from("user_profile").select("user_id, display_name, selected_avatar, custom_avatar_url").in("user_id", userIds),
-      supa.from("daily_streaks").select("user_id, date").in("user_id", userIds).order("date", { ascending: false }),
+      supa
+        .from("user_profile")
+        .select("user_id, display_name, selected_avatar, custom_avatar_url")
+        .in("user_id", userIds),
+      supa
+        .from("daily_streaks")
+        .select("user_id, date")
+        .in("user_id", userIds)
+        .order("date", { ascending: false }),
     ]);
 
     const profileMap = new Map();
@@ -429,7 +478,8 @@ async function _loadXPLeaderboard(period) {
     for (const [userId, totalXP] of userXPMap.entries()) {
       const profile = profileMap.get(userId);
       leaderboard.push({
-        user_id: userId, xp: totalXP,
+        user_id: userId,
+        xp: totalXP,
         display_name: profile?.display_name || "Pelajar",
         selected_avatar: profile?.selected_avatar || null,
         custom_avatar_url: profile?.custom_avatar_url || null,
@@ -476,7 +526,8 @@ function _renderXPLeaderboard() {
     const tier = _getTierByRank(_myRank.rank);
     const periodLabel = _activePeriod === "week" ? "minggu ini" : "bulan ini";
     const tierUsers = _getUsersInTier(tier.name);
-    const myTierPos = tierUsers.findIndex((u) => u.user_id === _myRank.user_id) + 1;
+    const myTierPos =
+      tierUsers.findIndex((u) => u.user_id === _myRank.user_id) + 1;
     const totalInTier = tierUsers.length;
 
     ligaEl.innerHTML = `<div class="liga-icon">${tier.icon}</div><div class="liga-body"><div class="liga-name">Liga ${tier.label}</div><div class="liga-sub">${periodLabel} · Rank #${_myRank.rank} · dari ${totalInTier} di tier ini</div></div>`;
@@ -497,11 +548,18 @@ function _renderXPLeaderboard() {
       if (!item) {
         return `<div class="podium-item ${rankClass} empty"><div class="podium-medal">${medal}</div><div class="podium-ring"><div class="podium-avatar"></div></div><div class="podium-name">—</div><div class="podium-xp">—</div><div class="podium-bar"></div></div>`;
       }
-      const avatarHtml = _getAvatarChar(item.selected_avatar, item.display_name, item.custom_avatar_url);
+      const avatarHtml = _getAvatarChar(
+        item.selected_avatar,
+        item.display_name,
+        item.custom_avatar_url,
+      );
       return `<div class="podium-item ${rankClass}" onclick="window._openUserPopup('${item.user_id}')"><div class="podium-medal">${medal}</div><div class="podium-ring"><div class="podium-avatar">${avatarHtml}</div></div><div class="podium-name">${_escapeHtml(item.display_name)}</div><div class="podium-xp">${item.xp.toLocaleString()} XP</div><div class="podium-bar"></div></div>`;
     };
 
-    podiumEl.innerHTML = renderPodiumItem(rank2, "r2", "", "silver") + renderPodiumItem(rank1, "r1", "", "gold") + renderPodiumItem(rank3, "r3", "", "bronze");
+    podiumEl.innerHTML =
+      renderPodiumItem(rank2, "r2", "", "silver") +
+      renderPodiumItem(rank1, "r1", "", "gold") +
+      renderPodiumItem(rank3, "r3", "", "bronze");
   }
 
   const listEl = document.getElementById("xp-leaderboard-list");
@@ -517,10 +575,16 @@ function _renderXPLeaderboard() {
   let html = "";
   filtered.forEach((item, idx) => {
     const localRank = idx + 4;
-    const avatarHtml = _getAvatarChar(item.selected_avatar, item.display_name, item.custom_avatar_url);
+    const avatarHtml = _getAvatarChar(
+      item.selected_avatar,
+      item.display_name,
+      item.custom_avatar_url,
+    );
     const gelar = _getGelarByXP(item.xp);
     const streakHot = item.streak > 0;
-    const streakPill = streakHot ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${item.streak} hari streak</span>` : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Bergabung</span>`;
+    const streakPill = streakHot
+      ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${item.streak} hari streak</span>`
+      : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Bergabung</span>`;
 
     html += `<div class="sosial-list-item ${item.isMe ? "is-me" : ""}" onclick="${item.isMe ? "" : `window._openUserPopup('${item.user_id}')`}">
       <div class="sosial-rank-num">${localRank}</div>
@@ -551,10 +615,15 @@ function _renderXPLeaderboardEmpty() {
 function _renderSkeleton() {
   const listEl = document.getElementById("xp-leaderboard-list");
   if (!listEl) return;
-  const items = Array(8).fill(0).map(() => `<div class="sosial-skeleton-item"><div style="width:16px;height:11px;border-radius:4px;background:var(--sur3)"></div><div style="width:38px;height:38px;border-radius:50%;background:var(--sur3)"></div><div style="flex:1"><div style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div><div style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div></div><div style="width:32px;height:13px;border-radius:4px;background:var(--sur3)"></div></div>`).join("");
+  const items = Array(8)
+    .fill(0)
+    .map(
+      () =>
+        `<div class="sosial-skeleton-item"><div style="width:16px;height:11px;border-radius:4px;background:var(--sur3)"></div><div style="width:38px;height:38px;border-radius:50%;background:var(--sur3)"></div><div style="flex:1"><div style="width:110px;height:11px;border-radius:4px;background:var(--sur3)"></div><div style="width:70px;height:9px;border-radius:4px;background:var(--sur3);margin-top:5px"></div></div><div style="width:32px;height:13px;border-radius:4px;background:var(--sur3)"></div></div>`,
+    )
+    .join("");
   listEl.innerHTML = items;
 }
-
 
 /* ══════════════════════════════════════════════════════════════
    FRIENDS LIST
@@ -562,26 +631,41 @@ function _renderSkeleton() {
 async function _loadFriendsList() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
-  
+
   try {
     const { data: rows, error } = await supa
       .from("friendships")
       .select("id, requester_id, addressee_id, status, created_at")
-      .or(`requester_id.eq.${currentUser.id},addressee_id.eq.${currentUser.id}`);
+      .or(
+        `requester_id.eq.${currentUser.id},addressee_id.eq.${currentUser.id}`,
+      );
     if (error) throw error;
 
-    const otherIds = (rows || []).map((r) => r.requester_id === currentUser.id ? r.addressee_id : r.requester_id);
+    const otherIds = (rows || []).map((r) =>
+      r.requester_id === currentUser.id ? r.addressee_id : r.requester_id,
+    );
 
     let profileMap = new Map();
     let xpMap = new Map();
     let streakMap = new Map();
 
     if (otherIds.length > 0) {
-      const [{ data: profiles }, { data: scores }, { data: streakRows }] = await Promise.all([
-        supa.from("user_profile").select("user_id, display_name, selected_avatar, custom_avatar_url").in("user_id", otherIds),
-        supa.from("user_scores").select("user_id, score, type").in("user_id", otherIds),
-        supa.from("daily_streaks").select("user_id, date").in("user_id", otherIds).order("date", { ascending: false }),
-      ]);
+      const [{ data: profiles }, { data: scores }, { data: streakRows }] =
+        await Promise.all([
+          supa
+            .from("user_profile")
+            .select("user_id, display_name, selected_avatar, custom_avatar_url")
+            .in("user_id", otherIds),
+          supa
+            .from("user_scores")
+            .select("user_id, score, type")
+            .in("user_id", otherIds),
+          supa
+            .from("daily_streaks")
+            .select("user_id, date")
+            .in("user_id", otherIds)
+            .order("date", { ascending: false }),
+        ]);
 
       (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
 
@@ -607,15 +691,19 @@ async function _loadFriendsList() {
     }
 
     _friendsCache = (rows || []).map((r) => {
-      const otherId = r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
+      const otherId =
+        r.requester_id === currentUser.id ? r.addressee_id : r.requester_id;
       const profile = profileMap.get(otherId) || {};
       return {
-        friendship_id: r.id, user_id: otherId, status: r.status,
+        friendship_id: r.id,
+        user_id: otherId,
+        status: r.status,
         iAmRequester: r.requester_id === currentUser.id,
         display_name: profile.display_name || "Pelajar",
         selected_avatar: profile.selected_avatar || null,
         custom_avatar_url: profile.custom_avatar_url || null,
-        xp: xpMap.get(otherId) || 0, streak: streakMap.get(otherId) || 0,
+        xp: xpMap.get(otherId) || 0,
+        streak: streakMap.get(otherId) || 0,
       };
     });
   } catch (err) {
@@ -634,17 +722,30 @@ function _renderFriendsList() {
     return;
   }
 
-  const incoming = _friendsCache.filter((f) => f.status === "pending" && !f.iAmRequester);
-  const outgoing = _friendsCache.filter((f) => f.status === "pending" && f.iAmRequester);
-  const accepted = _friendsCache.filter((f) => f.status === "accepted").sort((a, b) => b.xp - a.xp);
+  const incoming = _friendsCache.filter(
+    (f) => f.status === "pending" && !f.iAmRequester,
+  );
+  const outgoing = _friendsCache.filter(
+    (f) => f.status === "pending" && f.iAmRequester,
+  );
+  const accepted = _friendsCache
+    .filter((f) => f.status === "accepted")
+    .sort((a, b) => b.xp - a.xp);
 
   let html = `<div class="sosial-friends-section">`;
 
   if (incoming.length > 0) {
     html += `<div class="sosial-f-divider">Permintaan Masuk · ${incoming.length}</div>`;
     incoming.forEach((f) => {
-      const avatarHtml = _getAvatarChar(f.selected_avatar, f.display_name, f.custom_avatar_url);
-      const streakPill = f.streak > 0 ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${f.streak} hari streak</span>` : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Baru bergabung</span>`;
+      const avatarHtml = _getAvatarChar(
+        f.selected_avatar,
+        f.display_name,
+        f.custom_avatar_url,
+      );
+      const streakPill =
+        f.streak > 0
+          ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${f.streak} hari streak</span>`
+          : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Baru bergabung</span>`;
       html += `<div class="sosial-f-card" onclick="window._openUserPopup('${f.user_id}')">
         <div class="sosial-f-avatar">${avatarHtml}</div>
         <div class="sosial-f-info"><div class="sosial-f-name">${_escapeHtml(f.display_name)}</div><div class="sosial-f-sub">${streakPill}</div></div>
@@ -659,7 +760,11 @@ function _renderFriendsList() {
   if (outgoing.length > 0) {
     html += `<div class="sosial-f-divider">Menunggu Konfirmasi · ${outgoing.length}</div>`;
     outgoing.forEach((f) => {
-      const avatarHtml = _getAvatarChar(f.selected_avatar, f.display_name, f.custom_avatar_url);
+      const avatarHtml = _getAvatarChar(
+        f.selected_avatar,
+        f.display_name,
+        f.custom_avatar_url,
+      );
       html += `<div class="sosial-f-card" onclick="window._openUserPopup('${f.user_id}')">
         <div class="sosial-f-avatar">${avatarHtml}</div>
         <div class="sosial-f-info"><div class="sosial-f-name">${_escapeHtml(f.display_name)}</div><div class="sosial-f-sub" style="color:var(--dim2)">Menunggu konfirmasi...</div></div>
@@ -671,9 +776,16 @@ function _renderFriendsList() {
   if (accepted.length > 0) {
     html += `<div class="sosial-f-divider">Teman · ${accepted.length}</div>`;
     accepted.forEach((f, idx) => {
-      const avatarHtml = _getAvatarChar(f.selected_avatar, f.display_name, f.custom_avatar_url);
+      const avatarHtml = _getAvatarChar(
+        f.selected_avatar,
+        f.display_name,
+        f.custom_avatar_url,
+      );
       const gelar = _getGelarByXP(f.xp);
-      const streakPill = f.streak > 0 ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${f.streak} hari streak</span>` : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Baru bergabung</span>`;
+      const streakPill =
+        f.streak > 0
+          ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${f.streak} hari streak</span>`
+          : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Baru bergabung</span>`;
       html += `<div class="sosial-f-card" onclick="window._openUserPopup('${f.user_id}')">
         <div class="sosial-f-rank">${idx + 1}</div>
         <div class="sosial-f-avatar">${avatarHtml}</div>
@@ -711,35 +823,76 @@ async function _openUserPopup(userId) {
     const { data } = await supa
       .from("friendships")
       .select("id, requester_id, addressee_id, status")
-      .or(`and(requester_id.eq.${currentUser?.id},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${currentUser?.id})`)
+      .or(
+        `and(requester_id.eq.${currentUser?.id},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${currentUser?.id})`,
+      )
       .maybeSingle();
     friendshipRow = data;
-  } catch (e) { console.warn("_openUserPopup friendship check:", e); }
+  } catch (e) {
+    console.warn("_openUserPopup friendship check:", e);
+  }
 
   let userData = null;
   const fromLB = _leaderboardCache?.find((u) => u.user_id === userId);
   const fromFr = _friendsCache?.find((f) => f.user_id === userId);
 
   if (fromLB) {
-    userData = { user_id: fromLB.user_id, display_name: fromLB.display_name, selected_avatar: fromLB.selected_avatar, custom_avatar_url: fromLB.custom_avatar_url, xp: fromLB.xp, streak: fromLB.streak, rank: fromLB.rank };
+    userData = {
+      user_id: fromLB.user_id,
+      display_name: fromLB.display_name,
+      selected_avatar: fromLB.selected_avatar,
+      custom_avatar_url: fromLB.custom_avatar_url,
+      xp: fromLB.xp,
+      streak: fromLB.streak,
+      rank: fromLB.rank,
+    };
   } else if (fromFr) {
-    userData = { user_id: fromFr.user_id, display_name: fromFr.display_name, selected_avatar: fromFr.selected_avatar, custom_avatar_url: fromFr.custom_avatar_url, xp: fromFr.xp, streak: fromFr.streak, rank: null };
+    userData = {
+      user_id: fromFr.user_id,
+      display_name: fromFr.display_name,
+      selected_avatar: fromFr.selected_avatar,
+      custom_avatar_url: fromFr.custom_avatar_url,
+      xp: fromFr.xp,
+      streak: fromFr.streak,
+      rank: null,
+    };
   }
 
   if (!userData) {
     try {
-      const [{ data: prof }, { data: scores }, { data: streakRows }] = await Promise.all([
-        supa.from("user_profile").select("display_name, selected_avatar, custom_avatar_url").eq("user_id", userId).maybeSingle(),
-        supa.from("user_scores").select("score, type").eq("user_id", userId),
-        supa.from("daily_streaks").select("date").eq("user_id", userId).order("date", { ascending: false }),
-      ]);
+      const [{ data: prof }, { data: scores }, { data: streakRows }] =
+        await Promise.all([
+          supa
+            .from("user_profile")
+            .select("display_name, selected_avatar, custom_avatar_url")
+            .eq("user_id", userId)
+            .maybeSingle(),
+          supa.from("user_scores").select("score, type").eq("user_id", userId),
+          supa
+            .from("daily_streaks")
+            .select("date")
+            .eq("user_id", userId)
+            .order("date", { ascending: false }),
+        ]);
       userData = {
-        user_id: userId, display_name: prof?.display_name || "Pelajar",
-        selected_avatar: prof?.selected_avatar || null, custom_avatar_url: prof?.custom_avatar_url || null,
-        xp: _calcXPFromRows(scores || []), streak: _calcStreak((streakRows || []).map((r) => r.date)), rank: null,
+        user_id: userId,
+        display_name: prof?.display_name || "Pelajar",
+        selected_avatar: prof?.selected_avatar || null,
+        custom_avatar_url: prof?.custom_avatar_url || null,
+        xp: _calcXPFromRows(scores || []),
+        streak: _calcStreak((streakRows || []).map((r) => r.date)),
+        rank: null,
       };
     } catch (e) {
-      userData = { user_id: userId, display_name: "Pelajar", selected_avatar: null, custom_avatar_url: null, xp: 0, streak: 0, rank: null };
+      userData = {
+        user_id: userId,
+        display_name: "Pelajar",
+        selected_avatar: null,
+        custom_avatar_url: null,
+        xp: 0,
+        streak: 0,
+        rank: null,
+      };
     }
   }
 
@@ -749,20 +902,31 @@ async function _openUserPopup(userId) {
 function _renderUserPopupContent(sheet, userData, friendshipRow) {
   const currentUser = getCurrentUser();
   const gelar = _getGelarByXP(userData.xp);
-  const avatarHtml = _getAvatarChar(userData.selected_avatar, userData.display_name, userData.custom_avatar_url);
+  const avatarHtml = _getAvatarChar(
+    userData.selected_avatar,
+    userData.display_name,
+    userData.custom_avatar_url,
+  );
 
   let friendBtnHtml = "";
   if (!friendshipRow) {
     friendBtnHtml = `<button class="friend-action-btn add" onclick="window._friendSendRequest('${userData.user_id}')">＋ Tambah Teman</button>`;
   } else if (friendshipRow.status === "accepted") {
     friendBtnHtml = `<button class="friend-action-btn remove" onclick="window._friendRemove('${friendshipRow.id}')">Hapus Teman</button>`;
-  } else if (friendshipRow.status === "pending" && friendshipRow.requester_id === currentUser?.id) {
+  } else if (
+    friendshipRow.status === "pending" &&
+    friendshipRow.requester_id === currentUser?.id
+  ) {
     friendBtnHtml = `<button class="friend-action-btn pending" onclick="window._friendCancel('${friendshipRow.id}')">⏳ Batalkan Permintaan</button>`;
-  } else if (friendshipRow.status === "pending" && friendshipRow.addressee_id === currentUser?.id) {
+  } else if (
+    friendshipRow.status === "pending" &&
+    friendshipRow.addressee_id === currentUser?.id
+  ) {
     friendBtnHtml = `<div class="friend-action-row"><button class="friend-action-btn add" onclick="window._friendAccept('${friendshipRow.id}')">Terima</button><button class="friend-action-btn remove" onclick="window._friendReject('${friendshipRow.id}')">Tolak</button></div>`;
   }
 
-  const userLevel = typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
+  const userLevel =
+    typeof calcLevel === "function" ? calcLevel(userData.xp) : 1;
 
   const box = sheet.querySelector(".user-popup-box");
   if (box) {
@@ -793,7 +957,13 @@ async function _friendSendRequest(addresseeId) {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
   try {
-    const { error } = await supa.from("friendships").insert({ requester_id: currentUser.id, addressee_id: addresseeId, status: "pending" });
+    const { error } = await supa
+      .from("friendships")
+      .insert({
+        requester_id: currentUser.id,
+        addressee_id: addresseeId,
+        status: "pending",
+      });
     if (error) throw error;
     showToast("Permintaan pertemanan dikirim!", "ok");
     _closeUserPopup();
@@ -806,12 +976,16 @@ async function _friendSendRequest(addresseeId) {
 
 async function _friendAccept(friendshipId) {
   try {
-    const { error } = await supa.from("friendships").update({ status: "accepted" }).eq("id", friendshipId);
+    const { error } = await supa
+      .from("friendships")
+      .update({ status: "accepted" })
+      .eq("id", friendshipId);
     if (error) throw error;
     showToast("Teman ditambahkan! 🎉", "ok");
     _closeUserPopup();
     _friendsCache = null;
-    if (_activeTab === "friends") _loadFriendsList().then(() => _renderFriendsList());
+    if (_activeTab === "friends")
+      _loadFriendsList().then(() => _renderFriendsList());
   } catch (e) {
     console.error("_friendAccept:", e);
     showToast("Gagal menerima permintaan.", "err");
@@ -820,35 +994,53 @@ async function _friendAccept(friendshipId) {
 
 async function _friendReject(friendshipId) {
   try {
-    const { error } = await supa.from("friendships").delete().eq("id", friendshipId);
+    const { error } = await supa
+      .from("friendships")
+      .delete()
+      .eq("id", friendshipId);
     if (error) throw error;
     showToast("Permintaan ditolak.", "ok");
     _closeUserPopup();
     _friendsCache = null;
-    if (_activeTab === "friends") _loadFriendsList().then(() => _renderFriendsList());
-  } catch (e) { console.error("_friendReject:", e); }
+    if (_activeTab === "friends")
+      _loadFriendsList().then(() => _renderFriendsList());
+  } catch (e) {
+    console.error("_friendReject:", e);
+  }
 }
 
 async function _friendCancel(friendshipId) {
   try {
-    const { error } = await supa.from("friendships").delete().eq("id", friendshipId);
+    const { error } = await supa
+      .from("friendships")
+      .delete()
+      .eq("id", friendshipId);
     if (error) throw error;
     showToast("Permintaan dibatalkan.", "ok");
     _closeUserPopup();
     _friendsCache = null;
-    if (_activeTab === "friends") _loadFriendsList().then(() => _renderFriendsList());
-  } catch (e) { console.error("_friendCancel:", e); }
+    if (_activeTab === "friends")
+      _loadFriendsList().then(() => _renderFriendsList());
+  } catch (e) {
+    console.error("_friendCancel:", e);
+  }
 }
 
 async function _friendRemove(friendshipId) {
   try {
-    const { error } = await supa.from("friendships").delete().eq("id", friendshipId);
+    const { error } = await supa
+      .from("friendships")
+      .delete()
+      .eq("id", friendshipId);
     if (error) throw error;
     showToast("Teman dihapus.", "ok");
     _closeUserPopup();
     _friendsCache = null;
-    if (_activeTab === "friends") _loadFriendsList().then(() => _renderFriendsList());
-  } catch (e) { console.error("_friendRemove:", e); }
+    if (_activeTab === "friends")
+      _loadFriendsList().then(() => _renderFriendsList());
+  } catch (e) {
+    console.error("_friendRemove:", e);
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════

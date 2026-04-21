@@ -8,7 +8,7 @@
 import { supa } from "../core/config.js";
 import { getCurrentUser } from "../core/auth.js";
 import { showToast } from "../utilities/helpers.js";
-import { calcLevel } from "./level.js";
+import { calcLevel } from "../core/level.js";
 
 /* ══════════════════════════════════════════════
    1. KOLEKSI AVATAR
@@ -150,7 +150,6 @@ export const AVATAR_COLLECTION = [
     imageUrl: "/src/assets/avatars/15.jpg",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
-  
 ];
 
 const TIER_META = [

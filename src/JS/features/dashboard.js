@@ -20,7 +20,7 @@ import {
   checkBadgeUnlock,
   TITLES,
   BADGES,
-} from "./level.js";
+} from "../core/level.js";
 import {
   gramScores,
   updateGrammarDashboard,

@@ -6,7 +6,7 @@
 import { supa } from "../core/config.js";
 import { getCurrentUser, doLogout } from "../core/auth.js";
 import { getActiveAvatarUrl, initAvatarSystem } from "./avatar.js";
-import { calcLevel, TITLES, BADGES } from "./level.js";
+import { calcLevel, TITLES, BADGES } from "../core/level.js";
 import { showToast } from "../utilities/helpers.js";
 import { fetchUserStats } from "../utilities/stats-api.js";
 
