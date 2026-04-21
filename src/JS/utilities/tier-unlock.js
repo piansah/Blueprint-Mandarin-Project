@@ -95,6 +95,119 @@ export function getUnlockedHSK() {
 export function isHSKUnlocked(hskLevel) {
   return getUnlockedHSK().includes(Number(hskLevel));
 }
+
+/**
+ * Cek apakah sequential lock boleh di-bypass untuk HSK level ini.
+ *
+ * Jika user membuka tier lebih tinggi, semua item HSK di bawah
+ * entry point tier tertinggi yang terbuka langsung bisa diakses
+ * tanpa perlu selesaikan item sebelumnya.
+ *
+ * Contoh mapping:
+ *   pemula   → HSK 1,2  (entry: 1)
+ *   menengah → HSK 3    (entry: 3)
+ *   lanjut   → HSK 4    (entry: 4)
+ *   master   → HSK 5    (entry: 5)
+ *   fasih    → HSK 6    (entry: 6)
+ *
+ * Jika tier "lanjut" terbuka (entry: 4), bypass semua HSK ≤ 4.
+ * Sequential lock tetap berlaku untuk HSK di atas entry point.
+ */
+export function isBypassedHSK(hskLevel) {
+  const hsk = Number(hskLevel);
+  // Cari tier tertinggi yang sudah terbuka
+  let highestEntry = 1;
+  for (const tier of TIER_ORDER) {
+    if (_unlockedTiers[tier]) {
+      highestEntry = TIER_HSK[tier][0];
+    }
+  }
+  // Bypass semua item sampai dengan entry point tier tertinggi
+  return hsk <= highestEntry;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SEQUENTIAL LOCK — fungsi baru
+════════════════════════════════════════════════════════════ */
+
+/**
+ * Resolusi lock status satu item konten — sumber kebenaran tunggal.
+ *
+ * Urutan evaluasi:
+ *   1. Tier lock  — HSK belum terbuka sama sekali → locked/tier
+ *   2. Index 0    — item pertama tidak pernah sequential-locked
+ *   3. Bypass     — tier lebih tinggi sudah dibuka → tidak locked
+ *   4. Sequential — tergantung mode
+ *
+ * @param {object} opts
+ * @param {number}                 opts.hskLevel
+ * @param {number}                 opts.index       0-based
+ * @param {'score'|'count'|'done'} opts.mode
+ *
+ *   mode='score'  → Quiz Harian, Grammar
+ *     opts.prevScore   {number|undefined}  skor item (i-1)
+ *     opts.threshold   {number=80}
+ *
+ *   mode='count'  → Kalimat Kumulatif, Hanzi
+ *     opts.doneCount   {number}  berapa item selesai di HSK ini
+ *     opts.unlockAfter {number}  N minimum yang harus selesai
+ *
+ *   mode='done'   → Kosakata
+ *     opts.prevDone    {boolean}  apakah item (i-1) sudah selesai
+ *
+ * @returns {{ isLocked: boolean, reason: 'tier'|'sequential'|null }}
+ */
+export function resolveItemLock({
+  hskLevel,
+  index,
+  mode,
+  prevScore,
+  threshold = 80,
+  doneCount,
+  unlockAfter,
+  prevDone,
+}) {
+  if (!isHSKUnlocked(hskLevel)) {
+    return { isLocked: true, reason: "tier" };
+  }
+  if (index === 0) {
+    return { isLocked: false, reason: null };
+  }
+  if (isBypassedHSK(hskLevel)) {
+    return { isLocked: false, reason: null };
+  }
+
+  let seqLocked = false;
+  if (mode === "score") {
+    seqLocked = !(prevScore >= threshold);
+  } else if (mode === "count") {
+    seqLocked = unlockAfter > 0 && (doneCount ?? 0) < unlockAfter;
+  } else if (mode === "done") {
+    seqLocked = !prevDone;
+  }
+
+  return seqLocked
+    ? { isLocked: true, reason: "sequential" }
+    : { isLocked: false, reason: null };
+}
+
+/**
+ * Pesan toast standar untuk item terkunci.
+ *
+ * @param {'tier'|'sequential'} reason
+ * @param {object}  [opts]
+ * @param {string}  [opts.prevTitle]    judul item sebelumnya (mode score/done)
+ * @param {number}  [opts.unlockAfter]  untuk mode count
+ * @returns {string}
+ */
+export function lockMessage(reason, { prevTitle = "", unlockAfter = 0 } = {}) {
+  if (reason === "tier") return "Selesaikan tier sebelumnya dulu!";
+  if (unlockAfter > 0)
+    return `Selesaikan Quiz ${unlockAfter} untuk membuka ini!`;
+  if (prevTitle) return `Selesaikan "${prevTitle}" dulu!`;
+  return "Selesaikan item sebelumnya dulu!";
+}
+
 /* ══════════════════════════════════════════
    LOAD DARI DB
 ══════════════════════════════════════════ */
@@ -111,7 +224,7 @@ export async function loadUnlockedTiers() {
     .from("user_profile")
     .select("unlocked_tiers")
     .eq("user_id", currentUser.id)
-    .single();
+    .maybeSingle();
 
   if (error || !data) return;
 
@@ -155,8 +268,10 @@ export async function unlockTier(tier) {
 
     await supa
       .from("user_profile")
-      .update({ unlocked_tiers: unlockedArr })
-      .eq("user_id", currentUser.id);
+      .upsert(
+        { user_id: currentUser.id, unlocked_tiers: unlockedArr },
+        { onConflict: "user_id" },
+      );
   }
 
   // Sync ke petualangan-tier
@@ -281,6 +396,9 @@ window._tierUnlock = {
   isTierUnlocked,
   getUnlockedHSK,
   isHSKUnlocked,
+  isBypassedHSK,
+  resolveItemLock,
+  lockMessage,
   loadUnlockedTiers,
   unlockTier,
   onTierUnlock,

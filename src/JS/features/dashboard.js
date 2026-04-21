@@ -3,7 +3,7 @@
    DASHBOARD.JS — Scores, Stats, Progress, Activity List
    ============================================================ */
 
-import { supa } from "../core/config.js";
+import { supa, initKeys } from "../core/config.js";
 import { getCurrentUser } from "../core/auth.js";
 import {
   showToast,
@@ -482,6 +482,8 @@ async function _renderLevel() {
 export async function loadScores() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
+
+  await initKeys();
 
   _lastBackgroundLoad = Date.now();
 
@@ -1133,13 +1135,10 @@ export function updateDailyProgress() {
 /* ══════════════════════════════════════════════════════════════
    LOAD DASHBOARD COUNTS
 ══════════════════════════════════════════════════════════════ */
-let _dashCountsLoaded = false;
-
 export async function loadDashboardCounts() {
-  if (_dashCountsLoaded) return;
-  _dashCountsLoaded = true;
-
-  const [quizCount, kalCount, hanziCount, ceritaCount, deckCount] =
+  // Guard dihapus — query HEAD-only ringan, dan guard lama menyebabkan
+  // elemen return null saat pertama dipanggil sebelum DOM siap.
+  const [quizCount, kalCount, hanziCount, ceritaCount, deckCount, fcCount] =
     await Promise.all([
       supa.from("quiz_sets").select("id", { count: "exact", head: true }),
       supa.from("kalimat_sets").select("id", { count: "exact", head: true }),
@@ -1148,6 +1147,10 @@ export async function loadDashboardCounts() {
         .from("cerita_sets")
         .select("id", { count: "exact", head: true })
         .eq("is_published", true),
+      supa
+        .from("flashcard_sets")
+        .select("id", { count: "exact", head: true })
+        .eq("is_default", true),
       supa
         .from("flashcard_sets")
         .select("id", { count: "exact", head: true })
@@ -1179,6 +1182,10 @@ export async function loadDashboardCounts() {
   const kosEl = document.getElementById("mc-kos-count");
   if (kosEl && deckCount.count !== null)
     kosEl.textContent = `${deckCount.count} Deck tersedia`;
+
+  const fcEl = document.getElementById("mc-fc-count");
+  if (fcEl && fcCount.count !== null)
+    fcEl.textContent = `${fcCount.count} Set tersedia`;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1382,6 +1389,8 @@ window._lastBackgroundLoad = _lastBackgroundLoad;
 window._lastUnlockNotifiedKal = _lastUnlockNotifiedKal;
 window._lastUnlockNotifiedHan = _lastUnlockNotifiedHan;
 
+window.showToast = showToast;
+window.showXPToast = showXPToast;
 window.lsGet = lsGet;
 window.lsSet = lsSet;
 window.lsRemove = lsRemove;

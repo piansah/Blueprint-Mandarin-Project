@@ -26,7 +26,6 @@ export const LS_GRAM_STATE = "hsk_gram_state";
 export const LS_ACTIVE_QUIZ = "hsk_active_quiz";
 export const LS_ACTIVE_KAL = "hsk_active_kal";
 
-
 /* ── Keys container — diisi oleh initKeys(), pakai object agar reactive ── */
 export const appKeys = {
   QUIZ_KEYS: [],
@@ -111,6 +110,13 @@ export async function initKeys() {
     appKeys.KALIMAT_KEYS = (kalRes.data || []).map((r) => r.key);
     appKeys.FC_KEYS = (fcRes.data || []).map((r) => `fc${r.id}`);
     appKeys.TOTAL_DAYS = appKeys.QUIZ_KEYS.length;
+
+    /* ── Sync ke window agar dashboard.js bisa baca via window.QUIZ_KEYS ── */
+    window.QUIZ_KEYS = appKeys.QUIZ_KEYS;
+    window.HANZI_KEYS = appKeys.HANZI_KEYS;
+    window.KALIMAT_KEYS = appKeys.KALIMAT_KEYS;
+    window.FC_KEYS = appKeys.FC_KEYS;
+    window.TOTAL_DAYS = appKeys.TOTAL_DAYS;
 
     if (!appKeys.QUIZ_KEYS.length && !appKeys.HANZI_KEYS.length)
       _initKeysPromise = null;

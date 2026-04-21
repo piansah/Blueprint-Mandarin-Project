@@ -162,7 +162,7 @@ async function fetchPetualanganData() {
 
   const computedStatus = {};
 
-  TIER_ORDER.forEach((tier) => {
+  for (const tier of TIER_ORDER) {
     const tierUnits = unitsByTier[tier];
     for (let i = 0; i < tierUnits.length; i++) {
       const u = tierUnits[i];
@@ -186,9 +186,9 @@ async function fetchPetualanganData() {
       const allDone =
         tierUnits.length > 0 &&
         tierUnits.every((u) => computedStatus[u.id] === "completed");
-      if (allDone) unlockTier(nextTier);
+      if (allDone) await unlockTier(nextTier);
     }
-  });
+  }
 
   const getCompleted = (id) => progressMap[id] || 0;
   const getNextLesson = (id) => (progressMap[id] || 0) + 1;

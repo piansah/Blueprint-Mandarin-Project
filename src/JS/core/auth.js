@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import { showScreen } from "./navigation.js";
 import { lsGet, lsSet, showToast } from "../utilities/helpers.js";
+import { loadUnlockedTiers } from "../utilities/tier-unlock.js";
 
 let _authInitDone = false;
 let _authListener = null;
@@ -56,6 +57,7 @@ export async function initAuth() {
           _pendingSignedIn = true;
           return;
         }
+        await loadUnlockedTiers();
         closeAuthModal();
         const onLoginScreen = document
           .getElementById("login-screen")
@@ -122,6 +124,7 @@ export async function initAuth() {
     _lastBackgroundLoad = Date.now();
     if (typeof window.initAvatarSystem === "function")
       await window.initAvatarSystem();
+    await loadUnlockedTiers();
     updateAuthUI();
     window.loadKosvok?.();
     window.loadScores?.();
@@ -175,6 +178,7 @@ export async function initAuth() {
 
     if (_pendingSignedIn && _currentUser) {
       _pendingSignedIn = false;
+      await loadUnlockedTiers();
       const onLoginScreen = document
         .getElementById("login-screen")
         ?.classList.contains("active");

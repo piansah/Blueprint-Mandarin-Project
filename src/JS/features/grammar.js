@@ -24,7 +24,11 @@ import { speakMandarin } from "../utilities/tts.js";
 import { showDoneScreen } from "../core/done-screen.js";
 import { updateNavbar } from "../core/navigation.js";
 import { calcXPFromPct } from "../utilities/xp.js";
-import { isHSKUnlocked } from "../utilities/tier-unlock.js";
+import {
+  resolveItemLock,
+  lockMessage,
+  loadUnlockedTiers,
+} from "../utilities/tier-unlock.js";
 
 let grammarPatterns = [];
 let currentGramPattern = null;
@@ -131,6 +135,8 @@ export async function renderGrammarList() {
   const grid = document.getElementById("grammar-list-grid");
   if (!grid) return;
 
+  await loadUnlockedTiers();
+
   if (_gramSetsCache) {
     _renderGrammarGrid();
     return;
@@ -163,18 +169,25 @@ function _renderGrammarGrid() {
       const hsk = `hsk${p.hsk_level}`;
       const score = gramScores[p.slug];
       const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
-      const tierLocked = !isHSKUnlocked(p.hsk_level);
-      const seqLocked = !tierLocked && i > 0 && !(gramScores[prevSlug] >= 80);
-      const isLocked = tierLocked || seqLocked;
+      
+      const { isLocked, reason } = resolveItemLock({
+        hskLevel: p.hsk_level,
+        index: i,
+        mode: "score",
+        prevScore: gramScores[prevSlug],
+      });
+      
+      const lockedOnclick = reason === "tier"
+        ? `window.showToast('${lockMessage("tier")}', 'warn')`
+        : `window._gramLockedToast(this)`;
+      
       const scoreHtml =
         score !== undefined
           ? `<span class="status done">${score}%</span>`
           : `<span class="status new">Belum</span>`;
       const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
       const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
-      const lockedOnclick = tierLocked
-        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
-        : `window._gramLockedToast(this)`;
+      
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startGrammar(${p.id}, '${p.slug}')`}">
       <div class="item-card-top"><span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>${scoreHtml}</div>
       <div class="item-title">${p.title}</div>

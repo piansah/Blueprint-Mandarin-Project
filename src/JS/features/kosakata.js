@@ -29,8 +29,10 @@ import {
 import { startFC } from "./flashcard.js";
 import { _injectBgCards } from "../petualangan/bg-cards.js";
 import {
+  resolveItemLock,
   isHSKUnlocked,
-  filterByUnlockedHSK,
+  lockMessage,
+  loadUnlockedTiers,
 } from "../utilities/tier-unlock.js";
 
 let kosvokData = [];
@@ -408,30 +410,15 @@ export function clearKosGlobalSearch() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   DECK LOCK
+   PROGRESS TRACKING
+   _kosDoneSet dipakai untuk: progress bar dashboard +
+   sequential lock tombol Mulai Latihan
 ══════════════════════════════════════════════════════════════ */
-let _kosLockCache = null;
 let _kosDoneSet = new Set();
 
-async function _buildLockMap(sets) {
+async function _buildDoneSet(sets) {
   const currentUser = getCurrentUser();
-  if (!currentUser) return new Map();
-
-  console.log(
-    "[LockMap] sets masuk:",
-    sets.length,
-    sets.map((s) => s.id),
-  );
-  sets = filterByUnlockedHSK(sets);
-  console.log("[LockMap] setelah filter tier:", sets.length);
-  // TAMBAHKAN INI:
-  console.log(
-    "[LockMap] sample hsk_level:",
-    sets.slice(0, 3).map((s) => s.hsk_level),
-  );
-  console.log("[LockMap] unlocked HSK:", window._tierUnlock.getUnlockedHSK());
-  // Filter dulu by tier — hanya set HSK yang sudah terbuka
-  //   sets = filterByUnlockedHSK(sets);
+  if (!currentUser) return;
 
   const sorted = [...sets].sort((a, b) => a.id - b.id);
   const allSetIds = sorted.map((s) => s.id);
@@ -454,13 +441,13 @@ async function _buildLockMap(sets) {
       await new Promise((r) => setTimeout(r, 500));
     }
     if (error) {
-      console.error("_buildLockMap fetch cards error:", error);
+      console.error("_buildDoneSet fetch cards error:", error);
       continue;
     }
     if (data) allCards.push(...data);
   }
 
-  if (allCards.length === 0) return new Map();
+  if (allCards.length === 0) return;
 
   const cardsBySet = new Map();
   allCards.forEach((c) => {
@@ -473,8 +460,8 @@ async function _buildLockMap(sets) {
     .select("card_id")
     .eq("user_id", currentUser.id);
   if (progError) {
-    console.error("_buildLockMap fetch progress error:", progError);
-    return new Map();
+    console.error("_buildDoneSet fetch progress error:", progError);
+    return;
   }
 
   const reviewedIds = new Set((progress ?? []).map((p) => p.card_id));
@@ -486,23 +473,6 @@ async function _buildLockMap(sets) {
       _kosDoneSet.add(s.id);
     }
   });
-
-  const lockMap = new Map();
-  for (let i = 0; i < sorted.length; i++) {
-    if (i === 0) {
-      lockMap.set(sorted[i].id, false);
-      continue;
-    }
-    // Jika tier HSK ini sudah terbuka, bypass sequential lock
-    if (isHSKUnlocked(sorted[i].hsk_level)) {
-      lockMap.set(sorted[i].id, false);
-      continue;
-    }
-    const prevSetId = sorted[i - 1].id;
-    const prevDone = _kosDoneSet.has(prevSetId);
-    lockMap.set(sorted[i].id, !prevDone);
-  }
-  return lockMap;
 }
 
 function _updateKosProgress(sets) {
@@ -519,9 +489,8 @@ function _updateKosProgress(sets) {
 }
 
 export async function refreshKosDashboardProgress() {
-  _kosLockCache = null;
   if (kosSetsCache) {
-    _kosLockCache = await _buildLockMap(kosSetsCache);
+    await _buildDoneSet(kosSetsCache);
     _updateKosProgress(kosSetsCache);
     return;
   }
@@ -562,19 +531,25 @@ export async function refreshKosDashboardProgress() {
   const kosCountEl = document.getElementById("mc-kos-count");
   if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
 
-  _kosLockCache = await _buildLockMap(sets);
+  await _buildDoneSet(sets);
   _updateKosProgress(sets);
 }
 
 /* ══════════════════════════════════════════════════════════════
    LEVEL 1 — DECK GRID
+   Semua deck selalu terbuka — tidak ada lock apapun.
+   Deck adalah referensi kosakata, bebas diakses siapapun.
 ══════════════════════════════════════════════════════════════ */
 export async function renderKosDeckGrid() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
 
-  if (kosSetsCache && _kosLockCache) {
-    buildKosDeckGrid(kosSetsCache, _kosLockCache);
+  // Load tier dulu — dibutuhkan oleh _updateMulaiBtn saat deck dibuka
+  await loadUnlockedTiers();
+
+  if (kosSetsCache) {
+    await _buildDoneSet(kosSetsCache);
+    buildKosDeckGrid(kosSetsCache);
     _updateKosProgress(kosSetsCache);
     return;
   }
@@ -622,12 +597,12 @@ export async function renderKosDeckGrid() {
   const kosCountEl = document.getElementById("mc-kos-count");
   if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
 
-  _kosLockCache = await _buildLockMap(sets);
-  buildKosDeckGrid(sets, _kosLockCache);
+  await _buildDoneSet(sets);
+  buildKosDeckGrid(sets);
   _updateKosProgress(sets);
 }
 
-function buildKosDeckGrid(sets, lockMap) {
+function buildKosDeckGrid(sets) {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
 
@@ -643,28 +618,28 @@ function buildKosDeckGrid(sets, lockMap) {
     const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
     const statusCls = isDone ? "done" : "new";
 
-    // Cek tier lock — jika HSK tier belum terbuka, tampilkan sebagai locked
-    const tierLocked = !isHSKUnlocked(s.hsk_level);
-    const isLocked = tierLocked || (lockMap?.get(s.id) ?? false);
-
+    // Tidak ada lock — semua deck selalu bisa dibuka
     const card = document.createElement("div");
-    card.className = `item-card${isLocked ? " locked" : ""}`;
+    card.className = "item-card";
     card.dataset.hsk = hskLevel;
-    card.innerHTML = `<div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div><div class="item-title">${title}</div><div class="item-desc">${desc}</div><div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open">${isLocked ? "🔒" : "Buka"}</button></div>`;
+    card.innerHTML = `
+      <div class="item-card-top">
+        <span class="day-badge">${badge}</span>
+        <span class="status ${statusCls}">${statusTxt}</span>
+      </div>
+      <div class="item-title">${title}</div>
+      <div class="item-desc">${desc}</div>
+      <div class="item-meta">
+        <span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span>
+        <button class="btn-open">Buka</button>
+      </div>`;
 
-    if (isLocked) {
-      const lockedMsg = tierLocked
-        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
-        : `window.showToast('Selesaikan deck sebelumnya dulu!', 'warn')`;
-      card.setAttribute("onclick", lockedMsg);
-    } else {
-      const openFn = () => openKosDeck(s.id, title, desc);
-      card.addEventListener("click", openFn);
-      card.querySelector(".btn-open").addEventListener("click", (e) => {
-        e.stopPropagation();
-        openFn();
-      });
-    }
+    const openFn = () => openKosDeck(s.id, title, desc);
+    card.addEventListener("click", openFn);
+    card.querySelector(".btn-open").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openFn();
+    });
     frag.appendChild(card);
   });
 
@@ -706,12 +681,38 @@ export async function openKosDeck(setId, title, desc) {
   await loadKosDeckData(setId);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   MULAI LATIHAN LOCK
+   Satu-satunya tempat lock diterapkan.
+   Menggunakan resolveItemLock() dari tier-unlock.js:
+     - Tier lock: HSK belum terbuka
+     - Sequential lock: deck sebelumnya belum selesai
+     - Bypass: tier lebih tinggi sudah dibuka → entry point terbuka
+══════════════════════════════════════════════════════════════ */
 function _updateMulaiBtn(setId) {
   const btn = document.getElementById("kos-mulai-btn");
   if (!btn) return;
-  const locked = _kosLockCache?.get(setId) ?? false;
-  btn.dataset.locked = locked ? "1" : "";
-} // baru
+
+  const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
+  const idx = sorted.findIndex((s) => s.id === setId);
+  if (idx === -1) return;
+
+  const currentSet = sorted[idx];
+  
+  // Cek apakah deck sebelumnya sudah selesai (untuk sequential lock)
+  const prevDone = idx === 0 ? true : _kosDoneSet.has(sorted[idx - 1].id);
+  
+  // Gunakan resolveItemLock yang sudah ada
+  const { isLocked, reason } = resolveItemLock({
+    hskLevel: currentSet.hsk_level,
+    index: idx,
+    mode: "done",
+    prevDone,
+  });
+  
+  btn.dataset.locked = isLocked ? "1" : "";
+  btn.dataset.lockReason = reason ?? "";
+}
 
 export function toggleKosTooltip() {
   const tooltip = document.getElementById("kos-latihan-tooltip");
@@ -722,13 +723,15 @@ export function toggleKosTooltip() {
   } else {
     _openKosTooltip();
   }
-} // baru
+}
 
 function _openKosTooltip() {
   const tooltip = document.getElementById("kos-latihan-tooltip");
   if (!tooltip) return;
 
-  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
+  const mulaiBtn = document.getElementById("kos-mulai-btn");
+  const locked = mulaiBtn?.dataset.locked === "1";
+
   ["kos-tt-nada", "kos-tt-fc", "kos-tt-tulis"].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
@@ -742,10 +745,8 @@ function _openKosTooltip() {
   });
 
   tooltip.classList.add("visible");
-
-  const mulaiBtn = document.getElementById("kos-mulai-btn");
   if (mulaiBtn) mulaiBtn.textContent = "Mulai Latihan";
-} // baru
+}
 
 export function closeKosTooltip() {
   const tooltip = document.getElementById("kos-latihan-tooltip");
@@ -754,24 +755,6 @@ export function closeKosTooltip() {
 
   const mulaiBtn = document.getElementById("kos-mulai-btn");
   if (mulaiBtn) mulaiBtn.textContent = "Mulai Latihan";
-} // baru
-
-function _updateNadaBtn(setId) {
-  const btn = document.getElementById("kos-nada-btn");
-  if (!btn) return;
-
-  const locked = _kosLockCache?.get(setId) ?? false;
-  if (locked) {
-    btn.dataset.locked = "1";
-    btn.style.opacity = "0.45";
-    btn.style.cursor = "not-allowed";
-    btn.innerHTML = "🔒 Latihan Nada";
-  } else {
-    delete btn.dataset.locked;
-    btn.style.opacity = "";
-    btn.style.cursor = "";
-    btn.innerHTML = "🎵 Latihan Nada";
-  }
 }
 
 export async function loadKosDeckData(setId) {
@@ -985,17 +968,18 @@ export function renderKosItems() {
   listEl.appendChild(frag);
 }
 
-/* ── Open Flashcard from Kos ── */
+/* ── Latihan Actions — cek lock dari mulai-btn dataset ── */
 export async function openKosFlashcard() {
   closeKosTooltip();
   if (!kosCurrentSetId) return;
 
-  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
-  if (locked) {
+  const mulaiBtn = document.getElementById("kos-mulai-btn");
+  if (mulaiBtn?.dataset.locked === "1") {
+    const reason = mulaiBtn.dataset.lockReason;
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
-    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
-    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
+    const prevTitle = idx > 0 ? sorted[idx - 1].description : "";
+    showToast(lockMessage(reason, { prevTitle }), "err");
     return;
   }
 
@@ -1009,12 +993,13 @@ export function openKosNada() {
   closeKosTooltip();
   if (!kosCurrentSetId) return;
 
-  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
-  if (locked) {
+  const mulaiBtn = document.getElementById("kos-mulai-btn");
+  if (mulaiBtn?.dataset.locked === "1") {
+    const reason = mulaiBtn.dataset.lockReason;
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
-    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
-    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
+    const prevTitle = idx > 0 ? sorted[idx - 1].description : "";
+    showToast(lockMessage(reason, { prevTitle }), "err");
     return;
   }
 
@@ -1027,12 +1012,13 @@ export function openKosTulis() {
   closeKosTooltip();
   if (!kosCurrentSetId) return;
 
-  const locked = _kosLockCache?.get(kosCurrentSetId) ?? false;
-  if (locked) {
+  const mulaiBtn = document.getElementById("kos-mulai-btn");
+  if (mulaiBtn?.dataset.locked === "1") {
+    const reason = mulaiBtn.dataset.lockReason;
     const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
     const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
-    const prevDesc = idx > 0 ? sorted[idx - 1].description : "deck sebelumnya";
-    showToast(`Selesaikan "${prevDesc}" dulu 🔒`, "err");
+    const prevTitle = idx > 0 ? sorted[idx - 1].description : "";
+    showToast(lockMessage(reason, { prevTitle }), "err");
     return;
   }
 
@@ -1051,7 +1037,8 @@ export function refreshKosPersonal() {
 }
 
 export function invalidateKosLockCache() {
-  _kosLockCache = null;
+  // _kosDoneSet akan di-rebuild otomatis saat renderKosDeckGrid / openKosDeck
+  // fungsi ini dipertahankan untuk kompatibilitas pemanggil eksternal
 }
 
 /* ══════════════════════════════════════════════════════════════

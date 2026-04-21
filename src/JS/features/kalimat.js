@@ -17,7 +17,11 @@ import {
 import { colorPy } from "../utilities/pinyin.js";
 import { speakMandarin } from "../utilities/tts.js";
 import { calcXPFromPct } from "../utilities/xp.js";
-import { isHSKUnlocked } from "../utilities/tier-unlock.js";
+import {
+  resolveItemLock,
+  lockMessage,
+  loadUnlockedTiers,
+} from "../utilities/tier-unlock.js";
 
 let currentKalData = null;
 let currentKalKey = null;
@@ -482,7 +486,6 @@ export function submitKalimat(silent = false) {
     const xp = calcXPFromPct(pct);
     showXPToast(xp, "Kalimat selesai");
     if (typeof window.invalidateStatsCache === "function")
-      // FIX: invalidate cache profile
       window.invalidateStatsCache();
   }
 
@@ -562,20 +565,26 @@ function _renderKalGrid() {
   const grid = document.getElementById("kal-list-grid");
   if (!grid || !_kalSetsCache) return;
   grid.innerHTML = _kalSetsCache
-    .map((s) => {
+    .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = window.kalScores?.[s.key];
       const quizDone = _quizDoneCountByHSK(s.hsk_level);
-      const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const seqLocked =
-        !tierLocked && s.unlock_after > 0 && quizDone < s.unlock_after;
-      const isLocked = tierLocked || seqLocked;
+      
+      const { isLocked, reason } = resolveItemLock({
+        hskLevel: s.hsk_level,
+        index: i,
+        mode: "count",
+        doneCount: quizDone,
+        unlockAfter: s.unlock_after,
+      });
+      
+      const lockedOnclick =
+        `window.showToast('${lockMessage(reason, { unlockAfter: s.unlock_after })}', 'warn')`;
+      
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
-      const lockedOnclick = tierLocked
-        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
-        : `window.showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
+      
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `window.startKalimat('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${!isLocked ? `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>` : ""}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
@@ -607,6 +616,8 @@ function _renderKalGrid() {
 export async function renderKalList() {
   const grid = document.getElementById("kal-list-grid");
   if (!grid) return;
+
+  await loadUnlockedTiers();
 
   if (!_kalSetsCache) {
     if (!_kalListFetchPromise) {

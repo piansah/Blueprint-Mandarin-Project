@@ -16,7 +16,11 @@ import {
   shuffle,
 } from "../utilities/helpers.js";
 import { colorPy } from "../utilities/pinyin.js";
-import { isHSKUnlocked } from "../utilities/tier-unlock.js";
+import {
+  resolveItemLock,
+  lockMessage,
+  loadUnlockedTiers,
+} from "../utilities/tier-unlock.js";
 
 let currentQuizData = null;
 let currentQuizKey = null;
@@ -464,7 +468,6 @@ export function submitQuiz(silent = false) {
     const xp = calcXPFromPct(pct);
     showXPToast(xp, "Quiz selesai");
     if (typeof window.invalidateStatsCache === "function")
-      // FIX: invalidate cache profile
       window.invalidateStatsCache();
   }
 
@@ -579,18 +582,24 @@ function _renderQuizGrid() {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = window.quizScores?.[s.key];
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
-      const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const seqLocked =
-        !tierLocked && i > 0 && !(window.quizScores?.[prevKey] >= 80);
-      const isLocked = tierLocked || seqLocked;
-      const lockedOnclick = tierLocked
-        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
+      
+      const { isLocked, reason } = resolveItemLock({
+        hskLevel: s.hsk_level,
+        index: i,
+        mode: "score",
+        prevScore: window.quizScores?.[prevKey],
+      });
+      
+      const lockedOnclick = reason === "tier"
+        ? `window.showToast('${lockMessage("tier")}', 'warn')`
         : `window._quizLockedToast(this)`;
+      
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
       const prevTitle = i > 0 ? _quizSetsCache[i - 1].title : "";
       const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
+      
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
@@ -615,6 +624,8 @@ function _renderQuizGrid() {
 export async function renderQuizList() {
   const grid = document.getElementById("quiz-list-grid");
   if (!grid) return;
+
+  await loadUnlockedTiers();
 
   if (!_quizSetsCache) {
     const p = _ensureQuizSetsCache();

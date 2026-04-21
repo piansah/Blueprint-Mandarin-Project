@@ -11,7 +11,11 @@ import { speakMandarin, cancelTTS } from "../utilities/tts.js";
 import { colorPy, _stripTones } from "../utilities/pinyin.js";
 import { showDoneScreen } from "../core/done-screen.js";
 import { XP } from "../utilities/xp.js";
-import { isHSKUnlocked } from "../utilities/tier-unlock.js";
+import {
+  resolveItemLock,
+  lockMessage,
+  loadUnlockedTiers,
+} from "../utilities/tier-unlock.js";
 
 let _hanziSaved = false;
 let currentHanziData = null;
@@ -407,9 +411,8 @@ async function _saveHanziProgress() {
       },
       { onConflict: "user_id,type,key" },
     );
-    showXPToast(XP.HANZI_SELESAI, "Hanzi selesai"); // FIX: notifikasi XP ke user
+    showXPToast(XP.HANZI_SELESAI, "Hanzi selesai");
     if (typeof window.invalidateStatsCache === "function")
-      // FIX: invalidate cache profile
       window.invalidateStatsCache();
     if (typeof window.renderActList === "function")
       window.renderActList().catch(console.error);
@@ -442,7 +445,6 @@ async function _saveSpeakingXP() {
     }
 
     if (typeof window.invalidateStatsCache === "function")
-      // FIX: invalidate cache profile
       window.invalidateStatsCache();
     if (typeof window._renderLevel === "function") window._renderLevel();
     if (typeof window.renderStats === "function") window.renderStats();
@@ -747,6 +749,8 @@ export async function renderHanziList() {
   const grid = document.getElementById("hanzi-list-grid");
   if (!grid) return;
 
+  await loadUnlockedTiers();
+
   const cacheComplete =
     window._hanziSetsCache &&
     window._hanziSetsCache[0]?.description !== undefined;
@@ -783,19 +787,24 @@ export async function renderHanziList() {
   }
 
   grid.innerHTML = window._hanziSetsCache
-    .map((s) => {
+    .map((s, i) => {
       const hsk = `hsk${s.hsk_level}`;
       const badge = s.badge || (s.hsk_level ? `HSK ${s.hsk_level}` : "HSK");
       const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
-      const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const seqLocked =
-        !tierLocked && s.unlock_after > 0 && quizDone < s.unlock_after;
-      const isLocked = tierLocked || seqLocked;
+
+      const { isLocked, reason } = resolveItemLock({
+        hskLevel: s.hsk_level,
+        index: i,
+        mode: "count",
+        doneCount: quizDone,
+        unlockAfter: s.unlock_after,
+      });
+
+      const lockedOnclick = `window.showToast('${lockMessage(reason, { unlockAfter: s.unlock_after })}', 'warn')`;
+
       const isDone = window.hanziScores?.[s.key] >= 100;
-      const lockedOnclick = tierLocked
-        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
-        : `window.showToast('Selesaikan Quiz ${s.unlock_after} untuk membuka ini!', 'warn')`;
+
       return `<div class="item-card${isLocked ? " locked" : ""}${isDone ? " done" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `window.startHanzi('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${badge}</span>${isDone ? '<span class="item-done-badge">✓ Selesai</span>' : ""}</div>
       <div class="item-title">${s.title || s.key}</div>
