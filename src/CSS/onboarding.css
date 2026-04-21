@@ -142,7 +142,6 @@ body.ob-open {
   align-items: center;
   gap: clamp(6px, 1.5dvh, 12px);
   padding: 0 32px;
-  /* FIX BUG 2: padding-bottom harus cukup besar agar dot tidak tertimpa finish-bar */
   padding-bottom: clamp(120px, 20dvh, 156px);
 }
 .ob-title {
@@ -164,11 +163,10 @@ body.ob-open {
 /* ── Dots Fixed ── */
 .ob-dots-fixed {
   position: absolute;
-  /* FIX BUG 2: naikkan posisi dot + z-index lebih tinggi dari finish-bar */
   bottom: clamp(104px, 15dvh, 136px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 21; /* finish-bar z-index: 20 */
+  z-index: 21;
 }
 .ob-dot-indicator {
   position: absolute;
@@ -226,7 +224,6 @@ body.ob-open {
   right: 0;
   padding: 0 32px;
   padding-bottom: max(28px, env(safe-area-inset-bottom, 28px));
-  /* FIX BUG 2: padding-top cukup besar agar gradient menutupi area dot */
   padding-top: 56px;
   max-width: 460px;
   margin: 0 auto;
@@ -234,7 +231,6 @@ body.ob-open {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.35s ease;
-  /* FIX BUG 2: gradient mulai lebih awal (28%) supaya dot tidak tertimpa */
   background: linear-gradient(to bottom, transparent 0%, var(--bg) 28%);
 }
 .ob-finish-bar.visible {
@@ -278,12 +274,25 @@ body.ob-open {
   animation: ob-pulse 3s ease-in-out infinite 0.5s;
 }
 @keyframes ob-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.05); opacity: 0.6; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.6;
+  }
 }
 @keyframes ob-fadeIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── S1: Flashcard stack ── */
@@ -366,8 +375,13 @@ body.ob-open {
   animation: ob-arrow-blink 1.8s ease-in-out infinite;
 }
 @keyframes ob-arrow-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* ── S2: Quiz ── */
@@ -412,9 +426,9 @@ body.ob-open {
   gap: 7px;
 }
 .ob-opt.correct {
-  background: rgba(26, 122, 74, 0.15);
-  border-color: var(--green);
-  color: var(--green);
+  background: rgba(232, 201, 109, 0.12);
+  border-color: var(--gold);
+  color: var(--gold);
 }
 .ob-opt.faded {
   opacity: 0.45;
@@ -433,22 +447,39 @@ body.ob-open {
   color: var(--dim2);
 }
 .ob-opt.correct .ob-opt-lbl {
-  background: var(--ok);
-  color: #fff;
+  background: var(--gold);
+  color: #000;
 }
-@keyframes ob-opt-flash-green {
-  0% { background: transparent; border-color: var(--bdr); color: var(--dim2); }
-  35% { background: rgba(26, 122, 74, 0.18); border-color: var(--green); color: var(--green); }
-  60% { transform: scale(1.03); }
-  100% { background: rgba(26, 122, 74, 0.12); border-color: var(--green); color: var(--green); transform: scale(1); }
+@keyframes ob-opt-flash-gold {
+  0% {
+    background: transparent;
+    border-color: var(--bdr);
+    color: var(--dim2);
+  }
+  35% {
+    background: rgba(232, 201, 109, 0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    background: rgba(232, 201, 109, 0.1);
+    border-color: var(--gold);
+    color: var(--gold);
+    transform: scale(1);
+  }
 }
 .ob-opt-correct-anim {
-  animation: ob-opt-flash-green 0.65s ease forwards;
+  animation: ob-opt-flash-gold 0.65s ease forwards;
 }
 .ob-opt-correct-anim .ob-opt-lbl {
-  background: var(--ok) !important;
-  color: #fff !important;
-  transition: background 0.3s ease, color 0.3s ease;
+  background: var(--gold) !important;
+  color: #000 !important;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
 }
 
 /* ── S3: Grammar — susun kalimat ── */
@@ -493,7 +524,7 @@ body.ob-open {
 }
 .ob-gram-fb {
   font-size: 11px;
-  color: var(--green);
+  color: var(--gold);
   font-weight: 500;
   min-height: 16px;
   opacity: 0;
@@ -551,7 +582,7 @@ body.ob-open {
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
 }
 .ob-kalfc.revealed {
-  border-color: rgba(74, 222, 128, 0.3);
+  border-color: rgba(232, 201, 109, 0.3);
 }
 .ob-kalfc-hz {
   font-family: var(--font-hanzi);
@@ -576,7 +607,7 @@ body.ob-open {
 }
 .ob-kalfc-id {
   font-size: 13px;
-  color: var(--green);
+  color: #6666aa;
   font-weight: 500;
   opacity: 0;
   transform: translateY(4px);
@@ -599,7 +630,7 @@ body.ob-open {
 }
 .ob-reveal-fill {
   height: 100%;
-  background: var(--green);
+  background: var(--gold);
   width: 0%;
   border-radius: 2px;
   transition: width 0.5s ease;
@@ -752,13 +783,11 @@ body.light .ob-fc-c1 {
 
 /* ── Responsive: layar sempit ── */
 @media (max-width: 430px) {
-  /* Perkecil tombol & finish-bar agar tidak makan terlalu banyak ruang */
   .ob-btn {
     padding: 12px;
     font-size: 13px;
     border-radius: 12px;
   }
-
   .ob-finish-bar {
     padding-left: 24px;
     padding-right: 24px;
@@ -778,13 +807,11 @@ body.light .ob-fc-c1 {
   .ob-sub {
     font-size: 12px;
   }
-
   .ob-btn {
     padding: 11px;
     font-size: 13px;
     border-radius: 11px;
   }
-
   .ob-finish-bar {
     padding-left: 20px;
     padding-right: 20px;

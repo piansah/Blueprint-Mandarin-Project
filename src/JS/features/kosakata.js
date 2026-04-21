@@ -158,7 +158,6 @@ export async function onKosGlobalSearch() {
 }
 
 function _injectSearchBgCards() {
-  console.log("_injectSearchBgCards called");
   const container = document.getElementById("search-screen");
   console.log(
     "container:",

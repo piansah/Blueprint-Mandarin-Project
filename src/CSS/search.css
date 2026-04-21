@@ -93,3 +93,13 @@
   color: var(--dim);
   margin-top: 8px;
 }
+
+/* card tidak transparan */
+/* .kos-item {
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 12px;
+  padding: 12px 14px;
+  position: relative;
+  z-index: 1;
+} */

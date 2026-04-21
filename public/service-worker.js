@@ -90,7 +90,6 @@ const STATIC_ASSETS = [
 
   /* ── JS: app ── */
   "/src/JS/app/onboarding.js",
-  "/src/JS/app/tour.js",
   "/src/JS/app/app-init.js",
 ];
 

@@ -13,5 +13,4 @@ soal tf tidak boleh ada pertanyaan dibaca pinyin
 update onboarding dan tour
 new user pilih tingkat
 ganti sistem teman jadi followers
-button download di web
 button download PWA

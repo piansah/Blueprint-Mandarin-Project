@@ -154,11 +154,7 @@ export async function initAuth() {
       await window.startKalimat?.(rawKalKey);
     } else {
       if (_currentUser) {
-        const obShown = window.checkOnboarding?.();
-        if (!obShown) {
-          showScreen("petualangan-screen");
-          window.checkTour?.();
-        }
+        showScreen("petualangan-screen");
       } else {
         showScreen("login-screen");
       }
@@ -180,11 +176,7 @@ export async function initAuth() {
         ?.classList.contains("active");
       const anyScreenActive = !!document.querySelector(".screen.active");
       if (onLoginScreen || !anyScreenActive) {
-        const obShown = window.checkOnboarding?.();
-        if (!obShown) {
-          showScreen("dash");
-          window.checkTour?.();
-        }
+        showScreen("petualangan-screen");
       }
       _lastBackgroundLoad = Date.now();
       window.loadKosvok?.();

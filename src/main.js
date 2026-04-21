@@ -87,7 +87,6 @@ import "./JS/petualangan/petualangan.js";
 
 /* ── JS: App Screens ── */
 import "./JS/app/onboarding.js";
-import "./JS/app/tour.js";
 
 /* ── JS: App Init (paling akhir) ── */
 import "./JS/app/app-init.js";
