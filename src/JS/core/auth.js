@@ -355,8 +355,8 @@ export async function doGoogleLoginScreen() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    // options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-    options: { redirectTo: "http://localhost:5173/" },
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+    // options: { redirectTo: "http://localhost:5173/" },
   });
   if (error) {
     btn.disabled = false;
@@ -371,8 +371,8 @@ export async function doGoogleLogin() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    // options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-    options: { redirectTo: "http://localhost:5173/" },
+    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+    // options: { redirectTo: "http://localhost:5173/" },
   });
   if (error) {
     btn.disabled = false;
