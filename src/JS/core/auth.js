@@ -154,7 +154,10 @@ export async function initAuth() {
       await window.startKalimat?.(rawKalKey);
     } else {
       if (_currentUser) {
-        showScreen("petualangan-screen");
+        const obShown = window.checkOnboarding?.();
+        if (!obShown) {
+          showScreen("petualangan-screen");
+        }
       } else {
         showScreen("login-screen");
       }
