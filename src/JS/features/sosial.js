@@ -6,8 +6,7 @@
 import { supa } from "../core/config.js";
 import { getCurrentUser } from "../core/auth.js";
 import { showToast } from "../utilities/helpers.js";
-import { calcLevel } from "../core/level.js";
-
+import { AVATAR_COLLECTION } from "./avatar.js";
 /* ══════════════════════════════════════════════════════════════
    STATE
 ══════════════════════════════════════════════════════════════ */
@@ -69,16 +68,10 @@ function _getAvatarChar(selectedAvatarId, displayName, customAvatarUrl) {
   if (customAvatarUrl) {
     return `<img src="${_escapeHtml(customAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
   }
-  if (
-    selectedAvatarId &&
-    typeof window.AVATAR_COLLECTION !== "undefined" &&
-    window.AVATAR_COLLECTION
-  ) {
-    const avatar = window.AVATAR_COLLECTION.find(
-      (a) => a.id === selectedAvatarId,
-    );
+  if (selectedAvatarId) {
+    const avatar = AVATAR_COLLECTION.find((a) => a.id === selectedAvatarId);
     if (avatar && avatar.imageUrl) {
-      return `<img src="${avatar.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
+      return `<img src="${_escapeHtml(avatar.imageUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="avatar">`;
     }
   }
   if (displayName && displayName.length > 0) {

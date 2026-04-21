@@ -71,6 +71,10 @@ let _lastUnlockNotifiedKal = new Set();
 let _lastUnlockNotifiedHan = new Set();
 let _scoresHaveLoaded = false;
 
+// Promise yang di-resolve saat scores selesai dimuat
+let _scoresLoadedResolve = null;
+window.scoresLoaded = new Promise((res) => { _scoresLoadedResolve = res; });
+
 /* ══════════════════════════════════════════════════════════════
    LOCALSTORAGE HELPERS (wrapper)
 ══════════════════════════════════════════════════════════════ */
@@ -579,9 +583,16 @@ export async function loadScores() {
   if (typeof refreshKosDashboardProgress === "function")
     refreshKosDashboardProgress().catch(console.error);
 
+  // PATCH: resolve window.scoresLoaded promise agar quiz.js bisa re-render
+  _scoresHaveLoaded = true;
+  window._scoresHaveLoaded = true;
+  if (typeof _scoresLoadedResolve === "function") {
+    _scoresLoadedResolve();
+    _scoresLoadedResolve = null; // resolve sekali saja
+  }
+  // Tetap panggil signalScoresLoaded jika ada (backward compat)
   if (typeof window.signalScoresLoaded === "function")
     window.signalScoresLoaded();
-  _scoresHaveLoaded = true;
 
   _prefetchNextQuiz();
 

@@ -544,62 +544,82 @@ export async function renderKosDeckGrid() {
   const grid = document.getElementById("kos-deck-grid");
   if (!grid) return;
 
-  // Load tier dulu — dibutuhkan oleh _updateMulaiBtn saat deck dibuka
-  await loadUnlockedTiers();
+  // Fallback timeout — kalau lebih dari 12 detik masih spinner, tampilkan pesan
+  let _loadTimedOut = false;
+  const _loadTimeout = setTimeout(() => {
+    _loadTimedOut = true;
+    if (grid.querySelector(".spinner")) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Memuat terlalu lama — cek koneksi kamu</div>';
+    }
+  }, 12000);
 
-  if (kosSetsCache) {
-    await _buildDoneSet(kosSetsCache);
-    buildKosDeckGrid(kosSetsCache);
-    _updateKosProgress(kosSetsCache);
-    return;
-  }
+  try {
+    // Load tier dulu — dibutuhkan oleh _updateMulaiBtn saat deck dibuka
+    await loadUnlockedTiers();
 
-  grid.innerHTML =
-    '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+    if (_loadTimedOut) return;
 
-  const currentUser = getCurrentUser();
-  const userId = currentUser?.id;
-  let sets = [];
+    if (kosSetsCache) {
+      await _buildDoneSet(kosSetsCache);
+      if (_loadTimedOut) return;
+      buildKosDeckGrid(kosSetsCache);
+      _updateKosProgress(kosSetsCache);
+      return;
+    }
 
-  const { data: defaultSets, error: e1 } = await supa
-    .from("flashcard_sets")
-    .select(
-      "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
-    )
-    .eq("is_default", true)
-    .order("id", { ascending: true });
-  if (!e1 && defaultSets) sets = [...defaultSets];
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
 
-  if (userId) {
-    const { data: ownSets, error: e2 } = await supa
+    const currentUser = getCurrentUser();
+    const userId = currentUser?.id;
+    let sets = [];
+
+    const { data: defaultSets, error: e1 } = await supa
       .from("flashcard_sets")
       .select(
         "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
       )
-      .eq("created_by", userId)
+      .eq("is_default", true)
       .order("id", { ascending: true });
-    if (!e2 && ownSets) {
-      const existingIds = new Set(sets.map((s) => s.id));
-      ownSets.forEach((s) => {
-        if (!existingIds.has(s.id)) sets.push(s);
-      });
+    if (!e1 && defaultSets) sets = [...defaultSets];
+
+    if (userId) {
+      const { data: ownSets, error: e2 } = await supa
+        .from("flashcard_sets")
+        .select(
+          "id, title, description, is_default, created_by, hsk_level, badge, flashcard_cards(count)",
+        )
+        .eq("created_by", userId)
+        .order("id", { ascending: true });
+      if (!e2 && ownSets) {
+        const existingIds = new Set(sets.map((s) => s.id));
+        ownSets.forEach((s) => {
+          if (!existingIds.has(s.id)) sets.push(s);
+        });
+      }
     }
+
+    if (_loadTimedOut) return;
+
+    sets.sort((a, b) => a.id - b.id);
+    if (!sets.length) {
+      grid.innerHTML =
+        '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
+      return;
+    }
+
+    kosSetsCache = sets;
+    const kosCountEl = document.getElementById("mc-kos-count");
+    if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
+
+    await _buildDoneSet(sets);
+    if (_loadTimedOut) return;
+    buildKosDeckGrid(sets);
+    _updateKosProgress(sets);
+  } finally {
+    clearTimeout(_loadTimeout);
   }
-
-  sets.sort((a, b) => a.id - b.id);
-  if (!sets.length) {
-    grid.innerHTML =
-      '<div style="text-align:center;padding:40px;color:var(--dim);">Gagal memuat — cek koneksi</div>';
-    return;
-  }
-
-  kosSetsCache = sets;
-  const kosCountEl = document.getElementById("mc-kos-count");
-  if (kosCountEl) kosCountEl.textContent = `${sets.length} Deck tersedia`;
-
-  await _buildDoneSet(sets);
-  buildKosDeckGrid(sets);
-  _updateKosProgress(sets);
 }
 
 function buildKosDeckGrid(sets) {

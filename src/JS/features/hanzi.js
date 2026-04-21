@@ -297,7 +297,7 @@ function _renderSpeakingScreen() {
     scr = document.createElement("div");
     scr.id = "hanzi-speaking-screen";
     scr.style.cssText =
-      "position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;font-family:var(--font-ui);";
+      "position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;font-family:var(--font-serif);";
     document.body.appendChild(scr);
     history.pushState({ speakingScreen: true }, "");
     window.addEventListener("popstate", _onSpeakingPopState);

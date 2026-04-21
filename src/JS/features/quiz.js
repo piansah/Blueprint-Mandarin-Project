@@ -552,7 +552,11 @@ let _quizSetsCache = null;
 let _quizListFetchPromise = null;
 
 export function _ensureQuizSetsCache() {
-  if (_quizSetsCache || _quizListFetchPromise) return _quizListFetchPromise;
+  // Kalau cache sudah ada, return resolved promise agar caller bisa await dengan aman
+  if (_quizSetsCache) return Promise.resolve();
+  // Kalau fetch sedang berjalan, kembalikan promise yang sama
+  if (_quizListFetchPromise) return _quizListFetchPromise;
+
   _quizListFetchPromise = supa
     .from("quiz_sets")
     .select("key, title, sub, badge, hsk_level")
@@ -628,15 +632,14 @@ export async function renderQuizList() {
   await loadUnlockedTiers();
 
   if (!_quizSetsCache) {
+    // _ensureQuizSetsCache() sekarang selalu return Promise (tidak null)
     const p = _ensureQuizSetsCache();
-    if (p) {
-      grid.innerHTML =
-        '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
-      try {
-        await p;
-      } catch {
-        /* handled inside */
-      }
+    grid.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+    try {
+      await p;
+    } catch {
+      /* handled inside _ensureQuizSetsCache */
     }
     if (!_quizSetsCache) {
       grid.innerHTML =
@@ -649,23 +652,21 @@ export async function renderQuizList() {
 
   if (
     getCurrentUser() &&
-    typeof window._scoresHaveLoaded !== "undefined" &&
     !window._scoresHaveLoaded &&
     !_quizScoresPatchScheduled
   ) {
     _quizScoresPatchScheduled = true;
-    if (typeof window.scoresLoaded !== "undefined") {
-      window.scoresLoaded.then(() => {
+    // window.scoresLoaded sekarang selalu ada karena di-init di dashboard.js
+    const scoresPromise = window.scoresLoaded;
+    if (scoresPromise && typeof scoresPromise.then === "function") {
+      scoresPromise.then(() => {
         _quizScoresPatchScheduled = false;
         _renderQuizGrid();
         if (typeof window._prefetchNextQuiz === "function")
           window._prefetchNextQuiz();
       });
     }
-  } else if (
-    typeof window._scoresHaveLoaded !== "undefined" &&
-    window._scoresHaveLoaded
-  ) {
+  } else if (window._scoresHaveLoaded) {
     if (typeof window._prefetchNextQuiz === "function")
       window._prefetchNextQuiz();
   }

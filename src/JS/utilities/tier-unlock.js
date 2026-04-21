@@ -297,12 +297,16 @@ export async function loadUnlockedTiers() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
   if (_tiersLoaded) return;
+
+  // Kalau fetch sedang berjalan, tunggu promise yang sama
   if (_tiersLoadPromise) {
     await _tiersLoadPromise;
     return;
   }
 
-  _tiersLoadPromise = (async () => {
+  // Simpan promise ke variabel lokal SEBELUM assign ke _tiersLoadPromise
+  // agar finally tidak null-kan referensi yang masih di-await caller lain
+  const promise = (async () => {
     try {
       const fetchWithTimeout = Promise.race([
         supa
@@ -333,12 +337,17 @@ export async function loadUnlockedTiers() {
       _syncToPetualangan();
     } catch (e) {
       console.warn("[TierUnlock] loadUnlockedTiers gagal:", e.message);
-    } finally {
-      _tiersLoadPromise = null;
     }
   })();
 
-  await _tiersLoadPromise;
+  _tiersLoadPromise = promise;
+
+  try {
+    await promise;
+  } finally {
+    // Null-kan SETELAH await selesai, bukan di dalam async block
+    _tiersLoadPromise = null;
+  }
 }
 
 export function resetTiersCache() {

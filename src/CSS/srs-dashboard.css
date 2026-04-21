@@ -71,7 +71,7 @@
 }
 
 .srs-chip-n {
-  font-family: var(--font-ui);
+  font-family: var(--font-serif);
   font-size: 22px;
   font-weight: 700;
   color: var(--gold);
