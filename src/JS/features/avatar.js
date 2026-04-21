@@ -508,6 +508,8 @@ export function getCustomAvatarUrl() {
   return _customAvatarUrl;
 }
 
+window.AVATAR_COLLECTION = AVATAR_COLLECTION;
+
 /* ── Expose ke window untuk dipanggil dari HTML onclick ── */
 window.getActiveAvatarUrl = getActiveAvatarUrl;
 window.initAvatarSystem = initAvatarSystem;
