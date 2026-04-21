@@ -150,6 +150,7 @@ export const AVATAR_COLLECTION = [
     imageUrl: "/src/assets/avatars/15.jpg",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
+  
 ];
 
 const TIER_META = [
