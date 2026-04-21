@@ -75,15 +75,19 @@ function _getSnapshot() {
 function _restoreSnapshot(snap) {
   _cleanupCurrentScreen();
   _isRestoringNav = true;
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  document
-    .querySelectorAll(".layer")
-    .forEach((l) => l.classList.remove("active"));
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document.querySelectorAll(".layer").forEach((l) => l.classList.remove("active"));
   document.body.style.overflow = "";
-  const screenEl = document.getElementById(snap.activeScreen);
-  if (screenEl) screenEl.classList.add("active");
+
+  // Kalau ada layer aktif, base screen harus dash
+  if (snap.activeLayers.length > 0) {
+    const dash = document.getElementById("dash");
+    if (dash) dash.classList.add("active");
+  } else {
+    const screenEl = document.getElementById(snap.activeScreen);
+    if (screenEl) screenEl.classList.add("active");
+  }
+
   snap.activeLayers.forEach((id) => {
     const el = document.getElementById(id);
     if (el) {
@@ -91,6 +95,7 @@ function _restoreSnapshot(snap) {
       document.body.style.overflow = "hidden";
     }
   });
+
   if (snap.activeLayers.length > 0) {
     _navStack = snap.activeLayers.map((id) => ({ type: "layer", id }));
   } else if (snap.activeScreen === "dash") {
@@ -98,8 +103,9 @@ function _restoreSnapshot(snap) {
   } else {
     _navStack = [{ type: "screen", id: snap.activeScreen }];
   }
+
   const anyLayer = snap.activeLayers.length > 0;
-  const isDash = snap.activeScreen === "dash";
+  const isDash = snap.activeScreen === "dash" || anyLayer;
   setFabVisible(!anyLayer && isDash);
   _syncNavbar();
   _isRestoringNav = false;
@@ -178,7 +184,6 @@ export function showScreen(id) {
     setTimeout(window.renderPetualanganPath, 50);
   }
   if (id === "search-screen") {
-    
     setTimeout(() => {
       const searchInput = document.querySelector(
         "#search-screen input, #search-screen .search-input",
