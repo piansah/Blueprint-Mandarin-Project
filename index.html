@@ -36,35 +36,6 @@
     />
     <meta name="apple-mobile-web-app-title" content="Mandarin Journey" />
     <link rel="apple-touch-icon" href="/assets/icons/icon-192.png" />
-
-    <!-- CSS Modules -->
-    <link rel="stylesheet" href="CSS/base.css" />
-    <link rel="stylesheet" href="CSS/dashboard.css" />
-    <link rel="stylesheet" href="CSS/layers.css" />
-    <link rel="stylesheet" href="CSS/quiz.css" />
-    <link rel="stylesheet" href="CSS/hanzi.css" />
-    <link rel="stylesheet" href="CSS/kalimat.css" />
-    <link rel="stylesheet" href="CSS/flashcard.css" />
-    <link rel="stylesheet" href="CSS/speaking.css" />
-    <link rel="stylesheet" href="CSS/auth.css" />
-    <link rel="stylesheet" href="CSS/avatar.css" />
-    <link rel="stylesheet" href="CSS/grammar.css" />
-    <link rel="stylesheet" href="CSS/done-screen.css" />
-    <link rel="stylesheet" href="CSS/petualangan.css" />
-    <link rel="stylesheet" href="CSS/cerita.css" />
-    <link rel="stylesheet" href="CSS/srs-dashboard.css" />
-    <link rel="stylesheet" href="CSS/level.css" />
-    <link rel="stylesheet" href="CSS/onboarding.css" />
-    <link rel="stylesheet" href="CSS/tour.css" />
-    <link rel="stylesheet" href="CSS/lesson.css" />
-    <link rel="stylesheet" href="CSS/search.css" />
-    <link rel="stylesheet" href="CSS/nada.css">
-    <link rel="stylesheet" href="CSS/navbar.css">
-    <link rel="stylesheet" href="CSS/profile.css">
-    <link rel="stylesheet" href="CSS/sosial.css">
-    <link rel="stylesheet" href="CSS/utils.css">
-    <link rel="stylesheet" href="CSS/app-init.css" />
-    <script src="assets/icons/icon.js" defer></script> 
   </head>
   <body>
     <!-- ══════════════════════════════════════════════════════════
@@ -535,20 +506,42 @@
 
     <!-- DASHBOARD -->
     <div id="dash" class="screen">
-        <div class="streak-banner">
+      <div class="streak-banner">
         <div class="streak-banner-inner">
           <div class="streak-banner-top">
             <div>
               <div class="streak-banner-label">Streak kamu</div>
-              <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px;">
+              <div
+                style="
+                  display: flex;
+                  align-items: baseline;
+                  gap: 6px;
+                  margin-top: 4px;
+                "
+              >
                 <div class="streak-days-big" id="streak-days-big">0</div>
                 <div class="streak-days-lbl">hari berturut-turut</div>
               </div>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 2px;
+              "
+            >
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C9 7 6 9 6 13a6 6 0 0012 0c0-4-3-6-6-11z" fill="#e8c96d" opacity="0.9"/>
-                <path d="M12 10c-1 2.5-2 3.5-2 5a2 2 0 004 0c0-1.5-1-2.5-2-5z" fill="#fff" opacity="0.4"/>
+                <path
+                  d="M12 2C9 7 6 9 6 13a6 6 0 0012 0c0-4-3-6-6-11z"
+                  fill="#e8c96d"
+                  opacity="0.9"
+                />
+                <path
+                  d="M12 10c-1 2.5-2 3.5-2 5a2 2 0 004 0c0-1.5-1-2.5-2-5z"
+                  fill="#fff"
+                  opacity="0.4"
+                />
               </svg>
             </div>
           </div>
@@ -903,8 +896,6 @@
           </div>
         </div>
 
-        
-
         <!-- HSK Filter Dropdown (hidden when searching) -->
         <div class="hsk-dropdown-wrap" id="hsk-filter-kos">
           <div class="hsk-dropdown" onclick="toggleHSKDropdown(this)">
@@ -965,9 +956,7 @@
         </div>
 
         <!-- Global Search Results (shown when typing) -->
-        <div
-          style="display: none; flex: 1; overflow-y: auto"
-        ></div>
+        <div style="display: none; flex: 1; overflow-y: auto"></div>
 
         <!-- Deck Grid (hidden when searching) -->
         <div id="kos-deck-section" style="flex: 1; overflow-y: auto">
@@ -1015,16 +1004,53 @@
             <div>Memuat...</div>
           </div>
         </div>
+
         <div id="kos-bottom-bar" class="kos-bottom-bar">
-          <button class="btn-kos-fc" id="kos-nada-btn" onclick="openKosNada()">🎵 Latihan Nada</button>
-          <button class="btn-kos-fc" id="kos-flashcard-btn" onclick="openKosFlashcard()">🃏 Flashcard</button>
+          <button
+            class="btn-kos-mulai"
+            id="kos-mulai-btn"
+            onclick="window.toggleKosTooltip()"
+          >
+            Mulai Latihan
+          </button>
         </div>
-          <!-- [DINONAKTIFKAN] Tombol "+ Tambah" kosakata disembunyikan karena
-               kosakata per deck sudah dikurasi sesuai HSK. JS openVokFormKos()
-               tetap ada di bawah. -->
-          <!-- <button class="btn-kos-add" onclick="openVokFormKos()">
-            + Tambah
-          </button> -->
+
+        <!-- Tooltip latihan -->
+        <div id="kos-latihan-tooltip" class="kos-latihan-tooltip">
+          <div
+            class="kos-tooltip-backdrop"
+            onclick="window.closeKosTooltip()"
+          ></div>
+          <div class="kos-tooltip-sheet">
+            <div class="kos-tooltip-drag-bar"></div>
+            <div class="kos-tooltip-title">Pilih Latihan</div>
+            <div class="kos-tooltip-actions">
+              <button
+                class="kos-tooltip-btn"
+                id="kos-tt-nada"
+                onclick="window.openKosNada()"
+              >
+                <span class="kos-tt-icon">🎵</span>
+                <span class="kos-tt-label">Latihan Nada</span>
+              </button>
+              <button
+                class="kos-tooltip-btn"
+                id="kos-tt-fc"
+                onclick="window.openKosFlashcard()"
+              >
+                <span class="kos-tt-icon">🃏</span>
+                <span class="kos-tt-label">Flashcard</span>
+              </button>
+              <button
+                class="kos-tooltip-btn"
+                id="kos-tt-tulis"
+                onclick="window.openKosTulis()"
+              >
+                <span class="kos-tt-icon">✍️</span>
+                <span class="kos-tt-label">Tulis Hanzi</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1690,8 +1716,24 @@
           <div class="h-prog-txt" id="h-prog-txt">0 dari 100 selesai</div>
         </div>
       </div>
-      <div id="hanzi-bottom-bar" style="position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--sur);border-top:1px solid var(--bdr);padding:12px 16px;display:flex;justify-content:center;">
-        <button class="btn-latihan-hanzi" onclick="startHanziLatihan()">Latihan</button>
+      <div
+        id="hanzi-bottom-bar"
+        style="
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          z-index: 60;
+          background: var(--sur);
+          border-top: 1px solid var(--bdr);
+          padding: 12px 16px;
+          display: flex;
+          justify-content: center;
+        "
+      >
+        <button class="btn-latihan-hanzi" onclick="startHanziLatihan()">
+          Latihan
+        </button>
       </div>
     </div>
 
@@ -2064,43 +2106,76 @@
         </div>
       </div>
     </div>
-  
+
     <!-- PETUALANGAN SCREEN -->
     <div id="petualangan-screen" class="screen">
-
       <!-- Sticky Header: satu teks tier + toggle dropdown -->
       <div class="pet-tier-header" id="pet-tier-header">
-        <button class="pet-tier-toggle" id="pet-tier-toggle" onclick="_petToggleDropdown()">
-          <span class="pet-tier-toggle-label" id="pet-tier-toggle-label">Tingkat Dasar</span>
-          <svg class="pet-tier-toggle-arrow" id="pet-tier-toggle-arrow"
-               width="14" height="14" viewBox="0 0 24 24"
-               fill="none" stroke="currentColor" stroke-width="2.5"
-               stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
+        <button
+          class="pet-tier-toggle"
+          id="pet-tier-toggle"
+          onclick="_petToggleDropdown()"
+        >
+          <span class="pet-tier-toggle-label" id="pet-tier-toggle-label"
+            >Tingkat Dasar</span
+          >
+          <svg
+            class="pet-tier-toggle-arrow"
+            id="pet-tier-toggle-arrow"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="6 9 12 15 18 9" />
           </svg>
         </button>
 
         <!-- Dropdown tooltip -->
         <div class="pet-tier-dropdown" id="pet-tier-dropdown">
-          <button class="pet-tier-opt active" data-tier="dasar" onclick="_petSwitchTier('dasar')">
+          <button
+            class="pet-tier-opt active"
+            data-tier="dasar"
+            onclick="_petSwitchTier('dasar')"
+          >
             <div class="pet-tier-opt-main">
               <span class="pet-tier-opt-label">Tingkat Dasar</span>
               <span class="pet-tier-opt-sub">HSK 1–2</span>
             </div>
-            <svg class="pet-tier-opt-check" width="16" height="16" viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor" stroke-width="2.5"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
+            <svg
+              class="pet-tier-opt-check"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="20 6 9 17 4 12" />
             </svg>
           </button>
-          <button class="pet-tier-opt" data-tier="lanjut" onclick="_petSwitchTier('lanjut')">
+          <button
+            class="pet-tier-opt"
+            data-tier="lanjut"
+            onclick="_petSwitchTier('lanjut')"
+          >
             <div class="pet-tier-opt-main">
               <span class="pet-tier-opt-label">Tingkat Lanjut</span>
               <span class="pet-tier-opt-sub">HSK 3–4</span>
             </div>
             <span class="pet-tier-opt-lock">🔒</span>
           </button>
-          <button class="pet-tier-opt" data-tier="master" onclick="_petSwitchTier('master')">
+          <button
+            class="pet-tier-opt"
+            data-tier="master"
+            onclick="_petSwitchTier('master')"
+          >
             <div class="pet-tier-opt-main">
               <span class="pet-tier-opt-label">Tingkat Master</span>
               <span class="pet-tier-opt-sub">HSK 5–6</span>
@@ -2116,17 +2191,26 @@
       </div>
 
       <!-- Skip confirmation modal -->
-      <div class="pet-skip-modal" id="pet-skip-modal" style="display:none">
+      <div class="pet-skip-modal" id="pet-skip-modal" style="display: none">
         <div class="pet-skip-backdrop" onclick="_petSkipCancel()"></div>
         <div class="pet-skip-panel">
           <div class="pet-skip-icon">⚠️</div>
           <div class="pet-skip-title">Lewati tier ini?</div>
           <div class="pet-skip-body" id="pet-skip-body">
-            Kamu akan melewati materi dasar. Unit dalam tier berikutnya tetap harus diselesaikan satu per satu.
+            Kamu akan melewati materi dasar. Unit dalam tier berikutnya tetap
+            harus diselesaikan satu per satu.
           </div>
           <div class="pet-skip-actions">
-            <button class="pet-skip-btn-cancel" onclick="_petSkipCancel()">Kembali</button>
-            <button class="pet-skip-btn-confirm" id="pet-skip-confirm-btn" onclick="_petSkipConfirm()">Ya, Lewati</button>
+            <button class="pet-skip-btn-cancel" onclick="_petSkipCancel()">
+              Kembali
+            </button>
+            <button
+              class="pet-skip-btn-confirm"
+              id="pet-skip-confirm-btn"
+              onclick="_petSkipConfirm()"
+            >
+              Ya, Lewati
+            </button>
           </div>
         </div>
       </div>
@@ -2158,7 +2242,9 @@
           <div class="lesson-feedback-status" id="lessonFeedbackStatus"></div>
           <div class="lesson-feedback-answer" id="lessonFeedbackAnswer"></div>
         </div>
-        <button class="lesson-btn-cek" id="lessonBtnCek" onclick="handleCek()">✓ Cek Jawaban</button>
+        <button class="lesson-btn-cek" id="lessonBtnCek" onclick="handleCek()">
+          ✓ Cek Jawaban
+        </button>
       </div>
 
       <div class="lesson-toast" id="lessonToast"></div>
@@ -2173,23 +2259,33 @@
           <h1>Profile</h1>
           <p>个人资料 — Halaman Profile</p>
         </div>
-        <button class="prof-edit-btn" onclick="_profStartEditName()" title="Edit nama">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-              stroke="#9999bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        <button
+          class="prof-edit-btn"
+          onclick="_profStartEditName()"
+          title="Edit nama"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#9999bb"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
           </svg>
         </button>
       </div>
 
       <!-- Scrollable content — diisi oleh profile.js -->
       <div class="prof-scroll" id="prof-scroll"></div>
-
     </div>
 
     <!-- SOSIAL SCREEN — struktur yang benar (REBUILD) -->
     <div class="screen" id="sosial-screen">
-
       <!-- ✅ HEADER FIXED -->
       <div class="sosial-hd">
         <div class="sosial-hd-top">
@@ -2198,16 +2294,40 @@
             <div class="sosial-hd-sub">社交 — Komunitas Belajar</div>
           </div>
           <div class="period-tabs">
-            <div class="period-tab active" data-period="week" onclick="sosialSwitchPeriod('week', this)">Minggu ini</div>
-            <div class="period-tab" data-period="month" onclick="sosialSwitchPeriod('month', this)">Bulan</div>
+            <div
+              class="period-tab active"
+              data-period="week"
+              onclick="sosialSwitchPeriod('week', this)"
+            >
+              Minggu ini
+            </div>
+            <div
+              class="period-tab"
+              data-period="month"
+              onclick="sosialSwitchPeriod('month', this)"
+            >
+              Bulan
+            </div>
           </div>
         </div>
       </div>
 
       <!-- ✅ TAB ROW FIXED -->
       <div class="sosial-tab-row">
-        <div class="sosial-tab-btn active" data-tab="xp" onclick="sosialSwitchTab('xp')">Leaderboard</div>
-        <div class="sosial-tab-btn" data-tab="friends" onclick="sosialSwitchTab('friends')">Teman</div>
+        <div
+          class="sosial-tab-btn active"
+          data-tab="xp"
+          onclick="sosialSwitchTab('xp')"
+        >
+          Leaderboard
+        </div>
+        <div
+          class="sosial-tab-btn"
+          data-tab="friends"
+          onclick="sosialSwitchTab('friends')"
+        >
+          Teman
+        </div>
       </div>
 
       <!-- ✅ BANNER FIXED (podium + my rank — tidak scroll) -->
@@ -2219,39 +2339,108 @@
       <!-- ✅ HANYA INI YANG SCROLL -->
       <!-- Isi DOM dikendalikan sepenuhnya oleh _ensureXPDOM() dan _ensureFriendsDOM() -->
       <div id="sosial-scroll" class="sosial-scroll"></div>
-
     </div>
 
     <!-- SEARCH SCREEN -->
     <div id="search-screen" class="screen">
       <div class="search-hd">
         <div class="btn-back" onclick="backToDash()">❮❮</div>
-        <div style="flex: 1; margin: 0 12px; position: relative;">
-          <input 
-            type="text" 
-            id="kos-global-search" 
-            class="search-input" 
+        <div style="flex: 1; margin: 0 12px; position: relative">
+          <input
+            type="text"
+            id="kos-global-search"
+            class="search-input"
             placeholder="🔍 Cari Hanzi, Pinyin, atau Arti..."
             autocomplete="off"
             oninput="onKosGlobalSearch()"
           />
-          <span 
-            id="kos-global-clear" 
-            class="search-clear-btn" 
+          <span
+            id="kos-global-clear"
+            class="search-clear-btn"
             onclick="clearKosGlobalSearch()"
-            style="display: none;"
-          >✕</span>
+            style="display: none"
+            >✕</span
+          >
         </div>
       </div>
       <div class="search-results" id="kos-global-results">
         <div class="search-empty">
-          <div style="font-size: 48px; margin-bottom: 16px;">🔍</div>
+          <div style="font-size: 48px; margin-bottom: 16px">🔍</div>
           <div>Cari Kosakata</div>
-          <div style="font-size: 12px; color: var(--dim); margin-top: 8px;">Hanzi - Pinyin - Arti Indonesia</div>
+          <div style="font-size: 12px; color: var(--dim); margin-top: 8px">
+            Hanzi - Pinyin - Arti Indonesia
+          </div>
         </div>
       </div>
     </div>
-    
+
+    <!-- SEARCH TULIS HANZI -->
+    <div id="tulis-screen" class="screen">
+      <!-- Header -->
+      <div class="tulis-hd">
+        <div class="tulis-hd-center">
+          <div class="tulis-title" id="tulis-title">Tulis Hanzi</div>
+          <div class="tulis-sub" id="tulis-sub"></div>
+        </div>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            flex-shrink: 0;
+          "
+        >
+          <div class="score-badge">
+            <div class="score-num" id="tulis-count-num">0</div>
+            <div class="score-lbl">
+              dari <span id="tulis-count-denom">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Progress bar -->
+      <div class="tulis-prog">
+        <div class="tulis-prog-fill" id="tulis-prog-fill"></div>
+      </div>
+      <!-- Body -->
+      <div class="tulis-body">
+        <!-- Info karakter -->
+        <div class="tulis-info">
+          <div class="tulis-hanzi-full" id="tulis-hanzi-full"></div>
+          <div class="tulis-pinyin" id="tulis-pinyin"></div>
+          <div class="tulis-arti" id="tulis-arti"></div>
+        </div>
+        <!-- Canvas area -->
+        <div class="tulis-canvas-wrap">
+          <div id="tulis-hanzi-target"></div>
+        </div>
+        <!-- Hint toggle -->
+        <div class="tulis-hint-row">
+          <button
+            class="tulis-hint-btn"
+            id="tulis-hint-btn"
+            onclick="window.toggleTulisHint()"
+          >
+            👀 Tampilkan Panduan
+          </button>
+        </div>
+      </div>
+      <!-- Bottom bar -->
+      <div class="tulis-bottom">
+        <button class="tulis-btn-clear" onclick="window.tulisHanziClear()">
+          Ulangi
+        </button>
+        <button
+          class="tulis-btn-next"
+          id="tulis-btn-next"
+          onclick="window.tulisHanziNext()"
+        >
+          Lanjut
+        </button>
+      </div>
+    </div>
+
     <!-- MODALS -->
     <div
       class="modal-overlay"
@@ -2454,72 +2643,7 @@
     </div>
 
     <!-- JS -->
-<!-- JS -->
-    <!-- 1. Library Eksternal -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-
-    <!-- 2. Core / Config (paling awal, tidak depend ke yang lain) -->
-    <script src="JS/core/config.js" defer></script>
-
-    <!-- 3. Utilities (independen, dipakai semua modul) -->
-    <script src="JS/utilities/helpers.js" defer></script>
-    <script src="JS/utilities/pinyin.js" defer></script>
-    <script src="JS/utilities/tts.js" defer></script>
-    <script src="JS/utilities/sfx.js" defer></script>
-    <script src="JS/utilities/screen-anim.js" defer></script>
-
-    <!-- 4. Navigation (butuh auth) -->
-    <script src="JS/core/navigation.js" defer></script>
-
-    <!-- 5. Level System (independen) -->
-    <script src="JS/core/level.js" defer></script>
-
-    <!-- 6. Auth (butuh config, utils, level) -->
-    <script src="JS/core/auth.js" defer></script>
-
-    <!-- 7. Avatar (butuh auth, level) -->
-    <script src="JS/features/avatar.js" defer></script>
-
-    <!-- 8. Core Features (butuh config, auth, navigation) -->
-    <script src="JS/features/dashboard.js" defer></script>
-    <script src="JS/features/quiz.js" defer></script>
-    <script src="JS/features/kalimat.js" defer></script>
-    <script src="JS/features/hanzi.js" defer></script>
-    <script src="JS/features/flashcard.js" defer></script>
-    <script src="JS/features/kosakata.js" defer></script>
-    <script src="JS/features/grammar.js" defer></script>
-    <script src="JS/features/cerita.js" defer></script>
-    <script src="JS/features/nada.js" defer></script>
-    <script src="JS/features/speaking.js" defer></script>
-
-    <!-- 9. Lesson (split module — urutan penting) -->
-    <script src="JS/lesson/index.js" defer></script>
-    <script src="JS/lesson/nav.js" defer></script>
-    <script src="JS/lesson/render.js" defer></script>
-    <script src="JS/lesson/check.js" defer></script>
-    <script src="JS/lesson/mic.js" defer></script>
-    <script src="JS/lesson/save.js" defer></script>
-
-    <!-- petualangan -->
-    <script src="JS/petualangan/bg-cards.js"></script>
-    <script src="JS/petualangan/petualangan-tier.js"></script>
-    <script src="JS/petualangan/petualangan-nodes.js"></script>
-    <script src="JS/petualangan/petualangan-tooltip.js"></script>
-    <script src="JS/petualangan/petualangan-overlay.js"></script>
-    <script src="JS/petualangan/petualangan-picker.js"></script>
-    <script src="JS/petualangan/petualangan.js"></script>
-
-    <!-- 10. Done Screen (butuh core features) -->
-    <script src="JS/core/done-screen.js" defer></script>
-
-    <!-- 11. UI / Screen (butuh auth, navigation, core features) -->
-    <script src="JS/app/onboarding.js" defer></script>
-    <script src="JS/app/tour.js" defer></script>
-    <script src="JS/features/profile.js" defer></script>
-    <script src="JS/features/sosial.js" defer></script>
-
-    <!-- 12. App Init (paling akhir) -->
-    <script src="JS/app/app-init.js" defer></script>
+    <script type="module" src="/src/main.js"></script>
 
     <!-- ═══════════════════════════════════════════
          AUTH TEMPLATES — tidak dirender langsung,
@@ -2528,22 +2652,53 @@
 
     <!-- Template: Login dengan Google -->
     <template id="tpl-google-login">
-      <div style="text-align:center;">
-        <div style="font-size:36px;margin-bottom:12px;">坚</div>
+      <div style="text-align: center">
+        <div style="font-size: 36px; margin-bottom: 12px">坚</div>
         <div class="modal-title">Mandarin Journey</div>
-        <div class="modal-sub" style="margin-bottom:28px;">Login untuk menyimpan &amp; sinkronisasi Progress</div>
+        <div class="modal-sub" style="margin-bottom: 28px">
+          Login untuk menyimpan &amp; sinkronisasi Progress
+        </div>
         <div class="auth-msg" id="auth-msg"></div>
-        <button class="btn-google" id="btn-google-login" onclick="doGoogleLogin()">
-          <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
-            <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/>
-            <path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
-            <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+        <button
+          class="btn-google"
+          id="btn-google-login"
+          onclick="doGoogleLogin()"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+              fill="#4285F4"
+            />
+            <path
+              d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+              fill="#34A853"
+            />
+            <path
+              d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+              fill="#FBBC05"
+            />
+            <path
+              d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"
+              fill="#EA4335"
+            />
           </svg>
           Masuk dengan Google
         </button>
-        <div style="font-size:11px;color:var(--dim);margin-top:16px;line-height:1.6;">
-          Dengan masuk, kamu menyetujui penyimpanan<br>data kosakata di akun kamu.
+        <div
+          style="
+            font-size: 11px;
+            color: var(--dim);
+            margin-top: 16px;
+            line-height: 1.6;
+          "
+        >
+          Dengan masuk, kamu menyetujui penyimpanan<br />data kosakata di akun
+          kamu.
         </div>
       </div>
     </template>
@@ -2551,22 +2706,49 @@
     <!-- Template: Panel profil user -->
     <template id="tpl-user-panel">
       <div class="user-panel-v2">
-
         <div class="upv2-header">
-          <div class="upv2-avatar-ring" onclick="openAvatarPicker()" title="Ganti avatar">
+          <div
+            class="upv2-avatar-ring"
+            onclick="openAvatarPicker()"
+            title="Ganti avatar"
+          >
             <!-- avatar img/initials diisi oleh showUserPanel() -->
           </div>
           <div class="upv2-name-row">
             <span class="upv2-name" id="upv2-name-display"></span>
-            <button class="upv2-rename-btn" onclick="toggleRenameInput()" title="Ganti nama">✏️</button>
+            <button
+              class="upv2-rename-btn"
+              onclick="toggleRenameInput()"
+              title="Ganti nama"
+            >
+              ✏️
+            </button>
           </div>
-          <div class="upv2-rename-form" id="upv2-rename-form" style="display:none;">
-            <input class="upv2-rename-input" id="upv2-rename-input" type="text" maxlength="30" placeholder="Nama baru...">
-            <button class="upv2-rename-save" onclick="saveDisplayName()">Simpan</button>
-            <button class="upv2-rename-cancel" onclick="toggleRenameInput()">Batal</button>
+          <div
+            class="upv2-rename-form"
+            id="upv2-rename-form"
+            style="display: none"
+          >
+            <input
+              class="upv2-rename-input"
+              id="upv2-rename-input"
+              type="text"
+              maxlength="30"
+              placeholder="Nama baru..."
+            />
+            <button class="upv2-rename-save" onclick="saveDisplayName()">
+              Simpan
+            </button>
+            <button class="upv2-rename-cancel" onclick="toggleRenameInput()">
+              Batal
+            </button>
           </div>
           <div class="upv2-email"></div>
-          <div id="profile-gelar-chip" class="upv2-gelar-chip" style="display:none;">
+          <div
+            id="profile-gelar-chip"
+            class="upv2-gelar-chip"
+            style="display: none"
+          >
             <span id="profile-gelar-hz" class="upv2-gelar-hz"></span>
             <span id="profile-gelar-label" class="upv2-gelar-label"></span>
             <span id="profile-gelar-pinyin" class="upv2-gelar-pinyin"></span>
@@ -2582,72 +2764,143 @@
         </div>
 
         <div class="upv2-footer">
-          <button class="btn-ganti-avatar" onclick="openAvatarPicker()">Ganti Avatar</button>
+          <button class="btn-ganti-avatar" onclick="openAvatarPicker()">
+            Ganti Avatar
+          </button>
           <button class="btn-logout" onclick="doLogout()">Logout</button>
         </div>
-
       </div>
     </template>
-    <nav class="bottom-navbar" id="bottom-navbar" role="navigation" aria-label="Navigasi utama">
+    <nav
+      class="bottom-navbar"
+      id="bottom-navbar"
+      role="navigation"
+      aria-label="Navigasi utama"
+    >
       <!-- Petualangan -->
-      <div class="bnav-item active" data-screen="petualangan-screen"
-          onclick="bnavGoTo('petualangan-screen')" role="button" tabindex="0">
+      <div
+        class="bnav-item active"
+        data-screen="petualangan-screen"
+        onclick="bnavGoTo('petualangan-screen')"
+        role="button"
+        tabindex="0"
+      >
         <div class="bnav-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
-            <line x1="9" y1="3" x2="9" y2="18"/>
-            <line x1="15" y1="6" x2="15" y2="21"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+            <line x1="9" y1="3" x2="9" y2="18" />
+            <line x1="15" y1="6" x2="15" y2="21" />
           </svg>
         </div>
       </div>
 
       <!-- Beranda -->
-      <div class="bnav-item" data-screen="dash"
-          onclick="bnavGoTo('dash')" role="button" tabindex="0">
+      <div
+        class="bnav-item"
+        data-screen="dash"
+        onclick="bnavGoTo('dash')"
+        role="button"
+        tabindex="0"
+      >
         <div class="bnav-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="8" height="8" rx="2"/>
-            <rect x="13" y="3" width="8" height="8" rx="2"/>
-            <rect x="3"  y="13" width="8" height="8" rx="2"/>
-            <rect x="13" y="13" width="8" height="8" rx="2"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="3" width="8" height="8" rx="2" />
+            <rect x="13" y="3" width="8" height="8" rx="2" />
+            <rect x="3" y="13" width="8" height="8" rx="2" />
+            <rect x="13" y="13" width="8" height="8" rx="2" />
           </svg>
         </div>
       </div>
-      
-      <div class="bnav-item" data-screen="search-screen"
-        onclick="showScreen('search-screen')" role="button" tabindex="0">
+
+      <div
+        class="bnav-item"
+        data-screen="search-screen"
+        onclick="showScreen('search-screen')"
+        role="button"
+        tabindex="0"
+      >
         <div class="bnav-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
         </div>
       </div>
 
       <!-- Sosial -->
-      <div class="bnav-item" data-screen="sosial-screen"
-          onclick="bnavGoTo('sosial-screen')" role="button" tabindex="0">
+      <div
+        class="bnav-item"
+        data-screen="sosial-screen"
+        onclick="bnavGoTo('sosial-screen')"
+        role="button"
+        tabindex="0"
+      >
         <div class="bnav-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3"  y="12" width="4" height="9" rx="1"/>
-            <rect x="10" y="7"  width="4" height="14" rx="1"/>
-            <rect x="17" y="4"  width="4" height="17" rx="1"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="12" width="4" height="9" rx="1" />
+            <rect x="10" y="7" width="4" height="14" rx="1" />
+            <rect x="17" y="4" width="4" height="17" rx="1" />
           </svg>
         </div>
       </div>
 
       <!-- Profil -->
-      <div class="bnav-item" data-screen="profile-screen"
-          onclick="bnavGoTo('profile-screen')" role="button" tabindex="0">
+      <div
+        class="bnav-item"
+        data-screen="profile-screen"
+        onclick="bnavGoTo('profile-screen')"
+        role="button"
+        tabindex="0"
+      >
         <div class="bnav-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
           </svg>
         </div>
       </div>
