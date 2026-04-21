@@ -157,6 +157,7 @@ export async function initAuth() {
         const obShown = window.checkOnboarding?.();
         if (!obShown) {
           showScreen("petualangan-screen");
+          window.checkTour?.();
         }
       } else {
         showScreen("login-screen");
@@ -179,7 +180,11 @@ export async function initAuth() {
         ?.classList.contains("active");
       const anyScreenActive = !!document.querySelector(".screen.active");
       if (onLoginScreen || !anyScreenActive) {
-        showScreen("petualangan-screen");
+        const obShown = window.checkOnboarding?.();
+        if (!obShown) {
+          showScreen("petualangan-screen");
+          window.checkTour?.();
+        }
       }
       _lastBackgroundLoad = Date.now();
       window.loadKosvok?.();
@@ -350,8 +355,8 @@ export async function doGoogleLoginScreen() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-    // options: { redirectTo: "http://localhost:5173/" },
+    // options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+    options: { redirectTo: "http://localhost:5173/" },
   });
   if (error) {
     btn.disabled = false;
@@ -366,8 +371,8 @@ export async function doGoogleLogin() {
   btn.innerHTML = '<span class="spinner"></span>Membuka Google...';
   const { error } = await supa.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: "https://mandarin-journey.vercel.app/" },
-    // options: { redirectTo: "http://localhost:5173/" },
+    // options: { redirectTo: "https://mandarin-journey.vercel.app/" },
+    options: { redirectTo: "http://localhost:5173/" },
   });
   if (error) {
     btn.disabled = false;
