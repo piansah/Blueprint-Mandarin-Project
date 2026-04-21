@@ -12,7 +12,7 @@ import { colorPy, _stripTones } from "../utilities/pinyin.js";
 import { showDoneScreen } from "../core/done-screen.js";
 import { XP } from "../utilities/xp.js";
 import {
-  resolveItemLock,
+  resolveCumulativeLock,
   lockMessage,
   loadUnlockedTiers,
 } from "../utilities/tier-unlock.js";
@@ -793,11 +793,11 @@ export async function renderHanziList() {
       const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
 
-      const { isLocked, reason } = resolveItemLock({
+      // MENGGUNAKAN resolveCumulativeLock
+      const { isLocked, reason } = resolveCumulativeLock({
         hskLevel: s.hsk_level,
-        index: i,
-        mode: "count",
-        doneCount: quizDone,
+        deckIndex: i,
+        completedQuizCount: quizDone,
         unlockAfter: s.unlock_after,
       });
 

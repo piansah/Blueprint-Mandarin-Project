@@ -17,7 +17,7 @@ import {
 } from "../utilities/helpers.js";
 import { colorPy } from "../utilities/pinyin.js";
 import {
-  resolveItemLock,
+  resolveQuizLock,
   lockMessage,
   loadUnlockedTiers,
 } from "../utilities/tier-unlock.js";
@@ -583,10 +583,10 @@ function _renderQuizGrid() {
       const scoreVal = window.quizScores?.[s.key];
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
       
-      const { isLocked, reason } = resolveItemLock({
+      // MENGGUNAKAN resolveQuizLock
+      const { isLocked, reason } = resolveQuizLock({
         hskLevel: s.hsk_level,
-        index: i,
-        mode: "score",
+        deckIndex: i,
         prevScore: window.quizScores?.[prevKey],
       });
       

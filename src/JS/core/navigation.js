@@ -16,6 +16,9 @@ let _appHistIdx = -1;
 let _isRestoringNav = false;
 const _screenScrollPos = {};
 
+// Flag: history sudah diinit atau belum
+let _historyReady = false;
+
 const _NAVBAR_SCREENS = [
   "petualangan-screen",
   "dash",
@@ -75,12 +78,16 @@ function _getSnapshot() {
 function _restoreSnapshot(snap) {
   _cleanupCurrentScreen();
   _isRestoringNav = true;
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-  document.querySelectorAll(".layer").forEach((l) => l.classList.remove("active"));
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
+  document
+    .querySelectorAll(".layer")
+    .forEach((l) => l.classList.remove("active"));
   document.body.style.overflow = "";
 
-  // Kalau ada layer aktif, base screen harus dash
   if (snap.activeLayers.length > 0) {
+    // Ada layer aktif → base screen dash
     const dash = document.getElementById("dash");
     if (dash) dash.classList.add("active");
   } else {
@@ -107,12 +114,71 @@ function _restoreSnapshot(snap) {
   const anyLayer = snap.activeLayers.length > 0;
   const isDash = snap.activeScreen === "dash" || anyLayer;
   setFabVisible(!anyLayer && isDash);
+
+  // Re-render layer konten supaya tidak stuck kosong setelah back nav
+  if (snap.activeLayers.length > 0) {
+    _triggerLayerRender(snap.activeLayers[snap.activeLayers.length - 1]);
+  }
+
+  // Kalau restore ke screen tertentu, panggil init screen-nya
+  if (snap.activeLayers.length === 0) {
+    _triggerScreenInit(snap.activeScreen);
+  }
+
   _syncNavbar();
   _isRestoringNav = false;
 }
 
+// Panggil render function untuk layer — dengan retry kalau belum siap
+function _triggerLayerRender(id) {
+  const renderMap = {
+    "layer-quiz": "renderQuizList",
+    "layer-kalimat": "renderKalList",
+    "layer-hanzi": "renderHanziList",
+    "layer-kos": "renderKosDeckGrid",
+    "layer-grammar": "renderGrammarList",
+    "layer-cerita": "renderCeritaList",
+  };
+  const fnName = renderMap[id];
+  if (!fnName) return;
+  if (typeof window[fnName] === "function") {
+    window[fnName]();
+  } else {
+    // Retry sekali setelah 300ms kalau modul belum siap
+    setTimeout(() => {
+      if (typeof window[fnName] === "function") window[fnName]();
+    }, 300);
+  }
+}
+
+// Panggil init screen — dengan retry kalau belum siap
+function _triggerScreenInit(id) {
+  if (id === "profile-screen") {
+    if (typeof window.initProfileScreen === "function") {
+      window.initProfileScreen();
+    } else {
+      setTimeout(() => window.initProfileScreen?.(), 300);
+    }
+  }
+  if (id === "sosial-screen") {
+    if (typeof window.initSosialScreen === "function") {
+      window.initSosialScreen();
+    } else {
+      setTimeout(() => window.initSosialScreen?.(), 300);
+    }
+  }
+  if (id === "petualangan-screen") {
+    if (typeof window.renderPetualanganPath === "function") {
+      setTimeout(window.renderPetualanganPath, 50);
+    } else {
+      setTimeout(() => window.renderPetualanganPath?.(), 300);
+    }
+  }
+}
+
 export function _pushAppHistory() {
   if (_isRestoringNav) return;
+  if (!_historyReady) return; // Jangan push sebelum init selesai
   _appHistory = _appHistory.slice(0, _appHistIdx + 1);
   _appHistory.push(_getSnapshot());
   _appHistIdx = _appHistory.length - 1;
@@ -131,13 +197,7 @@ export function setFabVisible(visible) {
 export function openLayer(id) {
   document.getElementById(id).classList.add("active");
   document.body.style.overflow = "hidden";
-  // Feature render functions — akses via window karena features belum dimigrasikan
-  if (id === "layer-quiz") window.renderQuizList?.();
-  if (id === "layer-kalimat") window.renderKalList?.();
-  if (id === "layer-hanzi") window.renderHanziList?.();
-  if (id === "layer-kos") window.renderKosDeckGrid?.();
-  if (id === "layer-grammar") window.renderGrammarList?.();
-  if (id === "layer-cerita") window.renderCeritaList?.();
+  _triggerLayerRender(id);
   _navStack.push({ type: "layer", id });
   _pushAppHistory();
   setFabVisible(false);
@@ -173,16 +233,7 @@ export function showScreen(id) {
   _pushAppHistory();
   setFabVisible(id === "dash");
   _syncNavbar();
-  if (id === "profile-screen" && typeof window.initProfileScreen === "function")
-    window.initProfileScreen();
-  if (id === "sosial-screen" && typeof window.initSosialScreen === "function")
-    window.initSosialScreen();
-  if (
-    id === "petualangan-screen" &&
-    typeof window.renderPetualanganPath === "function"
-  ) {
-    setTimeout(window.renderPetualanganPath, 50);
-  }
+  _triggerScreenInit(id);
   if (id === "search-screen") {
     setTimeout(() => {
       const searchInput = document.querySelector(
@@ -225,30 +276,47 @@ export function backToLayer(id) {
   _pushAppHistory();
   setFabVisible(false);
   _syncNavbar();
-  if (id === "layer-quiz") window.renderQuizList?.();
-  if (id === "layer-kalimat") window.renderKalList?.();
-  if (id === "layer-hanzi") window.renderHanziList?.();
-  if (id === "layer-kos") window.renderKosDeckGrid?.();
-  if (id === "layer-grammar") window.renderGrammarList?.();
-  if (id === "layer-cerita") window.renderCeritaList?.();
+  _triggerLayerRender(id);
 }
 
-/* ── Browser history init ── */
-setTimeout(() => {
+/* ── Browser history init ──
+   Dipanggil dari entry point (main.js / app.js) setelah semua modul siap,
+   BUKAN dari setTimeout arbitrary.
+   Kalau masih pakai setTimeout dari luar, pastikan dipanggil setelah
+   semua screen & layer sudah ada di DOM.
+── */
+export function initAppHistory() {
+  if (_historyReady) return; // Guard double-init
+
   const anyActive = document.querySelector(".screen.active");
   if (!anyActive) {
     const petualangan = document.getElementById("petualangan-screen");
     if (petualangan) petualangan.classList.add("active");
   }
+
   _appHistory = [_getSnapshot()];
   _appHistIdx = 0;
+  _historyReady = true;
   history.replaceState({ hskApp: true, idx: 0 }, "", window.location.href);
   initNavbar();
-}, 500);
+}
+
+// Fallback: kalau initAppHistory tidak dipanggil dari luar,
+// auto-init setelah DOMContentLoaded + sedikit delay untuk modul lain
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    // Beri waktu untuk module lain selesai assign ke window
+    requestAnimationFrame(() => requestAnimationFrame(() => initAppHistory()));
+  });
+} else {
+  // DOM sudah siap (modul di-load late)
+  requestAnimationFrame(() => requestAnimationFrame(() => initAppHistory()));
+}
 
 window.addEventListener("popstate", function (e) {
   const idx = e.state?.idx;
   if (idx === undefined || idx < 0 || !_appHistory[idx]) {
+    // State tidak dikenal → dorong kembali ke state terakhir yang valid
     history.pushState(
       { hskApp: true, idx: _appHistIdx },
       "",
@@ -286,3 +354,4 @@ window.openLayer = openLayer;
 window.closeLayer = closeLayer;
 window.backToDash = backToDash;
 window.backToLayer = backToLayer;
+window.initAppHistory = initAppHistory;

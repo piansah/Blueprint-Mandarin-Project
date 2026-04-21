@@ -29,7 +29,7 @@ import {
 import { startFC } from "./flashcard.js";
 import { _injectBgCards } from "../petualangan/bg-cards.js";
 import {
-  resolveItemLock,
+  resolveVocabLock,
   isHSKUnlocked,
   lockMessage,
   loadUnlockedTiers,
@@ -684,8 +684,8 @@ export async function openKosDeck(setId, title, desc) {
 /* ══════════════════════════════════════════════════════════════
    MULAI LATIHAN LOCK
    Satu-satunya tempat lock diterapkan.
-   Menggunakan resolveItemLock() dari tier-unlock.js:
-     - Tier lock: HSK belum terbuka
+   Menggunakan resolveVocabLock() dari tier-unlock.js:
+     - Tier lock: HSK belum terbuka (tidak dipakai di kosakata karena semua deck terbuka)
      - Sequential lock: deck sebelumnya belum selesai
      - Bypass: tier lebih tinggi sudah dibuka → entry point terbuka
 ══════════════════════════════════════════════════════════════ */
@@ -698,18 +698,17 @@ function _updateMulaiBtn(setId) {
   if (idx === -1) return;
 
   const currentSet = sorted[idx];
-  
+
   // Cek apakah deck sebelumnya sudah selesai (untuk sequential lock)
   const prevDone = idx === 0 ? true : _kosDoneSet.has(sorted[idx - 1].id);
-  
-  // Gunakan resolveItemLock yang sudah ada
-  const { isLocked, reason } = resolveItemLock({
+
+  // MENGGUNAKAN resolveVocabLock
+  const { isLocked, reason } = resolveVocabLock({
     hskLevel: currentSet.hsk_level,
-    index: idx,
-    mode: "done",
+    deckIndex: idx,
     prevDone,
   });
-  
+
   btn.dataset.locked = isLocked ? "1" : "";
   btn.dataset.lockReason = reason ?? "";
 }

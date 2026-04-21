@@ -18,7 +18,7 @@ import { colorPy } from "../utilities/pinyin.js";
 import { speakMandarin } from "../utilities/tts.js";
 import { calcXPFromPct } from "../utilities/xp.js";
 import {
-  resolveItemLock,
+  resolveCumulativeLock,
   lockMessage,
   loadUnlockedTiers,
 } from "../utilities/tier-unlock.js";
@@ -569,22 +569,21 @@ function _renderKalGrid() {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = window.kalScores?.[s.key];
       const quizDone = _quizDoneCountByHSK(s.hsk_level);
-      
-      const { isLocked, reason } = resolveItemLock({
+
+      // MENGGUNAKAN resolveCumulativeLock
+      const { isLocked, reason } = resolveCumulativeLock({
         hskLevel: s.hsk_level,
-        index: i,
-        mode: "count",
-        doneCount: quizDone,
+        deckIndex: i,
+        completedQuizCount: quizDone,
         unlockAfter: s.unlock_after,
       });
-      
-      const lockedOnclick =
-        `window.showToast('${lockMessage(reason, { unlockAfter: s.unlock_after })}', 'warn')`;
-      
+
+      const lockedOnclick = `window.showToast('${lockMessage(reason, { unlockAfter: s.unlock_after })}', 'warn')`;
+
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
-      
+
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" onclick="${isLocked ? lockedOnclick : `window.startKalimat('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">HSK ${s.hsk_level}</span>${!isLocked ? `<span class="status ${statusCls}" id="ks-${s.key}">${statusTxt}</span>` : ""}</div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>

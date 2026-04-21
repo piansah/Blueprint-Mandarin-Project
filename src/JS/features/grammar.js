@@ -25,7 +25,7 @@ import { showDoneScreen } from "../core/done-screen.js";
 import { updateNavbar } from "../core/navigation.js";
 import { calcXPFromPct } from "../utilities/xp.js";
 import {
-  resolveItemLock,
+  resolveQuizLock,
   lockMessage,
   loadUnlockedTiers,
 } from "../utilities/tier-unlock.js";
@@ -169,25 +169,26 @@ function _renderGrammarGrid() {
       const hsk = `hsk${p.hsk_level}`;
       const score = gramScores[p.slug];
       const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
-      
-      const { isLocked, reason } = resolveItemLock({
+
+      // MENGGUNAKAN resolveQuizLock
+      const { isLocked, reason } = resolveQuizLock({
         hskLevel: p.hsk_level,
-        index: i,
-        mode: "score",
+        deckIndex: i,
         prevScore: gramScores[prevSlug],
       });
-      
-      const lockedOnclick = reason === "tier"
-        ? `window.showToast('${lockMessage("tier")}', 'warn')`
-        : `window._gramLockedToast(this)`;
-      
+
+      const lockedOnclick =
+        reason === "tier"
+          ? `window.showToast('${lockMessage("tier")}', 'warn')`
+          : `window._gramLockedToast(this)`;
+
       const scoreHtml =
         score !== undefined
           ? `<span class="status done">${score}%</span>`
           : `<span class="status new">Belum</span>`;
       const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
       const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
-      
+
       return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startGrammar(${p.id}, '${p.slug}')`}">
       <div class="item-card-top"><span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>${scoreHtml}</div>
       <div class="item-title">${p.title}</div>
