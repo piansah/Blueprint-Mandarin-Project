@@ -1336,3 +1336,4 @@ window.initGlobalSearchCache = initGlobalSearchCache;
 window.toggleKosTooltip = toggleKosTooltip;
 window.closeKosTooltip = closeKosTooltip;
 window.openKosTulis = openKosTulis;
+
