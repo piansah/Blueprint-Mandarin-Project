@@ -2,7 +2,7 @@
 /* ============================================================
    AVATAR.JS — Koleksi Avatar, Unlock, Picker, Save/Load
    PAKAI FILE PNG LOKAL (1.jpg - 15.jpg)
-   Simpan file di: /src/assets/avatars/
+   Simpan file di: /avatars/
    ============================================================ */
 
 import { supa } from "../core/config.js";
@@ -21,7 +21,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Murid Baru",
     hanzi: "初",
-    imageUrl: "/src/assets/avatars/1.jpg",
+    imageUrl: "/avatars/1.jpg",
     desc: "Langkah pertama perjalanan Mandarin.",
   },
   {
@@ -30,7 +30,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Si Pendiam",
     hanzi: "静",
-    imageUrl: "/src/assets/avatars/2.jpg",
+    imageUrl: "/avatars/2.jpg",
     desc: "Belajar dalam diam, tumbuh dalam hati.",
   },
   {
@@ -39,7 +39,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 0,
     name: "Pengembara",
     hanzi: "旅",
-    imageUrl: "/src/assets/avatars/3.jpg",
+    imageUrl: "/avatars/3.jpg",
     desc: "Tak kenal lelah mencari ilmu.",
   },
   {
@@ -48,7 +48,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Pelajar Kota",
     hanzi: "学",
-    imageUrl: "/src/assets/avatars/4.jpg",
+    imageUrl: "/avatars/4.jpg",
     desc: "Semangat baru, kota baru.",
   },
   {
@@ -57,7 +57,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 21,
     name: "Kutu Buku",
     hanzi: "书",
-    imageUrl: "/src/assets/avatars/5.jpg",
+    imageUrl: "/avatars/5.jpg",
     desc: "Buku adalah jendela dunia.",
   },
   {
@@ -66,7 +66,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 25,
     name: "Si Semangat",
     hanzi: "火",
-    imageUrl: "/src/assets/avatars/6.jpg",
+    imageUrl: "/avatars/6.jpg",
     desc: "Antusias di setiap sesi belajar.",
   },
   {
@@ -75,7 +75,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Seniman Hanzi",
     hanzi: "艺",
-    imageUrl: "/src/assets/avatars/7.jpg",
+    imageUrl: "/avatars/7.jpg",
     desc: "Menulis hanzi seperti melukis jiwa.",
   },
   {
@@ -84,7 +84,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 41,
     name: "Petualang",
     hanzi: "探",
-    imageUrl: "/src/assets/avatars/8.jpg",
+    imageUrl: "/avatars/8.jpg",
     desc: "Bahasa membuka pintu dunia.",
   },
   {
@@ -93,7 +93,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 45,
     name: "Guru Muda",
     hanzi: "师",
-    imageUrl: "/src/assets/avatars/9.jpg",
+    imageUrl: "/avatars/9.jpg",
     desc: "Berbagi ilmu, tumbuh bersama.",
   },
   {
@@ -102,7 +102,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Ksatria Mandarin",
     hanzi: "侠",
-    imageUrl: "/src/assets/avatars/10.jpg",
+    imageUrl: "/avatars/10.jpg",
     desc: "Bahasa adalah senjata terkuatmu.",
   },
   {
@@ -111,7 +111,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 61,
     name: "Pertapa Bijak",
     hanzi: "慧",
-    imageUrl: "/src/assets/avatars/11.jpg",
+    imageUrl: "/avatars/11.jpg",
     desc: "Ketenangan adalah kekuatan sejati.",
   },
   {
@@ -120,7 +120,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 70,
     name: "Naga Emas",
     hanzi: "龙",
-    imageUrl: "/src/assets/avatars/12.jpg",
+    imageUrl: "/avatars/12.jpg",
     desc: "Kekayaan ilmu yang tak ternilai.",
   },
   {
@@ -129,7 +129,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 81,
     name: "Huáyǔ Dàshī",
     hanzi: "大",
-    imageUrl: "/src/assets/avatars/13.jpg",
+    imageUrl: "/avatars/13.jpg",
     desc: "华语大师 — Penguasa bahasa Mandarin.",
   },
   {
@@ -138,7 +138,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 90,
     name: "Sang Legenda",
     hanzi: "传",
-    imageUrl: "/src/assets/avatars/14.jpg",
+    imageUrl: "/avatars/14.jpg",
     desc: "Namamu tercatat dalam sejarah belajar.",
   },
   {
@@ -147,7 +147,7 @@ export const AVATAR_COLLECTION = [
     minLevel: 100,
     name: "Naga Merah",
     hanzi: "王",
-    imageUrl: "/src/assets/avatars/15.jpg",
+    imageUrl: "/avatars/15.jpg",
     desc: "龙王 — Raja para pelajar Mandarin.",
   },
 ];
