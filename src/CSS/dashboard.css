@@ -273,12 +273,13 @@
 
 /* ── Streak Banner ── */
 .streak-banner {
-  margin: 22px 32px 10px;
+  margin: 10px 32px 0;
   background: var(--sur);
   border: 1px solid var(--bdr);
   border-radius: 16px;
-  padding: 16px;
-  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  position: relative;
+  z-index: 1;
 }
 
 /* Top row: label + fire icon */

@@ -27,6 +27,7 @@ import {
   _stripTones,
 } from "../utilities/pinyin.js";
 import { startFC } from "./flashcard.js";
+import { _injectBgCards } from "../petualangan/bg-cards.js";
 
 let kosvokData = [];
 let kosvokSearchTerm = "";
@@ -154,6 +155,62 @@ export async function onKosGlobalSearch() {
   if (clearBtn) clearBtn.style.display = input?.value ? "" : "none";
   clearTimeout(_globalSearchTimer);
   _globalSearchTimer = setTimeout(() => _runKosGlobalSearch(), 200);
+}
+
+function _injectSearchBgCards() {
+  console.log("_injectSearchBgCards called");
+  const container = document.getElementById("search-screen");
+  console.log(
+    "container:",
+    container,
+    "has active:",
+    container?.classList.contains("active"),
+  );
+  if (!container || container.querySelector(".pet-bg-card")) return;
+  const HANZI = [
+    "你",
+    "好",
+    "我",
+    "的",
+    "是",
+    "不",
+    "他",
+    "她",
+    "学",
+    "习",
+    "语",
+    "汉",
+    "字",
+    "说",
+    "听",
+    "读",
+    "写",
+    "人",
+    "大",
+    "小",
+    "中",
+    "国",
+    "来",
+    "去",
+    "有",
+    "爱",
+    "朋",
+    "友",
+    "老",
+    "师",
+  ];
+  const screenW = window.innerWidth || 390;
+  const screenH = window.innerHeight || 844;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 18; i++) {
+    const size = [30, 36, 44][Math.floor(Math.random() * 3)];
+    const el = document.createElement("div");
+    el.className = "pet-bg-card";
+    el.textContent = HANZI[Math.floor(Math.random() * HANZI.length)];
+    el.style.cssText = `left:${Math.random() * (screenW - size)}px;top:${Math.random() * (screenH - size)}px;width:${size}px;height:${size}px;font-size:${(size * 0.45).toFixed(0)}px;transform:rotate(${((Math.random() - 0.5) * 48).toFixed(1)}deg);animation-duration:${(3.5 + Math.random() * 2.5).toFixed(2)}s;animation-delay:-${(Math.random() * 5).toFixed(2)}s;pointer-events:none;position:absolute;`;
+    frag.appendChild(el);
+  }
+  container.appendChild(frag);
 }
 
 async function _runKosGlobalSearch() {
@@ -1307,6 +1364,18 @@ export async function deleteContoh(id) {
   await _loadKosWordExamples(_currentKosWord?.hanzi);
 }
 
+document.addEventListener("DOMContentLoaded", () => {
+  const observer = new MutationObserver(() => {
+    const screen = document.getElementById("search-screen");
+    if (screen?.classList.contains("active")) {
+      _injectSearchBgCards();
+    }
+  });
+  const searchScreen = document.getElementById("search-screen");
+  if (searchScreen)
+    observer.observe(searchScreen, { attributeFilter: ["class"] });
+});
+
 /* ── Expose ke window untuk dipanggil dari HTML ── */
 window.filterKosHSK = filterKosHSK;
 window.warmUpGlobalSearchCache = warmUpGlobalSearchCache;
@@ -1336,4 +1405,4 @@ window.initGlobalSearchCache = initGlobalSearchCache;
 window.toggleKosTooltip = toggleKosTooltip;
 window.closeKosTooltip = closeKosTooltip;
 window.openKosTulis = openKosTulis;
-
+window._injectSearchBgCards = _injectSearchBgCards;

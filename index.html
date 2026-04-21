@@ -2216,6 +2216,33 @@
       </div>
     </div>
 
+    <!-- SEARCH SCREEN -->
+    <div id="search-screen" class="screen">
+      <div class="search-hd">
+        <div class="btn-back" onclick="backToDash()">❮❮</div>
+        <div style="flex: 1; margin: 0 12px; position: relative">
+          <input
+            type="text"
+            id="kos-global-search"
+            class="search-input"
+            placeholder="🔍 Cari Hanzi, Pinyin, atau Arti..."
+            autocomplete="off"
+            oninput="onKosGlobalSearch()"
+          />
+          <span
+            id="kos-global-clear"
+            class="search-clear-btn"
+            onclick="clearKosGlobalSearch()"
+            style="display: none"
+            >✕</span
+          >
+        </div>
+      </div>
+      <div class="search-results" id="kos-global-results">
+        <div class="search-empty"></div>
+      </div>
+    </div>
+
     <!-- LESSON SCREEN -->
     <div id="lesson-screen" class="screen">
       <div class="lesson-vocab-wrap" id="lesson-vocab-wrap"></div>
@@ -2339,39 +2366,6 @@
       <!-- ✅ HANYA INI YANG SCROLL -->
       <!-- Isi DOM dikendalikan sepenuhnya oleh _ensureXPDOM() dan _ensureFriendsDOM() -->
       <div id="sosial-scroll" class="sosial-scroll"></div>
-    </div>
-
-    <!-- SEARCH SCREEN -->
-    <div id="search-screen" class="screen">
-      <div class="search-hd">
-        <div class="btn-back" onclick="backToDash()">❮❮</div>
-        <div style="flex: 1; margin: 0 12px; position: relative">
-          <input
-            type="text"
-            id="kos-global-search"
-            class="search-input"
-            placeholder="🔍 Cari Hanzi, Pinyin, atau Arti..."
-            autocomplete="off"
-            oninput="onKosGlobalSearch()"
-          />
-          <span
-            id="kos-global-clear"
-            class="search-clear-btn"
-            onclick="clearKosGlobalSearch()"
-            style="display: none"
-            >✕</span
-          >
-        </div>
-      </div>
-      <div class="search-results" id="kos-global-results">
-        <div class="search-empty">
-          <div style="font-size: 48px; margin-bottom: 16px">🔍</div>
-          <div>Cari Kosakata</div>
-          <div style="font-size: 12px; color: var(--dim); margin-top: 8px">
-            Hanzi - Pinyin - Arti Indonesia
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- SEARCH TULIS HANZI -->

@@ -178,6 +178,7 @@ export function showScreen(id) {
     setTimeout(window.renderPetualanganPath, 50);
   }
   if (id === "search-screen") {
+    
     setTimeout(() => {
       const searchInput = document.querySelector(
         "#search-screen input, #search-screen .search-input",
