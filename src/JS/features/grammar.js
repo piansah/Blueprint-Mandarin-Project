@@ -3,14 +3,28 @@
    GRAMMAR.JS — Pola Kalimat Engine + localStorage Session Persistence
    ============================================================ */
 
-import { supa } from '../core/config.js';
-import { getCurrentUser } from '../core/auth.js';
-import { showScreen, backToLayer, setFabVisible, _navStack, _pushAppHistory } from '../core/navigation.js';
-import { showToast, showXPToast, lsGet, lsSet, lsRemove, shuffle } from '../utilities/helpers.js';
-import { speakMandarin } from '../utilities/tts.js';
-import { showDoneScreen } from '../core/done-screen.js';
-import { updateNavbar } from '../core/navigation.js';
-import { calcXPFromPct } from '../utilities/xp.js';
+import { supa } from "../core/config.js";
+import { getCurrentUser } from "../core/auth.js";
+import {
+  showScreen,
+  backToLayer,
+  setFabVisible,
+  _navStack,
+  _pushAppHistory,
+} from "../core/navigation.js";
+import {
+  showToast,
+  showXPToast,
+  lsGet,
+  lsSet,
+  lsRemove,
+  shuffle,
+} from "../utilities/helpers.js";
+import { speakMandarin } from "../utilities/tts.js";
+import { showDoneScreen } from "../core/done-screen.js";
+import { updateNavbar } from "../core/navigation.js";
+import { calcXPFromPct } from "../utilities/xp.js";
+import { isHSKUnlocked } from "../utilities/tier-unlock.js";
 
 let grammarPatterns = [];
 let currentGramPattern = null;
@@ -67,7 +81,14 @@ function _gramRestoreState(idx) {
 
 function _gramSaveSession() {
   if (!currentGramPattern) return;
-  const state = { gramQuestions, gramStates, gramIdx, gramCorrect, gramWrong, finished: gramIdx >= gramQuestions.length };
+  const state = {
+    gramQuestions,
+    gramStates,
+    gramIdx,
+    gramCorrect,
+    gramWrong,
+    finished: gramIdx >= gramQuestions.length,
+  };
   lsSet(_gramSessionKey(currentGramPattern.slug), state);
 }
 
@@ -115,7 +136,8 @@ export async function renderGrammarList() {
     return;
   }
 
-  grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
+  grid.innerHTML =
+    '<div style="text-align:center;padding:40px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat...</div>';
 
   const { data, error } = await supa
     .from("grammar_patterns")
@@ -136,30 +158,45 @@ function _renderGrammarGrid() {
   const grid = document.getElementById("grammar-list-grid");
   if (!grid || !_gramSetsCache) return;
 
-  grid.innerHTML = _gramSetsCache.map((p, i) => {
-    const hsk = `hsk${p.hsk_level}`;
-    const score = gramScores[p.slug];
-    const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
-    const isLocked = i > 0 && !(gramScores[prevSlug] >= 80);
-    const scoreHtml = score !== undefined ? `<span class="status done">${score}%</span>` : `<span class="status new">Belum</span>`;
-    const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
-    const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
-    const lockedOnclick = `window._gramLockedToast(this)`;
-    return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startGrammar(${p.id}, '${p.slug}')`}">
+  grid.innerHTML = _gramSetsCache
+    .map((p, i) => {
+      const hsk = `hsk${p.hsk_level}`;
+      const score = gramScores[p.slug];
+      const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
+      const tierLocked = !isHSKUnlocked(p.hsk_level);
+      const isLocked = tierLocked || (i > 0 && !(gramScores[prevSlug] >= 80));
+      const scoreHtml =
+        score !== undefined
+          ? `<span class="status done">${score}%</span>`
+          : `<span class="status new">Belum</span>`;
+      const prevTitle = i > 0 ? _gramSetsCache[i - 1].title : "";
+      const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
+      const lockedOnclick = tierLocked
+        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
+        : `window._gramLockedToast(this)`;
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startGrammar(${p.id}, '${p.slug}')`}">
       <div class="item-card-top"><span class="day-badge">${p.badge || "HSK " + p.hsk_level}</span>${scoreHtml}</div>
       <div class="item-title">${p.title}</div>
       ${p.sub_title ? `<div class="gram-card-sub">${p.sub_title}</div>` : ""}
       <div class="item-meta"><span class="item-date">Susun kata — Grammar</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `window.startGrammar(${p.id}, '${p.slug}')`}">${isLocked ? "🔒" : "Mulai"}</button></div>
     </div>`;
-  }).join("");
+    })
+    .join("");
 
-  const activeItem = document.querySelector("#hsk-filter-grammar .hsk-dropdown-item.active");
+  const activeItem = document.querySelector(
+    "#hsk-filter-grammar .hsk-dropdown-item.active",
+  );
   if (activeItem && typeof window.filterHSK === "function") {
     window.filterHSK("grammar", activeItem.dataset.level || "all", null);
   } else {
-    const activePill = document.querySelector("#hsk-filter-grammar .hsk-pill.active");
+    const activePill = document.querySelector(
+      "#hsk-filter-grammar .hsk-pill.active",
+    );
     if (activePill && typeof window.filterHSK === "function") {
-      const txt = activePill.textContent.trim().toLowerCase().replace(/\s+/g, "");
+      const txt = activePill.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
       window.filterHSK("grammar", txt === "semua" ? "all" : txt, activePill);
     }
   }
@@ -167,16 +204,20 @@ function _renderGrammarGrid() {
 
 /* ── Start Grammar Session ── */
 export async function startGrammar(patternId, slug) {
-  if (typeof window.closeLayer === "function") window.closeLayer("layer-grammar", true);
-  
+  if (typeof window.closeLayer === "function")
+    window.closeLayer("layer-grammar", true);
+
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+
+  document
+    .querySelectorAll(".screen")
+    .forEach((s) => s.classList.remove("active"));
   const grammarScreen = document.getElementById("grammar-screen");
   if (grammarScreen) grammarScreen.classList.add("active");
   updateNavbar("grammar-screen");
 
-  if (typeof window._navStack !== "undefined") window._navStack = [{ type: "screen", id: "grammar-screen" }];
+  if (typeof window._navStack !== "undefined")
+    window._navStack = [{ type: "screen", id: "grammar-screen" }];
   if (typeof window._pushAppHistory === "function") window._pushAppHistory();
   setFabVisible(false);
 
@@ -191,7 +232,7 @@ export async function startGrammar(patternId, slug) {
   gramRonde1Total = 0;
 
   _gramShowHeader(true);
-  
+
   const soalPhase = document.getElementById("gram-soal-phase");
   const theoryPhase = document.getElementById("gram-theory-phase");
   const doneEl = document.getElementById("gram-done");
@@ -214,7 +255,11 @@ export async function startGrammar(patternId, slug) {
   try {
     const [patternRes, questionsRes] = await Promise.all([
       supa.from("grammar_patterns").select("*").eq("id", patternId).single(),
-      supa.from("grammar_questions").select("*").eq("pattern_id", patternId).order("sort_order", { ascending: true }),
+      supa
+        .from("grammar_questions")
+        .select("*")
+        .eq("pattern_id", patternId)
+        .order("sort_order", { ascending: true }),
     ]);
 
     if (patternRes.error || questionsRes.error) {
@@ -226,11 +271,20 @@ export async function startGrammar(patternId, slug) {
     currentGramPattern = patternRes.data;
     gramQuestions = questionsRes.data;
 
-    if (titleEl) titleEl.textContent = _gramTruncate(currentGramPattern.title, 40);
-    if (subEl) subEl.textContent = _gramTruncate(currentGramPattern.sub_title || `${gramQuestions.length} soal susun kata`, 55);
+    if (titleEl)
+      titleEl.textContent = _gramTruncate(currentGramPattern.title, 40);
+    if (subEl)
+      subEl.textContent = _gramTruncate(
+        currentGramPattern.sub_title ||
+          `${gramQuestions.length} soal susun kata`,
+        55,
+      );
 
     const savedSession = _gramLoadSession(slug);
-    const isValidSession = savedSession && savedSession.gramQuestions && savedSession.gramQuestions.length === gramQuestions.length;
+    const isValidSession =
+      savedSession &&
+      savedSession.gramQuestions &&
+      savedSession.gramQuestions.length === gramQuestions.length;
 
     if (isValidSession) {
       gramQuestions = savedSession.gramQuestions;
@@ -255,7 +309,10 @@ export async function startGrammar(patternId, slug) {
 
     renderGramTheory();
     const _restoredQ = gramQuestions[gramIdx];
-    window._gramRestoredWds = isValidSession && _restoredQ?._shuffledWords ? _restoredQ._shuffledWords : undefined;
+    window._gramRestoredWds =
+      isValidSession && _restoredQ?._shuffledWords
+        ? _restoredQ._shuffledWords
+        : undefined;
 
     if (theoryPhase) theoryPhase.style.display = "";
     if (footerTheory) footerTheory.style.display = "";
@@ -265,7 +322,9 @@ export async function startGrammar(patternId, slug) {
     closeGrammar();
   }
 
-  setTimeout(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, 150);
+  setTimeout(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, 150);
 }
 
 /* ── Render Theory Card ── */
@@ -279,14 +338,18 @@ export function renderGramTheory() {
   const exList = document.getElementById("gram-ex-list");
   const examples = p.example_json || [];
   if (exList) {
-    exList.innerHTML = examples.map((ex, i) => `
+    exList.innerHTML = examples
+      .map(
+        (ex, i) => `
       <div class="gram-ex-item">
         <div class="gram-ex-hz">${ex.hz}</div>
         <div class="gram-ex-py">${window.colorPy ? window.colorPy(ex.py) : ex.py}</div>
         <div class="gram-ex-id">${ex.id}</div>
       </div>
       ${i < examples.length - 1 ? '<div style="height:1px;background:var(--bdr);margin:2px 0;"></div>' : ""}
-    `).join("");
+    `,
+      )
+      .join("");
   }
 
   const exEl = document.getElementById("gram-theory-ex");
@@ -332,7 +395,9 @@ export function renderGramSoal(restoredWords) {
 
   const pinyin = q.pinyin_word || [];
   if (!q._shuffledWords) {
-    q._shuffledWords = shuffle(q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })));
+    q._shuffledWords = shuffle(
+      q.words.map((w, i) => ({ word: w, pinyin: pinyin[i] || "" })),
+    );
   }
   const rawWords = restoredWords || q._shuffledWords;
 
@@ -352,8 +417,11 @@ export function renderGramSoal(restoredWords) {
   if (progFill) progFill.style.width = progress + "%";
   if (scoreN) scoreN.textContent = gramCorrect;
   if (scoreL) scoreL.textContent = `${gramIdx}`;
-  
-  const rondeLabel = gramReviewRonde > 0 ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total}` : `Soal ${gramIdx + 1} dari ${total} — Susun Kata`;
+
+  const rondeLabel =
+    gramReviewRonde > 0
+      ? `Review R${gramReviewRonde + 1} — Soal ${gramIdx + 1} dari ${total}`
+      : `Soal ${gramIdx + 1} dari ${total} — Susun Kata`;
   if (soalLabel) soalLabel.textContent = rondeLabel;
   if (soalTarget) soalTarget.textContent = q.translation;
 
@@ -362,9 +430,15 @@ export function renderGramSoal(restoredWords) {
     const userArr = gramAnswer.map((a) => a.word);
     const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
     if (resultEl) {
-      resultEl.className = isCorrect ? "gram-result correct" : "gram-result wrong";
-      const mainText = isCorrect ? `✓ Benar! ${q.correct_order.join("")} — ${q.translation}` : `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
-      const explanationHtml = q.explanation ? `<div class="gram-result-explanation">${q.explanation}</div>` : "";
+      resultEl.className = isCorrect
+        ? "gram-result correct"
+        : "gram-result wrong";
+      const mainText = isCorrect
+        ? `✓ Benar! ${q.correct_order.join("")} — ${q.translation}`
+        : `✗ Belum tepat. Urutan benar: ${q.correct_order.join("")}`;
+      const explanationHtml = q.explanation
+        ? `<div class="gram-result-explanation">${q.explanation}</div>`
+        : "";
       resultEl.innerHTML = `<div class="gram-result-main">${mainText}</div>${explanationHtml}`;
     }
   } else if (resultEl) {
@@ -383,8 +457,14 @@ export function renderGramSoal(restoredWords) {
       const isLastSoal = gramIdx >= total - 1;
       if (isLastSoal) {
         const userArr = gramAnswer.map((a) => a.word);
-        const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
-        const remainingWrong = isCorrect ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length : gramWrongQuestions.length;
+        const isCorrect = _gramIsCorrect(
+          userArr,
+          q.correct_order,
+          q.alt_orders,
+        );
+        const remainingWrong = isCorrect
+          ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
+          : gramWrongQuestions.length;
         nextBtn.textContent = remainingWrong > 0 ? "Lanjut" : "Lihat Hasil";
       } else {
         nextBtn.textContent = "Lanjut";
@@ -413,29 +493,38 @@ export function renderGramAnswerZone() {
 
   if (gramAnswer.length === 0) {
     zone.classList.remove("has-words");
-    zone.innerHTML = '<span class="gram-answer-placeholder">Ketuk kata di bawah untuk menyusun...</span>';
+    zone.innerHTML =
+      '<span class="gram-answer-placeholder">Ketuk kata di bawah untuk menyusun...</span>';
     return;
   }
 
   zone.classList.add("has-words");
-  zone.innerHTML = gramAnswer.map((a, i) => `
+  zone.innerHTML = gramAnswer
+    .map(
+      (a, i) => `
     <div class="gram-chip answer" onclick="window.gramRemoveWord(${i})">
       <span class="gram-chip-hanzi">${a.word}</span>
       <span class="gram-chip-pinyin">${a.pinyin || ""}</span>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 export function renderGramWordBank(words) {
   const bank = document.getElementById("gram-word-bank");
   if (!bank) return;
 
-  bank.innerHTML = words.map((w, i) => `
+  bank.innerHTML = words
+    .map(
+      (w, i) => `
     <div class="gram-chip${gramChipUsed[i] ? " used" : ""}" data-idx="${i}" data-word="${w.word.replace(/"/g, "&quot;")}" data-pinyin="${(w.pinyin || "").replace(/"/g, "&quot;")}" onclick="window.gramAddWord(${i}, '${w.word.replace(/'/g, "\\'")}', '${(w.pinyin || "").replace(/'/g, "\\'")}', this)">
       <span class="gram-chip-hanzi">${w.word}</span>
       <span class="gram-chip-pinyin">${w.pinyin || ""}</span>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 }
 
 /* ── Add/Remove Word ── */
@@ -471,7 +560,8 @@ export function gramRemoveWord(ansIdx) {
   const bank = document.getElementById("gram-word-bank");
   if (bank) {
     bank.querySelectorAll(".gram-chip").forEach((chip) => {
-      if (parseInt(chip.dataset.idx) === item.idx) chip.classList.remove("used");
+      if (parseInt(chip.dataset.idx) === item.idx)
+        chip.classList.remove("used");
     });
   }
 
@@ -501,7 +591,9 @@ export function gramCheck() {
   const isCorrect = _gramIsCorrect(userArr, q.correct_order, q.alt_orders);
   const resultEl = document.getElementById("gram-result");
 
-  const _explanationHtml = q.explanation ? `<div class="gram-result-explanation">${q.explanation}</div>` : "";
+  const _explanationHtml = q.explanation
+    ? `<div class="gram-result-explanation">${q.explanation}</div>`
+    : "";
 
   if (isCorrect) {
     gramCorrect++;
@@ -531,7 +623,9 @@ export function gramCheck() {
   if (nextBtn) {
     nextBtn.style.display = "";
     if (isLast) {
-      const newWrongCount = isCorrect ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length : gramWrongQuestions.length;
+      const newWrongCount = isCorrect
+        ? gramWrongQuestions.filter((wq) => wq.id !== q.id).length
+        : gramWrongQuestions.length;
       nextBtn.textContent = newWrongCount > 0 ? "Lanjut" : "Lihat Hasil";
     } else {
       nextBtn.textContent = "Lanjut";
@@ -596,11 +690,15 @@ function _gramStartReviewRonde() {
   if (gramReviewRonde === 0) {
     gramRonde1Correct = gramCorrect;
     gramRonde1Total = gramQuestions.length;
-    const pct = gramRonde1Total > 0 ? Math.round((gramRonde1Correct / gramRonde1Total) * 100) : 0;
+    const pct =
+      gramRonde1Total > 0
+        ? Math.round((gramRonde1Correct / gramRonde1Total) * 100)
+        : 0;
     const currentUser = getCurrentUser();
     if (currentUser && currentGramPattern) {
       gramScores[currentGramPattern.slug] = pct;
-      if (typeof window.upsertScore === "function") window.upsertScore("grammar", currentGramPattern.slug, pct);
+      if (typeof window.upsertScore === "function")
+        window.upsertScore("grammar", currentGramPattern.slug, pct);
       updateGrammarDashboard();
       if (_gramSetsCache) renderGrammarList();
     }
@@ -623,7 +721,8 @@ function _gramStartReviewRonde() {
   gramChipUsed = [];
 
   const subEl = document.getElementById("gram-sub");
-  if (subEl) subEl.textContent = `Ronde ${gramReviewRonde + 1} — Review Salah (${gramQuestions.length} soal)`;
+  if (subEl)
+    subEl.textContent = `Ronde ${gramReviewRonde + 1} — Review Salah (${gramQuestions.length} soal)`;
 
   const doneEl = document.getElementById("gram-done");
   const progFill = document.getElementById("gram-prog-fill");
@@ -649,7 +748,7 @@ export async function showGramDone() {
   const xp = calcXPFromPct(pct);
 
   _gramShowHeader(false);
-  
+
   const soalPhase = document.getElementById("gram-soal-phase");
   const theoryPhase = document.getElementById("gram-theory-phase");
   const footerSoal = document.getElementById("gram-footer-soal");
@@ -669,7 +768,10 @@ export async function showGramDone() {
   doneEl.classList.add("show");
 
   showDoneScreen("gram-done", {
-    correct, wrong, total, xp,
+    correct,
+    wrong,
+    total,
+    xp,
     btnMainLabel: "🔀 Ulangi",
     btnMainFn: "window.gramRestart",
     btnSecLabel: "Kembali",
@@ -681,7 +783,8 @@ export async function showGramDone() {
   const currentUser = getCurrentUser();
   if (currentUser && currentGramPattern) {
     gramScores[currentGramPattern.slug] = pct;
-    if (typeof window.upsertScore === "function") window.upsertScore("grammar", currentGramPattern.slug, pct);
+    if (typeof window.upsertScore === "function")
+      window.upsertScore("grammar", currentGramPattern.slug, pct);
     updateGrammarDashboard();
     if (_gramSetsCache) renderGrammarList();
   }
@@ -694,10 +797,13 @@ export function confirmGramRestart() {
   const btnEl = document.getElementById("retry-confirm-btn");
   const modalEl = document.getElementById("retry-confirm-modal");
 
-  if (descEl) descEl.textContent = "Soal akan diacak ulang dan skor latihan ini akan direset.";
+  if (descEl)
+    descEl.textContent =
+      "Soal akan diacak ulang dan skor latihan ini akan direset.";
   if (btnEl) {
     btnEl.onclick = () => {
-      if (typeof window.closeRetryConfirm === "function") window.closeRetryConfirm();
+      if (typeof window.closeRetryConfirm === "function")
+        window.closeRetryConfirm();
       gramRestart();
     };
   }
@@ -712,7 +818,8 @@ export function gramRestart() {
 
   _gramDeleteSession(currentGramPattern.slug);
   delete gramScores[currentGramPattern.slug];
-  if (typeof window.deleteScore === "function") window.deleteScore("grammar", currentGramPattern.slug);
+  if (typeof window.deleteScore === "function")
+    window.deleteScore("grammar", currentGramPattern.slug);
   updateGrammarDashboard();
   if (_gramSetsCache) renderGrammarList();
   startGrammar(currentGramPattern.id, currentGramPattern.slug);
@@ -721,12 +828,15 @@ export function gramRestart() {
 /* ── Close Grammar Screen ── */
 export function closeGrammar() {
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  if (typeof window.backToLayer === "function") window.backToLayer("layer-grammar");
+  if (typeof window.backToLayer === "function")
+    window.backToLayer("layer-grammar");
 }
 
 /* ── Update Grammar Progress on Dashboard ── */
 export function updateGrammarDashboard() {
-  const done = Object.keys(gramScores).filter((k) => gramScores[k] >= 80).length;
+  const done = Object.keys(gramScores).filter(
+    (k) => gramScores[k] >= 80,
+  ).length;
   const total = _gramSetsCache ? _gramSetsCache.length : _gramTotalCount;
 
   const progEl = document.getElementById("mc-grammar-val");
@@ -743,7 +853,9 @@ export async function loadGrammarCounts() {
     return;
   }
 
-  const { count } = await supa.from("grammar_patterns").select("id", { count: "exact", head: true });
+  const { count } = await supa
+    .from("grammar_patterns")
+    .select("id", { count: "exact", head: true });
   if (count !== null) _gramTotalCount = count;
 
   const el = document.getElementById("mc-grammar-count");

@@ -53,6 +53,7 @@ const STATIC_ASSETS = [
   "/src/JS/utilities/sfx.js",
   "/src/JS/utilities/screen-anim.js",
   "/src/JS/utilities/stats-api.js",
+   "/src/JS/utilities/tier-unlock.js",
 
   /* ── JS: features ── */
   "/src/JS/features/avatar.js",

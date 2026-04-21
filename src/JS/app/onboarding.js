@@ -1,22 +1,140 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   APP/ONBOARDING.JS — First-time Onboarding (7 slides)
+   APP/ONBOARDING.JS — First-time Onboarding + Placement
    ============================================================ */
 
 import { showScreen } from "../core/navigation.js";
+import { unlockTier, loadUnlockedTiers } from "../utilities/tier-unlock.js";
 
 const LS_ONBOARDING = "hsk_onboarding_done";
-const OB_TOTAL = 7;
+const OB_TOTAL = 11; // 7 slide onboarding + 3 placement + 1 result
 let _obCur = 0;
 let _obReadTimer = null;
 let _obReadStep = 0;
 
+/* ══════════════════════════════════════════
+   PLACEMENT STATE
+══════════════════════════════════════════ */
+const _plAnswers = [null, null, null];
+
+const _PL_TIERS = [
+  { key: "pemula", name: "Pemula", hsk: "HSK 1–2", hz: "零" },
+  { key: "menengah", name: "Menengah", hsk: "HSK 3", hz: "基" },
+  { key: "lanjut", name: "Lanjut", hsk: "HSK 4", hz: "中" },
+  { key: "master", name: "Master", hsk: "HSK 5", hz: "进" },
+  { key: "fasih", name: "Fasih", hsk: "HSK 6", hz: "精" },
+];
+
+// Pertanyaan 1 (index 0) menentukan berapa tier yang dibuka
+// val 0 = hanya pemula, val 1 = pemula, val 2 = + menengah,
+// val 3 = + lanjut + master, val 4 = semua
+function _plGetUnlockCount(levelVal) {
+  return Math.min((levelVal ?? 0) + 1, 5);
+}
+
+export function _plSelect(question, val) {
+  _plAnswers[question] = val;
+
+  // Update visual selected
+  document
+    .querySelectorAll(`#pl-opts-${question} .ob-pl-opt`)
+    .forEach((o) => o.classList.remove("selected"));
+  const sel = document.querySelector(
+    `#pl-opts-${question} .ob-pl-opt[data-val="${val}"]`,
+  );
+  if (sel) sel.classList.add("selected");
+
+  // Auto lanjut ke slide berikutnya setelah delay singkat
+  setTimeout(() => {
+    if (question === 0)
+      _obGoTo(8); // Q1 → Q2
+    else if (question === 1)
+      _obGoTo(9); // Q2 → Q3
+    else if (question === 2) _plShowResult(); // Q3 → result
+  }, 280);
+}
+
+export function _plBack(currentSlide) {
+  _obGoTo(currentSlide - 1);
+}
+
+function _plShowResult() {
+  const level = _plAnswers[0] ?? 0;
+  const unlockCount = _plGetUnlockCount(level);
+
+  const hzEl = document.getElementById("ob-pl-res-hz");
+  const titleEl = document.getElementById("ob-pl-res-title");
+  const subEl = document.getElementById("ob-pl-res-sub");
+  const listEl = document.getElementById("ob-pl-unlock-list");
+
+  if (hzEl) hzEl.textContent = _PL_TIERS[level]?.hz || "坚";
+  if (titleEl)
+    titleEl.textContent =
+      level === 0
+        ? "Mulai dari awal!"
+        : `${_PL_TIERS[level - 1]?.name || ""} terdeteksi!`;
+  if (subEl) subEl.textContent = `${unlockCount} dari 5 tier dibuka untukmu.`;
+
+  if (listEl) {
+    listEl.innerHTML = _PL_TIERS
+      .map((t, i) => {
+        const active = i < unlockCount;
+        return `<div class="ob-pl-unlock-item${active ? " active" : ""}">
+        <div class="ob-pl-unlock-dot"></div>
+        <div class="ob-pl-unlock-info">
+          <span class="ob-pl-unlock-name">${t.name}</span>
+          <span class="ob-pl-unlock-hsk">${t.hsk}</span>
+        </div>
+        <span class="ob-pl-unlock-status">${active ? "Terbuka" : "Terkunci"}</span>
+      </div>`;
+      })
+      .join("");
+  }
+
+  _obGoTo(10); // slide result
+}
+
+export async function _plFinish() {
+  const level = _plAnswers[0] ?? 0;
+  const unlockCount = _plGetUnlockCount(level);
+  const btn = document.getElementById("ob-pl-start-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+  }
+
+  // Unlock tier sesuai hasil placement
+  // Tier pemula selalu terbuka (default), unlock sisanya
+  const tierKeys = _PL_TIERS.slice(1, unlockCount).map((t) => t.key);
+  for (const key of tierKeys) {
+    await unlockTier(key);
+  }
+
+  // Simpan jawaban placement ke localStorage untuk referensi
+  localStorage.setItem(
+    "hsk_placement_done",
+    JSON.stringify({
+      level: _plAnswers[0],
+      hanzi_mode: _plAnswers[1],
+      goal: _plAnswers[2],
+    }),
+  );
+
+  _finishOnboarding();
+}
+
+/* ══════════════════════════════════════════
+   ONBOARDING CORE (tidak berubah)
+══════════════════════════════════════════ */
 function _obUpdateDotIndicator(n) {
+  // Dots hanya untuk slide onboarding (0-6), placement tidak pakai dots
   const DOT_SIZE = 6,
     DOT_GAP = 6,
     INDICATOR_W = 14,
     PADDING_L = 4;
-  const dotCenter = PADDING_L + n * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2;
+  const OB_SLIDES = 7;
+  const dotN = Math.min(n, OB_SLIDES - 1);
+  const dotCenter = PADDING_L + dotN * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2;
   const offset = dotCenter - INDICATOR_W / 2;
   const indicator = document.getElementById("ob-dot-indicator");
   if (indicator) indicator.style.transform = `translateX(${offset}px)`;
@@ -45,7 +163,8 @@ function _obRenderDots() {
   const wrapper = document.createElement("div");
   wrapper.style.cssText =
     "position:relative; display:flex; gap:6px; align-items:center; padding:0 4px;";
-  for (let i = 0; i < OB_TOTAL; i++) {
+  // Dots hanya untuk 7 slide onboarding
+  for (let i = 0; i < 7; i++) {
     const d = document.createElement("div");
     d.className = "ob-dot";
     d.onclick = () => _obGoTo(i);
@@ -88,14 +207,35 @@ export function _obGoTo(n) {
   const track = document.getElementById("ob-track");
   if (track) track.style.transform = `translateX(${-n * (100 / OB_TOTAL)}%)`;
   _obUpdateDotIndicator(n);
+
+  // Dots & skip hanya tampil di slide onboarding (0-6)
+  const isOnboarding = n <= 6;
+  const isLastOnboarding = n === 6;
+  const isPlacement = n >= 7;
+
   const skip = document.getElementById("ob-skip");
-  if (skip) skip.style.display = n === OB_TOTAL - 1 ? "none" : "";
+  if (skip)
+    skip.style.display = isOnboarding && !isLastOnboarding ? "" : "none";
+
   const prev = document.getElementById("ob-arrow-prev");
   const next = document.getElementById("ob-arrow-next");
-  if (prev) prev.classList.toggle("hidden", n === 0);
-  if (next) next.classList.toggle("hidden", n === OB_TOTAL - 1);
+  if (prev) prev.classList.toggle("hidden", n === 0 || isPlacement);
+  if (next) next.classList.toggle("hidden", isLastOnboarding || isPlacement);
+
+  const dotsFixed = document.getElementById("ob-dots-fixed");
+  if (dotsFixed) dotsFixed.style.opacity = isPlacement ? "0" : "1";
+
+  // Tombol "Mulai Belajar" hanya muncul di slide 6 (terakhir onboarding)
+  // dan fungsinya sekarang melanjutkan ke placement
   const bar = document.getElementById("ob-finish-bar");
-  if (bar) bar.classList.toggle("visible", n === OB_TOTAL - 1);
+  if (bar) {
+    bar.classList.toggle("visible", isLastOnboarding);
+    // Update label tombol
+    const btn = document.getElementById("ob-btn");
+    if (btn) btn.textContent = "Mulai Belajar";
+  }
+
+  // Slide animations
   if (n === 1) _obStartFlashcard();
   else _obStopFlashcard();
   if (n === 2) _obStartQuiz();
@@ -108,7 +248,13 @@ export function _obGoTo(n) {
   else _obStopPath();
 }
 
-/* ── Slide animations (sama persis dengan original) ── */
+// _finishOnboarding sekarang mengarah ke placement (slide 7)
+// bukan langsung ke app — override tombol ob-btn
+export function _obStartPlacement() {
+  _obGoTo(7);
+}
+
+/* ── Slide animations — sama persis dengan original ── */
 let _obFcTimer = null;
 function _obStopFlashcard() {
   if (_obFcTimer) {
@@ -396,8 +542,10 @@ function _obStartPath() {
     const dx = e.changedTouches[0].clientX - _sx,
       dy = e.changedTouches[0].clientY - _sy,
       dt = Date.now() - _sTime;
+    // Swipe hanya aktif di slide onboarding (0-6), bukan di placement
+    if (_obCur >= 7) return;
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 44 && dt < 400) {
-      if (dx < 0 && _obCur < OB_TOTAL - 1) _obGoTo(_obCur + 1);
+      if (dx < 0 && _obCur < 6) _obGoTo(_obCur + 1);
       else if (dx > 0 && _obCur > 0) _obGoTo(_obCur - 1);
     }
   }
@@ -408,7 +556,8 @@ function _obStartPath() {
     overlay.addEventListener("touchend", _obTouchEnd, { passive: true });
     document.addEventListener("keydown", (e) => {
       if (!overlay || overlay.style.display === "none") return;
-      if (e.key === "ArrowRight" && _obCur < OB_TOTAL - 1) _obGoTo(_obCur + 1);
+      if (_obCur >= 7) return; // disable arrow keys di placement
+      if (e.key === "ArrowRight" && _obCur < 6) _obGoTo(_obCur + 1);
       if (e.key === "ArrowLeft" && _obCur > 0) _obGoTo(_obCur - 1);
     });
   });
@@ -417,5 +566,9 @@ function _obStartPath() {
 /* ── Expose ke window ── */
 window.checkOnboarding = checkOnboarding;
 window._obGoTo = _obGoTo;
+window._obStartPlacement = _obStartPlacement;
+window._plSelect = _plSelect;
+window._plBack = _plBack;
+window._plFinish = _plFinish;
 Object.defineProperty(window, "_obCur", { get: () => _obCur });
 window._finishOnboarding = _finishOnboarding;

@@ -37,6 +37,13 @@ import {
   _petOutsideClick,
 } from "./petualangan-tooltip.js";
 import { _injectBgCards } from "./bg-cards.js";
+import {
+  unlockTier,
+  loadUnlockedTiers,
+  isTierUnlocked,
+  getUnlockedTiers,
+  TIER_ORDER,
+} from "../utilities/tier-unlock.js";
 
 /* ══════════════════════════════════════════
    STATE (internal ke file ini)
@@ -49,27 +56,11 @@ const _allSections = {};
 window._allUnits = _allUnits;
 window._allSections = _allSections;
 
-const TIER_ORDER = ["dasar", "lanjut", "master"];
+// TIER_ORDER diimport dari tier-unlock.js
 
-async function _unlockTier(tier) {
-  const currentUser = getCurrentUser();
-  const tierUnlocked = getTierUnlocked();
-  if (tierUnlocked[tier]) return;
-
-  const newUnlocked = { ...tierUnlocked, [tier]: true };
-  setTierUnlocked(newUnlocked);
-
-  if (!currentUser) return;
-
-  const unlockedArr = Object.keys(newUnlocked).filter((t) => newUnlocked[t]);
-
-  await supa
-    .from("user_lesson_progress")
-    .update({ unlocked_tiers: unlockedArr })
-    .eq("user_id", currentUser.id);
-}
-
-window._unlockTier = _unlockTier;
+// _unlockTier digantikan oleh unlockTier() dari tier-unlock.js
+// yang juga sync ke semua fitur lain (kosakata, quiz, kalimat, grammar)
+window._unlockTier = unlockTier;
 
 /* ══════════════════════════════════════════
    FETCH DATA
@@ -113,33 +104,40 @@ async function fetchPetualanganData() {
 
   const progressMap = {};
   if (currentUser) {
+    // Baca progress lesson (tanpa unlocked_tiers — sudah pindah ke user_profile)
     const { data: progressRows, error: errP } = await supa
       .from("user_lesson_progress")
-      .select("unit_id, completed_lesson_order, unlocked_tiers")
+      .select("unit_id, completed_lesson_order")
       .eq("user_id", currentUser.id);
 
     if (!errP) {
       (progressRows || []).forEach(({ unit_id, completed_lesson_order }) => {
         progressMap[unit_id] = completed_lesson_order;
       });
-
-      const tierRow = progressRows?.find((r) => r.unlocked_tiers?.length);
-      if (tierRow?.unlocked_tiers) {
-        const newUnlocked = { ...tierUnlocked };
-        tierRow.unlocked_tiers.forEach((t) => {
-          newUnlocked[t] = true;
-        });
-        setTierUnlocked(newUnlocked);
-        tierUnlocked = getTierUnlocked();
-      }
     }
+
+    // Baca unlocked_tiers dari user_profile via tier-unlock.js
+    await loadUnlockedTiers();
+    const loaded = getUnlockedTiers();
+    setTierUnlocked(loaded);
+    tierUnlocked = loaded;
   }
 
-  if (!tierUnlocked.dasar) {
-    const newUnlocked = { ...tierUnlocked, dasar: true };
-    setTierUnlocked(newUnlocked);
-    tierUnlocked = getTierUnlocked();
+  // Pastikan pemula selalu terbuka
+  if (!tierUnlocked.pemula) {
+    setTierUnlocked({ ...tierUnlocked, pemula: true });
+    tierUnlocked = { ...tierUnlocked, pemula: true };
   }
+
+  // Alias kompatibilitas: data DB lama pakai "dasar", sekarang jadi "pemula"
+  const TIER_ALIAS = { dasar: "pemula" };
+  sections.forEach((s) => {
+    if (TIER_ALIAS[s.tier]) s.tier = TIER_ALIAS[s.tier];
+  });
+  units.forEach((u) => {
+    const sec = sections.find((s) => s.id === u.section_id);
+    if (sec && TIER_ALIAS[sec.tier]) sec.tier = TIER_ALIAS[sec.tier];
+  });
 
   const sortedUnits = [...units].sort((a, b) => {
     const secA = sections.find((s) => s.id === a.section_id);
@@ -149,10 +147,16 @@ async function fetchPetualanganData() {
     return a.order - b.order;
   });
 
-  const unitsByTier = { dasar: [], lanjut: [], master: [] };
+  const unitsByTier = {
+    pemula: [],
+    menengah: [],
+    lanjut: [],
+    master: [],
+    fasih: [],
+  };
   sortedUnits.forEach((u) => {
     const sec = sections.find((s) => s.id === u.section_id);
-    const tier = sec?.tier || "dasar";
+    const tier = sec?.tier || "pemula";
     if (unitsByTier[tier]) unitsByTier[tier].push(u);
   });
 
@@ -182,7 +186,7 @@ async function fetchPetualanganData() {
       const allDone =
         tierUnits.length > 0 &&
         tierUnits.every((u) => computedStatus[u.id] === "completed");
-      if (allDone) _unlockTier(nextTier);
+      if (allDone) unlockTier(nextTier);
     }
   });
 
@@ -221,8 +225,24 @@ async function fetchPetualanganData() {
 async function refreshPetualangan() {
   _allSectionsData = [];
   _rendering = false;
-  setCurrentTier("dasar");
-  setTierUnlocked({ dasar: true, lanjut: false, master: false });
+  setCurrentTier("pemula");
+  setTierUnlocked({
+    pemula: true,
+    menengah: false,
+    lanjut: false,
+    master: false,
+    fasih: false,
+  });
+  // Reset tier-unlock.js state juga (sync dua arah)
+  if (typeof window._setTierUnlockedFromGlobal === "function") {
+    window._setTierUnlockedFromGlobal({
+      pemula: true,
+      menengah: false,
+      lanjut: false,
+      master: false,
+      fasih: false,
+    });
+  }
   Object.keys(_allUnits).forEach((k) => delete _allUnits[k]);
   Object.keys(_allSections).forEach((k) => delete _allSections[k]);
   await renderPetualanganPath();
@@ -315,6 +335,11 @@ async function renderPetualanganPath() {
   try {
     if (_allSectionsData.length > 0) {
       sections = _allSectionsData.filter((s) => s.tier === getCurrentTier());
+      // Jika tidak ada section untuk tier ini, clear cache dan re-fetch dari DB
+      if (sections.length === 0) {
+        _allSectionsData = [];
+        sections = await fetchPetualanganData();
+      }
     } else {
       sections = await fetchPetualanganData();
       if (!sections) {
@@ -422,9 +447,11 @@ async function renderPetualanganPath() {
   if (sections.length === 0) {
     const currentTier = getCurrentTier();
     const TIER_LABEL = {
-      dasar: "Tingkat Dasar",
+      pemula: "Tingkat Pemula",
+      menengah: "Tingkat Menengah",
       lanjut: "Tingkat Lanjut",
       master: "Tingkat Master",
+      fasih: "Tingkat Fasih",
     };
     html += `
       <div class="path-empty-tier">

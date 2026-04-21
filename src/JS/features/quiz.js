@@ -16,6 +16,7 @@ import {
   shuffle,
 } from "../utilities/helpers.js";
 import { colorPy } from "../utilities/pinyin.js";
+import { isHSKUnlocked } from "../utilities/tier-unlock.js";
 
 let currentQuizData = null;
 let currentQuizKey = null;
@@ -462,7 +463,8 @@ export function submitQuiz(silent = false) {
     }
     const xp = calcXPFromPct(pct);
     showXPToast(xp, "Quiz selesai");
-    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+    if (typeof window.invalidateStatsCache === "function")
+      // FIX: invalidate cache profile
       window.invalidateStatsCache();
   }
 
@@ -577,16 +579,21 @@ function _renderQuizGrid() {
       const hsk = `hsk${s.hsk_level}`;
       const scoreVal = window.quizScores?.[s.key];
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
-      const isLocked = i > 0 && !(window.quizScores?.[prevKey] >= 80);
+      const tierLocked = !isHSKUnlocked(s.hsk_level);
+      const isLocked =
+        tierLocked || (i > 0 && !(window.quizScores?.[prevKey] >= 80));
+      const lockedOnclick = tierLocked
+        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
+        : `window._quizLockedToast(this)`;
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";
       const prevTitle = i > 0 ? _quizSetsCache[i - 1].title : "";
       const safePrevTitle = prevTitle.replace(/"/g, "&quot;");
-      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? "window._quizLockedToast(this)" : `window.startQuiz('${s.key}')`}">
+      return `<div class="item-card${isLocked ? " locked" : ""}" data-hsk="${hsk}" data-prev-title="${safePrevTitle}" onclick="${isLocked ? lockedOnclick : `window.startQuiz('${s.key}')`}">
       <div class="item-card-top"><span class="day-badge">${s.badge}</span><span class="status ${statusCls}" id="qs-${s.key}">${statusTxt}</span></div>
       <div class="item-title">${s.title}</div><div class="item-desc">${s.sub}</div>
-      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? "window._quizLockedToast(this)" : `window.startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai"}</button></div>
+      <div class="item-meta"><span class="item-date">100 soal · 4 bagian</span><button class="btn-open" onclick="event.stopPropagation();${isLocked ? lockedOnclick : `window.startQuiz('${s.key}')`}">${isLocked ? "🔒" : "Mulai"}</button></div>
     </div>`;
     })
     .join("");

@@ -50,6 +50,7 @@ import "./JS/utilities/sfx.js";
 import "./JS/utilities/screen-anim.js";
 import "./JS/utilities/xp.js";
 import "./JS/utilities/stats-api.js";
+import "./JS/utilities/tier-unlock.js";
 
 /* ── JS: Features ── */
 import "./JS/features/avatar.js";

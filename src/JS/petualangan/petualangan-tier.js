@@ -3,16 +3,24 @@
    PETUALANGAN-TIER.JS — Tier switching, dropdown, skip modal
    ============================================================ */
 
-const TIER_ORDER = ["dasar", "lanjut", "master"];
+const TIER_ORDER = ["pemula", "menengah", "lanjut", "master", "fasih"];
 const TIER_LABEL = {
-  dasar: "Tingkat Dasar",
-  lanjut: "Tingkat Lanjut",
-  master: "Tingkat Master",
+  pemula:   "Tingkat Pemula",
+  menengah: "Tingkat Menengah",
+  lanjut:   "Tingkat Lanjut",
+  master:   "Tingkat Master",
+  fasih:    "Tingkat Fasih",
 };
-const TIER_HSK = { dasar: "HSK 1–2", lanjut: "HSK 3–4", master: "HSK 5–6" };
+const TIER_HSK = {
+  pemula:   "HSK 1–2",
+  menengah: "HSK 3",
+  lanjut:   "HSK 4",
+  master:   "HSK 5",
+  fasih:    "HSK 6",
+};
 
-let _currentTier = "dasar";
-let _tierUnlocked = { dasar: true, lanjut: false, master: false };
+let _currentTier = "pemula";
+let _tierUnlocked = { pemula: true, menengah: false, lanjut: false, master: false, fasih: false };
 let _pendingSkipTier = null;
 
 export function getCurrentTier() {
@@ -122,3 +130,14 @@ export function _applyTierSwitch(tier) {
     window.renderPetualanganPath();
   }
 }
+
+/* ══════════════════════════════════════════
+   BRIDGE — dipanggil oleh tier-unlock.js
+   untuk sync state setelah unlock dari luar
+══════════════════════════════════════════ */
+export function _setTierUnlockedFromGlobal(unlocked) {
+  _tierUnlocked = { ..._tierUnlocked, ...unlocked };
+  _syncDropdownState();
+}
+
+window._setTierUnlockedFromGlobal = _setTierUnlockedFromGlobal;

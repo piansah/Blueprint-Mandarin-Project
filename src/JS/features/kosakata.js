@@ -28,6 +28,7 @@ import {
 } from "../utilities/pinyin.js";
 import { startFC } from "./flashcard.js";
 import { _injectBgCards } from "../petualangan/bg-cards.js";
+import { isHSKUnlocked, filterByUnlockedHSK } from "../utilities/tier-unlock.js";
 
 let kosvokData = [];
 let kosvokSearchTerm = "";
@@ -413,6 +414,9 @@ async function _buildLockMap(sets) {
   const currentUser = getCurrentUser();
   if (!currentUser) return new Map();
 
+  // Filter dulu by tier — hanya set HSK yang sudah terbuka
+  sets = filterByUnlockedHSK(sets);
+
   const sorted = [...sets].sort((a, b) => a.id - b.id);
   const allSetIds = sorted.map((s) => s.id);
 
@@ -618,17 +622,28 @@ function buildKosDeckGrid(sets, lockMap) {
     const statusTxt = isDone ? `${wordCount}/${wordCount}` : "Belum";
     const statusCls = isDone ? "done" : "new";
 
-    const card = document.createElement("div");
-    card.className = "item-card";
-    card.dataset.hsk = hskLevel;
-    card.innerHTML = `<div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div><div class="item-title">${title}</div><div class="item-desc">${desc}</div><div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open">Buka</button></div>`;
+    // Cek tier lock — jika HSK tier belum terbuka, tampilkan sebagai locked
+    const tierLocked = !isHSKUnlocked(s.hsk_level);
+    const isLocked = tierLocked || (lockMap?.get(s.id) ?? false);
 
-    const openFn = () => openKosDeck(s.id, title, desc);
-    card.addEventListener("click", openFn);
-    card.querySelector(".btn-open").addEventListener("click", (e) => {
-      e.stopPropagation();
-      openFn();
-    });
+    const card = document.createElement("div");
+    card.className = `item-card${isLocked ? " locked" : ""}`;
+    card.dataset.hsk = hskLevel;
+    card.innerHTML = `<div class="item-card-top"><span class="day-badge">${badge}</span><span class="status ${statusCls}">${statusTxt}</span></div><div class="item-title">${title}</div><div class="item-desc">${desc}</div><div class="item-meta"><span class="item-date">${wordCount} Kosakata ⬩ HSK 3.0</span><button class="btn-open">${isLocked ? "🔒" : "Buka"}</button></div>`;
+
+    if (isLocked) {
+      const lockedMsg = tierLocked
+        ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
+        : `window.showToast('Selesaikan deck sebelumnya dulu!', 'warn')`;
+      card.setAttribute("onclick", lockedMsg);
+    } else {
+      const openFn = () => openKosDeck(s.id, title, desc);
+      card.addEventListener("click", openFn);
+      card.querySelector(".btn-open").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openFn();
+      });
+    }
     frag.appendChild(card);
   });
 
