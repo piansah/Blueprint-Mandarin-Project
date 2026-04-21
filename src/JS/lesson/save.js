@@ -7,6 +7,7 @@ import { lessonState } from "./state.js";
 import { supa } from "../core/config.js";
 import { getCurrentUser } from "../core/auth.js";
 import { calcXPLesson } from "../utilities/xp.js";
+import { clearLessonStateFromStorage } from "./index.js";
 
 export async function saveLessonScore() {
   const total =
@@ -47,6 +48,9 @@ export async function saveLessonScore() {
 
   const oldScore = existing?.score ?? 0;
 
+  // Lesson selesai — hapus resume state
+  clearLessonStateFromStorage();
+
   if (totalXP <= oldScore) {
     console.log(`Skor tidak diperbarui: baru=${totalXP} ≤ lama=${oldScore}`);
     await updateLessonProgress();
@@ -79,7 +83,7 @@ export async function saveLessonScore() {
     console.error("Gagal menyimpan skor:", error);
   } else {
     console.log(`Skor diperbarui: ${oldScore} → ${totalXP} (${key})`);
-    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+    if (typeof window.invalidateStatsCache === "function")
       window.invalidateStatsCache();
   }
 

@@ -3,11 +3,17 @@
    LESSON/INDEX.JS — State, openLesson, fetchQuestions
    ============================================================ */
 
-import { supa } from '../core/config.js';
-import { lessonState, matchTemp, setMatchTemp } from './state.js';
-import { _lessonShowLoading, _lessonHideLoading, renderVocabIntro, renderQuestion, renderEmpty } from './render.js';
-import { lessonClose, lessonAskClose } from './nav.js';
-import { _vocabPrev } from './render.js';
+import { supa } from "../core/config.js";
+import { lessonState, matchTemp, setMatchTemp } from "./state.js";
+import {
+  _lessonShowLoading,
+  _lessonHideLoading,
+  renderVocabIntro,
+  renderQuestion,
+  renderEmpty,
+} from "./render.js";
+import { lessonClose, lessonAskClose } from "./nav.js";
+import { _vocabPrev } from "./render.js";
 
 // ============================================================
 // HARDWARE BACK BUTTON HANDLER
@@ -181,6 +187,88 @@ export async function fetchQuestions(unitId, lessonOrder) {
 }
 
 // ============================================================
+// LESSON RESUME — Save/Restore ke localStorage
+// ============================================================
+const _LS_KEY = "mj_lesson_resume";
+const _RESUME_TTL = 30 * 60 * 1000; // 30 menit
+
+export function saveLessonStateToStorage() {
+  if (!lessonState.unitId) return;
+  try {
+    localStorage.setItem(
+      _LS_KEY,
+      JSON.stringify({
+        unitId: lessonState.unitId,
+        unitData: lessonState.unitData,
+        currentIdx: lessonState.currentIdx,
+        currentLessonOrder: lessonState.currentLessonOrder,
+        correctCount: lessonState.correctCount,
+        wrongCount: lessonState.wrongCount,
+        currentStreak: lessonState.currentStreak,
+        combo5Bonus: lessonState.combo5Bonus,
+        combo10Bonus: lessonState.combo10Bonus,
+        _isReviewRound: lessonState._isReviewRound,
+        _originalTotal: lessonState._originalTotal,
+        _originalCorrect: lessonState._originalCorrect,
+        _originalWrong: lessonState._originalWrong,
+        savedAt: Date.now(),
+      }),
+    );
+  } catch (e) {
+    console.warn("saveLessonStateToStorage:", e);
+  }
+}
+
+export function clearLessonStateFromStorage() {
+  localStorage.removeItem(_LS_KEY);
+}
+
+export async function tryResumeLessonFromStorage() {
+  try {
+    const raw = localStorage.getItem(_LS_KEY);
+    if (!raw) return false;
+
+    const saved = JSON.parse(raw);
+
+    // Expired
+    if (Date.now() - saved.savedAt > _RESUME_TTL) {
+      localStorage.removeItem(_LS_KEY);
+      return false;
+    }
+
+    // Buka lesson dari awal dulu (load questions)
+    await openLesson(saved.unitId, saved.unitData, null, null);
+
+    // Restore progress ke soal yang terakhir dikerjakan
+    lessonState.currentIdx = saved.currentIdx;
+    lessonState.correctCount = saved.correctCount;
+    lessonState.wrongCount = saved.wrongCount;
+    lessonState.currentStreak = saved.currentStreak;
+    lessonState.combo5Bonus = saved.combo5Bonus;
+    lessonState.combo10Bonus = saved.combo10Bonus;
+    lessonState._isReviewRound = saved._isReviewRound;
+    lessonState._originalTotal = saved._originalTotal;
+    lessonState._originalCorrect = saved._originalCorrect;
+    lessonState._originalWrong = saved._originalWrong;
+
+    // Re-render soal di posisi terakhir
+    if (lessonState.questions.length > 0) renderQuestion();
+
+    console.log(
+      `Lesson resumed: unit ${saved.unitId}, idx ${saved.currentIdx}`,
+    );
+    return true;
+  } catch (e) {
+    console.warn("tryResumeLessonFromStorage:", e);
+    localStorage.removeItem(_LS_KEY);
+    return false;
+  }
+}
+
+// ============================================================
 // EXPOSE GLOBALS
 // ============================================================
 window.openLesson = openLesson;
+window.saveLessonStateToStorage = saveLessonStateToStorage;
+window.clearLessonStateFromStorage = clearLessonStateFromStorage;
+window.tryResumeLessonFromStorage = tryResumeLessonFromStorage;

@@ -33,7 +33,7 @@ import "./CSS/search.css";
 import "./CSS/app-init.css";
 
 /* ── Icons ── */
-import "./assets/icon.js";
+import "/src/assets/icon.js";
 
 /* ── JS: Core (config harus paling pertama) ── */
 import "./JS/core/config.js";
@@ -91,6 +91,8 @@ import "./JS/app/tour.js";
 
 /* ── JS: App Init (paling akhir) ── */
 import "./JS/app/app-init.js";
+
+const CACHE_NAME = "mandarin-journey";
 
 /* ── Service Worker (production only) ── */
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
