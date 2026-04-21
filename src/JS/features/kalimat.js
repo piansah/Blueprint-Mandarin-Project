@@ -567,8 +567,9 @@ function _renderKalGrid() {
       const scoreVal = window.kalScores?.[s.key];
       const quizDone = _quizDoneCountByHSK(s.hsk_level);
       const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const isLocked =
-        tierLocked || (s.unlock_after > 0 && quizDone < s.unlock_after);
+      const seqLocked =
+        !tierLocked && s.unlock_after > 0 && quizDone < s.unlock_after;
+      const isLocked = tierLocked || seqLocked;
       const statusTxt = scoreVal !== undefined ? `${scoreVal}/100` : "Belum";
       const statusCls =
         scoreVal !== undefined ? (scoreVal >= 80 ? "done" : "new") : "new";

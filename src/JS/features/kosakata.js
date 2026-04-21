@@ -28,7 +28,10 @@ import {
 } from "../utilities/pinyin.js";
 import { startFC } from "./flashcard.js";
 import { _injectBgCards } from "../petualangan/bg-cards.js";
-import { isHSKUnlocked, filterByUnlockedHSK } from "../utilities/tier-unlock.js";
+import {
+  isHSKUnlocked,
+  filterByUnlockedHSK,
+} from "../utilities/tier-unlock.js";
 
 let kosvokData = [];
 let kosvokSearchTerm = "";
@@ -414,8 +417,21 @@ async function _buildLockMap(sets) {
   const currentUser = getCurrentUser();
   if (!currentUser) return new Map();
 
-  // Filter dulu by tier — hanya set HSK yang sudah terbuka
+  console.log(
+    "[LockMap] sets masuk:",
+    sets.length,
+    sets.map((s) => s.id),
+  );
   sets = filterByUnlockedHSK(sets);
+  console.log("[LockMap] setelah filter tier:", sets.length);
+  // TAMBAHKAN INI:
+  console.log(
+    "[LockMap] sample hsk_level:",
+    sets.slice(0, 3).map((s) => s.hsk_level),
+  );
+  console.log("[LockMap] unlocked HSK:", window._tierUnlock.getUnlockedHSK());
+  // Filter dulu by tier — hanya set HSK yang sudah terbuka
+  //   sets = filterByUnlockedHSK(sets);
 
   const sorted = [...sets].sort((a, b) => a.id - b.id);
   const allSetIds = sorted.map((s) => s.id);
@@ -474,6 +490,11 @@ async function _buildLockMap(sets) {
   const lockMap = new Map();
   for (let i = 0; i < sorted.length; i++) {
     if (i === 0) {
+      lockMap.set(sorted[i].id, false);
+      continue;
+    }
+    // Jika tier HSK ini sudah terbuka, bypass sequential lock
+    if (isHSKUnlocked(sorted[i].hsk_level)) {
       lockMap.set(sorted[i].id, false);
       continue;
     }

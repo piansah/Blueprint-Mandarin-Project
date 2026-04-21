@@ -164,7 +164,8 @@ function _renderGrammarGrid() {
       const score = gramScores[p.slug];
       const prevSlug = i > 0 ? _gramSetsCache[i - 1].slug : null;
       const tierLocked = !isHSKUnlocked(p.hsk_level);
-      const isLocked = tierLocked || (i > 0 && !(gramScores[prevSlug] >= 80));
+      const seqLocked = !tierLocked && i > 0 && !(gramScores[prevSlug] >= 80);
+      const isLocked = tierLocked || seqLocked;
       const scoreHtml =
         score !== undefined
           ? `<span class="status done">${score}%</span>`

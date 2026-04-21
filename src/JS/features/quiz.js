@@ -580,8 +580,9 @@ function _renderQuizGrid() {
       const scoreVal = window.quizScores?.[s.key];
       const prevKey = i > 0 ? _quizSetsCache[i - 1].key : null;
       const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const isLocked =
-        tierLocked || (i > 0 && !(window.quizScores?.[prevKey] >= 80));
+      const seqLocked =
+        !tierLocked && i > 0 && !(window.quizScores?.[prevKey] >= 80);
+      const isLocked = tierLocked || seqLocked;
       const lockedOnclick = tierLocked
         ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
         : `window._quizLockedToast(this)`;

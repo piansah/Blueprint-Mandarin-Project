@@ -27,19 +27,19 @@ import { getCurrentUser } from "../core/auth.js";
 export const TIER_ORDER = ["pemula", "menengah", "lanjut", "master", "fasih"];
 
 export const TIER_LABEL = {
-  pemula:   "Tingkat Pemula",
+  pemula: "Tingkat Pemula",
   menengah: "Tingkat Menengah",
-  lanjut:   "Tingkat Lanjut",
-  master:   "Tingkat Master",
-  fasih:    "Tingkat Fasih",
+  lanjut: "Tingkat Lanjut",
+  master: "Tingkat Master",
+  fasih: "Tingkat Fasih",
 };
 
 export const TIER_HSK = {
-  pemula:   [1, 2],
+  pemula: [1, 2],
   menengah: [3],
-  lanjut:   [4],
-  master:   [5],
-  fasih:    [6],
+  lanjut: [4],
+  master: [5],
+  fasih: [6],
 };
 
 // Alias DB lama → key baru (kompatibilitas migrasi)
@@ -49,11 +49,11 @@ const TIER_ALIAS = { dasar: "pemula" };
    STATE
 ══════════════════════════════════════════ */
 let _unlockedTiers = {
-  pemula:   true,
+  pemula: true,
   menengah: false,
-  lanjut:   false,
-  master:   false,
-  fasih:    false,
+  lanjut: false,
+  master: false,
+  fasih: false,
 };
 
 // Callbacks yang dipanggil saat tier baru di-unlock
@@ -93,9 +93,8 @@ export function getUnlockedHSK() {
  * Dipakai oleh masing-masing fitur untuk filter konten.
  */
 export function isHSKUnlocked(hskLevel) {
-  return getUnlockedHSK().includes(hskLevel);
+  return getUnlockedHSK().includes(Number(hskLevel));
 }
-
 /* ══════════════════════════════════════════
    LOAD DARI DB
 ══════════════════════════════════════════ */
@@ -117,7 +116,7 @@ export async function loadUnlockedTiers() {
   if (error || !data) return;
 
   const tiers = data.unlocked_tiers ?? [];
-  const newUnlocked = { ...(_unlockedTiers) };
+  const newUnlocked = { ..._unlockedTiers };
 
   tiers.forEach((t) => {
     const key = TIER_ALIAS[t] ?? t;
@@ -165,7 +164,11 @@ export async function unlockTier(tier) {
 
   // Notify semua listener (fitur lain)
   _unlockListeners.forEach((fn) => {
-    try { fn(key, getUnlockedHSK()); } catch (e) { console.error(e); }
+    try {
+      fn(key, getUnlockedHSK());
+    } catch (e) {
+      console.error(e);
+    }
   });
 
   // Refresh semua fitur yang sedang terbuka di DOM
@@ -250,13 +253,13 @@ function _refreshAllFeatures(newTier) {
 /**
  * Filter array konten berdasarkan hsk_level yang sudah terbuka.
  * Dipakai di fitur yang fetch semua data sekaligus.
- * 
+ *
  * @param {Array} items - array dengan field hsk_level
  * @returns {Array} hanya item yang HSK-nya sudah terbuka
  */
 export function filterByUnlockedHSK(items) {
   const unlocked = getUnlockedHSK();
-  return items.filter((item) => unlocked.includes(item.hsk_level));
+  return items.filter((item) => unlocked.includes(Number(item.hsk_level)));
 }
 
 /**

@@ -789,8 +789,9 @@ export async function renderHanziList() {
       const desc = s.description || s.sub || "Kalimat Kumulatif";
       const quizDone = _quizDoneCountByHSKHanzi(s.hsk_level);
       const tierLocked = !isHSKUnlocked(s.hsk_level);
-      const isLocked =
-        tierLocked || (s.unlock_after > 0 && quizDone < s.unlock_after);
+      const seqLocked =
+        !tierLocked && s.unlock_after > 0 && quizDone < s.unlock_after;
+      const isLocked = tierLocked || seqLocked;
       const isDone = window.hanziScores?.[s.key] >= 100;
       const lockedOnclick = tierLocked
         ? `window.showToast('Selesaikan tier sebelumnya dulu!', 'warn')`
