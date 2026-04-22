@@ -92,6 +92,7 @@ const STATIC_ASSETS = [
   /* ── JS: app ── */
   "/src/JS/app/onboarding.js",
   "/src/JS/app/app-init.js",
+  "/src/JS/app/pwa-install.js",
 ];
 
 /* Halaman statis yang harus di-fetch langsung dari network */
