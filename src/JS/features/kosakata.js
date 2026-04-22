@@ -1170,7 +1170,7 @@ export async function openKosWord(card) {
     html += `<div class="kwd-example-card" data-builtin-hz="${(card.contoh_hanzi || "").replace(/"/g, "&quot;")}" style="margin:16px 16px 0;cursor:pointer;">
       ${card.contoh_hanzi ? `<div class="kwd-ex-hz">${card.contoh_hanzi}</div>` : ""}
       ${card.contoh_pinyin ? `<div class="kwd-ex-py">${colorPy(card.contoh_pinyin)}</div>` : ""}
-      ${card.contoh_arti ? `<div class="kwd-ex-id">🇮🇩 ${card.contoh_arti}</div>` : ""}
+      ${card.contoh_arti ? `<div class="kwd-ex-id">${card.contoh_arti}</div>` : ""}
     </div>`;
   }
 
@@ -1223,7 +1223,7 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
     html += `<div class="kwd-example-card" data-speak-idx="${idx}" style="cursor:pointer;">
       <div class="kwd-ex-hz">${h.hanzi}</div>
       <div class="kwd-ex-py">${colorPy(h.pinyin)}</div>
-      <div class="kwd-ex-id">🇮🇩 ${h.arti}</div>
+      <div class="kwd-ex-id">${h.arti}</div>
     </div>`;
   });
 
@@ -1241,7 +1241,7 @@ function _renderKosWordExamples(listEl, hanziItems, userExamples) {
     html += `<div class="kwd-example-card" data-speak-idx="${baseIdx + idx}" style="cursor:pointer;">
       ${u.hanzi ? `<div class="kwd-ex-hz">${u.hanzi}</div>` : ""}
       ${u.pinyin ? `<div class="kwd-ex-py">${colorPy(u.pinyin)}</div>` : ""}
-      ${u.arti ? `<div class="kwd-ex-id">🇮🇩 ${u.arti}</div>` : ""}
+      ${u.arti ? `<div class="kwd-ex-id">${u.arti}</div>` : ""}
       ${actions}
     </div>`;
   });

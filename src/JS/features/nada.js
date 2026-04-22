@@ -485,7 +485,7 @@ function _nadaAnswer(selected) {
 
   const artiEl = document.getElementById("nada-arti-reveal");
   if (artiEl) {
-    artiEl.textContent = "🇮🇩 " + q.arti;
+    artiEl.textContent = q.arti;
     artiEl.classList.add("show");
   }
 

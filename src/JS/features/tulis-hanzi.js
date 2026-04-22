@@ -30,6 +30,34 @@ function _canvasSize() {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   LOCALSTORAGE PROGRESS
+══════════════════════════════════════════════════════════════ */
+function _lsKey() {
+  return `tulis_prog_${_deckTitle.replace(/\s+/g, "_").slice(0, 60)}`;
+}
+
+function _saveProgress() {
+  try {
+    localStorage.setItem(_lsKey(), String(_idx));
+  } catch (_) {}
+}
+
+function _loadProgress() {
+  try {
+    const saved = localStorage.getItem(_lsKey());
+    return saved !== null ? parseInt(saved, 10) : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function _clearProgress() {
+  try {
+    localStorage.removeItem(_lsKey());
+  } catch (_) {}
+}
+
+/* ══════════════════════════════════════════════════════════════
    OPEN / CLOSE
    Dipanggil dari kosakata.js via: window.startTulisHanzi(cards, title, fromScreen)
 ══════════════════════════════════════════════════════════════ */
@@ -41,11 +69,11 @@ export function startTulisHanzi(cards, title, fromScreen = "kosakata-screen") {
 
   // Saring hanya kartu dengan 1 karakter hanzi (HanziWriter hanya support 1 karakter)
   // Pecah semua kartu jadi per karakter tunggal
-  _cards = [];
+  const parsedCards = [];
   for (const c of cards) {
     const chars = [...(c.hanzi || "")];
     for (const char of chars) {
-      _cards.push({
+      parsedCards.push({
         hanzi: char,
         originalWord: c.hanzi,
         pinyin: c.pinyin,
@@ -54,15 +82,21 @@ export function startTulisHanzi(cards, title, fromScreen = "kosakata-screen") {
     }
   }
 
-  if (_cards.length === 0) {
+  if (parsedCards.length === 0) {
     showToast("Tidak ada karakter untuk dilatih.", "err");
     return;
   }
 
-  _idx = 0;
+  // Set _deckTitle dulu sebelum _loadProgress()
+  _deckTitle = title || "Tulis Hanzi";
+  _cards = parsedCards;
+
+  // Restore progress dari localStorage, clamp jaga-jaga
+  const saved = _loadProgress();
+  _idx = saved < _cards.length ? saved : 0;
+
   _hintOn = false;
   _quizActive = false;
-  _deckTitle = title || "Tulis Hanzi";
   _sourceScreen = fromScreen;
 
   // Pastikan bottom bar tampil kembali jika dari done state sebelumnya
@@ -91,7 +125,7 @@ function _renderCard() {
   if (body && body.querySelector(".tulis-done-wrap")) {
     body.innerHTML = `
       <div class="tulis-info">
-        <div class="tulis-counter" id="tulis-counter"></div>
+        <div class="tulis-hanzi-full" id="tulis-hanzi-full"></div>
         <div class="tulis-pinyin" id="tulis-pinyin"></div>
         <div class="tulis-arti" id="tulis-arti"></div>
       </div>
@@ -110,7 +144,6 @@ function _renderCard() {
 
   // Header
   const titleEl = document.getElementById("tulis-title");
-
   const subEl = document.getElementById("tulis-sub");
   if (titleEl) titleEl.textContent = _deckTitle;
   if (subEl) subEl.textContent = "Latihan Menulis";
@@ -143,13 +176,6 @@ function _renderCard() {
   if (hintBtn) {
     hintBtn.textContent = "👀 Tampilkan Panduan";
     hintBtn.classList.remove("active");
-  }
-
-  // Mulai btn
-  const mulaiBtn = document.getElementById("tulis-mulai-btn");
-  if (mulaiBtn) {
-    mulaiBtn.textContent = "Mulai Latihan";
-    mulaiBtn.classList.remove("animating");
   }
 
   // Next btn — disabled sampai quiz selesai
@@ -231,38 +257,6 @@ function _destroyWriter() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   MULAI LATIHAN (Quiz Stroke)
-══════════════════════════════════════════════════════════════ */
-export function toggleTulisMulai() {
-  if (_quizActive || !_writer) return;
-
-  const mulaiBtn = document.getElementById("tulis-mulai-btn");
-  if (mulaiBtn) {
-    mulaiBtn.classList.add("animating");
-    mulaiBtn.textContent = "Sedang berlangsung...";
-  }
-
-  _quizActive = true;
-
-  _writer.quiz({
-    onMistake: (_strokeData) => {},
-    onCorrectStroke: (_strokeData) => {},
-    onComplete: (_summaryData) => {
-      _quizActive = false;
-
-      const nextBtn = document.getElementById("tulis-btn-next");
-      if (nextBtn) nextBtn.disabled = false;
-
-      const mulaiBtn = document.getElementById("tulis-mulai-btn");
-      if (mulaiBtn) {
-        mulaiBtn.textContent = "Selesai ✓";
-        mulaiBtn.classList.remove("animating");
-      }
-    },
-  });
-}
-
-/* ══════════════════════════════════════════════════════════════
    TOGGLE PANDUAN (Hint)
 ══════════════════════════════════════════════════════════════ */
 export function toggleTulisHint() {
@@ -280,7 +274,7 @@ export function toggleTulisHint() {
           hintBtn.classList.remove("active");
         }
 
-        // ✅ FIX: animateCharacter menginterupsi quiz yang berjalan.
+        // animateCharacter menginterupsi quiz yang berjalan.
         // Setelah animasi selesai, restart quiz jika karakter belum selesai ditulis.
         const nextBtn = document.getElementById("tulis-btn-next");
         if (nextBtn && nextBtn.disabled) {
@@ -302,13 +296,14 @@ export function toggleTulisHint() {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   CLEAR (Ulangi stroke karakter ini)
+   CLEAR (Ulangi stroke karakter ini saja — tombol ⟲)
 ══════════════════════════════════════════════════════════════ */
 export function tulisHanziClear() {
   const card = _cards[_idx];
   if (card) {
-    _initWriter(card.hanzi); // _initWriter sudah otomatis panggil _startQuiz
+    _initWriter(card.hanzi); // _initWriter otomatis panggil _startQuiz
   }
+
   const nextBtn = document.getElementById("tulis-btn-next");
   if (nextBtn) nextBtn.disabled = true;
 
@@ -318,6 +313,39 @@ export function tulisHanziClear() {
     hintBtn.textContent = "👀 Tampilkan Panduan";
     hintBtn.classList.remove("active");
   }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RESET (Hapus progress localStorage, mulai dari karakter pertama)
+══════════════════════════════════════════════════════════════ */
+export function tulisHanziReset() {
+  _clearProgress();
+  _idx = 0;
+
+  // Rebuild body jika dalam done state
+  const body = document.querySelector(".tulis-body");
+  if (body && body.querySelector(".tulis-done-wrap")) {
+    body.innerHTML = `
+      <div class="tulis-info">
+        <div class="tulis-hanzi-full" id="tulis-hanzi-full"></div>
+        <div class="tulis-pinyin" id="tulis-pinyin"></div>
+        <div class="tulis-arti" id="tulis-arti"></div>
+      </div>
+      <div class="tulis-canvas-wrap">
+        <div id="tulis-hanzi-target"></div>
+      </div>
+      <div class="tulis-hint-row">
+        <button class="tulis-hint-btn" id="tulis-hint-btn" onclick="window.toggleTulisHint()">
+          👀 Tampilkan Panduan
+        </button>
+      </div>
+    `;
+    body.style.padding = "";
+    const bottom = document.querySelector(".tulis-bottom");
+    if (bottom) bottom.style.display = "";
+  }
+
+  _renderCard();
 }
 
 function _tulisUlangi() {
@@ -336,9 +364,11 @@ export function tulisHanziNext() {
   if (nextBtn?.disabled) return;
 
   if (_idx < _cards.length - 1) {
+    _saveProgress(); // simpan progress sebelum maju
     _idx++;
     _renderCard();
   } else {
+    _clearProgress(); // selesai semua, hapus progress
     _showDone();
   }
 }
@@ -382,11 +412,10 @@ async function _saveScore() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
-  // FIX: key unik per deck agar upsert bisa bekerja
   const key = _deckTitle.replace(/\s+/g, "_").slice(0, 60) || "tulis_hanzi";
 
   try {
-    const { error } = await supa.from("user_scores").upsert(  // FIX: insert → upsert, cegah row dobel
+    const { error } = await supa.from("user_scores").upsert(
       {
         user_id: currentUser.id,
         type: "tulis_session",
@@ -403,7 +432,7 @@ async function _saveScore() {
     }
 
     showXPToast(XP.TULIS_SELESAI);
-    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+    if (typeof window.invalidateStatsCache === "function")
       window.invalidateStatsCache();
   } catch (err) {
     console.warn("[TulisHanzi] Error save score:", err);
@@ -415,8 +444,8 @@ async function _saveScore() {
 ══════════════════════════════════════════════════════════════ */
 window.startTulisHanzi = startTulisHanzi;
 window.closeTulisHanzi = closeTulisHanzi;
-window.toggleTulisMulai = toggleTulisMulai;
 window.toggleTulisHint = toggleTulisHint;
 window.tulisHanziClear = tulisHanziClear;
+window.tulisHanziReset = tulisHanziReset;
 window.tulisHanziNext = tulisHanziNext;
 window._tulisUlangi = _tulisUlangi;

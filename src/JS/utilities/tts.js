@@ -12,7 +12,7 @@ const _TTS_SPEEDS = [
   { rate: 0.4, label: "Lebih Pelan" },
 ];
 let _ttsTapCount = 0;
-let _ttsTapText  = null;
+let _ttsTapText = null;
 let _ttsTapTimer = null;
 
 function _loadTTSVoices() {
@@ -31,14 +31,21 @@ function _ttsShowSpeedBadge(label, rate) {
     badge = document.createElement("div");
     badge.id = "tts-speed-badge";
     badge.style.cssText = [
-      "position:fixed", "bottom:96px", "left:50%",
+      "position:fixed",
+      "bottom:96px",
+      "left:50%",
       "transform:translateX(-50%) translateY(6px)",
       "background:rgba(20,20,36,0.92)",
       "border:1px solid rgba(232,201,109,0.35)",
-      "border-radius:20px", "padding:5px 14px",
-      "font-family:'Poppins',sans-serif", "font-size:12px",
-      "color:#e8c96d", "pointer-events:none", "z-index:9998",
-      "opacity:0", "transition:opacity 0.18s ease, transform 0.18s ease",
+      "border-radius:20px",
+      "padding:5px 14px",
+      "font-family:'Poppins',sans-serif",
+      "font-size:12px",
+      "color:#e8c96d",
+      "pointer-events:none",
+      "z-index:9998",
+      "opacity:0",
+      "transition:opacity 0.18s ease, transform 0.18s ease",
       "white-space:nowrap",
     ].join(";");
     document.body.appendChild(badge);
@@ -61,14 +68,20 @@ function _ttsShowSpeedBadge(label, rate) {
 export function speakMandarin(text, _ignoredRate, silent = false) {
   if (!window.speechSynthesis || !text) return;
 
-  if (text !== _ttsTapText) { _ttsTapCount = 0; _ttsTapText = text; }
+  if (text !== _ttsTapText) {
+    _ttsTapCount = 0;
+    _ttsTapText = text;
+  }
 
   const stepIdx = _ttsTapCount % _TTS_SPEEDS.length;
   const { rate, label } = _TTS_SPEEDS[stepIdx];
   _ttsTapCount++;
 
   if (_ttsTapTimer) clearTimeout(_ttsTapTimer);
-  _ttsTapTimer = setTimeout(() => { _ttsTapCount = 0; _ttsTapText = null; }, 8000);
+  _ttsTapTimer = setTimeout(() => {
+    _ttsTapCount = 0;
+    _ttsTapText = null;
+  }, 8000);
 
   if (!silent) _ttsShowSpeedBadge(label, rate);
 
@@ -76,8 +89,8 @@ export function speakMandarin(text, _ignoredRate, silent = false) {
   _ttsCurrentText = text;
 
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang  = "zh-CN";
-  utter.rate  = rate;
+  utter.lang = "zh-CN";
+  utter.rate = rate;
   utter.pitch = 1;
 
   const zhVoice = _ttsVoices.find(
@@ -85,16 +98,25 @@ export function speakMandarin(text, _ignoredRate, silent = false) {
   );
   if (zhVoice) utter.voice = zhVoice;
 
-  utter.onend  = () => { _ttsCurrentText = null; };
-  utter.onerror = () => { _ttsCurrentText = null; };
+  utter.onend = () => {
+    _ttsCurrentText = null;
+  };
+  utter.onerror = () => {
+    _ttsCurrentText = null;
+  };
 
   speechSynthesis.speak(utter);
 }
 
 export function cancelTTS() {
   _ttsCurrentText = null;
-  _ttsTapCount    = 0;
-  _ttsTapText     = null;
-  if (_ttsTapTimer) { clearTimeout(_ttsTapTimer); _ttsTapTimer = null; }
+  _ttsTapCount = 0;
+  _ttsTapText = null;
+  if (_ttsTapTimer) {
+    clearTimeout(_ttsTapTimer);
+    _ttsTapTimer = null;
+  }
   speechSynthesis.cancel();
 }
+
+window.speakMandarin = speakMandarin;

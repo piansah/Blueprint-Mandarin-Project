@@ -188,7 +188,7 @@ export function renderHanzi() {
       const artiShow = hState[i] >= 2 ? " show" : "";
       const hintHide = hState[i] >= 1 ? ' style="display:none"' : "";
 
-      card.innerHTML = `<span class="h-card-num">${i + 1}</span><div class="h-hz">${item.hz}</div><div class="h-py${pyShow}" id="hpy-${i}">${colorPy(item.py)}</div><div class="h-arti${artiShow}" id="har-${i}">🇮🇩 ${item.id}</div><div class="h-hint"${hintHide}>ketuk untuk buka</div>`;
+      card.innerHTML = `<span class="h-card-num">${i + 1}</span><div class="h-hz">${item.hz}</div><div class="h-py${pyShow}" id="hpy-${i}">${colorPy(item.py)}</div><div class="h-arti${artiShow}" id="har-${i}">${item.id}</div><div class="h-hint"${hintHide}>ketuk untuk buka</div>`;
       grid.appendChild(card);
     });
 
@@ -318,7 +318,7 @@ function _renderSpeakingScreen() {
       <div class="sp-card">
         <div class="sp-card-hz">${item.hz}</div>
         <div class="sp-card-py">${colorPy(item.py)}</div>
-        <div class="sp-card-arti">🇮🇩 ${item.id}</div>
+        <div class="sp-card-arti">${item.id}</div>
       </div>
       <div id="hsp-toolbar">
         <div class="hsp-btn-row">
