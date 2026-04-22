@@ -73,3 +73,5 @@ window._pwaInstallDismiss = () => {
   sessionStorage.setItem(DISMISS_KEY, "1");
   _hideInstallBanner();
 };
+
+window._showInstallBanner = _showInstallBanner;
