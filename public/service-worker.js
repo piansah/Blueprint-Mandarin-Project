@@ -1,13 +1,13 @@
 /* © 2026 Piansah — Mandarin Journey Service Worker v5 */
-const CACHE_NAME = "mandarin-journey-v9";
+const CACHE_NAME = "mandarin-journey-v10";
 
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/src/assets/icons/icon-192.png",
-  "/src/assets/icons/icon-512.png",
-  "/src/assets/icons/icon.js",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/src/assets/icon.js",
 
   /* ── CSS ── */
   "/src/CSS/base.css",
@@ -199,8 +199,8 @@ self.addEventListener("push", (e) => {
   const title = payload.title || "Mandarin Journey";
   const options = {
     body: payload.body || "",
-    icon: "/src/assets/icons/icon-192.png",
-    badge: "/src/assets/icons/icon-192.png",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
     tag: payload.tag || "mandarin-journey",
     data: { url: payload.url || "/", tag: payload.tag || "" },
     requireInteraction: false,
