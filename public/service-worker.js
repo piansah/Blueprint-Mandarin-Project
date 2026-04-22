@@ -1,5 +1,5 @@
 /* © 2026 Piansah — Mandarin Journey Service Worker v5 */
-const CACHE_NAME = "mandarin-journey-v8";
+const CACHE_NAME = "mandarin-journey-v9";
 
 const STATIC_ASSETS = [
   "/",
@@ -53,7 +53,7 @@ const STATIC_ASSETS = [
   "/src/JS/utilities/sfx.js",
   "/src/JS/utilities/screen-anim.js",
   "/src/JS/utilities/stats-api.js",
-   "/src/JS/utilities/tier-unlock.js",
+  "/src/JS/utilities/tier-unlock.js",
 
   /* ── JS: features ── */
   "/src/JS/features/avatar.js",
@@ -92,7 +92,7 @@ const STATIC_ASSETS = [
   /* ── JS: app ── */
   "/src/JS/app/onboarding.js",
   "/src/JS/app/app-init.js",
-//   "/src/JS/app/pwa-install.js",
+  "/src/JS/app/pwa-install.js",
 ];
 
 /* Halaman statis yang harus di-fetch langsung dari network */

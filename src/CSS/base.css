@@ -319,4 +319,81 @@ body.light {
   }
 }
 
-
+#pwa-install-banner {
+  position: fixed;
+  bottom: 72px; /* di atas navbar */
+  left: 12px;
+  right: 12px;
+  z-index: 9000;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transform: translateY(20px);
+  opacity: 0;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+  pointer-events: none;
+}
+#pwa-install-banner.visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: all;
+}
+.pwa-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pwa-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.pwa-banner-title {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.pwa-banner-sub {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--dim2);
+  margin-top: 2px;
+}
+.pwa-banner-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.pwa-banner-dismiss {
+  padding: 7px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--bdr);
+  background: transparent;
+  color: var(--dim2);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pwa-banner-install {
+  padding: 7px 14px;
+  border-radius: 99px;
+  border: none;
+  background: var(--gold);
+  color: #1a1200;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
