@@ -10,4 +10,3 @@ tipe soal fill hanzi cek db, kosong
 soal tf tidak boleh ada pertanyaan dibaca pinyin
 
 
-button confirmasi keluar daftar kosakata

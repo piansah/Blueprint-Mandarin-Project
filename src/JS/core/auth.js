@@ -31,6 +31,29 @@ export function setCurrentUser(u) {
   _currentUser = u;
 }
 
+async function _ensureUserProfile(user) {
+  const { data } = await supa
+    .from("user_profile")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!data) {
+    const displayName =
+      user.user_metadata?.full_name ||
+      user.user_metadata?.name ||
+      user.email?.split("@")[0] ||
+      "Pelajar";
+
+    await supa.from("user_profile").insert({
+      user_id: user.id,
+      display_name: displayName,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+  }
+}
+
 function _loadGrammarCountsIfNeeded() {
   if (
     typeof window._gramTotalCount !== "undefined" &&
@@ -58,6 +81,7 @@ export async function initAuth() {
           return;
         }
         await loadUnlockedTiers();
+        await _ensureUserProfile(_currentUser);
         closeAuthModal();
         const onLoginScreen = document
           .getElementById("login-screen")
@@ -157,6 +181,7 @@ export async function initAuth() {
       await window.startKalimat?.(rawKalKey);
     } else {
       if (_currentUser) {
+        await _ensureUserProfile(_currentUser);
         const obShown = window.checkOnboarding?.();
         if (!obShown) {
           showScreen("petualangan-screen");
