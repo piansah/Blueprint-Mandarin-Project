@@ -10,5 +10,4 @@ tipe soal fill hanzi cek db, kosong
 soal tf tidak boleh ada pertanyaan dibaca pinyin
 
 
-ganti sistem teman jadi followers
 button download PWA
