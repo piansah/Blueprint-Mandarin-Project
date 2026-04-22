@@ -5,6 +5,7 @@
 
 import { showScreen } from "../core/navigation.js";
 import { unlockTier, loadUnlockedTiers } from "../utilities/tier-unlock.js";
+import { supa } from "../core/config.js";
 
 const LS_ONBOARDING = "hsk_onboarding_done";
 const OB_TOTAL = 11; // 7 slide onboarding + 3 placement + 1 result
@@ -96,29 +97,43 @@ function _plShowResult() {
 
 export async function _plFinish() {
   const level = _plAnswers[0] ?? 0;
+  const hanzi_mode = _plAnswers[1] ?? 0;
+  const goal = _plAnswers[2] ?? 0;
   const unlockCount = _plGetUnlockCount(level);
+
   const btn = document.getElementById("ob-pl-start-btn");
   if (btn) {
     btn.disabled = true;
     btn.textContent = "Menyimpan...";
   }
 
-  // Unlock tier sesuai hasil placement
-  // Tier pemula selalu terbuka (default), unlock sisanya
+  // Unlock tier
   const tierKeys = _PL_TIERS.slice(1, unlockCount).map((t) => t.key);
-  for (const key of tierKeys) {
-    await unlockTier(key);
-  }
+  for (const key of tierKeys) await unlockTier(key);
 
-  // Simpan jawaban placement ke localStorage untuk referensi
+  // Cache ke localStorage
   localStorage.setItem(
     "hsk_placement_done",
-    JSON.stringify({
-      level: _plAnswers[0],
-      hanzi_mode: _plAnswers[1],
-      goal: _plAnswers[2],
-    }),
+    JSON.stringify({ level, hanzi_mode, goal }),
   );
+
+  // Simpan ke Supabase
+  const {
+    data: { user },
+  } = await supa.auth.getUser();
+  const { error } = await supa.from("user_placement").upsert(
+    {
+      user_id: user?.id ?? null,
+      level,
+      hanzi_mode,
+      goal,
+      unlocked_count: unlockCount,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id" },
+  );
+
+  if (error) console.warn("[placement] Gagal simpan ke DB:", error.message);
 
   _finishOnboarding();
 }
