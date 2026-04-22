@@ -86,3 +86,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ── Debug helper ── */
 window._showInstallBanner = _showInstallBanner;
+

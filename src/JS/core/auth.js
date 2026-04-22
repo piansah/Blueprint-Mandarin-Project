@@ -432,3 +432,4 @@ window.doLogout = doLogout;
 window.initAuth = initAuth;
 window.toggleRenameInput = toggleRenameInput;
 window.saveDisplayName = saveDisplayName;
+
