@@ -71,7 +71,6 @@ import "./JS/lesson/check.js";
 import "./JS/lesson/mic.js";
 import "./JS/lesson/save.js";
 /* ── JS: Petualangan (urutan penting) ── */
-import "./JS/petualangan/bg-cards.js";
 import "./JS/petualangan/petualangan-tier.js";
 import "./JS/petualangan/petualangan-nodes.js";
 import "./JS/petualangan/petualangan-tooltip.js";

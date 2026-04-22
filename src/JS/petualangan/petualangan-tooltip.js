@@ -44,11 +44,14 @@ export function _petTooltipToggle(unitId) {
   const isAvailable = unit.status === "available";
   const isReview = unit.type === "review";
   const isPractice = unit.type === "practice";
+  const isChallenge = unit.type === "challenge";
   const btnClass = isReview
     ? "btn-review"
     : isPractice
       ? "btn-practice"
-      : "btn-start";
+      : isChallenge
+        ? "btn-challenge"
+        : "btn-start";
 
   let btnHtml = "";
   if (isCompleted) {
@@ -67,6 +70,11 @@ export function _petTooltipToggle(unitId) {
       : isReview
         ? "Ulasan Section"
         : "Latihan Kalimat";
+  } else if (isChallenge) {
+    subLabel =
+      unit.status === "locked"
+        ? "Selesaikan Checkpoint dulu"
+        : "Tantangan Bonus";
   } else if (unit.totalLessons > 0) {
     const lessonNum = Math.min(unit.completedLessons + 1, unit.totalLessons);
     subLabel = isCompleted

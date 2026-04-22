@@ -81,6 +81,7 @@ export async function initAuth() {
           return;
         }
         await _ensureUserProfile(_currentUser);
+        window.resetTiersCache?.();
         await loadUnlockedTiers();
         closeAuthModal();
         const onLoginScreen = document
@@ -149,6 +150,7 @@ export async function initAuth() {
     if (typeof window.initAvatarSystem === "function")
       await window.initAvatarSystem();
     await _ensureUserProfile(_currentUser);
+    window.resetTiersCache?.();
     await loadUnlockedTiers();
     updateAuthUI();
     window.loadKosvok?.();
@@ -205,6 +207,7 @@ export async function initAuth() {
     if (_pendingSignedIn && _currentUser) {
       await _ensureUserProfile(_currentUser);
       _pendingSignedIn = false;
+      window.resetTiersCache?.();
       await loadUnlockedTiers();
       const onLoginScreen = document
         .getElementById("login-screen")

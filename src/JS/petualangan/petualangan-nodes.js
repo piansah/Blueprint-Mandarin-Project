@@ -180,3 +180,37 @@ export function _renderPracticeNode(unit, pos, canvasW, delay) {
     </div>
   `;
 }
+
+// Challenge node — hexagon, di luar jalur utama, bonus
+export function _renderChallengeNode(unit, pos, canvasW, delay) {
+  const nodeR = 38;
+  const left = pos.x - nodeR;
+  const top = pos.y - nodeR;
+  const st = unit.status;
+
+  const isCompleted = st === "completed";
+  const isAvailable = st === "available";
+
+  const iconContent = isCompleted
+    ? `<span class="node-challenge-icon">✓</span>`
+    : isAvailable
+      ? `<span class="node-challenge-icon">⚔️</span>`
+      : `<span class="node-challenge-icon" style="opacity:0.25;">⚔️</span>`;
+
+  const pulseEl = isAvailable ? `<div class="node-challenge-pulse"></div>` : "";
+
+  return `
+    <div class="snake-node node-challenge-float"
+         style="left:${left.toFixed(1)}px; top:${top.toFixed(1)}px; animation-delay:${delay};"
+         id="pnode-${unit.id}"
+         onclick="_petTooltipToggle(${unit.id})">
+      <div class="node-challenge-wrap">
+        ${pulseEl}
+        <div class="node-challenge-ring ${st}"></div>
+        <div class="node-challenge-shape ${st}">
+          ${iconContent}
+        </div>
+      </div>
+    </div>
+  `;
+}

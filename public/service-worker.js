@@ -81,7 +81,6 @@ const STATIC_ASSETS = [
   "/src/JS/lesson/state.js",
 
   /* ── JS: Petualangan (split module) ── */
-  "/src/JS/petualangan/bg-cards.js",
   "/src/JS/petualangan/petualangan-nodes.js",
   "/src/JS/petualangan/petualangan-overlay.js",
   "/src/JS/petualangan/petualangan-picker.js",

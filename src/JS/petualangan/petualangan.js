@@ -11,6 +11,7 @@ import {
   _renderCheckpointNode,
   _renderPracticeNode,
   _renderReviewNode,
+  _renderChallengeNode,
 } from "./petualangan-nodes.js";
 import {
   _petUnitStart,
@@ -40,7 +41,6 @@ import {
   _petTooltipToggle,
   _petOutsideClick,
 } from "./petualangan-tooltip.js";
-import { _injectBgCards } from "./bg-cards.js";
 import {
   unlockTier,
   loadUnlockedTiers,
@@ -360,11 +360,25 @@ async function renderPetualanganPath() {
 
   let html = "";
 
-  sections.forEach((section) => {
-    const completed = section.units.filter(
-      (u) => u.status === "completed",
-    ).length;
-    const total = section.units.length;
+  sections.forEach((section, sectionIdx) => {
+    // Pisahkan challenge dari path utama
+    const pathUnits = section.units.filter((u) => u.type !== "challenge");
+    const challengeUnit =
+      section.units.find((u) => u.type === "challenge") || null;
+
+    // Status challenge: unlock setelah checkpoint selesai
+    if (challengeUnit) {
+      const checkpointUnit = pathUnits.find((u) => u.type === "checkpoint");
+      challengeUnit.status =
+        challengeUnit.status === "completed"
+          ? "completed"
+          : checkpointUnit?.status === "completed"
+            ? "available"
+            : "locked";
+    }
+
+    const completed = pathUnits.filter((u) => u.status === "completed").length;
+    const total = pathUnits.length;
 
     const canvasW = Math.min(container.offsetWidth || 320, 360);
     const nodeR = 46;
@@ -375,7 +389,7 @@ async function renderPetualanganPath() {
     const endY = padTop + (Math.max(total, 1) - 1) * spacing;
     const canvasH = endY + padBot;
 
-    const nodePoints = section.units.map((_, idx) =>
+    const nodePoints = pathUnits.map((_, idx) =>
       _nodePos(idx, total, canvasW, startY, endY),
     );
 
@@ -390,8 +404,8 @@ async function renderPetualanganPath() {
 
     // Segmen emas untuk unit completed — subdivide kurva di rentang t0..t1
     let greenSegments = "";
-    for (let i = 0; i < section.units.length - 1; i++) {
-      if (section.units[i].status === "completed") {
+    for (let i = 0; i < pathUnits.length - 1; i++) {
+      if (pathUnits[i].status === "completed") {
         const t0 = total <= 1 ? 0 : i / (total - 1);
         const t1 = total <= 1 ? 1 : (i + 1) / (total - 1);
         const cp = _getCurveCP(canvasW, startY, endY);
@@ -432,16 +446,34 @@ async function renderPetualanganPath() {
       </svg>
     `;
 
-    section.units.forEach((unit, idx) => {
+    // Challenge node di dalam lengkungan (t=0.28, geser ke dalam kurva)
+    if (challengeUnit) {
+      const cp = _getCurveCP(canvasW, startY, endY);
+      // Section genap → lengkungan atas (t≈0.28, kurva menjorok kiri → challenge di kanan)
+      // Section ganjil → lengkungan bawah (t≈0.72, kurva menjorok kanan → challenge di kiri)
+      const isTop = sectionIdx % 2 === 0;
+      const t = isTop ? 0.24 : 0.76;
+      const chx = _cubicBezier(cp.x[0], cp.x[1], cp.x[2], cp.x[3], t);
+      const chy = _cubicBezier(cp.y[0], cp.y[1], cp.y[2], cp.y[3], t);
+      // t=0.28: kurva ada di sisi kiri → geser ke kanan (masuk dalam lengkungan)
+      // t=0.72: kurva ada di sisi kanan → geser ke kiri (masuk dalam lengkungan)
+      const offsetX = isTop ? canvasW * 0.36 : -canvasW * 0.36;
+      const challengePos = { x: chx + offsetX, y: chy };
+      html += _renderChallengeNode(challengeUnit, challengePos, canvasW, "0ms");
+    }
+
+    pathUnits.forEach((unit, idx) => {
       const pos = nodePoints[idx];
       const delay = idx * 70 + "ms";
-      const type = unit.type || "checkpoint";
+      const type = unit.type || "practice";
 
       if (type === "review") {
         html += _renderReviewNode(unit, pos, canvasW, delay);
-      } else if (type === "practice") {
+      } else if (type === "checkpoint") {
+        // checkpoint = diamond
         html += _renderPracticeNode(unit, pos, canvasW, delay);
       } else {
+        // practice (default) = bulat
         html += _renderCheckpointNode(unit, pos, canvasW, delay);
       }
     });
@@ -495,10 +527,7 @@ async function renderPetualanganPath() {
             screenEl.scrollTo({ top: targetScroll, behavior: "smooth" });
         }
       }
-      requestAnimationFrame(() => _injectBgCards(container));
     });
-  } else {
-    requestAnimationFrame(() => _injectBgCards(container));
   }
 
   if (isRefresh) {

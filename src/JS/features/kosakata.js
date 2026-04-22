@@ -27,7 +27,6 @@ import {
   _stripTones,
 } from "../utilities/pinyin.js";
 import { startFC } from "./flashcard.js";
-import { _injectBgCards } from "../petualangan/bg-cards.js";
 import {
   resolveVocabLock,
   isHSKUnlocked,
