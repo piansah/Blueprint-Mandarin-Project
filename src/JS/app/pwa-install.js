@@ -36,7 +36,7 @@ function _showInstallBanner() {
   banner.id = "pwa-install-banner";
   banner.innerHTML = `
     <div class="pwa-banner-left">
-      <img src="${ICON_PATH}" class="pwa-banner-icon" alt="">
+      <img src="/src/assets/icons/icon-192.png" class="pwa-banner-icon" alt="">
       <div class="pwa-banner-text">
         <div class="pwa-banner-title">Install Mandarin Journey</div>
         <div class="pwa-banner-sub">Akses lebih cepat tanpa browser</div>
