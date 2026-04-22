@@ -2,36 +2,28 @@
 /* ============================================================
    PWA-INSTALL.JS — Install prompt handler
    ============================================================ */
-
 const DISMISS_KEY = "pwa-install-dismissed";
 const ICON_PATH = "/src/assets/icons/icon-192.png";
-
 let _deferredPrompt = null;
-
 /* ── Event: browser siap menawarkan install ── */
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   _deferredPrompt = e;
   _showInstallBanner();
 });
-
 /* ── Event: user sudah install lewat jalur lain ── */
 window.addEventListener("appinstalled", () => {
   _deferredPrompt = null;
   _hideInstallBanner();
 });
-
 /* ── Tampilkan banner ── */
 function _showInstallBanner() {
   // Sudah berjalan sebagai standalone (sudah diinstall)
   if (window.matchMedia("(display-mode: standalone)").matches) return;
-
   // User sudah dismiss di sesi ini
   if (sessionStorage.getItem(DISMISS_KEY)) return;
-
   // Sudah ada banner
   if (document.getElementById("pwa-install-banner")) return;
-
   const banner = document.createElement("div");
   banner.id = "pwa-install-banner";
   banner.innerHTML = `
@@ -46,11 +38,9 @@ function _showInstallBanner() {
       <button class="pwa-banner-dismiss" onclick="window._pwaInstallDismiss()">Nanti</button>
       <button class="pwa-banner-install" onclick="window._pwaInstallNow()">Install</button>
     </div>`;
-
   document.body.appendChild(banner);
   requestAnimationFrame(() => banner.classList.add("visible"));
 }
-
 /* ── Sembunyikan & hapus banner ── */
 function _hideInstallBanner() {
   const banner = document.getElementById("pwa-install-banner");
@@ -58,7 +48,6 @@ function _hideInstallBanner() {
   banner.classList.remove("visible");
   setTimeout(() => banner.remove(), 300);
 }
-
 /* ── Aksi: Install ── */
 window._pwaInstallNow = async () => {
   if (_deferredPrompt) {
@@ -72,17 +61,16 @@ window._pwaInstallNow = async () => {
     _hideInstallBanner();
   }
 };
-
 /* ── Aksi: Dismiss ── */
 window._pwaInstallDismiss = () => {
   sessionStorage.setItem(DISMISS_KEY, "1");
   _hideInstallBanner();
 };
-
 /* ── Fallback: tampilkan banner otomatis kalau beforeinstallprompt tidak terpicu ── */
 document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(_showInstallBanner, 1500);
+  setTimeout(() => {
+    if (_deferredPrompt) _showInstallBanner();
+  }, 1500);
 });
-
 /* ── Debug helper ── */
 window._showInstallBanner = _showInstallBanner;
