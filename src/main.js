@@ -92,8 +92,6 @@ import "./JS/app/onboarding.js";
 /* ── JS: App Init (paling akhir) ── */
 import "./JS/app/app-init.js";
 
-// import "./JS/app/pwa-install.js";
-
 const CACHE_NAME = "mandarin-journey";
 
 /* ── Service Worker (production only) ── */
