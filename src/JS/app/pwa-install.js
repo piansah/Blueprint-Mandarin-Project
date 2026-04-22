@@ -61,11 +61,16 @@ function _hideInstallBanner() {
 
 /* ── Aksi: Install ── */
 window._pwaInstallNow = async () => {
-  if (!_deferredPrompt) return;
-  _deferredPrompt.prompt();
-  await _deferredPrompt.userChoice;
-  _deferredPrompt = null;
-  _hideInstallBanner();
+  if (_deferredPrompt) {
+    _deferredPrompt.prompt();
+    await _deferredPrompt.userChoice;
+    _deferredPrompt = null;
+    _hideInstallBanner();
+  } else {
+    // Fallback: instruksi manual kalau beforeinstallprompt tidak terpicu
+    alert("Tap ⋮ di pojok kanan atas Chrome, lalu pilih 'Add to Home Screen'");
+    _hideInstallBanner();
+  }
 };
 
 /* ── Aksi: Dismiss ── */
@@ -74,4 +79,10 @@ window._pwaInstallDismiss = () => {
   _hideInstallBanner();
 };
 
+/* ── Fallback: tampilkan banner otomatis kalau beforeinstallprompt tidak terpicu ── */
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(_showInstallBanner, 1500);
+});
+
+/* ── Debug helper ── */
 window._showInstallBanner = _showInstallBanner;
