@@ -1,12 +1,6 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   TIER-UNLOCK.JS — Sistem unlock tier terpusat (VERSI 2)
-   
-   BREAKING CHANGES: Tidak ada — semua fungsi lama tetap ada.
-   FITUR BARU:
-     - resolveQuizLock()      untuk Quiz Harian & Grammar
-     - resolveCumulativeLock() untuk Hanzi & Kalimat (Kumulatif)
-     - getEntryPointDeck()    untuk mendapatkan deck pertama tier tertinggi
+   TIER-UNLOCK.JS — Sistem unlock tier terpusat (VERSI 3)
    ============================================================ */
 
 import { supa } from "../core/config.js";
@@ -33,8 +27,6 @@ export const TIER_HSK = {
   fasih: [6],
 };
 
-// Mapping tier → deck pertama (1-indexed)
-// Berdasarkan struktur: HSK1-2: deck 1-14, HSK3: deck 15-24, HSK4: deck 25-30, HSK5: 31-38, HSK6: 39-45
 export const TIER_START_DECK = {
   pemula: 1,
   menengah: 15,
@@ -43,7 +35,6 @@ export const TIER_START_DECK = {
   fasih: 39,
 };
 
-// Alias DB lama → key baru (kompatibilitas migrasi)
 const TIER_ALIAS = { dasar: "pemula" };
 
 /* ══════════════════════════════════════════
@@ -62,7 +53,7 @@ let _tiersLoaded = false;
 const _unlockListeners = [];
 
 /* ══════════════════════════════════════════
-   GETTERS (fungsi lama — tetap ada)
+   GETTERS
 ══════════════════════════════════════════ */
 export function getUnlockedTiers() {
   return { ..._unlockedTiers };
@@ -87,9 +78,6 @@ export function isHSKUnlocked(hskLevel) {
   return getUnlockedHSK().includes(Number(hskLevel));
 }
 
-/**
- * MENDAPATKAN TIERTINGGI YANG TERBUKA
- */
 export function getHighestUnlockedTier() {
   for (let i = TIER_ORDER.length - 1; i >= 0; i--) {
     if (_unlockedTiers[TIER_ORDER[i]]) return TIER_ORDER[i];
@@ -97,31 +85,16 @@ export function getHighestUnlockedTier() {
   return "pemula";
 }
 
-/**
- * MENDAPATKAN DECK PERTAMA DARI TIERTERTINGGI
- * Contoh: tier tertinggi "menengah" → return 15
- */
 export function getEntryPointDeck() {
   const highestTier = getHighestUnlockedTier();
   return TIER_START_DECK[highestTier] || 1;
 }
 
-/**
- * CEK APAKAH DECK INDEX TERMASUK BYPASS
- * Bypass = deck index < entry point deck pertama tier tertinggi
- * @param {number} deckIndex - 0-indexed
- * @returns {boolean}
- */
 export function isDeckBypassed(deckIndex) {
   const entryPoint = getEntryPointDeck();
-  // deckIndex 0 = deck 1
   return deckIndex + 1 <= entryPoint;
 }
 
-/**
- * Fungsi LAMA: isBypassedHSK — tetap ada untuk kompatibilitas
- * TAPI sekarang lebih spesifik: hanya untuk sequential lock di dalam satu HSK
- */
 export function isBypassedHSK(hskLevel) {
   const hsk = Number(hskLevel);
   const highestTier = getHighestUnlockedTier();
@@ -129,116 +102,50 @@ export function isBypassedHSK(hskLevel) {
   return hsk <= highestHSK;
 }
 
-/* ════════════════════════════════════════════════════════════
-   FUNGSI BARU #1: RESOLVE QUIZ LOCK (Quiz Harian & Grammar)
-   
-   Aturan:
-     - Tier lock: HSK belum terbuka
-     - Deck 1 (index 0) selalu terbuka
-     - Bypass: deck index < entry point tier tertinggi → terbuka
-     - Sequential: cek prevScore ≥ threshold (default 80)
-════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   RESOLVE LOCK FUNCTIONS
+══════════════════════════════════════════ */
 export function resolveQuizLock({
   hskLevel,
-  deckIndex, // 0-indexed, deck ke berapa dalam list
-  prevScore, // skor deck sebelumnya (0-100)
+  deckIndex,
+  prevScore,
   threshold = 80,
 }) {
-  // Tier lock
-  if (!isHSKUnlocked(hskLevel)) {
-    return { isLocked: true, reason: "tier" };
-  }
-
-  // Deck pertama selalu terbuka
-  if (deckIndex === 0) {
-    return { isLocked: false, reason: null };
-  }
-
-  // Bypass: jika deck ini < entry point tier tertinggi
-  if (isDeckBypassed(deckIndex)) {
-    return { isLocked: false, reason: null };
-  }
-
-  // Sequential: cek skor deck sebelumnya
+  if (!isHSKUnlocked(hskLevel)) return { isLocked: true, reason: "tier" };
+  if (deckIndex === 0) return { isLocked: false, reason: null };
+  if (isDeckBypassed(deckIndex)) return { isLocked: false, reason: null };
   const isPrevCompleted = prevScore !== undefined && prevScore >= threshold;
-
   return isPrevCompleted
     ? { isLocked: false, reason: null }
     : { isLocked: true, reason: "sequential" };
 }
 
-/* ════════════════════════════════════════════════════════════
-   FUNGSI BARU #2: RESOLVE CUMULATIVE LOCK (Hanzi & Kalimat)
-   
-   Aturan:
-     - Tier lock: HSK belum terbuka
-     - Bypass: deck index < entry point cumulative
-       (entry point cumulative = floor(entryPointQuiz / unlockAfter))
-     - Sequential: butuh completedQuizCount >= (deckIndex + 1) * unlockAfter
-════════════════════════════════════════════════════════════ */
 export function resolveCumulativeLock({
   hskLevel,
-  deckIndex, // 0-indexed
-  completedQuizCount, // jumlah quiz harian yang sudah selesai (≥80)
-  unlockAfter = 3, // dari database, default 3
+  deckIndex,
+  completedQuizCount,
+  unlockAfter = 3,
 }) {
-  // Tier lock
-  if (!isHSKUnlocked(hskLevel)) {
-    return { isLocked: true, reason: "tier" };
-  }
-
-  // Hitung entry point cumulative berdasarkan quiz
+  if (!isHSKUnlocked(hskLevel)) return { isLocked: true, reason: "tier" };
   const quizEntryPoint = getEntryPointDeck();
   const cumulativeEntryPoint = Math.floor(quizEntryPoint / unlockAfter);
-
-  // Bypass: deck index < entry point cumulative
-  if (deckIndex + 1 <= cumulativeEntryPoint) {
+  if (deckIndex + 1 <= cumulativeEntryPoint)
     return { isLocked: false, reason: null };
-  }
-
-  // Sequential: butuh (deckIndex + 1) * unlockAfter quiz selesai
   const requiredQuizzes = (deckIndex + 1) * unlockAfter;
   const isUnlocked = (completedQuizCount || 0) >= requiredQuizzes;
-
   return isUnlocked
     ? { isLocked: false, reason: null }
     : { isLocked: true, reason: "sequential", requiredQuizzes };
 }
 
-/* ════════════════════════════════════════════════════════════
-   FUNGSI BARU #3: RESOLVE VOCAB LOCK (Kosakata)
-   
-   Aturan:
-     - Deck 1 (index 0) selalu terbuka
-     - Bypass: jika tier lebih tinggi terbuka, semua deck di HSK yang sama terbuka
-     - Sequential: cek prevDone (deck sebelumnya selesai)
-════════════════════════════════════════════════════════════ */
-// resolveVocabLock seharusnya:
-export function resolveVocabLock({
-  hskLevel,
-  deckIndex, // 0-indexed, deck 1 = index 0
-  prevDone, // deck sebelumnya sudah selesai?
-}) {
-  // Deck 1 (index 0) selalu terbuka
-  if (deckIndex === 0) {
-    return { isLocked: false, reason: null };
-  }
-
-  // Bypass: jika deck index < entry point tier tertinggi
-  if (isDeckBypassed(deckIndex)) {
-    return { isLocked: false, reason: null };
-  }
-
-  // Sequential: cek deck sebelumnya selesai
+export function resolveVocabLock({ hskLevel, deckIndex, prevDone }) {
+  if (deckIndex === 0) return { isLocked: false, reason: null };
+  if (isDeckBypassed(deckIndex)) return { isLocked: false, reason: null };
   return prevDone
     ? { isLocked: false, reason: null }
     : { isLocked: true, reason: "sequential" };
 }
 
-/* ════════════════════════════════════════════════════════════
-   FUNGSI LAMA: resolveItemLock — tetap ada untuk kompatibilitas
-   TAPI sekarang redirect ke fungsi baru berdasarkan mode
-════════════════════════════════════════════════════════════ */
 export function resolveItemLock({
   hskLevel,
   index,
@@ -249,36 +156,23 @@ export function resolveItemLock({
   unlockAfter,
   prevDone,
 }) {
-  if (!isHSKUnlocked(hskLevel)) {
-    return { isLocked: true, reason: "tier" };
-  }
-
-  if (mode === "score") {
+  if (!isHSKUnlocked(hskLevel)) return { isLocked: true, reason: "tier" };
+  if (mode === "score")
     return resolveQuizLock({
       hskLevel,
       deckIndex: index,
       prevScore,
       threshold,
     });
-  }
-
-  if (mode === "count") {
+  if (mode === "count")
     return resolveCumulativeLock({
       hskLevel,
       deckIndex: index,
       completedQuizCount: doneCount,
       unlockAfter: unlockAfter || 3,
     });
-  }
-
-  if (mode === "done") {
-    return resolveVocabLock({
-      hskLevel,
-      deckIndex: index,
-      prevDone,
-    });
-  }
-
+  if (mode === "done")
+    return resolveVocabLock({ hskLevel, deckIndex: index, prevDone });
   return { isLocked: false, reason: null };
 }
 
@@ -291,12 +185,14 @@ export function lockMessage(reason, { prevTitle = "", unlockAfter = 0 } = {}) {
 }
 
 /* ══════════════════════════════════════════
-   LOAD DARI DB (sama seperti sebelumnya)
+   LOAD DARI DB
+   - Tidak ada timeout
+   - _tiersLoaded hanya true jika data benar-benar ada
+   - Kalau fetch sedang berjalan, caller lain tunggu promise yang sama
 ══════════════════════════════════════════ */
 export async function loadUnlockedTiers() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
-  if (_tiersLoaded) return;
 
   // Kalau fetch sedang berjalan, tunggu promise yang sama
   if (_tiersLoadPromise) {
@@ -304,50 +200,52 @@ export async function loadUnlockedTiers() {
     return;
   }
 
-  // Simpan promise ke variabel lokal SEBELUM assign ke _tiersLoadPromise
-  // agar finally tidak null-kan referensi yang masih di-await caller lain
-  const promise = (async () => {
-    try {
-      const fetchWithTimeout = Promise.race([
-        supa
-          .from("user_profile")
-          .select("unlocked_tiers")
-          .eq("user_id", currentUser.id)
-          .maybeSingle(),
-        new Promise((_, reject) =>
-          setTimeout(
-            () => reject(new Error("loadUnlockedTiers timeout")),
-            6000,
-          ),
-        ),
-      ]);
+  // Kalau sudah loaded dengan data valid, skip
+  if (_tiersLoaded) return;
 
-      const { data, error } = await fetchWithTimeout;
-      if (error || !data) return;
+  _tiersLoadPromise = (async () => {
+    try {
+      const { data, error } = await supa
+        .from("user_profile")
+        .select("unlocked_tiers")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        console.warn("[TierUnlock] DB error:", error.message);
+        return;
+      }
+
+      if (!data) {
+        // Row belum ada — wajar untuk user baru, jangan set _tiersLoaded
+        console.warn("[TierUnlock] user_profile row belum ada");
+        return;
+      }
 
       const tiers = data.unlocked_tiers ?? [];
-      const newUnlocked = { ..._unlockedTiers };
+      const newUnlocked = {
+        pemula: true,
+        menengah: false,
+        lanjut: false,
+        master: false,
+        fasih: false,
+      };
       tiers.forEach((t) => {
         const key = TIER_ALIAS[t] ?? t;
         if (key in newUnlocked) newUnlocked[key] = true;
       });
-      newUnlocked.pemula = true;
+      newUnlocked.pemula = true; // pemula selalu terbuka
       _unlockedTiers = newUnlocked;
       _tiersLoaded = true;
       _syncToPetualangan();
     } catch (e) {
-      console.warn("[TierUnlock] loadUnlockedTiers gagal:", e.message);
+      console.warn("[TierUnlock] loadUnlockedTiers error:", e.message);
+    } finally {
+      _tiersLoadPromise = null;
     }
   })();
 
-  _tiersLoadPromise = promise;
-
-  try {
-    await promise;
-  } finally {
-    // Null-kan SETELAH await selesai, bukan di dalam async block
-    _tiersLoadPromise = null;
-  }
+  await _tiersLoadPromise;
 }
 
 export function resetTiersCache() {
