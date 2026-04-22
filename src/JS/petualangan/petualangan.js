@@ -7,7 +7,11 @@ import { supa } from "../core/config.js";
 import { getCurrentUser } from "../core/auth.js";
 import { showScreen } from "../core/navigation.js";
 
-import { _renderLessonNode, _renderReviewNode } from "./petualangan-nodes.js";
+import {
+  _renderCheckpointNode,
+  _renderPracticeNode,
+  _renderReviewNode,
+} from "./petualangan-nodes.js";
 import {
   _petUnitStart,
   _pickLesson,
@@ -270,7 +274,7 @@ function _getCurveCP(canvasW, startY, endY) {
   const midX = canvasW * 0.5;
   const spanY = endY - startY;
   return {
-    x: [midX, midX + canvasW * 0.55, midX - canvasW * 0.55, midX],
+    x: [midX, midX - canvasW * 0.55, midX + canvasW * 0.55, midX], // ← dibalik
     y: [startY, startY + spanY * 0.35, startY + spanY * 0.65, endY],
   };
 }
@@ -409,7 +413,7 @@ async function renderPetualanganPath() {
         <div class="psb-icon">${section.icon}</div>
         <div class="psb-text">
           <div class="psb-title">${section.title}</div>
-          <div class="psb-sub">HSK ${section.hsk_level} · ${total} unit</div>
+          <div class="psb-sub">HSK ${section.hsk_level} · ${total} Materi</div>
         </div>
         <div class="psb-progress">${completed}/${total}</div>
       </div>
@@ -431,12 +435,14 @@ async function renderPetualanganPath() {
     section.units.forEach((unit, idx) => {
       const pos = nodePoints[idx];
       const delay = idx * 70 + "ms";
-      const type = unit.type || "lesson";
+      const type = unit.type || "checkpoint";
 
       if (type === "review") {
         html += _renderReviewNode(unit, pos, canvasW, delay);
+      } else if (type === "practice") {
+        html += _renderPracticeNode(unit, pos, canvasW, delay);
       } else {
-        html += _renderLessonNode(unit, pos, canvasW, delay);
+        html += _renderCheckpointNode(unit, pos, canvasW, delay);
       }
     });
 

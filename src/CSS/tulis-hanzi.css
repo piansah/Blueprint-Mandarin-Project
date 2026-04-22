@@ -180,7 +180,7 @@
   padding: 8px 18px;
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   color: var(--dim2);
   cursor: pointer;
   transition: all 0.15s;
@@ -217,7 +217,7 @@
   padding: 14px 20px;
   font-size: 14px;
   font-weight: 600;
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   color: var(--dim2);
   cursor: pointer;
   transition: all 0.15s;
@@ -234,7 +234,7 @@
   padding: 14px;
   font-size: 15px;
   font-weight: 700;
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   color: #0a0a0d;
   cursor: pointer;
   transition: opacity 0.15s;

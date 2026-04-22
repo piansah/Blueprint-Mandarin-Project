@@ -25,6 +25,7 @@ import {
 let _profLoaded = false;
 let _profData = null;
 let _profStats = {};
+let _profFollowCounts = { followers: 0, following: 0 };
 
 /* ══════════════════════════════════════════
    ENTRY POINT
@@ -41,6 +42,7 @@ export async function initProfileScreen() {
   await Promise.all([
     _loadProfileData(),
     _loadProfileStats(),
+    _loadFollowCounts(),
     initAvatarSystem(),
   ]);
   _renderProfileFull();
@@ -56,26 +58,28 @@ async function _loadProfileData() {
   try {
     const { data, error } = await supa
       .from("user_profile")
-      .select("display_name, selected_avatar")
+      .select("display_name, selected_avatar, badges, title_id") // tambah badges & title_id
       .eq("user_id", currentUser.id)
       .maybeSingle();
     _profData = !error && data ? data : {};
+
+    // Sync ke window._profileCache supaya _buildBadgesHTML bisa baca
+    if (!window._profileCache) window._profileCache = {};
+    window._profileCache.badges = _profData.badges || [];
+    window._profileCache.title_id = _profData.title_id || null;
   } catch (e) {
     console.error("_loadProfileData:", e);
     _profData = {};
   }
 }
-
 async function _loadProfileStats() {
   const currentUser = getCurrentUser();
   if (!currentUser) return;
 
   try {
-    // Ambil stats dari Edge Function — XP dan rank dihitung server-side
     const stats = await fetchUserStats();
 
     if (!stats) {
-      // Fallback jika Edge Function gagal (misal: offline)
       _profStats = {
         xp: 0,
         level: 1,
@@ -89,11 +93,7 @@ async function _loadProfileStats() {
     }
 
     const { xp, rank, akurasi, sesiCount, kosakataCount } = stats;
-
-    // Level tetap dihitung client-side — tidak sensitif (rumus publik)
     const level = calcLevel(xp);
-
-    // Streak masih dari window (dikelola dashboard.js via daily_streaks)
     const streak =
       typeof window._currentStreak !== "undefined" ? window._currentStreak : 0;
 
@@ -117,6 +117,29 @@ async function _loadProfileStats() {
       rank: "--",
       streak: 0,
     };
+  }
+}
+
+async function _loadFollowCounts() {
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
+  try {
+    const [{ count: followers }, { count: following }] = await Promise.all([
+      supa
+        .from("follows")
+        .select("*", { count: "exact", head: true })
+        .eq("following_id", currentUser.id),
+      supa
+        .from("follows")
+        .select("*", { count: "exact", head: true })
+        .eq("follower_id", currentUser.id),
+    ]);
+    _profFollowCounts = {
+      followers: followers || 0,
+      following: following || 0,
+    };
+  } catch (e) {
+    console.error("_loadFollowCounts:", e);
   }
 }
 
@@ -176,6 +199,8 @@ function _renderProfileFull() {
     xpForNext > 0 ? Math.round(((xp - xpPrev) / xpForNext) * 100) : 100;
   const xpLeft = xpForNext > 0 ? xpPrev + xpForNext - xp : 0;
 
+  const { followers, following } = _profFollowCounts;
+
   scroll.innerHTML = `
     <div class="prof-hero">
       <div class="prof-avatar-wrap" onclick="window.openAvatarPicker()">
@@ -194,6 +219,17 @@ function _renderProfileFull() {
       </div>
       <div class="prof-email">${_escHtml(email)}</div>
       <div class="prof-gelar">${gelar?.hanzi || "初心者"} — ${gelar?.label || "Pemula"}</div>
+      <div class="prof-follow-counts">
+        <div class="prof-follow-stat" onclick="window._openFollowSheet('following')">
+          <div class="prof-follow-num">${following.toLocaleString()}</div>
+          <div class="prof-follow-lbl">Mengikuti</div>
+        </div>
+        <div class="prof-follow-divider"></div>
+        <div class="prof-follow-stat" onclick="window._openFollowSheet('followers')">
+          <div class="prof-follow-num">${followers.toLocaleString()}</div>
+          <div class="prof-follow-lbl">Pengikut</div>
+        </div>
+      </div>
     </div>
 
     <div class="prof-xp-section">
@@ -233,6 +269,180 @@ function _renderProfileFull() {
   );
 }
 
+/* ══════════════════════════════════════════
+   FOLLOW SHEET — daftar following/followers
+══════════════════════════════════════════ */
+
+export async function _openFollowSheet(subTab = "following") {
+  const currentUser = getCurrentUser();
+  if (!currentUser) return;
+
+  const old = document.getElementById("prof-follow-sheet");
+  if (old) old.remove();
+
+  const sheet = document.createElement("div");
+  sheet.id = "prof-follow-sheet";
+  sheet.innerHTML = `
+    <div class="user-popup-backdrop" onclick="window._closeFollowSheet()"></div>
+    <div class="user-popup-box" style="max-height:80dvh;overflow-y:auto;">
+      <div class="user-popup-drag-bar"></div>
+      <div class="follow-tabs" style="padding:0 16px 12px;">
+        <button class="follow-tab-btn ${subTab === "following" ? "active" : ""}" onclick="window._reloadFollowSheet('following')">Mengikuti</button>
+        <button class="follow-tab-btn ${subTab === "followers" ? "active" : ""}" onclick="window._reloadFollowSheet('followers')">Pengikut</button>
+      </div>
+      <div id="prof-follow-list"><div class="sosial-loading"><span class="spinner"></span> Memuat...</div></div>
+    </div>`;
+  document.body.appendChild(sheet);
+  requestAnimationFrame(() => sheet.classList.add("visible"));
+
+  await _loadFollowSheetList(subTab);
+}
+
+export function _closeFollowSheet() {
+  const sheet = document.getElementById("prof-follow-sheet");
+  if (!sheet) return;
+  sheet.classList.remove("visible");
+  setTimeout(() => sheet.remove(), 280);
+}
+
+export async function _reloadFollowSheet(subTab) {
+  document
+    .querySelectorAll("#prof-follow-sheet .follow-tab-btn")
+    .forEach((btn) => {
+      const isFollowing = btn.textContent.includes("Mengikuti");
+      btn.classList.toggle(
+        "active",
+        subTab === "following" ? isFollowing : !isFollowing,
+      );
+    });
+  const listEl = document.getElementById("prof-follow-list");
+  if (listEl)
+    listEl.innerHTML =
+      '<div class="sosial-loading"><span class="spinner"></span> Memuat...</div>';
+  await _loadFollowSheetList(subTab);
+}
+
+async function _loadFollowSheetList(subTab) {
+  const currentUser = getCurrentUser();
+  const listEl = document.getElementById("prof-follow-list");
+  if (!listEl || !currentUser) return;
+
+  try {
+    let userIds = [];
+    if (subTab === "following") {
+      const { data } = await supa
+        .from("follows")
+        .select("following_id")
+        .eq("follower_id", currentUser.id);
+      userIds = (data || []).map((r) => r.following_id);
+    } else {
+      const { data } = await supa
+        .from("follows")
+        .select("follower_id")
+        .eq("following_id", currentUser.id);
+      userIds = (data || []).map((r) => r.follower_id);
+    }
+
+    if (userIds.length === 0) {
+      listEl.innerHTML = `<div class="sosial-empty" style="padding:32px 20px;">
+        <div class="sosial-empty-icon">${subTab === "following" ? "🔍" : "👥"}</div>
+        <div>${subTab === "following" ? "Belum mengikuti siapapun." : "Belum ada pengikut."}</div>
+      </div>`;
+      return;
+    }
+
+    const [{ data: profiles }, { data: scores }, { data: streakRows }] =
+      await Promise.all([
+        supa
+          .from("user_profile")
+          .select("user_id, display_name, selected_avatar, custom_avatar_url")
+          .in("user_id", userIds),
+        supa
+          .from("user_scores")
+          .select("user_id, score, type")
+          .in("user_id", userIds),
+        supa
+          .from("daily_streaks")
+          .select("user_id, date")
+          .in("user_id", userIds)
+          .order("date", { ascending: false }),
+      ]);
+
+    const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+    const rowsByUser = new Map();
+    (scores || []).forEach((s) => {
+      if (!rowsByUser.has(s.user_id)) rowsByUser.set(s.user_id, []);
+      rowsByUser.get(s.user_id).push({ type: s.type, score: s.score });
+    });
+    const datesByUser = new Map();
+    (streakRows || []).forEach((r) => {
+      if (!datesByUser.has(r.user_id)) datesByUser.set(r.user_id, []);
+      datesByUser.get(r.user_id).push(r.date);
+    });
+
+    const users = userIds.map((uid) => {
+      const p = profileMap.get(uid) || {};
+      const xp = window._calcXPFromRows
+        ? window._calcXPFromRows(rowsByUser.get(uid) || [])
+        : 0;
+      const streak = window._calcStreak
+        ? window._calcStreak(datesByUser.get(uid) || [])
+        : 0;
+      return {
+        user_id: uid,
+        display_name: p.display_name || "Pelajar",
+        selected_avatar: p.selected_avatar || null,
+        custom_avatar_url: p.custom_avatar_url || null,
+        xp,
+        streak,
+      };
+    });
+
+    let html = `<div style="display:flex;flex-direction:column;gap:4px;padding:0 16px 20px;">`;
+    users.forEach((u) => {
+      const avatarHtml = window._getAvatarChar
+        ? window._getAvatarChar(
+            u.selected_avatar,
+            u.display_name,
+            u.custom_avatar_url,
+          )
+        : `<span>${(u.display_name || "?")[0]}</span>`;
+      const gelar = window._getGelarByXP ? window._getGelarByXP(u.xp) : null;
+      const streakPill =
+        u.streak > 0
+          ? `<span class="streak-pill"><span class="streak-pill-dot"></span>${u.streak} hari streak</span>`
+          : `<span class="streak-pill cold"><span class="streak-pill-dot"></span>Bergabung</span>`;
+      const isFollowingUser = window._isFollowing
+        ? window._isFollowing(u.user_id)
+        : false;
+      const followBtn = isFollowingUser
+        ? `<button class="sfl-follow-btn following" onclick="event.stopPropagation();window._toggleFollowFromList('${u.user_id}', true, this)">✓ Mengikuti</button>`
+        : `<button class="sfl-follow-btn add" onclick="event.stopPropagation();window._toggleFollowFromList('${u.user_id}', false, this)">＋ Ikuti</button>`;
+      html += `<div class="sosial-f-card" onclick="window._closeFollowSheet();setTimeout(()=>window._openUserPopup('${u.user_id}'),300)">
+        <div class="sosial-f-avatar">${avatarHtml}</div>
+        <div class="sosial-f-info">
+          <div class="sosial-list-name-row">
+            <span class="sosial-f-name">${_escHtml(u.display_name)}</span>
+            <span class="sosial-list-gelar">${gelar?.hanzi || "初学者"}</span>
+          </div>
+          <div class="sosial-f-sub">${streakPill}</div>
+        </div>
+        ${followBtn}
+      </div>`;
+    });
+    html += `</div>`;
+    listEl.innerHTML = html;
+  } catch (e) {
+    console.error("_loadFollowSheetList:", e);
+    if (listEl)
+      listEl.innerHTML = `<div class="sosial-empty" style="padding:32px;">⚠️ Gagal memuat.</div>`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   UTILITIES
+══════════════════════════════════════════ */
+
 function _xpProgressInfo(level, xp) {
   if (typeof window.XP_PER_LEVEL !== "undefined") {
     const xpPrev = window.XP_PER_LEVEL[level - 1] || 0;
@@ -264,11 +474,12 @@ function _buildBadgesHTML() {
   }
 
   const CAT_LABELS = {
-    streak: "🔥 Streak",
-    kosakata: "📖 Kosakata",
-    sesi: "⏱ Sesi Belajar",
-    xp: "⭐ XP",
+    streak: "Streak",
+    kosakata: "Kosakata",
+    sesi: "Sesi Belajar",
+    xp: "XP Level",
   };
+
   const groups = {};
   for (const b of BADGES) {
     if (!groups[b.cat]) groups[b.cat] = [];
@@ -403,9 +614,10 @@ export function resetProfileCache() {
   _profLoaded = false;
   _profData = null;
   _profStats = {};
+  _profFollowCounts = { followers: 0, following: 0 };
 }
 
-/* ── Expose ke window untuk dipanggil dari HTML ── */
+/* ── Expose ke window ── */
 window.initProfileScreen = initProfileScreen;
 window.resetProfileCache = resetProfileCache;
 window._profDoLogout = _profDoLogout;
@@ -414,3 +626,7 @@ window._profHideLogoutConfirm = _profHideLogoutConfirm;
 window._profConfirmLogout = _profConfirmLogout;
 window._profStartEditName = _profStartEditName;
 window._profSaveName = _profSaveName;
+window._openFollowSheet = _openFollowSheet;
+window._closeFollowSheet = _closeFollowSheet;
+window._reloadFollowSheet = _reloadFollowSheet;
+

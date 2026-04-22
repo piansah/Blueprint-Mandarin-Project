@@ -43,20 +43,30 @@ export function _petTooltipToggle(unitId) {
   const isCompleted = unit.status === "completed";
   const isAvailable = unit.status === "available";
   const isReview = unit.type === "review";
+  const isPractice = unit.type === "practice";
+  const btnClass = isReview
+    ? "btn-review"
+    : isPractice
+      ? "btn-practice"
+      : "btn-start";
 
   let btnHtml = "";
   if (isCompleted) {
-    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="window._petUlangi(${unit.id})">ULANGI</button>`;
+    btnHtml = `<button class="tooltip-btn ${btnClass}" onclick="window._petUlangi(${unit.id})">ULANGI</button>`;
   } else if (isAvailable) {
-    btnHtml = `<button class="tooltip-btn ${isReview ? "btn-review" : "btn-start"}" onclick="window._petUnitStart(${unit.id})">MULAI</button>`;
+    btnHtml = `<button class="tooltip-btn ${btnClass}" onclick="window._petUnitStart(${unit.id})">MULAI</button>`;
   } else {
     btnHtml = `<button class="tooltip-btn btn-locked" disabled>TERKUNCI</button>`;
   }
 
   let subLabel;
-  if (isReview) {
+  if (isReview || isPractice) {
     const sec = window._allSections[unitId];
-    subLabel = sec?.title ? `${sec.title}` : "Ulasan Section";
+    subLabel = sec?.title
+      ? `${sec.title}`
+      : isReview
+        ? "Ulasan Section"
+        : "Latihan Kalimat";
   } else if (unit.totalLessons > 0) {
     const lessonNum = Math.min(unit.completedLessons + 1, unit.totalLessons);
     subLabel = isCompleted

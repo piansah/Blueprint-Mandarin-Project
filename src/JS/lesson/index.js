@@ -135,7 +135,10 @@ export async function openLesson(unitId, unitData, sectionData, onFetchDone) {
   _lessonHideLoading();
 
   const vocabRaw = unitData.vocab_intro;
-  const vocabForLesson = vocabRaw?.[String(lessonOrder)] || null;
+  const isPracticeOrReview =
+    unitData.type === "practice" || unitData.type === "review";
+  const vocabForLesson =
+    (!isPracticeOrReview && vocabRaw?.[String(lessonOrder)]) || null;
 
   if (
     vocabForLesson &&

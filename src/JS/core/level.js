@@ -481,6 +481,9 @@ export function resetLevelCache() {
   _profileFetchDone = false;
 }
 
+window.BADGES = BADGES;
+window.TITLES = TITLES;
+
 /* ── Expose ke window untuk dipanggil dari HTML ── */
 window.calcLevel = calcLevel;
 window.calcTier = calcTier;

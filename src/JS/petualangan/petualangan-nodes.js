@@ -1,6 +1,6 @@
 /* © 2026 Piansah — Mandarin Journey. All rights reserved. */
 /* ============================================================
-   PETUALANGAN-NODES.JS — Node rendering: lesson, review, stars, arcs
+   PETUALANGAN-NODES.JS — Node rendering: checkpoint, practice, review, stars, arcs
    ============================================================ */
 
 export function _renderSegmentArcs(status, totalLessons, completedLessons) {
@@ -83,7 +83,7 @@ export function _renderReviewNode(unit, pos, canvasW, delay) {
   const isAvailable = st === "available";
 
   const iconContent = isCompleted
-    ? `<span class="node-review-icon">✅</span>`
+    ? `<span class="node-review-icon">✓</span>`
     : isAvailable
       ? `<span class="node-review-icon">⭐</span>`
       : `<span class="node-review-icon" style="opacity:0.25; animation:none;">⭐</span>`;
@@ -113,7 +113,7 @@ export function _renderReviewNode(unit, pos, canvasW, delay) {
   `;
 }
 
-export function _renderLessonNode(unit, pos, canvasW, delay) {
+export function _renderCheckpointNode(unit, pos, canvasW, delay) {
   const nodeR = 46;
   const left = pos.x - nodeR;
   const top = pos.y - nodeR;
@@ -138,6 +138,42 @@ export function _renderLessonNode(unit, pos, canvasW, delay) {
         ${_renderSegmentArcs(st, unit.totalLessons, unit.completedLessons)}
         <div class="node-circle ${st}" id="pcirc-${unit.id}">
           ${circleInner}
+        </div>
+      </div>
+      <div class="node-label ${labelSide}"></div>
+    </div>
+  `;
+}
+
+// Practice node — bentuk diamond (rotate 45°), evaluasi tengah section
+export function _renderPracticeNode(unit, pos, canvasW, delay) {
+  const nodeR = 46;
+  const left = pos.x - nodeR;
+  const top = pos.y - nodeR;
+  const st = unit.status;
+  const labelSide = pos.x < canvasW * 0.5 ? "label-right" : "label-left";
+
+  const isCompleted = st === "completed";
+  const isAvailable = st === "available";
+
+  const iconContent = isCompleted
+    ? `<span class="node-practice-icon">✓</span>`
+    : isAvailable
+      ? `<span class="node-practice-icon">${unit.hanzi || "📝"}</span><div class="node-pulse"></div>`
+      : `<span class="node-practice-icon locked-hanzi">${unit.hanzi || "📝"}</span>`;
+
+  const pulseEl = isAvailable ? `<div class="node-practice-pulse"></div>` : "";
+
+  return `
+    <div class="snake-node"
+         style="left:${left}px; top:${top}px; animation-delay:${delay};"
+         id="pnode-${unit.id}"
+         onclick="_petTooltipToggle(${unit.id})">
+      <div class="node-practice-wrap">
+        ${pulseEl}
+        <div class="node-practice-ring ${st}"></div>
+        <div class="node-practice-shape ${st}">
+          ${iconContent}
         </div>
       </div>
       <div class="node-label ${labelSide}"></div>

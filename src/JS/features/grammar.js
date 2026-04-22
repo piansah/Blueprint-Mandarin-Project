@@ -222,19 +222,7 @@ export async function startGrammar(patternId, slug) {
   if (typeof window.closeLayer === "function")
     window.closeLayer("layer-grammar", true);
 
-  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-
-  document
-    .querySelectorAll(".screen")
-    .forEach((s) => s.classList.remove("active"));
-  const grammarScreen = document.getElementById("grammar-screen");
-  if (grammarScreen) grammarScreen.classList.add("active");
-  updateNavbar("grammar-screen");
-
-  if (typeof window._navStack !== "undefined")
-    window._navStack = [{ type: "screen", id: "grammar-screen" }];
-  if (typeof window._pushAppHistory === "function") window._pushAppHistory();
-  setFabVisible(false);
+  showScreen("grammar-screen");
 
   gramIdx = 0;
   gramCorrect = 0;

@@ -25,6 +25,7 @@ const _NAVBAR_SCREENS = [
   "search-screen",
   "sosial-screen",
   "profile-screen",
+  "user-profile-screen",
 ];
 
 export function _syncNavbar() {
@@ -154,25 +155,33 @@ function _triggerLayerRender(id) {
 // Panggil init screen — dengan retry kalau belum siap
 function _triggerScreenInit(id) {
   if (id === "profile-screen") {
-    if (typeof window.initProfileScreen === "function") {
-      window.initProfileScreen();
-    } else {
-      setTimeout(() => window.initProfileScreen?.(), 300);
-    }
+    const fn = () => {
+      _isRestoringNav = true;
+      window.initProfileScreen?.();
+      _isRestoringNav = false;
+    };
+    typeof window.initProfileScreen === "function" ? fn() : setTimeout(fn, 300);
   }
   if (id === "sosial-screen") {
-    if (typeof window.initSosialScreen === "function") {
-      window.initSosialScreen();
-    } else {
-      setTimeout(() => window.initSosialScreen?.(), 300);
-    }
+    const fn = () => {
+      _isRestoringNav = true;
+      window.initSosialScreen?.();
+      _isRestoringNav = false;
+    };
+    typeof window.initSosialScreen === "function" ? fn() : setTimeout(fn, 300);
+  }
+  if (id === "user-profile-screen") {
+    // tidak perlu init, konten sudah di-render sebelum showScreen
   }
   if (id === "petualangan-screen") {
-    if (typeof window.renderPetualanganPath === "function") {
-      setTimeout(window.renderPetualanganPath, 50);
-    } else {
-      setTimeout(() => window.renderPetualanganPath?.(), 300);
-    }
+    const fn = () => {
+      _isRestoringNav = true;
+      window.renderPetualanganPath?.();
+      _isRestoringNav = false;
+    };
+    typeof window.renderPetualanganPath === "function"
+      ? setTimeout(fn, 50)
+      : setTimeout(fn, 300);
   }
 }
 

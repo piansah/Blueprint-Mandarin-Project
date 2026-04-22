@@ -12,7 +12,6 @@ import { showDoneScreen } from "../core/done-screen.js";
 import { calcXPCeritaQuiz } from "../utilities/xp.js";
 import { XP } from "../utilities/xp.js";
 
-
 let currentCeritaKey = null;
 let currentCeritaData = null;
 let _ceritaCache = {};
@@ -587,7 +586,8 @@ async function _cqSaveResult() {
       },
       { onConflict: "user_id,type,key" },
     );
-    if (typeof window.invalidateStatsCache === "function")    // FIX: invalidate cache profile
+    if (typeof window.invalidateStatsCache === "function")
+      // FIX: invalidate cache profile
       window.invalidateStatsCache();
   } catch (e) {
     console.warn("_cqSaveResult:", e);
@@ -613,23 +613,21 @@ function _cqShowDone() {
   const title =
     pct >= 80 ? "Hebat!" : pct >= 60 ? "Lumayan!" : "Terus Berlatih!";
 
-  panel.innerHTML = `
-    <div class="cq-header"><span class="cq-badge">Uji Pemahaman</span></div>
-    <div class="cq-done">
-      <div class="cq-done-emoji">${emoji}</div>
-      <div class="cq-done-title">${title}</div>
-      <div class="cq-done-sub">${_cqCorrect} dari ${_cqItems.length} soal benar</div>
-      <div class="fc-done-chips">
-        <div class="fc-done-chip fc-done-chip--hafal"><span class="fc-done-chip-num">${_cqCorrect}</span><span class="fc-done-chip-lbl">Benar</span></div>
-        <div class="fc-done-chip fc-done-chip--lupa"><span class="fc-done-chip-num">${wrong}</span><span class="fc-done-chip-lbl">Salah</span></div>
-        <div class="fc-done-chip fc-done-chip--pct"><span class="fc-done-chip-num">${pct}%</span><span class="fc-done-chip-lbl">Skor</span></div>
-      </div>
-      <div class="fc-done-divider"></div>
-      <div class="fc-done-actions">
-        <button class="fc-done-btn" onclick="window.startCeritaQuiz()">🔀 Coba Lagi</button>
-        <button class="fc-done-btn" onclick="window._cqClose()">Tutup</button>
-      </div>
-    </div>`;
+    panel.innerHTML = `
+        <div class="cq-done">
+            <div class="cq-done-emoji">${emoji}</div>
+            <div class="cq-done-title">${title}</div>
+            <div class="cq-done-sub">${_cqCorrect} dari ${_cqItems.length} soal benar</div>
+            <div class="cq-chips">
+            <div class="cq-chip cq-chip--ok"><span class="cq-chip-num">${_cqCorrect}</span><span class="cq-chip-lbl">Benar</span></div>
+            <div class="cq-chip cq-chip--err"><span class="cq-chip-num">${wrong}</span><span class="cq-chip-lbl">Salah</span></div>
+            <div class="cq-chip cq-chip--pct"><span class="cq-chip-num">${pct}%</span><span class="cq-chip-lbl">Skor</span></div>
+            </div>
+            <div class="cq-done-actions">
+            <button class="cq-done-btn" onclick="window.startCeritaQuiz()">🔀 Coba Lagi</button>
+            <button class="cq-done-btn" onclick="window._cqClose()">Tutup</button>
+            </div>
+        </div>`;
 
   const xp = calcXPCeritaQuiz(pct);
   showXPToast(xp, "Uji Pemahaman");
@@ -773,3 +771,4 @@ window._ceritaStopAll = _ceritaStopAll;
 window._cqAnswer = _cqAnswer;
 window._cqNext = _cqNext;
 window._cqClose = _cqClose;
+window.updateCeritaProgress = updateCeritaProgress;

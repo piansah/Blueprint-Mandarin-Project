@@ -683,17 +683,10 @@ export async function openKosDeck(setId, title, desc) {
   const search = document.getElementById("kos-search");
   if (search) search.value = "";
 
-  document
-    .querySelectorAll(".layer")
-    .forEach((l) => l.classList.remove("active"));
-  const deckLayer = document.getElementById("layer-kos-deck");
-  if (deckLayer) deckLayer.classList.add("active");
-
-  if (typeof window._navStack !== "undefined") {
-    window._navStack = window._navStack.filter((s) => s.id !== "layer-kos");
-    window._navStack.push({ type: "layer", id: "layer-kos-deck" });
-  }
-  if (typeof window._pushAppHistory === "function") window._pushAppHistory();
+  if (typeof window.closeLayer === "function")
+    window.closeLayer("layer-kos", true);
+  if (typeof window.openLayer === "function")
+    window.openLayer("layer-kos-deck");
 
   _updateMulaiBtn(setId);
   closeKosTooltip();
@@ -750,16 +743,35 @@ function _openKosTooltip() {
 
   const mulaiBtn = document.getElementById("kos-mulai-btn");
   const locked = mulaiBtn?.dataset.locked === "1";
+  const reason = mulaiBtn?.dataset.lockReason || "";
+
+  const sorted = (kosSetsCache ?? []).slice().sort((a, b) => a.id - b.id);
+  const idx = sorted.findIndex((s) => s.id === kosCurrentSetId);
+  const prevTitle = idx > 0 ? sorted[idx - 1].description : "";
+  const toastMsg = lockMessage(reason, { prevTitle });
+
+  const handlerMap = {
+    "kos-tt-nada": () => openKosNada(),
+    "kos-tt-fc": () => openKosFlashcard(),
+    "kos-tt-tulis": () => openKosTulis(),
+  };
 
   ["kos-tt-nada", "kos-tt-fc", "kos-tt-tulis"].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
+    btn.disabled = false;
     if (locked) {
-      btn.disabled = true;
       btn.classList.add("locked");
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        showToast(toastMsg, "warn");
+      };
     } else {
-      btn.disabled = false;
       btn.classList.remove("locked");
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        handlerMap[id]?.();
+      };
     }
   });
 
@@ -803,19 +815,9 @@ export async function loadKosDeckData(setId) {
 }
 
 export function closeKosDeck() {
-  const deckLayer = document.getElementById("layer-kos-deck");
-  if (deckLayer) deckLayer.classList.remove("active");
-
-  const kosLayer = document.getElementById("layer-kos");
-  if (kosLayer) kosLayer.classList.add("active");
-
-  if (typeof window._navStack !== "undefined") {
-    window._navStack = window._navStack.filter(
-      (s) => s.id !== "layer-kos-deck",
-    );
-    window._navStack.push({ type: "layer", id: "layer-kos" });
-  }
-  if (typeof window._pushAppHistory === "function") window._pushAppHistory();
+  if (typeof window.closeLayer === "function")
+    window.closeLayer("layer-kos-deck", true);
+  if (typeof window.openLayer === "function") window.openLayer("layer-kos");
 }
 
 /* ── Search / Filter ── */
@@ -1132,13 +1134,8 @@ export async function openKosWord(card) {
     bodyEl.innerHTML =
       '<div style="text-align:center;padding:60px 20px;color:var(--dim);font-size:13px;"><span class="spinner"></span>Memuat contoh...</div>';
 
-  const wordLayer = document.getElementById("layer-kos-word");
-  if (wordLayer) wordLayer.classList.add("active");
-
-  if (typeof window._navStack !== "undefined") {
-    window._navStack.push({ type: "layer", id: "layer-kos-word" });
-  }
-  if (typeof window._pushAppHistory === "function") window._pushAppHistory();
+  if (typeof window.openLayer === "function")
+    window.openLayer("layer-kos-word");
 
   const _heroHz = card.hanzi || "";
 
